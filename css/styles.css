@@ -690,7 +690,7 @@ body.mapmode{position:fixed;top:0;left:0;right:0;width:100%;height:calc(100% + v
 
 /* what is on track right now: clearly green in the event tab and the Race Day hub */
 .sess.live{background:color-mix(in srgb,#4FA37A 14%,var(--glass));box-shadow:inset 0 0 0 2px #4FA37A,var(--shadow)}
-.sess.live .sn em{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:2px 9px 2px 8px;border-radius:999px;background:#4FA37A;color:#fff;font-weight:600;font-size:12px}
+.sess.live .sn em{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:6px;padding:2px 9px 2px 8px;border-radius:999px;background:#4FA37A;color:#fff;font-weight:600;font-size:12px}
 .sess.live .sn em::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:livedot2 1.6s ease-out infinite}
 @keyframes livedot2{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 7px rgba(255,255,255,0)}}
 .hubCard.liveNow{background:color-mix(in srgb,#4FA37A 16%,var(--glass));box-shadow:inset 0 0 0 2px #4FA37A,var(--shadow)}

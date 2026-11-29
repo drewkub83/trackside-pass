@@ -950,6 +950,12 @@ const HEADLINES = [
     "Marc Marquez needed only a top-nine finish to clinch the title and brought his bike home eighth.",
     "It is Marquez's eighth premier-class title, level with Giacomo Agostini for the most ever, and his tenth world championship overall."
   ], "Autosport"],
+  ["adelaide-parklands|2026-11-26|gtwcau|Race 2 - GT World Challenge Australia", [
+    "Jaxon Evans and Elliott Schutte's Ferrari won by 2.8 seconds for their first victory of the season.",
+    "Brad Schumacher's third place overturned a one-point deficit to beat Mark Rosser to the title, his second championship in a row.",
+    "Two safety cars were needed: one after Chris van der Drift stopped at the pit exit, another after Cameron Campbell got stuck following contact with Yasser Shahin.",
+    "Rosser closed to within two seconds of Schumacher after the restart but ran out of laps to complete the comeback."
+  ], "SportsCar365"],
   ["las-vegas|2026-11-19|f1|", [
     "Max Verstappen won from pole, beating Lando Norris by just 0.639 seconds with Oscar Piastri third.",
     "A safety car came out after Sergio Perez spun Rafael Camara, damaging his suspension.",

@@ -21,6 +21,34 @@
    "Pro-Am (overall winner)"; (2) give the top THREE of every class whenever the report names them, one line each with the car number as "#NN" ("1. #24 BMW M Team WRT ...");
    (3) a weekend with two races: write one entry per race with `race` = the race session's name; the game scores the first one. Places the report does not name stay out. */
 const RESULTS = [
+  { t:"lusail", d:"2026-11-27", s:"f1", event:"Qatar Grand Prix",
+    groups:[
+      { h:"Race", order:[
+        "1. #12 Kimi Antonelli (Mercedes)",
+        "2. #63 George Russell (Mercedes)",
+        "3. #81 Oscar Piastri (McLaren)",
+        "4. #3 Max Verstappen (Red Bull Racing)",
+        "5. #1 Lando Norris (McLaren)",
+        "6. #44 Lewis Hamilton (Ferrari)",
+        "7. #16 Charles Leclerc (Ferrari)",
+        "8. #6 Isack Hadjar (Red Bull Racing)",
+        "9. #30 Liam Lawson (Racing Bulls)",
+        "10. #5 Gabriel Bortoleto (Audi)",
+        "11. #87 Oliver Bearman (Haas)",
+        "12. #27 Nico Hülkenberg (Audi)",
+        "13. #43 Franco Colapinto (Alpine)",
+        "14. #10 Pierre Gasly (Alpine)",
+        "15. #55 Carlos Sainz (Williams)",
+        "16. #51 Rafael Camara (Haas)",
+        "17. #23 Alexander Albon (Williams)",
+        "18. #11 Sergio Pérez (Cadillac)",
+        "19. #77 Valtteri Bottas (Cadillac)",
+        "20. #14 Fernando Alonso (Aston Martin)",
+        "21. #18 Lance Stroll (Aston Martin)",
+        "22. #41 Arvid Lindblad (Racing Bulls)"
+      ] }
+    ],
+    note:"(automatic update) Source: api.jolpi.ca (Ergast-compatible mirror of the official FIA race classification), full classification of the Grand Prix on 2026-11-29. Sprint results are not included." },
   { t:"valencia", d:"2026-11-27", s:"motogp", event:"Grand Prix of Valencia",
     groups:[
       { h:"Race", order:[

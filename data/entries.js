@@ -514,5 +514,33 @@ const ENTRIES = [
         ["23", "Alexander Albon", "Williams", "", 0.5, "Qualified 18th of 22. averaged 0.0 points a race over the last 6 Grands Prix", 0.0]
       ] }
     ],
+    note:"Source: api.jolpi.ca (Ergast-compatible mirror of the official FIA results), read 2026-11-29. Win chances are our own estimate, not betting odds. (automatic update)" },
+  { t:"yas-marina", d:"2026-12-04", s:"f1", lockRace:"^Race - Formula 1", oddsAsOf:"Before qualifying: recent form only (average points over each driver's last 6 races). The chances are rebuilt from the grid once qualifying is published.", asOf:"Drivers who started the Qatar Grand Prix, with their official race numbers (Jolpica F1 API, a mirror of the FIA classification). Late changes are possible.",
+    classes:[
+      { h:"Race", cars:[
+        ["3", "Max Verstappen", "Red Bull Racing", "", 41.9, "averaged 20.0 points a race over the last 6 Grands Prix", 0.8],
+        ["12", "Kimi Antonelli", "Mercedes", "", 21.7, "averaged 17.0 points a race over the last 6 Grands Prix", 0.68],
+        ["1", "Lando Norris", "McLaren", "", 11.6, "averaged 14.2 points a race over the last 6 Grands Prix", 0.567],
+        ["16", "Charles Leclerc", "Ferrari", "", 4.5, "averaged 9.8 points a race over the last 6 Grands Prix", 0.393],
+        ["81", "Oscar Piastri", "McLaren", "", 3.7, "averaged 9.0 points a race over the last 6 Grands Prix", 0.36],
+        ["44", "Lewis Hamilton", "Ferrari", "", 3.7, "averaged 9.0 points a race over the last 6 Grands Prix", 0.36],
+        ["63", "George Russell", "Mercedes", "", 2.8, "averaged 7.7 points a race over the last 6 Grands Prix", 0.307],
+        ["6", "Isack Hadjar", "Red Bull Racing", "", 1.5, "averaged 5.0 points a race over the last 6 Grands Prix", 0.2],
+        ["30", "Liam Lawson", "Racing Bulls", "", 1.2, "averaged 3.7 points a race over the last 6 Grands Prix", 0.147],
+        ["10", "Pierre Gasly", "Alpine", "", 0.8, "averaged 1.8 points a race over the last 6 Grands Prix", 0.073],
+        ["43", "Franco Colapinto", "Alpine", "", 0.7, "averaged 1.3 points a race over the last 6 Grands Prix", 0.053],
+        ["5", "Gabriel Bortoleto", "Audi", "", 0.6, "averaged 0.8 points a race over the last 6 Grands Prix", 0.033],
+        ["27", "Nico Hülkenberg", "Audi", "", 0.6, "averaged 0.8 points a race over the last 6 Grands Prix", 0.033],
+        ["55", "Carlos Sainz", "Williams", "", 0.6, "averaged 0.7 points a race over the last 6 Grands Prix", 0.027],
+        ["87", "Oliver Bearman", "Haas", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0],
+        ["51", "Rafael Camara", "Haas", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0],
+        ["23", "Alexander Albon", "Williams", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0],
+        ["11", "Sergio Pérez", "Cadillac", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0],
+        ["77", "Valtteri Bottas", "Cadillac", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0],
+        ["14", "Fernando Alonso", "Aston Martin", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0],
+        ["18", "Lance Stroll", "Aston Martin", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0],
+        ["41", "Arvid Lindblad", "Racing Bulls", "", 0.5, "averaged 0.0 points a race over the last 6 Grands Prix", 0.0]
+      ] }
+    ],
     note:"Source: api.jolpi.ca (Ergast-compatible mirror of the official FIA results), read 2026-11-29. Win chances are our own estimate, not betting odds. (automatic update)" }
 ];

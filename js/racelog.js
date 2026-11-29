@@ -39,6 +39,7 @@ async function rlOpen(key){
   const games=it?recapGames(r.t,r.e,it.r.s):[], pts=games.reduce((n,x)=>n+x.sc.pts,0), mx=games.reduce((n,x)=>n+x.sc.max,0);
   setInfo(`<div class="mkick">${r.was?"I was there":"Marked going"}</div><h3 id="infoTitle">${esc(r.e.e)}</h3><p class="plRules">${esc(r.t.short)} · ${esc(fmtRange(r.e))}</p>
     <div class="rlPhoto">${vdWeb&&rlCurVid?`<video class="rlMedia" src="${rlCurVid}" controls playsinline muted preload="metadata"></video>`:rlCurUrl?`<img src="${rlCurUrl}" alt="${vid?"First frame of your clip":"Your photo"}">${vid?`<div class="rlClipTag">Video clip${vid.dur?" · "+Math.round(vid.dur)+" s":""}</div>`:""}`:`<div class="rlNo">No photo or video yet</div>`}</div>
+    ${ph&&!vd?rlPosHtml(log.pos):""}
     <div class="rcpBtns"><button class="btn quiet" onclick="rlAddMedia()">${ph||vd?"Change photo or video":"Add photo or video"}</button>${ph||vd?`<button class="btn quiet" onclick="rlRemoveMedia()">Remove</button>`:""}</div>
     <input type="file" id="rlFile" accept="image/*,video/*" hidden onchange="rlPickMedia(this)">
     <label class="f" for="rlNote">Your note</label><textarea id="rlNote" class="rlNote" rows="3" maxlength="500" placeholder="Where you sat, what you remember" onblur="rlSaveNote()">${esc(log.note||"")}</textarea>
@@ -134,7 +135,7 @@ async function rlOverlay(r,W,H){
 async function rlCardBlob(r,photo,H){
   H=H||rlShape(); const W=1080, ov=await rlOverlay(r,W,H), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
   let bmp; try{ bmp=await createImageBitmap(photo); }catch(e){ bmp=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(photo); }); }
-  const bw=bmp.width||bmp.naturalWidth, bh=bmp.height||bmp.naturalHeight, sc=Math.max(W/bw,H/bh), w=bw*sc, h=bh*sc; g.drawImage(bmp,(W-w)/2,-(h-H)*.38,w,h); g.drawImage(ov,0,0);
+  const bw=bmp.width||bmp.naturalWidth, bh=bmp.height||bmp.naturalHeight, sc=Math.max(W/bw,H/bh), w=bw*sc, h=bh*sc; const ps=(rlLoad()[r.key]||{}).pos||{}, px=typeof ps.x==="number"?ps.x:.5, py=typeof ps.y==="number"?ps.y:.38; g.drawImage(bmp,(W-w)*px,(H-h)*py,w,h); g.drawImage(ov,0,0);
   return await new Promise(ok=>cv.toBlob(ok,"image/png"));
 }
 
@@ -173,9 +174,20 @@ async function rlTag(id,name){
 }
 function rlWithRemove(i){ const l=rlWithGet(), x=l[i]; l.splice(i,1); rlWithSet(l); if(x&&x.id&&rlSignedIn()&&rlCur){ delete rlTagState[x.id]; sbRpc("untag_friend",{p_to:x.id,p_track:rlCur.t.id,p_ev:rlCur.e.d}).catch(()=>{}); } }
 
+/* drag the photo to choose what shows on the card: the frame has the card's shape, the photo fills it (CSS cover), and dragging moves the focus point (0..1 across the overflow), saved per race as K.raceLog[key].pos and used by rlCardBlob */
+function rlPosHtml(pos){ pos=pos||{}; const x=typeof pos.x==="number"?pos.x:.5, y=typeof pos.y==="number"?pos.y:.38;
+  return `<label class="f">Position on the card</label><div class="rlPos" id="rlPos" style="aspect-ratio:${rlShape()>1500?"9/16":"4/5"};background-image:url('${rlCurUrl}');background-position:${x*100}% ${y*100}%" onpointerdown="rlPosDown(event)" onpointermove="rlPosMove(event)" onpointerup="rlPosUp(event)" onpointercancel="rlPosUp(event)" role="img" aria-label="Drag to move the photo"></div><p class="fine rlPosHint">Drag the photo to choose what shows on the card. The text sits over the bottom.</p>`; }
+let rlPosDrag=null;
+function rlPosDown(e){ const el=e.currentTarget; const p=((rlLoad()[rlCur&&rlCur.key]||{}).pos)||{}; const im=new Image(); im.src=rlCurUrl;
+  rlPosDrag={el,x:e.clientX,y:e.clientY,px:typeof p.x==="number"?p.x:.5,py:typeof p.y==="number"?p.y:.38,nw:im.naturalWidth||1,nh:im.naturalHeight||1,id:e.pointerId,cur:null}; try{ el.setPointerCapture(e.pointerId); }catch(x){} }
+function rlPosMove(e){ const d=rlPosDrag; if(!d||e.pointerId!==d.id) return; const cw=d.el.clientWidth, ch=d.el.clientHeight, sc=Math.max(cw/d.nw,ch/d.nh), iw=d.nw*sc, ih=d.nh*sc;
+  const nx=iw>cw+1?Math.max(0,Math.min(1,d.px-(e.clientX-d.x)/(iw-cw))):d.px, ny=ih>ch+1?Math.max(0,Math.min(1,d.py-(e.clientY-d.y)/(ih-ch))):d.py;
+  d.cur={x:nx,y:ny}; d.el.style.backgroundPosition=(nx*100)+"% "+(ny*100)+"%"; }
+function rlPosUp(e){ const d=rlPosDrag; rlPosDrag=null; if(!d||!d.cur||!rlCur) return; const o=rlLoad(); o[rlCur.key]=Object.assign({},o[rlCur.key],{pos:{x:+d.cur.x.toFixed(3),y:+d.cur.y.toFixed(3)}}); rlSave(o); }
+
 /* card size: feed post (4:5) or Story / Reel (tall 9:16) */
 function rlSegHtml(){ const st=rlShape()>1500; return `<span>Card size</span><button class="${st?"":"on"}" onclick="rlSetShape('feed')">Feed post</button><button class="${st?"on":""}" onclick="rlSetShape('story')">Story or Reel</button>`; }
-function rlSetShape(v){ LSset(K.rlShape,v); const el=document.getElementById("rlSeg"); if(el) el.innerHTML=rlSegHtml(); }
+function rlSetShape(v){ LSset(K.rlShape,v); const el=document.getElementById("rlSeg"); if(el) el.innerHTML=rlSegHtml(); const f=document.getElementById("rlPos"); if(f) f.style.aspectRatio=rlShape()>1500?"9/16":"4/5"; }
 /* an optional video clip per race (IndexedDB key "<race>#v"), kept as picked; "Make video card" records it with the card's text over it, 1080x1920, at most 15 seconds, in real time */
 async function rlMakeVideo(){
   if(!rlCur) return; rlSaveNote(); const r=rlCur, vb=await rlGetPhoto(r.key+"#v"), prog=document.getElementById("rlProg"), say=t=>{ if(prog){ prog.hidden=false; prog.textContent=t; } };
@@ -223,7 +235,7 @@ async function rlAddMedia(){
   try{
     if(res.kind==="video"){ await rlDelPhoto(key+"#v"); if(old&&old.id&&old.id!==res.id) P.deleteVideo({id:old.id}).catch(()=>{});
       o[key].vid={id:res.id,dur:res.dur,w:res.w,h:res.h,bytes:res.bytes}; if(res.poster) await rlPutPhoto(key,await rlB64Blob(res.poster,"image/jpeg")); else await rlDelPhoto(key); toast("Clip saved on this phone"); }
-    else if(res.kind==="image"){ await rlPutPhoto(key,await rlB64Blob(res.image,"image/jpeg")); await rlDelPhoto(key+"#v"); if(old&&old.id) P.deleteVideo({id:old.id}).catch(()=>{}); delete o[key].vid; toast("Photo saved on this phone"); }
+    else if(res.kind==="image"){ await rlPutPhoto(key,await rlB64Blob(res.image,"image/jpeg")); await rlDelPhoto(key+"#v"); if(old&&old.id) P.deleteVideo({id:old.id}).catch(()=>{}); delete o[key].vid; delete o[key].pos; toast("Photo saved on this phone"); }
   }catch(e){ toast("Could not save that (is the phone full?)"); return; }
   rlSave(o); await rlOpen(key); rlRender();
 }
@@ -238,7 +250,7 @@ async function rlPickMedia(inp){
   try{
     if(isVid){ if(f.size>300*1048576){ toast("That clip is over 300 MB: pick a shorter one"); return; }
       toast("Saving your clip…"); await rlPutPhoto(key+"#v",f); const post=await rlPoster(f); if(post) await rlPutPhoto(key,post); else await rlDelPhoto(key); toast("Clip saved on this phone"); }
-    else { const b=await rlShrink(f); await rlPutPhoto(key,b); await rlDelPhoto(key+"#v"); { const o=rlLoad(); if(o[key]&&o[key].vid){ delete o[key].vid; rlSave(o); } } toast("Photo saved on this phone"); }
+    else { const b=await rlShrink(f); await rlPutPhoto(key,b); await rlDelPhoto(key+"#v"); { const o=rlLoad(); if(o[key]){ delete o[key].vid; delete o[key].pos; rlSave(o); } } toast("Photo saved on this phone"); }
   }catch(e){ toast("Could not save that (is the phone full?)"); return; }
   rlSaveNote(); await rlOpen(key); rlRender();
 }

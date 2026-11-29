@@ -2045,7 +2045,7 @@ function hubPostState(c){
   const end=eventEnd(ev); if(daysBetween(end,today)>POST_DAYS) return null;
   const nx=(cur.events||[]).filter(e=>e.d>today).sort((a,b)=>a.d.localeCompare(b.d))[0]; if(nx&&daysBetween(today,nx.d)<=7) return null;
   const races=sessionsOf(cur).filter(s=>s.d>=ev.d&&s.d<=end&&kindOf(s.n)==="race"); if(!races.length||races.some(s=>s.end>c.now)) return null;
-  const mainIds=new Set(CHAMPS.filter(x=>!x.viaSupport).map(x=>x.guide||x.id)), res=RESULTS.filter(r=>r.t===cur.id&&r.d>=ev.d&&r.d<=end&&mainIds.has(r.s)); if(!res.length) return null;   /* the recap is for the main series only; support series are left out */
+  const mainIds=new Set(CHAMPS.filter(x=>!x.viaSupport).map(x=>x.guide||x.id)), mine=new Set(followedGameSeries()), res=RESULTS.filter(r=>r.t===cur.id&&r.d>=ev.d&&r.d<=end&&(mainIds.has(r.s)||mine.has(r.s))); if(!res.length) return null;   /* the recap is for the main series, plus any support series this person follows (Nov 29 2026); other support series are left out */
   return {ev,res,races};
 }
 let postPicks=[];

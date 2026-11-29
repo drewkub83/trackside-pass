@@ -344,7 +344,7 @@ function openSources(i){ const t=srcStash[i]; if(t==null) return;
   setInfo(`<div class="mkick">Where this came from</div><h3 id="infoTitle">Sources</h3><p class="wnote srcText">${esc(t)}</p><div class="rcpBtns"><button class="btn quiet" onclick="restoreInfo()">Back</button></div>`,true); }
 /* one series' storylines in full: its groups, every item, and the Sources link */
 function storyBlock(x,head){
-  return `<div class="stSeries">${head?`<b>${esc(watchSeriesName(x)||"Race weekend")}</b>`:""}${x.asOf?`<p class="asof">${esc(x.asOf)}</p>`:""}${x.groups.map(g=>`<div class="wgroup">${g.h?`<h4>${esc(g.h)}</h4>`:""}${g.items.map(([n,t])=>`<div class="witem"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("")}</div>`).join("")}${sourcesLink(x.note)}</div>`;
+  return `<div class="stSeries">${head?`<b>${esc(watchSeriesName(x)||"Race weekend")}</b>`:""}${x.asOf?`<p class="asof">${esc(cleanAsOf(x.asOf))}</p>`:""}${x.groups.map(g=>`<div class="wgroup">${g.h?`<h4>${esc(g.h)}</h4>`:""}${g.items.map(([n,t])=>`<div class="witem"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join("")}</div>`).join("")}${sourcesLink(x.note)}</div>`;
 }
 function openWeekStory(i){ const w=homeStories[i]; if(!w) return;
   setInfo(`<div class="mkick">Storylines for the week</div><h3 id="infoTitle">${esc(w.title)}</h3><p class="asof">${esc(w.sub)}</p>${w.list.map(x=>storyBlock(x,true)).join("")}<div class="rcpBtns"><button class="btn" onclick="closeInfo();openTrack('${w.id}','home')">Open the weekend</button><button class="btn quiet" onclick="closeInfo()">Close</button></div>`); }
@@ -1820,6 +1820,8 @@ const RECAPV={};
 /* words that tell this weekend's highlights title from the next race's: the first letters of the track and event names, minus generic racing words */
 const VT_SKIP=/^(grand|prix|championship|race|series|speedway|raceway|motor|motorsports?|international|circuit|world|challenge|great|nascar|motogp|formula|cup|weekend|endurance|hours?|round)$/;
 function venueTokens(ev){ const words=((cur&&cur.short||"")+" "+(cur&&cur.name||"")+" "+(ev&&ev.e||"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z]+/).filter(w=>w.length>=5&&!VT_SKIP.test(w)); return [...new Set(words.map(w=>w.slice(0,6)))].slice(0,8).join(","); }
+/* the routines sometimes wrote a source sentence naming one of our own data files into a preview's intro ("Points from data/standings.js (automatic update...)"): never show it */
+function cleanAsOf(t){ return String(t||"").split(/(?<=[.!?])\s+/).filter(x=>!/\bdata\/[\w.-]+\.js\b/.test(x)).join(" "); }
 function hubVideoCard(sr,day){
   const ch=sr.rc||sr.yt; if(!ch||!navigator.onLine) return ""; const ev0=(cur.events||[]).filter(e=>e.d<=day).sort((a,b)=>b.d.localeCompare(a.d))[0], vt=venueTokens(ev0), k=ch+"|"+day+"|"+(sr.rq||"")+"|"+vt+(sr.replay?"|r":""), v=RECAPV[k];
   if(v===undefined||(v&&v.retry&&Date.now()>v.retry)){

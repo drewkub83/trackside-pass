@@ -941,6 +941,22 @@ const RESULTS = [
         gap:"Class win; finished 5th outright." }
     ],
     note:"Sources: SportsCar365 \"Schumacher Champion as Arise Ferrari Wins Adelaide Finale\" (read in full; drivers, teams, gaps, safety cars, penalties, championship outcome) and a GT REPORT headline confirming the same race winners, Nov 29 2026 (via web search; direct fetch of speedcafe.com, gt-report.com, dailysportscar.com, pitdebrief.com, gt-world-challenge-australia.com and velocitynews.co.nz was blocked in this environment). The report named the top 6 finishers overall (by team/drivers, not always by car number) plus the Am class winner; car numbers above are matched from the weekend's own published entry list (data/entries.js), which also confirms the Pro-Am/Am/Trophy class of each of those cars -- the Pro-Am order follows directly from the overall order once the one Trophy car among them (5th outright) is set aside. Evans/Schutte won by 2.8 seconds over Leitch/Pires, who held off Schumacher/Vervisch; two Safety Cars (Chris van der Drift stopped at the pit exit, then Cameron Campbell got stuck after contact with Shahin). Renee Gracie's car took a penalty for an unsafe release and John-Paul Drake spun the sister #666 Team BRM Audi. Schumacher/Vervisch's third place overturned a 1-point deficit to Rosser/Peroni to win the title, Schumacher's second in a row. Only the top 6 cars outright (plus the Am class winner) could be confirmed; the rest of the 19-car field is not listed here." },
+  { t:"lusail", d:"2026-11-27", s:"f2", race:"Feature Race - FIA Formula 2", event:"Qatar Grand Prix: F2 Feature Race",
+    groups:[
+      { h:"Race", order:[
+        "1. #15 Alexander Dunne (Rodin Motorsport)",
+        "2. #5 Noel Leon (Campos Racing)",
+        "3. #10 Oliver Goethe (MP Motorsport)",
+        "4. Ritomo Miyata (Hitech TGR)",
+        "5. #9 Gabriele Mini (MP Motorsport)",
+        "6. #6 Nikola Tsolov (Campos Racing)",
+        "7. Laurens van Hoepen (TRIDENT)",
+        "8. Kush Maini (ART Grand Prix)",
+        "9. #2 Joshua Duerksen (Invicta Racing)",
+        "10. Sebastian Montoya (Prema Racing)"
+      ] }
+    ],
+    note:"Sources: Pit Debrief's feature race results page and race report, cross-checked against Motorsport Week, RacingNews365 and GPblog race reports, Nov 29 2026 (via web search; direct fetch of pitdebrief.com, motorsportweek.com, racingnews365.com and fiaformula2.com was blocked in this environment). The race was red-flagged on lap 11 of the scheduled 32 after Rafael Villagomez crashed at the final corner, and was not restarted. Pole-sitter Ugo Ugochukwu crossed the line 7th but a post-race 10-second penalty for forcing Montoya off track dropped him to 12th, already reflected in the order above. Dunne's win takes him to the top of the standings, 6 points clear of Tsolov, heading into the Abu Dhabi finale. Only the top 10 (points-paying) positions could be confirmed from sources reachable in this environment; positions 11 onward are not listed here." },
 ];
 
 const HEADLINES = [

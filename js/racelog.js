@@ -25,7 +25,8 @@ let rlUrls=[];
 async function rlRender(){
   const el=document.getElementById("ppRaces"); if(!el) return; if(typeof ppView!=="undefined"&&ppView){ el.innerHTML=""; return; }
   rlUrls.forEach(u=>URL.revokeObjectURL(u)); rlUrls=[]; const rows=rlEntries(), log=rlLoad();
-  const add=`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
+  const sy=rlSeasonYear(), season=sy&&rlEntries().some(r=>r.was&&r.e.d.slice(0,4)===String(sy))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen()">My ${sy} season card</button>`:"";
+  const add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
   if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div><p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${add}`; return; }
   const html=[]; for(const r of rows){ const ph=await rlGetPhoto(r.key); let img=""; if(ph){ const u=URL.createObjectURL(ph); rlUrls.push(u); img=`<img src="${u}" alt="">`; }
     html.push(`<button class="rlRow" onclick="rlOpen('${r.key}')"><span class="rlThumb">${img||"<i></i>"}</span><span class="rlTxt"><b>${esc(r.e.e)}</b><small>${esc(r.t.short)} · ${esc(fmtRange(r.e))}</small><small>${r.was?"I was there":"Marked going"}${log[r.key]&&log[r.key].note?" · note":""}</small></span><i aria-hidden="true">&rsaquo;</i></button>`); }
@@ -187,7 +188,7 @@ function rlPosUp(e){ const d=rlPosDrag; rlPosDrag=null; if(!d||!d.cur||!rlCur) r
 
 /* card size: feed post (4:5) or Story / Reel (tall 9:16) */
 function rlSegHtml(){ const st=rlShape()>1500; return `<span>Card size</span><button class="${st?"":"on"}" onclick="rlSetShape('feed')">Feed post</button><button class="${st?"on":""}" onclick="rlSetShape('story')">Story or Reel</button>`; }
-function rlSetShape(v){ LSset(K.rlShape,v); const el=document.getElementById("rlSeg"); if(el) el.innerHTML=rlSegHtml(); const f=document.getElementById("rlPos"); if(f) f.style.aspectRatio=rlShape()>1500?"9/16":"4/5"; }
+function rlSetShape(v){ LSset(K.rlShape,v); const el=document.getElementById("rlSeg"); if(el) el.innerHTML=rlSegHtml(); const f=document.getElementById("rlPos"); if(f) f.style.aspectRatio=rlShape()>1500?"9/16":"4/5"; const se=document.getElementById("rlSeasonSeg"); if(se){ se.innerHTML=rlSegHtml(); if(typeof rlSeasonDraw==="function") rlSeasonDraw(); } }
 /* an optional video clip per race (IndexedDB key "<race>#v"), kept as picked; "Make video card" records it with the card's text over it, 1080x1920, at most 15 seconds, in real time */
 async function rlMakeVideo(){
   if(!rlCur) return; rlSaveNote(); const r=rlCur, vb=await rlGetPhoto(r.key+"#v"), prog=document.getElementById("rlProg"), say=t=>{ if(prog){ prog.hidden=false; prog.textContent=t; } };
@@ -308,3 +309,65 @@ async function rlTagAnswer(id,accept){
   rlRender(); const el=document.getElementById("rlInbox"); if(el) el.innerHTML=rlInboxHtml(); try{ if(typeof renderPassportCard==="function") renderPassportCard(); }catch(e){}
 }
 setTimeout(rlFetchTags,5000); setInterval(rlFetchTags,120000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(rlFetchTags,1500); });
+
+/* ---- end-of-season card (Nov 29 2026): one card for a calendar year, built from what is already on the phone: the weekends you were at, the tracks, the passport stamps and badges earned that year, your Pick your podium total, and one of your Race Log photos. Offered in the last week of December through Jan 10 (rlSeasonYear); rlSeasonOpen(year) opens it for any year (used for testing). ---- */
+function rlSeasonYear(){ const d=localToday(), y=+d.slice(0,4), md=d.slice(5); return md>="12-24"?y:md<="01-10"?y-1:0; }
+function rlSeasonData(Y){
+  const rows=rlEntries().filter(r=>r.was&&r.e.d.slice(0,4)===String(Y)).sort((a,b)=>a.e.d.localeCompare(b.e.d)), tracks=[...new Set(rows.map(r=>r.t.id))];
+  let gs={rows:[],pts:0,max:0,winners:0}; try{ gs=gameSeason(Y); }catch(e){}
+  const earned=[]; try{ const p=ppLoad(), mk=l=>({stamps:l,unlocked:{}}), after=ppStats(mk(p.stamps.filter(x=>x.ev<=Y+"-12-31"))), before=ppStats(mk(p.stamps.filter(x=>x.ev<Y+"-01-01"))), order={z:0,g:1,s:2,b:3,x:4};
+    tracks.map(id=>({id,n:(after.visits||{})[id]||1})).sort((a,b)=>b.n-a.n).slice(0,6).forEach(o=>{ const t=TRACKS.find(x=>x.id===o.id), tier=ppTier(o.n), d=ppTrackDefs().find(x=>x.track===t&&x.id.endsWith(":"+tier)); if(d) earned.push({d,at:undefined}); });
+    PP_GLOBAL.filter(d=>{ try{ return !!d.test(after)&&!d.test(before); }catch(e){ return false; } }).sort((a,b)=>(order[a.tier]??5)-(order[b.tier]??5)).forEach(d=>earned.push({d,at:undefined})); }catch(e){}
+  return {Y,rows,tracks,gs,earned:earned.slice(0,12)};
+}
+async function rlSeasonCardBlob(D,photo,pos,H){
+  try{ await document.fonts.ready; }catch(x){}
+  H=H||rlShape(); const W=1080, story=H>1500, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), acc="#F6A04D"; g.textBaseline="alphabetic";
+  g.fillStyle="#15161a"; g.fillRect(0,0,W,H);
+  if(photo){ let bmp; try{ bmp=await createImageBitmap(photo); }catch(e){ bmp=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(photo); }); }
+    const bw=bmp.width||bmp.naturalWidth, bh=bmp.height||bmp.naturalHeight, sc=Math.max(W/bw,H/bh), w=bw*sc, h=bh*sc, ps=pos||{}, px=typeof ps.x==="number"?ps.x:.5, py=typeof ps.y==="number"?ps.y:.38; g.drawImage(bmp,(W-w)*px,(H-h)*py,w,h); }
+  const imgs=D.earned.length?(await rlStampImages(D.earned)).filter(Boolean):[], n=imgs.length, rowsN=n>7?2:1, per=Math.ceil(n/rowsN), ssize=n?Math.min(150,Math.floor((W-140)/per)):0, sBottom=story?H-270:H-36, blockH=n?rowsN*ssize+(rowsN-1)*12:0;
+  let gt=story?.34:.2; let gr=g.createLinearGradient(0,0,0,H*.2); gr.addColorStop(0,"rgba(10,10,12,.5)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,0,W,H*.2);
+  gr=g.createLinearGradient(0,H,0,H*gt); gr.addColorStop(0,"rgba(10,10,12,.94)"); gr.addColorStop(.6,"rgba(10,10,12,.82)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,H*gt,W,H*(1-gt));
+  const fit=(t,wd)=>{ t=String(t); if(g.measureText(t).width<=wd) return t; while(g.measureText(t+"…").width>wd&&t.length>4) t=t.slice(0,-1); return t.trim()+"…"; };
+  let y=n?sBottom-blockH-34:(story?H-270:H-70);
+  g.fillStyle="rgba(255,255,255,.72)"; g.font=`600 26px ${P.fontB}`; g.fillText("TRACKSIDE PASS  ·  TRACKSIDEPASS.COM",70,y); y-=64;
+  if(n){ /* the stamps row sits below; its label goes above the footer line */ }
+  const rows=D.rows, first=rows[0], last=rows[rows.length-1];
+  if(first){ g.fillStyle="rgba(255,255,255,.85)"; g.font=`500 30px ${P.fontB}`; g.fillText(fit(rows.length>1?`First: ${first.e.e}  ·  Last: ${last.e.e}`:first.e.e,W-140),70,y); y-=112; }
+  const stats=[[String(rows.length),rows.length===1?"RACE WEEKEND":"RACE WEEKENDS"],[String(D.tracks.length),D.tracks.length===1?"TRACK":"TRACKS"]]; if(D.gs.rows.length) stats.push([String(D.gs.pts),`PICK POINTS (OF ${D.gs.max})`]);
+  const colW=(W-140)/stats.length; stats.forEach((st,i)=>{ const x=70+i*colW; g.fillStyle="#fff"; g.font=`800 120px ${P.fontD}`; g.fillText(st[0],x,y); g.fillStyle=acc; g.font=`700 24px ${P.fontB}`; g.fillText(fit(st[1],colW-20),x,y+40); }); y-=170;
+  g.fillStyle="#fff"; let fs=150; const title="MY "+D.Y+" SEASON"; g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(title).width>W-140&&fs>70){ fs-=6; g.font=`800 ${fs}px ${P.fontD}`; } g.fillText(title,70,y); y-=fs+18;
+  g.fillStyle=acc; g.font=`700 28px ${P.fontB}`; g.fillText("SEASON RECAP",70,y);
+  if(n){ const L=rlStampLook; imgs.forEach((im,i)=>{ const r=Math.floor(i/per), c=i%per, inRow=Math.min(per,n-r*per), gap=inRow>1?Math.min(16,(W-140-inRow*ssize)/(inRow-1)):0, cx=70+ssize/2+c*(ssize+gap), cy=sBottom-blockH+r*(ssize+12)+ssize/2; g.save(); g.translate(cx,cy);
+      if(L.paper>0){ if(L.shadow){ g.shadowColor=`rgba(0,0,0,${L.shadow})`; g.shadowBlur=14; g.shadowOffsetY=3; } g.fillStyle=`rgba(243,237,224,${L.paper})`; g.beginPath(); g.arc(0,0,ssize/2,0,7); g.fill(); g.shadowColor="transparent"; if(L.ring){ g.strokeStyle=`rgba(243,237,224,${L.ring})`; g.lineWidth=3; g.stroke(); } }
+      g.globalAlpha=L.ink; g.drawImage(im,-ssize/2+ssize*.05,-ssize/2+ssize*.05,ssize*.9,ssize*.9); g.restore(); }); }
+  return await new Promise(ok=>cv.toBlob(ok,"image/png"));
+}
+let rlSeason=null;
+async function rlSeasonOpen(Y){
+  Y=Y||rlSeasonYear(); if(!Y){ toast("The season card opens in the last week of December"); return; }
+  const D=rlSeasonData(Y); if(!D.rows.length){ toast("No race weekends logged for "+Y); return; }
+  const photos=[]; for(const r of D.rows.slice().reverse()){ const b=await rlGetPhoto(r.key); if(b) photos.push({key:r.key,blob:b,pos:(rlLoad()[r.key]||{}).pos,name:r.e.e}); }
+  rlSeason={Y,D,photos,i:0,url:null}; setInfo(`<div class="mkick">Season recap</div><h3 id="infoTitle">My ${Y} season</h3>
+    <div class="rlSeasonPrev" id="rlSeasonPrev"><div class="rlNo">Making your card…</div></div>
+    <div class="rcpBtns" id="rlSeasonPhoto"></div>
+    <div class="rlSeg" id="rlSeasonSeg">${rlSegHtml()}</div>
+    <div class="rcpBtns"><button class="btn primary" onclick="rlSeasonShare()">Share season card</button></div>
+    <div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>
+    <p class="fine">Made on this phone from your Race Log, Passport and picks. Nothing is uploaded.</p>`);
+  rlSeasonDraw();
+}
+async function rlSeasonDraw(){
+  const S=rlSeason; if(!S) return; const ph=S.photos[S.i]; const blob=await rlSeasonCardBlob(S.D,ph&&ph.blob,ph&&ph.pos).catch(e=>null); if(S!==rlSeason) return;
+  const box=document.getElementById("rlSeasonPrev"); if(!blob){ if(box) box.innerHTML='<div class="rlNo">Could not make the card</div>'; return; }
+  if(S.url) URL.revokeObjectURL(S.url); S.url=URL.createObjectURL(blob); S.blob=blob; if(box) box.innerHTML=`<img src="${S.url}" alt="Your season card">`;
+  const pb=document.getElementById("rlSeasonPhoto"); if(pb) pb.innerHTML=S.photos.length>1?`<button class="btn quiet" onclick="rlSeasonNext()">Different photo (${S.i+1} of ${S.photos.length})</button>`:(S.photos.length?"":`<small>Add a photo to one of your races to put it behind the card.</small>`);
+}
+function rlSeasonNext(){ const S=rlSeason; if(!S||!S.photos.length) return; S.i=(S.i+1)%S.photos.length; rlSeasonDraw(); }
+async function rlSeasonShare(){
+  const S=rlSeason; if(!S||!S.blob) return; const file=new File([S.blob],"trackside-pass-season-"+S.Y+".png",{type:"image/png"});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"My "+S.Y+" season"}); return; } }catch(x){ if(x&&x.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=S.url; a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); toast("Card saved");
+}
+function rlSeasonLine(){ const Y=rlSeasonYear(); return Y?`Your ${Y} season card is ready`:""; }

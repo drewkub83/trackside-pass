@@ -926,6 +926,21 @@ const RESULTS = [
       ] }
     ],
     note:"Sources: formula1.com report \"Stenshorne dominates in Qatar to mark Formula 2's 250th race\" (positions 1-8, race detail); Motorsport Week's race report and results table, cross-checked against Pit Debrief's race report (positions 9-10, retirements), Nov 28 2026 (via web search; direct fetch of motorsportweek.com, pitdebrief.com, racingnews365.com and fiaformula2.com was blocked in this environment). Stenshorne started from reverse-grid pole and won by more than 10 seconds, managing the start and two Safety Car restarts. Freddie Slater (standing in for Rafael Camara, called up by Haas-Ferrari for F1's final two rounds) ran as high as 3rd on his F2 debut before retiring with a technical problem; Mari Boya's car brought an earlier Safety Car on lap 6 with a suspected technical issue. Only the top 10 could be confirmed from sources reachable in this environment; positions 11 onward are not listed here." },
+  { t:"adelaide-parklands", d:"2026-11-26", s:"gtwcau", race:"Race 2 - GT World Challenge Australia", event:"bp Adelaide Grand Final: GT World Challenge Australia Race 2",
+    groups:[
+      { h:"Pro-Am", order:[
+        "1. #26 Arise Racing GT Ferrari 296 GT3 — Jaxon Evans, Elliott Schutte",
+        "2. #44 Tigani Motorsport Mercedes-AMG GT3 EVO — Brendon Leitch, Sergio Pires",
+        "3. #1 Melbourne Performance Centre Audi R8 LMS EVO II — Frederic Vervisch, Brad Schumacher",
+        "4. #268 Team BRM Audi R8 LMS EVO II — Alex Peroni, Mark Rosser",
+        "5. #92 Earl Bamber Motorsport Porsche 992 GT3R EVO — Laurin Heinrich, Yasser Shahin"
+      ] },
+      { h:"Am", winner:"#47 Tigani Motorsport Mercedes-AMG GT3 EVO — James Koundouris, Theo Koundouris",
+        gap:"Class win." },
+      { h:"Trophy", winner:"#24 Melbourne Performance Centre Audi R8 LMS EVO II — Hamish Fitzsimmons, Paul Stokell",
+        gap:"Class win; finished 5th outright." }
+    ],
+    note:"Sources: SportsCar365 \"Schumacher Champion as Arise Ferrari Wins Adelaide Finale\" (read in full; drivers, teams, gaps, safety cars, penalties, championship outcome) and a GT REPORT headline confirming the same race winners, Nov 29 2026 (via web search; direct fetch of speedcafe.com, gt-report.com, dailysportscar.com, pitdebrief.com, gt-world-challenge-australia.com and velocitynews.co.nz was blocked in this environment). The report named the top 6 finishers overall (by team/drivers, not always by car number) plus the Am class winner; car numbers above are matched from the weekend's own published entry list (data/entries.js), which also confirms the Pro-Am/Am/Trophy class of each of those cars -- the Pro-Am order follows directly from the overall order once the one Trophy car among them (5th outright) is set aside. Evans/Schutte won by 2.8 seconds over Leitch/Pires, who held off Schumacher/Vervisch; two Safety Cars (Chris van der Drift stopped at the pit exit, then Cameron Campbell got stuck after contact with Shahin). Renee Gracie's car took a penalty for an unsafe release and John-Paul Drake spun the sister #666 Team BRM Audi. Schumacher/Vervisch's third place overturned a 1-point deficit to Rosser/Peroni to win the title, Schumacher's second in a row. Only the top 6 cars outright (plus the Am class winner) could be confirmed; the rest of the 19-car field is not listed here." },
 ];
 
 const HEADLINES = [
@@ -941,4 +956,10 @@ const HEADLINES = [
     "Lewis Hamilton and Charles Leclerc each took a 10-second penalty, Hamilton for leaving the track in a move on Norris and Leclerc for colliding with Hamilton; they finished 7th and 10th.",
     "George Russell locked up and hit the wall late while attacking for a higher spot, dropping him to 9th at the flag."
   ], "Autosport"],
+  ["adelaide-parklands|2026-11-26|gtwcau|Race 1 - GT World Challenge Australia", [
+    "Laurin Heinrich and Yasser Shahin's #92 Porsche took the lead during the mandatory pit-stop cycle and held on to win.",
+    "A safety car was needed after Graeme Dowsett and Nathan Halstead crashed at the same corner; racing resumed with 35 minutes left.",
+    "The race finished under safety car after Jack Wallis crashed heavily in the closing minutes.",
+    "Because the winning Porsche's drivers were ineligible for points, Mark Rosser took the maximum score and led Brad Schumacher by one point into the title-deciding final race."
+  ], "SportsCar365"],
 ];

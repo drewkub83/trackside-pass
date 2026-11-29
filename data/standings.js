@@ -13,21 +13,21 @@ const STANDINGS = [
   { s:"motogp", asOf:"Current after the Repsol Grand Prix of Portugal (2026-11-22).",
     classes:[
       { h:"Riders", rows:[
-        { pos:1, who:"Marc Marquez (Ducati Lenovo Team)", pts:439 },
-        { pos:2, who:"Marco Bezzecchi (Aprilia Racing)", pts:406 },
-        { pos:3, who:"Jorge Martin (Aprilia Racing)", pts:405 },
-        { pos:4, who:"Pedro Acosta (Red Bull KTM Factory Racing)", pts:318 },
-        { pos:5, who:"Ai Ogura (SuperFile Trackhouse MotoGP Team)", pts:315 },
-        { pos:6, who:"Fabio Di Giannantonio (Pertamina Enduro VR46 Racing Team)", pts:303 },
-        { pos:7, who:"Raul Fernandez (SuperFile Trackhouse MotoGP Team)", pts:283 },
+        { pos:1, who:"Marc Marquez (Ducati Lenovo Team)", pts:459 },
+        { pos:2, who:"Marco Bezzecchi (Aprilia Racing)", pts:419 },
+        { pos:3, who:"Jorge Martin (Aprilia Racing)", pts:416 },
+        { pos:4, who:"Pedro Acosta (Red Bull KTM Factory Racing)", pts:334 },
+        { pos:5, who:"Ai Ogura (SuperFile Trackhouse MotoGP Team)", pts:325 },
+        { pos:6, who:"Fabio Di Giannantonio (Pertamina Enduro VR46 Racing Team)", pts:310 },
+        { pos:7, who:"Raul Fernandez (SuperFile Trackhouse MotoGP Team)", pts:308 },
         { pos:8, who:"Alex Marquez (BK8 Gresini Racing MotoGP)", pts:208 },
         { pos:9, who:"Francesco Bagnaia (Ducati Lenovo Team)", pts:173 },
-        { pos:10, who:"Enea Bastianini (Red Bull KTM Tech3)", pts:159 },
-        { pos:11, who:"Fermin Aldeguer (BK8 Gresini Racing MotoGP)", pts:139 },
+        { pos:10, who:"Enea Bastianini (Red Bull KTM Tech3)", pts:167 },
+        { pos:11, who:"Fermin Aldeguer (BK8 Gresini Racing MotoGP)", pts:148 },
         { pos:12, who:"Brad Binder (Red Bull KTM Factory Racing)", pts:129 },
-        { pos:13, who:"Luca Marini (Honda HRC Castrol)", pts:124 },
-        { pos:14, who:"Fabio Quartararo (Monster Energy Yamaha MotoGP Team)", pts:85 },
-        { pos:15, who:"Diogo Moreira (Pro Honda LCR)", pts:78 }
+        { pos:13, who:"Luca Marini (Honda HRC Castrol)", pts:125 },
+        { pos:14, who:"Fabio Quartararo (Monster Energy Yamaha MotoGP Team)", pts:87 },
+        { pos:15, who:"Diogo Moreira (Pro Honda LCR)", pts:82 }
       ] }
     ],
     note:"(automatic update) Source: the MotoGP results service (api.pulselive.motogp.com), the riders' championship, top 15; Sprint and Grand Prix points both count. A cancelled race scores nothing." },
@@ -75,22 +75,22 @@ const STANDINGS = [
       ] }
     ],
     note:"(automatic update) Source: www.fiaformula3.com drivers' standings, top ten, read 2026-10-26. The page lists no team per driver. Check the site for the current round count." },
-  { s:"f2", asOf:"Current as of 2026-11-28, from www.fiaformula2.com (the series' own standings page).",
+  { s:"f2", asOf:"Current as of 2026-11-29, from www.fiaformula2.com (the series' own standings page).",
     classes:[
       { h:"Drivers", rows:[
-        { pos:1, who:"Rafael Camara", pts:207 },
-        { pos:2, who:"Nikola Tsolov", pts:205 },
-        { pos:3, who:"Alexander Dunne", pts:193 },
-        { pos:4, who:"Gabriele Mini", pts:165 },
-        { pos:5, who:"Noel Leon", pts:139 },
+        { pos:1, who:"Alexander Dunne", pts:219 },
+        { pos:2, who:"Nikola Tsolov", pts:213 },
+        { pos:3, who:"Rafael Camara", pts:207 },
+        { pos:4, who:"Gabriele Mini", pts:175 },
+        { pos:5, who:"Noel Leon", pts:157 },
         { pos:6, who:"Dino Beganovic", pts:137 },
         { pos:7, who:"Martinius Stenshorne", pts:118 },
-        { pos:8, who:"Joshua Dürksen", pts:98 },
-        { pos:9, who:"Kush Maini", pts:90 },
-        { pos:10, who:"Laurens van Hoepen", pts:90 }
+        { pos:8, who:"Joshua Dürksen", pts:100 },
+        { pos:9, who:"Laurens van Hoepen", pts:96 },
+        { pos:10, who:"Kush Maini", pts:94 }
       ] }
     ],
-    note:"(automatic update) Source: www.fiaformula2.com drivers' standings, top ten, read 2026-11-28. The page lists no team per driver. Check the site for the current round count." },
+    note:"(automatic update) Source: www.fiaformula2.com drivers' standings, top ten, read 2026-11-29. The page lists no team per driver. Check the site for the current round count." },
   { s:"weathertech", asOf:"Final 2026 standings after Motul Petit Le Mans (Oct 3); the season is complete.",
     classes:[
       { h:"GTP", rows:[

@@ -21,6 +21,32 @@
    "Pro-Am (overall winner)"; (2) give the top THREE of every class whenever the report names them, one line each with the car number as "#NN" ("1. #24 BMW M Team WRT ...");
    (3) a weekend with two races: write one entry per race with `race` = the race session's name; the game scores the first one. Places the report does not name stay out. */
 const RESULTS = [
+  { t:"valencia", d:"2026-11-27", s:"motogp", event:"Grand Prix of Valencia",
+    groups:[
+      { h:"Race", order:[
+        "1. #25 Raul Fernandez (SuperFile Trackhouse MotoGP Team)",
+        "2. #93 Marc Marquez (Ducati Lenovo Team)",
+        "3. #37 Pedro Acosta (Red Bull KTM Factory Racing)",
+        "4. #72 Marco Bezzecchi (Aprilia Racing)",
+        "5. #89 Jorge Martin (Aprilia Racing)",
+        "6. #79 Ai Ogura (SuperFile Trackhouse MotoGP Team)",
+        "7. #54 Fermin Aldeguer (BK8 Gresini Racing MotoGP)",
+        "8. #23 Enea Bastianini (Red Bull KTM Tech3)",
+        "9. #49 Fabio Di Giannantonio (Pertamina Enduro VR46 Racing Team)",
+        "10. #36 Joan Mir (Honda HRC Castrol)",
+        "11. #44 Pol Espargaro (Red Bull KTM Tech3)",
+        "12. #11 Diogo Moreira (Pro Honda LCR)",
+        "13. #5 Johann Zarco (Castrol Honda LCR)",
+        "14. #20 Fabio Quartararo (Monster Energy Yamaha MotoGP Team)",
+        "15. #10 Luca Marini (Honda HRC Castrol)",
+        "16. #21 Franco Morbidelli (Pertamina Enduro VR46 Racing Team)",
+        "17. #33 Brad Binder (Red Bull KTM Factory Racing)",
+        "18. #42 Alex Rins (Monster Energy Yamaha MotoGP Team)",
+        "19. #47 Augusto Fernandez (Prima Pramac Yamaha MotoGP)",
+        "20. #43 Jack Miller (Prima Pramac Yamaha MotoGP)"
+      ] }
+    ],
+    note:"(automatic update) Source: the MotoGP results service (api.pulselive.motogp.com, the data motogp.com is drawn from), full classification of the Sunday Grand Prix, race day 2026-11-29." },
   { t:"portimao", d:"2026-11-20", s:"motogp", event:"Grand Prix of Portugal",
     groups:[
       { h:"Race", order:[

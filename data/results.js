@@ -1010,4 +1010,10 @@ const HEADLINES = [
     "The race finished under safety car after Jack Wallis crashed heavily in the closing minutes.",
     "Because the winning Porsche's drivers were ineligible for points, Mark Rosser took the maximum score and led Brad Schumacher by one point into the title-deciding final race."
   ], "SportsCar365"],
+  ["valencia|2026-11-27|motogp|", [
+    "Raul Fernandez passed Marc Marquez at the end of lap two and held on to win by just over two seconds, denying Marquez a win in his farewell race.",
+    "Marquez retired from MotoGP after the race, having already clinched a record-equalling eighth premier-class title the previous weekend in Portugal.",
+    "Pedro Acosta took third for the podium in his last race with KTM before he moves to the Ducati factory team for 2027.",
+    "It was also the final Grand Prix of MotoGP's 1000cc, Michelin-tyre era, with new technical rules due in 2027."
+  ], "Reuters, The Race, Autoracing1"],
 ];

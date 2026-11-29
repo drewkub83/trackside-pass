@@ -46,7 +46,9 @@ async function viaApi(ch, key, allowSearch = true) {
   if (!live.length) return { id: null, live: false, embeddable: false, searched, why: err || "nothing live on the channel" };
   live.sort((a, b) => rank(a.snippet.title) - rank(b.snippet.title) || String((b.liveStreamingDetails || {}).actualStartTime).localeCompare(String((a.liveStreamingDetails || {}).actualStartTime)));
   const x = live[0], embeddable = !(x.status && x.status.embeddable === false);
-  return { id: x.id, live: true, embeddable, searched, title: x.snippet.title, found, others: live.length - 1, why: embeddable ? "ok" : "channel blocks embedding" };
+  return { id: x.id, live: true, embeddable, searched, title: x.snippet.title, found, others: live.length - 1, why: embeddable ? "ok" : "channel blocks embedding",
+    /* every live video on the channel, so the app can pick the one for the series on track (a channel can stream two series at once) */
+    all: live.map((v) => ({ id: v.id, title: v.snippet.title, embeddable: !(v.status && v.status.embeddable === false) })) };
 }
 
 async function viaPage(ch) {

@@ -1124,31 +1124,34 @@ function exitHub(){ hubLive.want=false; if(hubLive.playing) stopHubLive(); hubMo
    Pages under /api/. SITE is where the app is hosted; a local test or a file:// page borrows the functions from there. */
 const SITE="https://tracksidepass.com";
 function fnUrl(n){ const h=location.hostname; if(/netlify\.app$/.test(h)) return `/.netlify/functions/${n}`; if(/^(localhost|127\.0\.0\.1)$/.test(h)||location.protocol==="file:") return `${SITE}/api/${n}`; return `/api/${n}`; }
-let hubLive={ch:null,name:"",want:false,playing:false,vid:null,embed:true,looking:false};
+let hubLive={ch:null,key:null,q:null,live:null,checked:0,name:"",want:false,playing:false,vid:null,embed:true,looking:false};
 /* YouTube no longer reliably plays embed/live_stream?channel=…, so ask our function (netlify/functions/ytlive.mjs)
    for the video that is live right now and embed that. Some channels forbid playback outside YouTube (the embed
    only says "This video is unavailable"); then, or when no live video can be found, offer YouTube itself instead,
    which in the iPhone app opens in the in-app browser sheet. */
 async function resolveHubLive(){
-  const ch=hubLive.ch; if(!ch||hubLive.looking) return; hubLive.looking=true; hubLive.vid=null;
-  try{ let j={}; for(const c of ch.split("|")){ const r=await fetch(fnUrl("ytlive")+"?ch="+encodeURIComponent(c)); j=r.ok?await r.json():{}; if(j.id) break; }   /* "idA|idB": a series that streams on two channels (McLaren Trophy Europe); the first one that is live wins */
-    if(hubLive.ch===ch){ hubLive.vid=j.id||""; hubLive.embed=j.embeddable!==false; } }
-  catch(e){ if(hubLive.ch===ch) hubLive.vid=""; }
-  hubLive.looking=false;
-  const box=document.getElementById("hubLive"); if(box&&hubLive.playing&&hubLive.ch===ch) box.innerHTML=hubLiveHtml();
+  const key=hubLive.ch, q=hubLive.q; if(!key||hubLive.looking) return; hubLive.looking=true; hubLive.vid=null; let sure=false;
+  try{ let j={}; for(const c of key.split("|")){ const r=await fetch(fnUrl("ytlive")+"?ch="+encodeURIComponent(c)); j=r.ok?await r.json():{}; if(j.id){ if(q){ const m=(j.all||[]).filter(v=>q.test(v.title))[0]; if(m){ j={id:m.id,embeddable:m.embeddable,live:true}; break; } j={id:null,live:false}; continue; } break; } }   /* "idA|idB": a series that streams on two channels (McLaren Trophy Europe); the first one that is live wins. q: the live title must match (a channel that streams two series) */
+    sure=j.live===false||!!j.id;
+    if(hubLive.ch===key){ hubLive.vid=j.id||""; hubLive.embed=j.embeddable!==false; hubLive.live=sure?!!j.id:null; } }
+  catch(e){ if(hubLive.ch===key){ hubLive.vid=""; hubLive.live=null; } }
+  hubLive.looking=false; hubLive.checked=Date.now();
+  const box=document.getElementById("hubLive"); if(box&&hubLive.ch===key){ if(hubLive.playing) box.innerHTML=hubLiveHtml(); else { box.hidden=hubLive.live===false; box.innerHTML=hubLiveHtml(); } }
 }
+/* the card appears only when the stream is really live on YouTube (checked on the server, shared by every phone, about once a minute); if YouTube cannot be reached it still appears, so the Watch button can try */
 function updateHubLive(sr){
   const box=document.getElementById("hubLive"); if(!box) return;
-  if(!sr||!sr.yt){ if(hubLive.playing){ box.innerHTML=""; hubLive.playing=false; } hubLive.ch=null; box.hidden=true; return; }
-  const changed=sr.yt!==hubLive.ch; hubLive.name=sr.name;
-  if(changed){ hubLive.ch=sr.yt; hubLive.vid=null; hubLive.embed=true; hubLive.playing=hubLive.want; box.innerHTML=hubLiveHtml(); if(hubLive.playing) resolveHubLive(); }
+  if(!sr||!sr.yt){ if(hubLive.playing){ box.innerHTML=""; hubLive.playing=false; } hubLive.ch=null; hubLive.q=null; box.hidden=true; return; }
+  const key=sr.yt+"|"+(sr.q?sr.q.source:""), changed=hubLive.key!==key; hubLive.name=sr.name; hubLive.q=sr.q||null;
+  if(changed){ hubLive.key=key; hubLive.ch=sr.yt; hubLive.vid=null; hubLive.embed=true; hubLive.live=null; hubLive.checked=0; hubLive.playing=hubLive.want; box.innerHTML=hubLiveHtml(); box.hidden=!hubLive.playing; }
   else if(!hubLive.playing) box.innerHTML=hubLiveHtml();   /* not playing: cheap to refresh; playing: leave the iframe alone */
-  box.hidden=false;
+  if(!hubLive.looking&&(hubLive.playing?hubLive.vid===null:Date.now()-(hubLive.checked||0)>60000)) resolveHubLive();
+  if(hubLive.playing||hubLive.live!==false) box.hidden=hubLive.live===null&&!hubLive.playing&&!hubLive.checked; else box.hidden=true;
 }
 function hubLiveUrl(){ return hubLive.vid?`https://www.youtube.com/watch?v=${hubLive.vid}`:`https://www.youtube.com/channel/${hubLive.ch.split("|")[0]}/live`; }
 function openHubLiveYouTube(){ openLiveTiming(hubLiveUrl()); }
 function hubLiveHtml(){
-  const head=`<div class="hubLiveRow"><span class="hubLiveDot"></span><h4 style="margin:0">Live now: ${esc(hubLive.name)} race</h4></div>`;
+  const head=`<div class="hubLiveRow"><span class="hubLiveDot"></span><h4 style="margin:0">Live now: ${esc(hubLive.name)}</h4></div>`;
   const yt=(label,cls)=>`<button class="btn ${cls} hubLiveOpen" onclick="openHubLiveYouTube()">${label}</button>`;
   if(!hubLive.playing) return head+`<button class="btn primary hubLivePlay" style="margin-top:10px" onclick="playHubLive()">Watch here</button>`;
   if(hubLive.vid===null) return head+`<div class="liveWrap"><div class="liveFinding" style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:14px">Finding the stream…</div></div><button class="btn quiet hubLiveStop" onclick="stopHubLive()">Stop stream</button>`;
@@ -1921,6 +1924,12 @@ function renderSessSheet(){
   document.getElementById("rsList").innerHTML=shown.map(x=>`<div class="rsRow"><span class="rsPos">${esc(x.pos)}</span><span class="gmNo">#${esc(x.num)}</span><span class="gmTxt"><b>${esc(x.name)}</b><small>${esc(x.team||"")}${x.cls&&cl.length<2?(x.team?" · ":"")+esc(x.cls):""}${!q&&x.grid?" · started "+esc(x.grid):""}</small></span><span class="rsTime">${esc(q?x.time:(x.time||x.status||""))}${q&&x.seg&&x.seg!=="Q3"?`<small>out in ${esc(x.seg)}</small>`:""}</span></div>`).join("");
 }
 const STREAM_TAIL_MIN=20;
+/* where a session streams free on YouTube: the series' own channel (SERIES.yt), else a one-weekend support series listed on the event itself (events[].streams = [{m: regex on the session name, ch: channel id, name, q?: regex the live title must match, default m}]) */
+function streamFor(n,cur){
+  const sr=seriesFor(n); if(sr&&sr.yt) return {yt:sr.yt,name:sr.name};
+  const today=localToday(), ev=((cur&&cur.events)||[]).filter(e=>e.d<=today&&(e.streams||[]).some(x=>new RegExp(x.m,"i").test(n))).sort((a,b)=>b.d.localeCompare(a.d))[0]; const st=ev&&ev.streams.find(x=>new RegExp(x.m,"i").test(n));
+  return st?{yt:st.ch,name:st.name||st.m,q:new RegExp(st.q||st.m,"i")}:null;
+}
 function hubLiveStream(c){
   const {ss,now}=c;
   /* "watch live": only for a RACE of a series confirmed to stream its own races free on YouTube (data/series.js `yt`).
@@ -1929,9 +1938,9 @@ function hubLiveStream(c){
      Unlike the session cards (which drop a session 10 minutes before its end) the stream stays up through the whole race, the
      last minutes are the ones that matter, and for STREAM_TAIL_MIN after the scheduled end, since races run over and the podium follows. */
   /* a race running now beats one in its after-the-flag tail, so the next series' race takes over the moment it starts */
-  const streams=ss.filter(x=>x.start<=now&&now<(+x.end)+STREAM_TAIL_MIN*60000&&kindOf(x.n)==="race"&&(seriesFor(x.n)||{}).yt);
+  const streams=ss.filter(x=>x.start<=now&&now<(+x.end)+STREAM_TAIL_MIN*60000&&kindOf(x.n)!=="practice"&&streamFor(x.n,cur));
   const liveRace=streams.filter(x=>now<x.end).sort((a,b)=>b.start-a.start)[0]||streams.sort((a,b)=>b.end-a.end)[0];
-  updateHubLive(liveRace?seriesFor(liveRace.n):null);
+  updateHubLive(liveRace?streamFor(liveRace.n,cur):null);
   const liveStreamHtml="";
   return liveStreamHtml;
 }

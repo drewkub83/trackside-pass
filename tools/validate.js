@@ -45,6 +45,7 @@ for (const f of trackFiles) {
 const endDay = (e) => { const d = new Date(e.d + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + (e.t || 1) - 1); return d.toISOString().slice(0, 10); };
 for (const t of Object.values(tracks)) {
   if (!exists(`data/maps/${t.id}.js`)) err(`${t.id}: data/maps/${t.id}.js is missing`);
+  for (const e of t.events || []) for (const x of e.streams || []) { try { new RegExp(x.m); if (x.q) new RegExp(x.q); } catch (_) { err(`${t.id}: bad stream regex ${x.m}`); } if (!/^UC[\w-]{22}$/.test(x.ch || "")) err(`${t.id}: bad stream channel ${x.ch}`); }
   for (const e of t.events || []) if (!/^\d{4}-\d\d-\d\d$/.test(e.d || "") || !e.e) err(`${t.id}: bad event ${JSON.stringify(e).slice(0, 80)}`);
   for (const s of t.sessions || []) {
     if (!/^\d{4}-\d\d-\d\d$/.test(s.d || "") || !/^\d\d:\d\d$/.test(s.s || "") || !s.n) { err(`${t.id}: bad session ${JSON.stringify(s).slice(0, 80)}`); continue; }

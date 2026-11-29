@@ -174,7 +174,7 @@ async function scheduleStarAlerts(ask){
   await LN.schedule({notifications:out.slice(0,40).map(({t,s},i)=>({id:STAR_ID_BASE+i,...alertCopy(t,s,leadMin),sound:"racecar.caf",schedule:{at:new Date(s.start.getTime()-lead)}}))});
 }
 function hubToggleGoing(){ const fo=focusAt(cur); if(!fo) return; const on=!isGoing(cur,fo.first); setGoing(cur,fo.first,on); renderHub(); renderHero(); toast(on?`You're going: ${cur.short}`:"Removed from your races"); }
-function nextGoing(){ const out=[]; TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(isGoing(t,e)&&!eventDone(t,e)) out.push({t,e}); })); return out.sort((a,b)=>a.e.d.localeCompare(b.e.d))[0]||null; }
+function nextGoing(skip){ const out=[]; TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(isGoing(t,e)&&!eventDone(t,e)&&!(skip&&skip.has(t.id+"|"+e.d))) out.push({t,e}); })); return out.sort((a,b)=>a.e.d.localeCompare(b.e.d))[0]||null; }
 /* race week: a one-time celebration banner, the first time the app is opened during the week of a
    race you've marked "going" -- from 7 days before it starts through its last day. Shown once per
    event (tracked by the same t.id|date|name key "going" already uses), never again after that. */
@@ -219,13 +219,13 @@ function allOrderOf(c){ return TRACKS.flatMap(t=>t.events.filter(e=>inChamp(c,e)
 function stopsOf(c){ return (c.stops||[]).filter(s=>!TRACKS.some(t=>t.id===s.id)&&localToday()<=eventEnd(s)).sort((a,b)=>a.d.localeCompare(b.d)); }   /* venues without a map yet */
 const imsaOrder=()=>orderOf(champ("imsa")), imsaCurrent=()=>imsaOrder()[0]||null;   /* IMSA: the race on now, or the next one */
 /* the soonest race at each venue across every championship (home hero, passport order, weather, sun times) */
-function anyOrder(){ const rk={}; orderedChamps().forEach((x,i)=>{ rk[x.id]=i; }); const rank=c=>c.id in rk?rk[c.id]:99;   /* weekends that start the same day: the series you arranged first leads */
-  const L=TRACKS.map(t=>{ const x=CHAMPS.filter(followed).map(c=>({c,e:nextIn(c,t)})).filter(z=>z.e).sort((a,b)=>a.e.d.localeCompare(b.e.d)||rank(a.c)-rank(b.c))[0]; return x?{t,e:x.e,c:x.c}:null; }).filter(Boolean).sort((a,b)=>a.e.d.localeCompare(b.e.d)||rank(a.c)-rank(b.c));
+function anyOrder(skip){ const rk={}; orderedChamps().forEach((x,i)=>{ rk[x.id]=i; }); const rank=c=>c.id in rk?rk[c.id]:99;   /* weekends that start the same day: the series you arranged first leads */
+  const L=TRACKS.map(t=>{ const x=CHAMPS.filter(followed).map(c=>({c,e:nextIn(c,t)})).filter(z=>z.e).sort((a,b)=>a.e.d.localeCompare(b.e.d)||rank(a.c)-rank(b.c))[0]; return x?{t,e:x.e,c:x.c}:null; }).filter(Boolean).filter(x=>!(skip&&skip.has(x.t.id+"|"+x.e.d))).sort((a,b)=>a.e.d.localeCompare(b.e.d)||rank(a.c)-rank(b.c));
   /* weekends that start within TIE_DAYS of the first one count as the same race week: the series you arranged first in Settings leads (a Thursday start and a Friday start are one week), the rest follow by date */
   if(!L.length) return L; const d0=L[0].e.d, near=L.filter(x=>daysBetween(d0,x.e.d)<=TIE_DAYS).sort((a,b)=>rank(a.c)-rank(b.c)||a.e.d.localeCompare(b.e.d));
   return near.concat(L.filter(x=>!near.includes(x))); }
 const TIE_DAYS=2;
-const nextAny=()=>anyOrder()[0]||null;
+const nextAny=skip=>anyOrder(skip)[0]||null;
 function nextAt(t){ return CHAMPS.map(c=>nextIn(c,t)).filter(Boolean).sort((a,b)=>a.d.localeCompare(b.d))[0]||null; }
 function champsAt(t,e){ const last=eventEnd(e); return CHAMPS.filter(c=>{ if(c.optIn) return false; const n=nextIn(c,t); return n&&n.d<=last&&eventEnd(n)>=e.d; }); }   /* which series race at this venue that weekend -- support series never headline this */
 
@@ -236,7 +236,9 @@ function atTrackPick(){
   for(const t of TRACKS){ const e=(t.events||[]).filter(e=>daysBetween(today,e.d)<=1&&eventEnd(e)>=today&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; if(e&&homeAtTrack(t)) return {t,e}; }
   return null;
 }
-function heroPick(){ const at=atTrackPick(); if(at) return at; const g=nextGoing(), gnear=!!g&&daysBetween(localToday(),g.e.d)<=goDays(), c=gnear?g:nextAny(); return c?{t:c.t,e:c.e}:null; }
+/* weekends that already have a race recap tile on Home (every race run, results in): the big tile and "This week" leave them to the recap (Nov 29 2026) */
+function recapSkipSet(){ try{ return new Set(recapWeekends().filter(x=>!homeAtTrack(x.t)).map(x=>x.t.id+"|"+x.e.d)); }catch(e){ return new Set(); } }
+function heroPick(){ const at=atTrackPick(); if(at) return at; const skip=recapSkipSet(), g=nextGoing(skip), gnear=!!g&&daysBetween(localToday(),g.e.d)<=goDays(), c=gnear?g:nextAny(skip); return c?{t:c.t,e:c.e}:null; }
 /* Once a weekend is over (every race run, results in) the big Home tile gives way to that weekend's race recaps until Monday, unless you are at that track
    (then the tile stays: the weekend is still "happening" for you). Recaps are for the main series you follow; a tile opens the Postrace hub. */
 const AT_TRACK={};
@@ -256,9 +258,8 @@ function recapWeekends(){
   return out.sort((a,b)=>b.e.d.localeCompare(a.e.d));
 }
 function resWinner(r){ const g=(r.groups||[])[0]||{}, l=(g.order&&g.order[0])||g.winner||""; return String(l).replace(/^\d+\.\s*/,"").replace(/^#\S+\s+/,"").replace(/\s*\(.*$/,"").replace(/ — .*$/,""); }
-function renderRecapTiles(wk){
-  const el=document.getElementById("hero"); document.documentElement.dataset.wk=wk[0].res[0].s;
-  el.innerHTML=wk.flatMap(({t,e,res})=>res.map(r=>{ const hl=headlinesList(r)[0], w=resWinner(r), nm=watchSeriesName({s:r.s})||r.s;
+function recapTilesHtml(wk){
+  return wk.flatMap(({t,e,res})=>res.map(r=>{ const hl=headlinesList(r)[0], w=resWinner(r), nm=watchSeriesName({s:r.s})||r.s;
     return `<button class="hero heroRecap" data-s="${esc(r.s)}" onclick="openTrack('${t.id}','home')">
       <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
       <span class="kick">Race recap · ${esc(nm)}</span>
@@ -266,16 +267,20 @@ function renderRecapTiles(wk){
       ${w?`<div class="rcWin"><small>Winner</small>${esc(w)}</div>`:""}${hl?`<p class="rcHl">${esc(hl)}</p>`:""}
       <span class="stGo">Open the recap &rsaquo;</span></button>`; })).join("");
 }
+function renderRecapTiles(wk){ const el=document.getElementById("hero"); document.documentElement.dataset.wk=wk[0].res[0].s; el.innerHTML=recapTilesHtml(wk); }
 function renderHero(){
-  const wkr=recapWeekends().filter(x=>!homeAtTrack(x.t)); if(wkr.length){ renderRecapTiles(wkr); return; }
-  const at=atTrackPick(), g=at?null:nextGoing(), gnear=!!g&&daysBetween(localToday(),g.e.d)<=goDays(), c=at||(gnear?g:nextAny()), el=document.getElementById("hero"); if(!c){ el.innerHTML=""; return; }
+  /* finished weekends get race recap tiles; a weekend that is on now (or starts within 3 days) still leads, ABOVE the recaps (Nov 29 2026: F1 vanished from the top once GT World and MotoGP finished) */
+  const wkr=recapWeekends().filter(x=>!homeAtTrack(x.t)), skip=new Set(wkr.map(x=>x.t.id+"|"+x.e.d));
+  const at=atTrackPick(), g=at?null:nextGoing(skip), gnear=!!g&&daysBetween(localToday(),g.e.d)<=goDays(), c=at||(gnear?g:nextAny(skip)), el=document.getElementById("hero");
+  if(wkr.length&&!(c&&daysBetween(localToday(),c.e.d)<=3)){ renderRecapTiles(wkr); return; }
+  if(!c){ el.innerHTML=""; return; }
   const {t,e}=c, today=localToday(), on=e.d<=today, n=daysBetween(today,e.d), day=Math.min(e.t||1,daysBetween(e.d,today)+1), who=champsAt(t,e).map(x=>x.name).join(" + ")||e.s;
   document.documentElement.dataset.wk=(champsAt(t,e)[0]||{}).id||"";   /* the series colour of the weekend on screen (Pit Board style) */
   el.innerHTML=`<button class="hero" data-s="${(champsAt(t,e)[0]||{}).id||""}" onclick="openTrack('${t.id}','home')">
     <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
-    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div></button>`;
+    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div></button>`+(wkr.length?recapTilesHtml(wkr):"");
 }
 /* "Your series, next up": a card for each followed series whose next race is within SEASON_CARD_DAYS (or on now): the race,
    a season opener/finale tag, and -- only while the NEXT race is in the same season as the last result -- who won last
@@ -292,9 +297,10 @@ function seasonRole(c,pick){
 }
 function renderSeason(){
   const el=document.getElementById("season"); if(!el) return; const today=localToday();
-  const hero=(typeof heroPick==='function')?heroPick():null;
+  const hero=(typeof heroPick==='function')?heroPick():null, recapSkip=recapSkipSet();
   const cards=orderedChamps().filter(followed).map(c=>{
     const o=orderOf(c)[0], st=stopsOf(c)[0], pick=o&&(!st||o.e.d<=st.d)?{t:o.t.short,e:o.e,id:o.t.id}:st?{t:st.short,e:st}:null; if(!pick) return "";
+    if(pick.id&&recapSkip.has(pick.id+"|"+pick.e.d)) return "";   /* the weekend is over and has its race recap tile above */
     if(hero&&pick.id===hero.t.id&&pick.e.d===hero.e.d) return "";   /* the big tile above already shows this weekend */
     const n=daysBetween(today,pick.e.d); if(n>SEASON_CARD_DAYS) return "";
     const when=pick.e.d<=today?"On now":n===1?"Tomorrow":`In ${n} days`, yr=pick.e.d.slice(0,4);

@@ -17,6 +17,10 @@ for (const f of ["js/app.js", "js/passport.js", "js/racelog.js", "js/native.js",
 }
 for (const f of ["gtwce", "ytlive", "session", "recap"]) { try { cp.execFileSync(process.execPath, ["--check", path.join(ROOT, `netlify/functions/${f}.mjs`)], { stdio: "pipe" }); } catch (e) { err(`netlify/functions/${f}.mjs: syntax error`); } }
 
+/* 1b. every MAIN series carries everything the new-series checklist asks for (tools/series_audit.js, docs/new-series-checklist.md) */
+try { cp.execFileSync(process.execPath, [path.join(ROOT, "tools/series_audit.js"), "--strict"], { stdio: "pipe" }); }
+catch (e) { err("series audit: " + String(e.stdout || e.message).split("\n").filter(l => /^MISSING/.test(l)).join(" | ")); }
+
 /* 2. data files load */
 const NON_TRACK = ["champs.js", "series.js", "results.js", "standings.js", "watch.js", "entries.js", "news.js"];
 const loadGlobal = (file, name, prelude = "") => {

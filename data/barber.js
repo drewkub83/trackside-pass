@@ -25,6 +25,6 @@ TRACKS.push({
   "nturns":17,
   "turns":[],
   "rev":7,
-  "tw":5.7,
-  "lw":0.82
+  "tw":7.74,
+  "lw":0.935
 });

@@ -7,7 +7,7 @@ TRACKS.push({
   "opened":1947,
   "blurb":"Martinsville Speedway, the short track at Ridgeway, Virginia, shaped like a paperclip, with racing since 1947. The NASCAR Cup Series races here on Nov 1, 2026, Apr 18, 2027, Nov 7, 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "vb":[0,0,800,701],
+  "tw":1.75,"lw":0.211,"vb":[0,0,800,701],
   "geo":{"n":36.640939,"s":36.626396,"w":-79.859415,"e":-79.838799},
   "path":"M313.4,363.6 L342.7,293.9 L344.5,286.2 L344.9,280.3 L343.1,274.3 L340.6,269.0 L336.5,264.0 L330.3,260.5 L325.0,258.9 L318.9,258.7 L311.3,261.2 L305.8,264.8 L300.4,270.0 L296.5,276.2 L278.5,323.3 L258.2,371.4 L257.2,378.2 L257.4,384.0 L258.8,389.5 L261.1,393.8 L265.2,397.6 L269.9,400.6 L275.0,401.9 L281.4,401.9 L287.3,401.0 L293.7,398.4 L298.4,394.7 L302.7,388.7 L306.0,380.9 L313.4,363.6",
   "labels":[],

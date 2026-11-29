@@ -7,7 +7,7 @@ TRACKS.push({
   "opened":2006,
   "blurb":"Iowa Speedway, the 0.875-mile short track at Newton, Iowa, opened in 2006. The NASCAR Cup Series races here on Jul 4, 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "vb":[-87,0,1080,1998],
+  "tw":8.12,"lw":0.982,"vb":[-87,0,1080,1998],
   "geo":{"n":41.686906,"s":41.667544235974546,"w":-93.02062758375,"e":-93.00666723375001},
   "path":"M365.7,1355.2 L392.2,1385.0 L428.3,1423.0 L456.6,1445.0 L506.8,1476.0 L540.4,1489.6 L560.3,1492.1 L586.0,1490.4 L610.5,1485.1 L631.0,1476.5 L645.4,1466.5 L661.1,1453.6 L672.4,1441.2 L683.6,1424.7 L690.2,1409.4 L695.0,1394.6 L697.4,1379.4 L697.7,1361.4 L697.4,1349.2 L693.7,1333.0 L679.4,1299.8 L666.7,1278.5 L568.8,1152.8 L518.4,1088.5 L496.2,1068.0 L473.8,1052.3 L451.8,1040.7 L430.8,1036.0 L416.1,1033.7 L399.5,1033.7 L374.8,1037.7 L356.7,1042.4 L342.4,1049.2 L327.3,1060.1 L313.0,1075.7 L300.1,1094.7 L291.4,1111.7 L284.3,1131.5 L282.7,1146.4 L281.9,1165.4 L283.1,1186.5 L286.4,1203.1 L294.7,1227.9 L309.2,1264.3 L337.0,1314.3 L355.3,1342.0 L365.7,1355.2",
   "labels":[],

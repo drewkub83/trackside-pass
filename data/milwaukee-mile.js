@@ -7,7 +7,7 @@ TRACKS.push({
   "opened":1903,
   "blurb":"The Milwaukee Mile, a 1.015-mile (1.634 km) oval at Wisconsin State Fair Park in West Allis, Wisconsin, with racing since 1903, commonly called the world's oldest operating motor speedway. NTT INDYCAR SERIES races here on the Saturday and Sunday of its late-August 2027 weekend.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane and roads from OpenStreetMap; gates, entrances, grandstand entrances, restrooms, first aid, restaurants, concessions, parking and camping placed from the official 2026 Snap-on INDYCAR Weekend track map (a rotated plan: positions approximate). Turn numbers follow the earlier INDYCAR map."},
-  "vb":[0,0,800,856],
+  "tw":1.89,"lw":0.228,"vb":[0,0,800,856],
   "geo":{"n":43.032537,"s":42.999144,"w":-88.034495,"e":-87.991955},
   "path":"M422.9,372.0 L427.6,374.1 L432.7,375.8 L437.4,376.4 L442.2,376.5 L447.3,375.9 L452.7,374.0 L458.1,371.0 L462.9,367.1 L466.4,362.5 L469.0,356.8 L470.9,351.2 L472.3,345.3 L472.7,339.0 L473.5,285.2 L473.4,258.0 L472.3,250.6 L470.0,242.1 L468.3,238.0 L465.6,234.1 L461.2,229.3 L455.6,225.8 L450.0,223.5 L445.4,222.3 L441.3,221.7 L438.4,221.7 L432.2,222.6 L429.1,223.6 L425.5,225.4 L418.4,230.6 L415.1,233.7 L411.2,239.9 L409.8,243.2 L408.2,248.9 L407.4,253.3 L407.2,256.3 L406.3,280.9 L405.4,334.2 L405.9,341.3 L406.6,345.6 L409.1,355.1 L411.8,360.9 L416.7,367.0 L422.9,372.0",
   "labels":[[423,364,"Turn 1"],[463,359,"Turn 2"],[461,221,"Turn 3"],[426,217,"Turn 4"]],

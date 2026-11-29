@@ -7,7 +7,7 @@ TRACKS.push({
   "opened":1959,
   "blurb":"Daytona International Speedway, the 2.5-mile (4.023 km) tri-oval in Daytona Beach, Florida, that opened in 1959. It hosts the NASCAR Cup Series Speedweeks from the Wheatley Vodka Clash (Feb 13, 2027) to the Daytona 500 (Feb 21), and returns for a summer race on Aug 28.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "vb":[0,0,800,927],
+  "tw":4.42,"lw":0.534,"vb":[0,0,800,927],
   "geo":{"n":29.206485,"s":29.161601,"w":-81.088311,"e":-81.044126},
   "path":"M246.0,494.3 L255.7,456.3 L259.1,442.0 L262.0,431.3 L268.0,412.1 L269.8,407.3 L276.3,394.7 L281.9,386.5 L290.3,376.9 L295.4,372.0 L301.7,366.8 L314.9,358.0 L355.4,332.4 L367.5,324.9 L379.6,318.1 L386.1,315.0 L395.3,311.6 L404.2,309.6 L410.4,309.1 L415.9,309.3 L419.7,309.8 L427.3,311.6 L434.3,314.2 L440.6,317.7 L448.1,323.2 L450.7,325.5 L453.6,328.7 L458.5,335.5 L462.7,343.3 L464.1,346.5 L465.6,352.0 L467.1,359.8 L467.3,367.0 L466.5,374.3 L464.8,381.4 L461.9,389.5 L453.9,403.4 L346.6,550.6 L342.8,555.0 L336.6,561.0 L333.9,563.3 L328.4,567.1 L324.3,569.4 L319.5,571.5 L310.9,574.0 L302.9,575.2 L294.6,575.2 L286.2,573.8 L278.5,571.3 L271.1,567.8 L264.9,563.7 L258.7,558.2 L253.7,552.4 L249.0,545.2 L247.4,542.2 L244.9,535.3 L243.5,529.4 L242.8,518.3 L243.5,508.9 L245.2,498.6 L246.0,494.3",
   "labels":[],

@@ -589,7 +589,7 @@ function openTrackNow(id,from){
   document.getElementById("mapTabBtn").click();
   window.scrollTo(0,0);
   wx=null; wxToast=null; renderWx(); loadWeather();
-  limits=null; view=fitted=fitView(); applyView(); { const w=document.getElementById("mapWrap"); lastSize=w.clientWidth+"x"+w.clientHeight; }
+  limits=null; view=fitted=clampView(fitView()); applyView(); { const w=document.getElementById("mapWrap"); lastSize=w.clientWidth+"x"+w.clientHeight; }
   hubFullFor=null; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } if(isWide()) setWideRight("events"); checkRaceWeek();
   /* resume live GPS automatically if it's already been allowed before, same consent-respecting check the
      hub and race-week banner use -- never asks cold, only picks back up for someone who already said yes.
@@ -674,13 +674,14 @@ function renderMap(){ limits=null; lastTwf=1; lastRzf=1; document.getElementById
   document.getElementById("mapHolder").innerHTML = `
   <svg viewBox="${t.vb.join(" ")}" id="mapSvg"${t.lw?` style="--lw:${t.lw}"`:""} role="img" aria-label="Venue map of ${t.short}">
     <defs><pattern id="grass" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="var(--grass)"/><circle cx="6" cy="6" r="1" fill="var(--grass-2)" opacity=".35"/><circle cx="19" cy="17" r="1" fill="var(--grass-2)" opacity=".35"/></pattern></defs>
+    <clipPath id="mapClip"><rect x="${t.vb[0]}" y="${t.vb[1]}" width="${t.vb[2]}" height="${t.vb[3]}"/></clipPath>
     <rect x="${t.vb[0]}" y="${t.vb[1]}" width="${t.vb[2]}" height="${t.vb[3]}" fill="url(#grass)"/>
-    ${baseSvg(t)}
+    <g clip-path="url(#mapClip)">${baseSvg(t)}</g>
     ${t.pit?`<path class="twx" data-w="${(6.4*(t.tw||7)/7).toFixed(2)}" d="${t.pit}" fill="none" stroke="var(--track-edge)" stroke-width="${(6.4*(t.tw||7)/7).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><path class="twx" data-w="${(4*(t.tw||7)/7).toFixed(2)}" d="${t.pit}" fill="none" stroke="var(--pit)" stroke-width="${(4*(t.tw||7)/7).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`:""}
     <path class="twx" data-w="${((t.tw||7)*9/7).toFixed(2)}" d="${t.path}" fill="none" stroke="var(--track-edge)" stroke-width="${((t.tw||7)*9/7).toFixed(2)}" stroke-linejoin="round"/>
     <path class="twx" data-w="${t.tw||7}" id="trackPath" d="${t.path}" fill="none" stroke="var(--track)" stroke-width="${t.tw||7}" stroke-linejoin="round"/>
-    ${t.sfArrow?`<g class="sfa" transform="translate(${t.sfArrow[0]},${t.sfArrow[1]}) rotate(${t.sfArrow[2]})"><g class="sc noturn"><path d="M-9,0 H6 M1,-5 L6,0 L1,5" fill="none" stroke="#16181B" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="M-9,0 H6 M1,-5 L6,0 L1,5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`:""}
-    <g class="sf" transform="translate(${t.sf[0]},${t.sf[1]}) rotate(${t.sfArrow?t.sfArrow[2]:0})"><rect x="-2.4" y="-5.5" width="4.8" height="11" fill="#fff"/><rect x="-2.4" y="-5.5" width="2.4" height="2.75" fill="#16181B"/><rect x="0" y="-2.75" width="2.4" height="2.75" fill="#16181B"/><rect x="-2.4" y="0" width="2.4" height="2.75" fill="#16181B"/><rect x="0" y="2.75" width="2.4" height="2.75" fill="#16181B"/></g>
+    ${t.sfArrow?`<g class="sfa" transform="translate(${t.sfArrow[0]},${t.sfArrow[1]}) rotate(${t.sfArrow[2]}) scale(${((t.tw||7)/7).toFixed(3)})"><g class="sc noturn"><path d="M-9,0 H6 M1,-5 L6,0 L1,5" fill="none" stroke="#16181B" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="M-9,0 H6 M1,-5 L6,0 L1,5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`:""}
+    <g class="sf" transform="translate(${t.sf[0]},${t.sf[1]}) rotate(${t.sfArrow?t.sfArrow[2]:0}) scale(${((t.tw||7)/7).toFixed(3)})"><rect x="-2.4" y="-5.5" width="4.8" height="11" fill="#fff"/><rect x="-2.4" y="-5.5" width="2.4" height="2.75" fill="#16181B"/><rect x="0" y="-2.75" width="2.4" height="2.75" fill="#16181B"/><rect x="-2.4" y="0" width="2.4" height="2.75" fill="#16181B"/><rect x="0" y="2.75" width="2.4" height="2.75" fill="#16181B"/></g>
     ${(t.labels||[]).map(([x,y,l,s])=>`<g class="cl${s==="lm"?" lm":""}" transform="translate(${x},${y})"><g class="sc"><text text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" stroke="var(--paper)" stroke-width="3" paint-order="stroke">${l}</text></g></g>`).join("")}
     <g id="lotLayer" style="display:${parking?'':'none'}">${lotLayerSvg(t)}</g>
     <g id="routeLayer"></g>
@@ -2510,13 +2511,24 @@ function fitView(){ const f=frame(), c=circuitBox(); return f&&c?viewFor(f,...c)
 /* zoom-out never goes past this many times the fitted circuit's width, even where parking and gates lie far away (you can still pan there zoomed in) */
 const MAX_OUT=2;
 let limits=null;
+/* where the map has something to show (Nov 29 2026): the streets, the circuit and every badge, plus a small margin, clipped to the downloaded rectangle. The screen never shows ground beyond this (no blank grass past the last street), and zoom-out stops where the screen would. */
+function dataExtent(t,c,pts){
+  let x0=c[0],y0=c[1],x1=c[2],y1=c[3];
+  if(t._ext0===undefined){ let a=1e9,b=1e9,e=-1e9,g=-1e9; const re=/-?\d+\.?\d*/g;
+    ((t.base&&t.base.lines)||[]).forEach(l=>{ const n=l.d.match(re)||[]; for(let i=0;i+1<n.length;i+=2){ const x=+n[i], y=+n[i+1]; if(x<a)a=x; if(x>e)e=x; if(y<b)b=y; if(y>g)g=y; } });
+    t._ext0=a<1e9?[a,b,e,g]:null; }
+  if(t._ext0){ x0=Math.min(x0,t._ext0[0]); y0=Math.min(y0,t._ext0[1]); x1=Math.max(x1,t._ext0[2]); y1=Math.max(y1,t._ext0[3]); }
+  pts.forEach(p=>{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
+  const px=(x1-x0)*.04, py=(y1-y0)*.04, v=t.vb;
+  return [Math.max(v[0],x0-px),Math.max(v[1],y0-py),Math.min(v[0]+v[2],x1+px),Math.min(v[1]+v[3],y1+py)];
+}
 function computeLimits(){
   const f=frame(), c=circuitBox(); if(!f||!c){ limits=null; return; }
-  let [x0,y0,x1,y1]=c; const ov=layoutOverrides();
-  cur.pois.map(p=>applyOv(p,ov[pid(p)])).concat(userStands()).forEach(p=>{ if(p.del) return; x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
-  const px=(x1-x0)*.06, py=(y1-y0)*.06, v=cur.vb; x0=Math.max(v[0],x0-px); y0=Math.max(v[1],y0-py); x1=Math.min(v[0]+v[2],x1+px); y1=Math.min(v[1]+v[3],y1+py);
+  let [x0,y0,x1,y1]=c; const ov=layoutOverrides(), pts=cur.pois.map(p=>applyOv(p,ov[pid(p)])).concat(userStands()).filter(p=>!p.del);
+  pts.forEach(p=>{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
+  const E=dataExtent(cur,c,pts), px=(x1-x0)*.06, py=(y1-y0)*.06, v=[E[0],E[1],E[2]-E[0],E[3]-E[1]]; x0=Math.max(v[0],x0-px); y0=Math.max(v[1],y0-py); x1=Math.min(v[0]+v[2],x1+px); y1=Math.min(v[1]+v[3],y1+py);
   const fv=viewFor(f,...c);   /* the fitted view's visible part (middle two thirds of the holder): always allowed, so the opening view is never pushed */
-  limits={fw:fv[2],F:{x:fv[0]+fv[2]*(1-1/HK)/2,y:fv[1]+fv[3]*(1-1/HK)/2,w:fv[2]/HK,h:fv[3]/HK},B:{x:x0,y:y0,w:x1-x0,h:y1-y0},maxW:Math.min(Math.max(Math.min(viewFor(f,x0,y0,x1,y1)[2],fv[2]*MAX_OUT),fv[2]*1.25),HK*Math.min(cur.vb[2],cur.vb[3]*f.cw/f.ch)*1.08)}   /* and never wider than the downloaded map itself: past its edge the screen would show blank ground (the Nordschleife map is as big as its circuit) */   /* zoom-out reaches the whole venue (circuit + every badge, so a short track with far-off parking can be seen whole); at least 1.25x the fitted circuit */;
+  limits={fw:fv[2],F:{x:fv[0]+fv[2]*(1-1/HK)/2,y:fv[1]+fv[3]*(1-1/HK)/2,w:fv[2]/HK,h:fv[3]/HK},B:{x:x0,y:y0,w:x1-x0,h:y1-y0},maxW:Math.max(fv[2],Math.min(Math.max(Math.min(viewFor(f,x0,y0,x1,y1)[2],fv[2]*MAX_OUT),fv[2]*1.25),HK*Math.min(v[2],v[3]*f.cw/f.ch)*1.02)),E:{x0:E[0],y0:E[1],x1:E[2],y1:E[3]}}   /* and never wider than the downloaded map itself: past its edge the screen would show blank ground (the Nordschleife map is as big as its circuit) */   /* zoom-out reaches the whole venue (circuit + every badge, so a short track with far-off parking can be seen whole); at least 1.25x the fitted circuit */;
 }
 function clampView(v){
   if(!limits) computeLimits(); if(!limits) return v;
@@ -2538,7 +2550,12 @@ function clampView(v){
     return nv-(vis*HK-vis)/2;
   };
   const F=limits.F, useF=w>=limits.fw*.98;
-  return [fit(B.x,B.w,vw,x,F.x,F.w), fit(B.y,B.h,vh,y,F.y,F.h,padLo,padHi), w, h];
+  let X=fit(B.x,B.w,vw,x,F.x,F.w), Y=fit(B.y,B.h,vh,y,F.y,F.h,padLo,padHi);
+  /* the screen itself stays inside what the map has to show (streets, circuit, badges): no blank ground past the last street. When the screen is bigger than that (a small map zoomed out) it is centred instead. */
+  { const E=limits.E, ox=(w-vw)/2, oy=(h-vh)/2, lx=X+ox, ly=Y+oy;
+    const nx=E.x1-E.x0>=vw?Math.min(E.x1-vw,Math.max(E.x0,lx)):(E.x0+E.x1)/2-vw/2, ny=E.y1-E.y0>=vh?Math.min(E.y1-vh,Math.max(E.y0,ly)):(E.y0+E.y1)/2-vh/2;
+    X+=nx-lx; Y+=ny-ly; }
+  return [X,Y,w,h];
 }
 let anim=0, settleT=0, zRaf=0, panRaf=0, fitted=null, lastSize="";
 function cancelAnim(){ if(anim){ cancelAnimationFrame(anim); anim=0; } }

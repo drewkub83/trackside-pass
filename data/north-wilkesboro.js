@@ -7,7 +7,7 @@ TRACKS.push({
   "opened":1947,
   "blurb":"North Wilkesboro Speedway, the short track at North Wilkesboro, North Carolina, opened in 1947. The NASCAR Cup Series races here on May 23, 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "vb":[-530,-279,1330,1435],
+  "tw":5.24,"lw":0.634,"vb":[-530,-279,1330,1435],
   "geo":{"n":36.14713131055364,"s":36.137095,"w":-81.079202575,"e":-81.067728},
   "path":"M361.2,439.0 L357.4,336.2 L356.6,290.9 L348.0,239.7 L337.2,205.3 L325.1,184.2 L309.9,165.9 L280.2,148.1 L254.3,141.8 L228.0,144.0 L201.1,153.7 L178.9,168.4 L158.2,189.4 L149.3,210.0 L143.2,234.0 L141.8,273.0 L150.0,432.5 L158.8,486.3 L170.0,519.0 L181.7,536.0 L197.9,552.6 L218.9,565.0 L243.4,569.3 L268.7,569.0 L294.9,563.7 L317.2,550.7 L336.7,534.2 L347.8,513.2 L353.3,495.3 L358.5,466.9 L361.2,439.0",
   "labels":[],

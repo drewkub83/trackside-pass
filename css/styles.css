@@ -91,7 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .panel{display:none;flex:1;flex-direction:column;padding-bottom:calc(var(--tabh) + 8px)}
 .panel.on{display:flex}
 #pMap{position:relative;padding:0;flex:none;height:calc(100dvh + var(--gap,0px));min-height:480px;overflow:hidden}
-.map-wrap{position:absolute;inset:0;background:var(--grass);overflow:hidden;touch-action:none}
+.map-wrap{position:absolute;inset:0;background:color-mix(in srgb,var(--grass) 40%,var(--paper));overflow:hidden;touch-action:none}   /* beyond the downloaded map: a flat neutral tone, so the end of the map reads as the end, not as empty land */
 /* Race Day hub: replaces the map (not a new tab) when you're near the track during its own event weekend */
 #pMap.hub-mode>.map-wrap,#pMap.hub-mode>.fl{display:none}
 .hubView{display:none;flex:1;flex-direction:column;overflow:auto;padding:0 16px calc(var(--tabh) + 20px)}
@@ -226,8 +226,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .map-wrap svg .b-wood{fill:var(--wood)}
 .map-wrap svg .b-water{fill:var(--water);fill-rule:evenodd}   /* islands and lake holes are cut out of the sea / lake */
 .map-wrap svg .b-sand{fill:var(--sand)}
-.map-wrap svg .b-parking{fill:var(--lot);stroke:var(--road-2);stroke-width:.8}
-.map-wrap svg .b-building{fill:var(--bldg);stroke:var(--bldg-2);stroke-width:.6}
+.map-wrap svg .b-parking{fill:var(--lot);stroke:var(--road-2);stroke-width:calc(.8px*var(--lw,1))}
+.map-wrap svg .b-building{fill:var(--bldg);stroke:var(--bldg-2);stroke-width:calc(.6px*var(--lw,1))}
 .map-wrap svg .b-grandstand,.map-wrap svg .b-bleachers{fill:var(--stand);opacity:.5}
 .map-wrap svg .b-raceway_area{fill:var(--asphalt-2);opacity:.45}
 .map-wrap svg .l-stream{stroke:var(--water);stroke-width:calc(2px*var(--rz,1));fill:none}
@@ -237,14 +237,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .map-wrap svg .l-residential-e{stroke:var(--road-2);stroke-width:calc(6px*var(--lw,1)*var(--rz,1));fill:none;stroke-linecap:round}
 .map-wrap svg .l-service{stroke:var(--road);stroke-width:calc(2.6px*var(--lw,1)*var(--rz,1));fill:none;stroke-linecap:round}
 .map-wrap svg .l-service-e{stroke:var(--road-2);stroke-width:calc(3.6px*var(--lw,1)*var(--rz,1));fill:none;stroke-linecap:round}
-.map-wrap svg .l-track{stroke:#C9A877;stroke-width:calc(2.6px*var(--rz,1));fill:none;stroke-linecap:round;stroke-linejoin:round}
-.map-wrap svg .l-track-e{stroke:#94764B;stroke-width:calc(3.8px*var(--rz,1));fill:none;stroke-linecap:round;stroke-linejoin:round}
+.map-wrap svg .l-track{stroke:#C9A877;stroke-width:calc(2.6px*var(--lw,1)*var(--rz,1));fill:none;stroke-linecap:round;stroke-linejoin:round}
+.map-wrap svg .l-track-e{stroke:#94764B;stroke-width:calc(3.8px*var(--lw,1)*var(--rz,1));fill:none;stroke-linecap:round;stroke-linejoin:round}
 :root{--ltk:#E6DBC6;--ltk-e:#D5C7AB;--ltk-o:1}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ltk:#4C5848;--ltk-e:#3B4639;--ltk-o:.8}}
 :root[data-theme="dark"]{--ltk:#4C5848;--ltk-e:#3B4639;--ltk-o:.8}
 /* forest tracks on the Nordschleife map: a faint tint in both themes (cream on the light map, a muted green-grey on the dark one so they do not glare) */
-.map-wrap svg .lt .l-track{stroke:var(--ltk);stroke-width:calc(2px*var(--rz,1));opacity:var(--ltk-o)}
-.map-wrap svg .lt .l-track-e{stroke:var(--ltk-e);stroke-width:calc(3px*var(--rz,1));opacity:.55}
+.map-wrap svg .lt .l-track{stroke:var(--ltk);stroke-width:calc(2px*var(--lw,1)*var(--rz,1));opacity:var(--ltk-o)}
+.map-wrap svg .lt .l-track-e{stroke:var(--ltk-e);stroke-width:calc(3px*var(--lw,1)*var(--rz,1));opacity:.55}
 .map-wrap svg .l-bridge{stroke:var(--road);stroke-width:calc(3px*var(--rz,1));fill:none}
 .map-wrap svg .l-bridge-e{stroke:var(--ink);stroke-width:calc(5px*var(--rz,1));fill:none;opacity:.4}
 .map-wrap svg .l-tunnel{stroke:var(--road-2);stroke-width:calc(3px*var(--rz,1));fill:none;stroke-dasharray:4 3;opacity:.45}
@@ -1659,3 +1659,53 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 :root:not([data-style]) .heroRecap .art{opacity:.08}
 :root[data-style="board"][data-wk="gtwcau"]{--wk:#3FC1B0}:root[data-style="board"][data-wk="gtwcasia"]{--wk:#C77DFF}
 :root[data-style="board"] .heroRecap[data-s="gtwcau"]{--rc:#3FC1B0}:root[data-style="board"] .heroRecap[data-s="gtwcasia"]{--rc:#C77DFF}
+
+#mapSvg>rect{stroke:var(--road-2);stroke-opacity:.45;stroke-width:calc(1.4px*var(--lw,1))}
+
+/* every series and guide id has a Pit Board colour (support series take their parent's), generated Nov 29 2026 */
+:root[data-style="board"][data-wk="carrera"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="carrera"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="carreracup"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="carreracup"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="grcup"]{--wk:#8D9DFF}
+:root[data-style="board"] .heroRecap[data-s="grcup"]{--rc:#8D9DFF}
+:root[data-style="board"][data-wk="gt2europe"]{--wk:#FF6B7B}
+:root[data-style="board"] .heroRecap[data-s="gt2europe"]{--rc:#FF6B7B}
+:root[data-style="board"][data-wk="gt3revival"]{--wk:#FF6B7B}
+:root[data-style="board"] .heroRecap[data-s="gt3revival"]{--rc:#FF6B7B}
+:root[data-style="board"][data-wk="gt4a"]{--wk:#8D9DFF}
+:root[data-style="board"] .heroRecap[data-s="gt4a"]{--rc:#8D9DFF}
+:root[data-style="board"][data-wk="gt4america"]{--wk:#8D9DFF}
+:root[data-style="board"] .heroRecap[data-s="gt4america"]{--rc:#8D9DFF}
+:root[data-style="board"][data-wk="gt4europe"]{--wk:#FF6B7B}
+:root[data-style="board"] .heroRecap[data-s="gt4europe"]{--rc:#FF6B7B}
+:root[data-style="board"][data-wk="gta"]{--wk:#8D9DFF}
+:root[data-style="board"] .heroRecap[data-s="gta"]{--rc:#8D9DFF}
+:root[data-style="board"][data-wk="hsr"]{--wk:#C9A24A}
+:root[data-style="board"] .heroRecap[data-s="hsr"]{--rc:#C9A24A}
+:root[data-style="board"][data-wk="lambo"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="lambo"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="legendsle"]{--wk:#5AA2FF}
+:root[data-style="board"] .heroRecap[data-s="legendsle"]{--rc:#5AA2FF}
+:root[data-style="board"][data-wk="masters"]{--wk:#FF4B3E}
+:root[data-style="board"] .heroRecap[data-s="masters"]{--rc:#FF4B3E}
+:root[data-style="board"][data-wk="mclarentrophy"]{--wk:#FF6B7B}
+:root[data-style="board"] .heroRecap[data-s="mclarentrophy"]{--rc:#FF6B7B}
+:root[data-style="board"][data-wk="mx5"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="mx5"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="pilot"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="pilot"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="pilotchallenge"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="pilotchallenge"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="supercup"]{--wk:#FF4B3E}
+:root[data-style="board"] .heroRecap[data-s="supercup"]{--rc:#FF4B3E}
+:root[data-style="board"][data-wk="tca"]{--wk:#8D9DFF}
+:root[data-style="board"] .heroRecap[data-s="tca"]{--rc:#8D9DFF}
+:root[data-style="board"][data-wk="tcamerica"]{--wk:#8D9DFF}
+:root[data-style="board"] .heroRecap[data-s="tcamerica"]{--rc:#8D9DFF}
+:root[data-style="board"][data-wk="vp"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="vp"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="vpracing"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="vpracing"]{--rc:#F7B21B}
+:root[data-style="board"][data-wk="weathertech"]{--wk:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="weathertech"]{--rc:#F7B21B}

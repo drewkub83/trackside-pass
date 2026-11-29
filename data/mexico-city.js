@@ -25,6 +25,6 @@ TRACKS.push({
   "rev":1,
   "sessions":[{"d":"2026-10-30","s":"08:40","e":"09:15","n":"Practice - GTM Super Copa"},{"d":"2026-10-30","s":"09:40","e":"10:05","n":"Practice - Masters Historic"},{"d":"2026-10-30","s":"10:30","e":"10:55","n":"Practice - Formula 4 NACAM"},{"d":"2026-10-30","s":"12:30","e":"13:30","n":"Practice 1 - Formula 1"},{"d":"2026-10-30","s":"14:00","e":"14:25","n":"Qualifying - GTM Super Copa"},{"d":"2026-10-30","s":"16:00","e":"17:00","n":"Practice 2 - Formula 1"},{"d":"2026-10-30","s":"17:30","e":"17:55","n":"Qualifying - Masters Historic"},{"d":"2026-10-31","s":"09:25","e":"09:50","n":"Qualifying - Formula 4 NACAM"},{"d":"2026-10-31","s":"10:15","e":"10:45","n":"Race 1 of 2 - GTM Super Copa"},{"d":"2026-10-31","s":"11:30","e":"12:30","n":"Practice 3 - Formula 1"},{"d":"2026-10-31","s":"12:55","e":"13:25","n":"Race 1 of 2 - Masters Historic"},{"d":"2026-10-31","s":"15:00","e":"16:00","n":"Qualifying - Formula 1"},{"d":"2026-10-31","s":"16:45","e":"17:15","n":"Race 1 of 2 - Formula 4 NACAM"},{"d":"2026-11-01","s":"09:15","e":"09:45","n":"Race 2 of 2 - GTM Super Copa"},{"d":"2026-11-01","s":"10:10","e":"10:40","n":"Race 2 of 2 - Masters Historic"},{"d":"2026-11-01","s":"11:05","e":"11:35","n":"Race 2 of 2 - Formula 4 NACAM"},{"d":"2026-11-01","s":"14:00","e":"16:00","n":"Race - Formula 1"}],
   "lapRecord":[{"series":"Formula 1","time":"1:14.758","who":"Max Verstappen","car":"Red Bull-Honda RB15","year":2019,"note":"fastest known lap (qualifying lap, 2019 Mexican GP); race lap record 1:17.774, Valtteri Bottas, Mercedes W12, 2021"}],
-  "tw":3.5,
-  "lw":0.5
+  "tw":4.74,
+  "lw":0.574
 });

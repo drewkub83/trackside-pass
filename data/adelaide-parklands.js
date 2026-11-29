@@ -7,7 +7,7 @@ TRACKS.push({
   "opened":null,
   "blurb":"The Adelaide Parklands street circuit in Victoria Park, 14 turns around the park roads, home of the Adelaide Grand Final: the finale of GT World Challenge Australia and the Supercars Championship. The lap here is routed along the park roads from the 2025 official track map, so it is about 25 m accurate.",
   "facts":{"Signature sections":null,"Venue data":"The lap is routed along the park roads from the official 2025 track map (about 25 m accurate); gates, toilets, first aid, merchandise, catering, grandstands, ticket offices and foot overpasses come from the bp Adelaide Grand Final 2025 track map. These are event positions and can change from year to year."},
-  "vb":[0,0,800,820],
+  "tw":4.61,"lw":0.557,"vb":[0,0,800,820],
   "geo":{"n":-34.914163,"s":-34.945403,"w":138.598632,"e":138.635645},
   "path":"M430.9,371.9 L429.0,371.7 L425.7,372.2 L423.1,371.6 L409.6,362.5 L403.6,359.0 L396.3,357.4 L344.4,361.0 L327.4,361.4 L327.1,351.1 L325.5,325.7 L325.1,324.7 L323.7,323.4 L322.2,323.1 L294.9,324.8 L293.4,326.5 L291.7,327.0 L290.0,327.0 L288.1,325.3 L286.5,288.3 L313.3,286.6 L328.0,287.0 L412.8,287.0 L430.6,287.6 L439.0,288.8 L442.7,289.8 L448.5,292.2 L492.2,330.2 L515.6,351.0 L515.5,352.8 L516.0,353.9 L516.8,354.8 L517.9,355.3 L519.2,355.5 L520.5,355.1 L519.2,355.5 L509.1,356.0 L502.6,354.7 L484.5,352.5 L464.6,364.7 L463.7,365.7 L463.3,367.3 L463.5,368.8 L465.8,375.0 L471.9,390.4 L473.3,393.5 L475.1,396.3 L477.0,398.5 L503.5,422.9 L505.3,425.2 L507.0,428.1 L508.3,431.1 L509.4,435.7 L510.9,463.7 L510.5,465.0 L509.4,466.1 L506.9,467.3 L505.3,467.3 L504.3,466.9 L502.9,465.6 L434.4,374.9 L432.0,372.4 L430.9,371.9",
   "labels":[],

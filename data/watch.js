@@ -2581,4 +2581,34 @@ const WATCH = [
       ] }
     ],
     note:"Sources: formula1.com's own qualifying results page for the 2026 Qatar Grand Prix (fetched directly): Russell 1:21.695 (pole), Antonelli +0.128s, Norris +0.480s, Piastri +0.550s, Hadjar +0.596s, Verstappen +0.637s, Leclerc +1.260s, Lindblad +1.337s, Hamilton +1.413s, Lawson +1.439s. Cross-checked against formula1.com's own report article 'Russell seizes pole position for Qatar Grand Prix ahead of Antonelli and Norris' (also fetched directly), which agrees on the same top-ten order and times, and against a web search summary of planetf1.com's qualifying report ('George Russell beats irritated Antonelli to pole'), which independently agrees on the pole time, the 0.128s gap, and Norris/Piastri/Leclerc/Hamilton's positions. No incidents, red flags or weather issues were reported for the top-ten runners by either fetched source. Grid positions below tenth are left out: the only source found for them gave a car-to-team pairing (a Haas entry) that contradicts Haas's confirmed 2026 lineup of Ocon and Bearman per a web search on Haas's driver line-up, so it is not trusted here. Championship points, both titles' clinching rounds and circuit facts carried over unchanged from the prior entry for this event (sourced there to data/results.js and data/standings.js, both read 2026-11-22); no points change between a practice session and qualifying. Session times from data/lusail.js, read as Lusail/Doha local time (AST, UTC+3)." }
+ ,{ t:"valencia", d:"2026-11-27", s:"motogp", from:"2026-11-28",
+    at:"2026-11-29T11:22:41Z",
+    asOf:"Current after Sunday morning's Warm-Up at the Valencia finale (Nov 29, 2026): Marc Marquez topped his own final MotoGP warm-up, but the session's bigger news is Alex Marquez's withdrawal -- hospitalised with a severe bronchospasm and ruled out of the Grand Prix.",
+    groups:[
+      { h:"Warm-Up: Marc Marquez fastest one last time", items:[
+        ["Marc Marquez (Ducati Lenovo Team)", "Topped his own final MotoGP warm-up with a 1:30.214."],
+        ["Raul Fernandez (Trackhouse MotoGP Team)", "Second, 0.172s back."],
+        ["Fabio Di Giannantonio (VR46 Racing Team)", "Third, 0.347s back."],
+        ["Marco Bezzecchi (Aprilia Racing)", "Fourth, 0.495s back."],
+        ["Pedro Acosta (Red Bull KTM)", "Fifth."],
+        ["Jorge Martin (Aprilia Racing)", "Sixth -- Bezzecchi again had the edge over his team-mate and title rival in this session."]
+      ] },
+      { h:"Alex Marquez withdrawn: hospitalised with a bronchospasm", items:[
+        ["Alex Marquez (Gresini Racing)", "Missed Warm-Up and was taken to hospital with a severe bronchospasm; the team confirmed he is withdrawn from the Grand Prix -- his last scheduled race for Gresini before he moves to KTM next season, and it means he will miss his brother Marc's farewell race alongside him on track."],
+        ["The build-up", "He had reportedly been unwell since arriving at the circuit -- a fever and lost voice on Friday -- but still rode through qualifying and Saturday's Sprint, where he finished sixth, before the bronchospasm forced him out on Sunday morning."]
+      ] },
+      { h:"The title picture: Sunday's race still decides second place", items:[
+        ["Marc Marquez (Ducati Lenovo Team) -- CHAMPION", "439 points, title already won at Portimao; this is his last MotoGP race."],
+        ["Marco Bezzecchi (Aprilia Racing)", "406, now the championship's leader for second place after Saturday's Sprint win."],
+        ["Jorge Martin (Aprilia Racing)", "405, one point back -- the runner-up spot behind champion Marquez is still open going into the Grand Prix."]
+      ] },
+      { h:"The circuit: Circuit Ricardo Tormo, MotoGP's long-time finale", items:[
+        ["A tight, technical 4.005 km layout", "Near Cheste, outside Valencia -- a low-grip, stop-and-go track that rewards precise braking over outright power, and has hosted the season's final round in most years since the early 2000s."],
+        ["Last year here", "Marco Bezzecchi won the 2025 Valencia GP from the front, the circuit's first MotoGP race since 2023 after the 2024 finale was moved elsewhere because of flooding."]
+      ] },
+      { h:"Up next (Circuit Ricardo Tormo, local time CET)", items:[
+        ["Sunday Nov 29", "The Grand Prix, 2:00pm (27 laps, about 108 km) -- the season's last race, Marc Marquez's last in MotoGP, second place in the championship on the line between Bezzecchi and Martin, and now one grid short after Alex Marquez's withdrawal."]
+      ] }
+    ],
+    note:"Sources: web search summaries (motogp.com, crash.net, speedweek.com, gpblog.com, racesport.nl and freemalaysiatoday.com were not reachable directly from this environment) of racesport.nl's reported Warm-Up classification (Marc Marquez fastest, 1:30.214; Raul Fernandez second, +0.172s; Fabio Di Giannantonio third, +0.347s; Marco Bezzecchi fourth, +0.495s; Pedro Acosta fifth), cross-checked against an independent summary of sky.it's Italian recap of the same session, which agrees Marquez topped it, Bezzecchi was fourth and Jorge Martin sixth. Alex Marquez's hospitalisation, bronchospasm diagnosis and withdrawal from the Grand Prix are cross-checked across multiple independently-summarized outlets that agree on the facts: crash.net ('Alex Marquez hospitalised due to illness and will miss Valencia MotoGP race'), speedweek.com, gpblog.com ('Alex Marquez forced to skip brother Marc's final race in MotoGP'), freemalaysiatoday.com and thehawk.in -- all describing a severe bronchospasm, hospital treatment and confirmation he will not start the race, and that it is his final scheduled Gresini race before a move to KTM. His Friday fever/voice loss and Saturday Sprint sixth place are from the same search summaries (gpblog.com), with sources noting some minor discrepancies elsewhere (e.g. race lap count) that don't affect the facts used here. None of these pages could be opened directly with WebFetch in this environment (all failed to resolve), so no news-pop-up row was written for this per the accuracy rule's free/no-paywall WebFetch-confirmation requirement -- only this What to watch entry, from the cross-checked search summaries. Championship points, Marquez's retirement/title and circuit facts carried over unchanged from the prior entry for this event (no race has run yet this weekend). Remaining session times from data/valencia.js." }
 ];

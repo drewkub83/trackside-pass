@@ -97,8 +97,8 @@ def main():
         print(f'round {rnd} {race["raceName"]} -> {track}, app event {ev["d"]}')
         if now < rstart: entries_for(race, rnd, track, ev)
         sp = race.get("Sprint")                                   # a sprint weekend: its own result, written as soon as the Sprint is classified
-        if sp and now >= datetime.datetime.fromisoformat(f'{sp["date"]}T{sp.get("time","12:00:00Z")}'.replace("Z", "+00:00")) + datetime.timedelta(minutes=45): sprint_result_for(race, rnd, track, ev)
-        if now >= rstart + datetime.timedelta(minutes=150): result_for(race, rnd, track, ev)
+        if sp and now >= datetime.datetime.fromisoformat(f'{sp["date"]}T{sp.get("time","12:00:00Z")}'.replace("Z", "+00:00")) + datetime.timedelta(minutes=40): sprint_result_for(race, rnd, track, ev)
+        if now >= rstart + datetime.timedelta(minutes=75): result_for(race, rnd, track, ev)   # 75 min: the shortest Grand Prix is ~1h20 and Jolpica has nothing until the race is classified, so asking early costs one call; a later penalty is picked up by the next run
 
 def last_day(ev): return (datetime.date.fromisoformat(ev["d"]) + datetime.timedelta(days=(ev.get("t") or 1) - 1)).isoformat()
 def entries_for(race, rnd, track, ev):
@@ -168,12 +168,24 @@ def write_result(track, d, entry):
         if not DRY: D.write("data/results.js", s[:k] + entry + ",\n" + s[k:])
     return True
 
+LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "latency.log")
+def log_latency(what, start_iso):
+    """When did the published classification first reach us? One line per race in data/latency.log (the race start, the run that first saw it, minutes between); the Jolpica lag is what remains once our own cycle is short."""
+    try:
+        old = open(LOG).read() if os.path.exists(LOG) else ""
+        key = what + " | " + start_iso
+        if key in old: return
+        st = datetime.datetime.fromisoformat(start_iso.replace("Z", "+00:00"))
+        open(LOG, "a").write(f'{key} | first seen {now.strftime("%Y-%m-%dT%H:%MZ")} | {int((now - st).total_seconds() // 60)} min after the start\n')
+    except Exception as e: print("  latency log failed:", e)
+
 def result_for(race, rnd, track, ev):
     d = last_day(ev) if "Sprint" in race else ev["d"]            # a sprint weekend's Grand Prix result is keyed by the weekend's last day (its own game)
     r = get(f"{now.year}/{rnd}/results.json")
     if not r or not r["RaceTable"]["Races"]: print("  no classification yet"); return
     rows = r["RaceTable"]["Races"][0]["Results"]
     if len(rows) < 10: print("  classification incomplete"); return
+    log_latency("F1 " + race["raceName"] + (" (Grand Prix)" if "Sprint" in race else ""), f'{race["date"]}T{race.get("time","12:00:00Z")}')
     lines = ",\n".join("        " + js(f'{x["position"]}. #{x["Driver"].get("permanentNumber") or x["number"]} {who(x["Driver"]["givenName"], x["Driver"]["familyName"])} ({team(x["Constructor"]["name"])})') for x in rows)
     ev = race["raceName"]
     entry = (f'  {{ t:{js(track)}, d:{js(d)}, s:"f1", event:{js(ev)},\n    groups:[\n      {{ h:"Race", order:[\n{lines}\n      ] }}\n    ],\n'

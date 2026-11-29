@@ -1635,3 +1635,27 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 .rlSeasonPrev img{max-width:100%;max-height:60vh;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 
 .heroRecap .rcWin+.rcWin{margin-top:8px}
+
+:root[data-style="board"] .heroRecap[data-s="imsa"]{--rc:#F7B21B}
+:root[data-style="board"] .heroRecap[data-s="indycar"]{--rc:#31D58C}
+:root[data-style="board"] .heroRecap[data-s="f1"],:root[data-style="board"] .heroRecap[data-s="f2"],:root[data-style="board"] .heroRecap[data-s="f3"],:root[data-style="board"] .heroRecap[data-s="f1academy"]{--rc:#FF4B3E}
+:root[data-style="board"] .heroRecap[data-s="motogp"],:root[data-style="board"] .heroRecap[data-s="moto2"],:root[data-style="board"] .heroRecap[data-s="moto3"]{--rc:#FF8A24}
+:root[data-style="board"] .heroRecap[data-s="nascar"],:root[data-style="board"] .heroRecap[data-s="oreilly"],:root[data-style="board"] .heroRecap[data-s="trucks"]{--rc:#FFD23F}
+:root[data-style="board"] .heroRecap[data-s="wec"]{--rc:#5AA2FF}
+:root[data-style="board"] .heroRecap[data-s="gtwca"],:root[data-style="board"] .heroRecap[data-s="gtamerica"]{--rc:#8D9DFF}
+:root[data-style="board"] .heroRecap[data-s="gtwce"],:root[data-style="board"] .heroRecap[data-s="igtc"]{--rc:#FF6B7B}
+/* race recap tiles are lighter than the live tile (Nov 29 2026): a paper card with the series colour as an edge, so a weekend that is on now does not compete with finished ones */
+:root[data-style="board"] .heroRecap{--rc:var(--wk);min-height:0;display:block;width:calc(100% - 28px);margin:10px 14px 0;padding:18px 18px 16px 24px;border:1px solid var(--line);border-radius:22px;background:var(--card,#fff);color:var(--ink);box-shadow:none}
+:root[data-style="board"] .heroRecap::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--rc)}
+:root[data-style="board"] .heroRecap .art{opacity:.06;width:60%;right:-8%;top:6%}
+:root[data-style="board"] .heroRecap .art path{stroke:var(--ink)}
+:root[data-style="board"] .heroRecap .kick{color:var(--ink-2);font-size:12px;letter-spacing:.2em}
+:root[data-style="board"] .heroRecap .name{font-size:22px;margin-top:8px;color:var(--ink)}
+:root[data-style="board"] .heroRecap .sub{color:var(--ink-2);font-size:14px}
+:root[data-style="board"] .heroRecap .rcWin{font-size:22px;margin-top:10px;color:var(--ink)}
+:root[data-style="board"] .heroRecap .rcHl{font-size:13px;margin-top:8px}
+:root[data-style="board"] .heroRecap .stGo{color:var(--ink);font-weight:600;margin-top:10px}
+:root:not([data-style]) .heroRecap{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+:root:not([data-style]) .heroRecap .art{opacity:.08}
+:root[data-style="board"][data-wk="gtwcau"]{--wk:#3FC1B0}:root[data-style="board"][data-wk="gtwcasia"]{--wk:#C77DFF}
+:root[data-style="board"] .heroRecap[data-s="gtwcau"]{--rc:#3FC1B0}:root[data-style="board"] .heroRecap[data-s="gtwcasia"]{--rc:#C77DFF}

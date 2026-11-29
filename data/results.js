@@ -1044,4 +1044,10 @@ const HEADLINES = [
     "Pedro Acosta took third for the podium in his last race with KTM before he moves to the Ducati factory team for 2027.",
     "It was also the final Grand Prix of MotoGP's 1000cc, Michelin-tyre era, with new technical rules due in 2027."
   ], "Reuters, The Race, Autoracing1"],
+  ["lusail|2026-11-27|f1|", [
+    "George Russell led from pole, but debris trapped under his car's floor cost him a slow final pit stop and the lead to teammate Kimi Antonelli.",
+    "Antonelli went on to win by 31.476 seconds, his tenth win of the season.",
+    "Mercedes told both drivers to stop racing each other early on; Antonelli later offered to hand the win to Russell, but the team said the gap had grown too big.",
+    "Oscar Piastri held off Max Verstappen to take third for McLaren."
+  ], "Formula1.com, Motorsport.com"],
 ];

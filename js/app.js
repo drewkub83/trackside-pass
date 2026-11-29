@@ -1076,7 +1076,7 @@ function updateHeading(){
      angle to the target, so CSS's transition always turns the short way -- wrapping it to 0-360 before
      comparing is what used to make the map occasionally spin almost all the way round near due north. */
   const delta=angDelta(target,((heading%360)+360)%360);
-  if(Math.abs(delta)>0.4){ heading+=delta; const hold=document.getElementById("mapHolder"); if(hold) hold.style.transform=heading?`rotate(${-heading}deg)`:""; applyView(); }
+  if(Math.abs(delta)>0.4){ heading+=delta; const hold=document.getElementById("mapHolder"); if(hold) hold.style.transform=heading?`rotate(${-heading}deg)`:""; if(view&&view!==fitted) view=clampView(view); applyView(); }
   updateCompass();
 }
 function startOrientation(){ if(orientOn) return; const go=()=>{ orientOn=true; window.addEventListener("deviceorientation",e=>{
@@ -2552,9 +2552,14 @@ function clampView(v){
   const F=limits.F, useF=w>=limits.fw*.98;
   let X=fit(B.x,B.w,vw,x,F.x,F.w), Y=fit(B.y,B.h,vh,y,F.y,F.h,padLo,padHi);
   /* the screen itself stays inside what the map has to show (streets, circuit, badges): no blank ground past the last street. When the screen is bigger than that (a small map zoomed out) it is centred instead. */
-  { const E=limits.E, ox=(w-vw)/2, oy=(h-vh)/2, lx=X+ox, ly=Y+oy;
-    const nx=E.x1-E.x0>=vw?Math.min(E.x1-vw,Math.max(E.x0,lx)):(E.x0+E.x1)/2-vw/2, ny=E.y1-E.y0>=vh?Math.min(E.y1-vh,Math.max(E.y0,ly)):(E.y0+E.y1)/2-vh/2;
-    X+=nx-lx; Y+=ny-ly; }
+  /* Turned map (Nov 29 2026): the screen is a rectangle that turns with the map, so what it shows is a tilted rectangle. Its bounding box (bw x bh) is what must stay inside the streets; where the box is bigger than the map the view zooms in until it fits (a turned map cannot be zoomed out as far), so a turn never shows blank corners. */
+  { const E=limits.E, ox=(w-vw)/2, oy=(h-vh)/2, lx=X+ox, ly=Y+oy, hr=heading*Math.PI/180, ca=Math.abs(Math.cos(hr)), sa=Math.abs(Math.sin(hr));
+    let bw=ca*vw+sa*vh, bh=sa*vw+ca*vh;
+    if(sa>.01){ let r=1; const Ew=E.x1-E.x0, Eh=E.y1-E.y0; if(Ew>=vw) r=Math.min(r,Ew/bw); if(Eh>=vh) r=Math.min(r,Eh/bh);
+      if(r<.9999){ const cx=lx+vw/2, cy=ly+vh/2; w*=r; h*=r; X=cx-w/2; Y=cy-h/2; return clampView([X,Y,w,h]); } }
+    const cx=lx+vw/2, cy=ly+vh/2;
+    const ncx=E.x1-E.x0>=bw?Math.min(E.x1-bw/2,Math.max(E.x0+bw/2,cx)):(E.x0+E.x1)/2, ncy=E.y1-E.y0>=bh?Math.min(E.y1-bh/2,Math.max(E.y0+bh/2,cy)):(E.y0+E.y1)/2;
+    X+=ncx-cx; Y+=ncy-cy; }
   return [X,Y,w,h];
 }
 let anim=0, settleT=0, zRaf=0, panRaf=0, fitted=null, lastSize="";

@@ -259,13 +259,17 @@ function recapWeekends(){
 }
 function resWinner(r){ const g=(r.groups||[])[0]||{}, l=(g.order&&g.order[0])||g.winner||""; return String(l).replace(/^\d+\.\s*/,"").replace(/^#\S+\s+/,"").replace(/\s*\(.*$/,"").replace(/ — .*$/,""); }
 function recapTilesHtml(wk){
-  return wk.flatMap(({t,e,res})=>res.map(r=>{ const hl=headlinesList(r)[0], w=resWinner(r), nm=watchSeriesName({s:r.s})||r.s;
-    return `<button class="hero heroRecap" data-s="${esc(r.s)}" onclick="openTrack('${t.id}','home')">
+  /* one tile per series per weekend: a series with several races (GT World's Race 1 and Race 2, an F1 Sprint and Grand Prix) shows each race's winner inside the same tile */
+  return wk.flatMap(({t,e,res})=>{ const by=new Map(); res.forEach((r,i)=>{ if(!by.has(r.s)) by.set(r.s,[]); by.get(r.s).push({r,i}); });
+    return [...by.values()].map(list=>{ list.sort((a,b)=>String(a.r.d).localeCompare(String(b.r.d))||a.i-b.i); const rs=list.map(x=>x.r), r0=rs[0], nm=watchSeriesName({s:r0.s})||r0.s, multi=rs.length>1;
+      const hl=rs.map(r=>headlinesList(r)[0]).filter(Boolean).pop();
+      const wins=rs.map(r=>{ const w=resWinner(r); if(!w) return ""; const lab=multi?(String(r.race||"").split(" - ")[0]||"Race")+" winner":"Winner"; return `<div class="rcWin"><small>${esc(lab)}</small>${esc(w)}</div>`; }).join("");
+      return `<button class="hero heroRecap" data-s="${esc(r0.s)}" onclick="openTrack('${t.id}','home')">
       <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
       <span class="kick">Race recap · ${esc(nm)}</span>
       <div class="name">${esc(e.e)}</div><div class="sub">${esc(t.short)} · ${esc(fmtRange(e))}</div>
-      ${w?`<div class="rcWin"><small>Winner</small>${esc(w)}</div>`:""}${hl?`<p class="rcHl">${esc(hl)}</p>`:""}
-      <span class="stGo">Open the recap &rsaquo;</span></button>`; })).join("");
+      ${wins}${hl?`<p class="rcHl">${esc(hl)}</p>`:""}
+      <span class="stGo">Open the recap &rsaquo;</span></button>`; }); }).join("");
 }
 function renderRecapTiles(wk){ const el=document.getElementById("hero"); document.documentElement.dataset.wk=wk[0].res[0].s; el.innerHTML=recapTilesHtml(wk); }
 function renderHero(){

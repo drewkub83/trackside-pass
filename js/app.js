@@ -252,7 +252,7 @@ function homeAtTrack(t){   /* true only if location is already allowed and you a
 }
 function recapWeekends(){
   if(typeof RESULTS==="undefined") return []; const today=localToday(), mon=weekStartOf(today), now=new Date(), mine=new Set(followedGameSeries()), out=[];
-  TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ const end=eventEnd(e); if(e.d>today||end<mon||/test/i.test(e.s||"")) return;
+  TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ const end=eventEnd(e); if(e.d>today||(end<mon&&daysBetween(end,today)>2)||/test/i.test(e.s||"")) return;   /* ended this week, or Sunday's weekend through Tuesday (the Monday recap notification arrives on Monday: the tiles used to vanish exactly then) */
     const races=sessionsOf(t).filter(x=>x.d>=e.d&&x.d<=end&&kindOf(x.n)==="race"); if(!races.length||races.some(x=>x.end>now)) return;
     const res=RESULTS.filter(r=>r.t===t.id&&r.d>=e.d&&r.d<=end&&mine.has(r.s)); if(res.length) out.push({t,e,res}); }));
   return out.sort((a,b)=>b.e.d.localeCompare(a.e.d));
@@ -368,7 +368,7 @@ function homeOrder(){
   const seriesFirst=seriesFirstDay();
   if(seriesFirst) st.parentNode.insertBefore(se,st); else st.parentNode.insertBefore(se,st.nextSibling);
 }
-function renderHome(){ renderHero(); renderStorylines(); renderSeason(); homeOrder(); renderChampList(); if(curChamp) renderSeries(); if(typeof acctHomeRefresh==="function") acctHomeRefresh(); }
+function renderHome(){ renderHero(); renderStorylines(); renderRecapHome(); renderSeason(); homeOrder(); renderChampList(); if(curChamp) renderSeries(); if(typeof acctHomeRefresh==="function") acctHomeRefresh(); }
 /* the soonest unfinished race date for a series, so the home screen list can read "ordered by next race" just like each series' own track list does */
 function champSoonest(c){ const o=orderOf(c)[0], s=stopsOf(c)[0]; return [o&&o.e.d,s&&s.d].filter(Boolean).sort()[0]||"9999-99-99"; }
 /* series order: a fan-set arrangement (dragged in Settings) that overrides the "soonest race" default sort

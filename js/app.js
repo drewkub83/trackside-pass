@@ -251,8 +251,8 @@ function homeAtTrack(t){   /* true only if location is already allowed and you a
   return false;
 }
 function recapWeekends(){
-  if(typeof RESULTS==="undefined") return []; const today=localToday(), mon=weekStartOf(today), now=new Date(), mine=new Set(followedGameSeries()), out=[];
-  TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ const end=eventEnd(e); if(e.d>today||(end<mon&&daysBetween(end,today)>2)||/test/i.test(e.s||"")) return;   /* ended this week, or Sunday's weekend through Tuesday (the Monday recap notification arrives on Monday: the tiles used to vanish exactly then) */
+  if(typeof RESULTS==="undefined") return []; const today=localToday(), mon=weekStartOf(today), now=new Date(), mine=new Set(followedGameSeries()), out=[], tilesFrom=today===mon?weekStartOf(new Date(Date.parse(mon+"T12:00:00Z")-864e5).toISOString().slice(0,10)):mon;
+  TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ const end=eventEnd(e); if(e.d>today||end<tilesFrom||/test/i.test(e.s||"")) return;   /* tiles: from the moment the weekend is over through Monday (on a Monday last week's weekends still count; Tuesday they are gone) */
     const races=sessionsOf(t).filter(x=>x.d>=e.d&&x.d<=end&&kindOf(x.n)==="race"); if(!races.length||races.some(x=>x.end>now)) return;
     const res=RESULTS.filter(r=>r.t===t.id&&r.d>=e.d&&r.d<=end&&mine.has(r.s)); if(res.length) out.push({t,e,res}); }));
   return out.sort((a,b)=>b.e.d.localeCompare(a.e.d));
@@ -1360,7 +1360,7 @@ function gameSeason(year){
 /* ---- Weekend recap (Nov 2026): one sheet for a whole race weekend, every series you follow that raced anywhere: the top 5 of each class, how
    your Pick your podium picks scored, and the championship picture from the standings (What to watch is a preview, so it is not used). A card on the Race Day hub (14 days after a weekend with results)
    and on Home (7 days; the x dismisses it); a notification on Monday morning points to it (scheduleRecapPush). ---- */
-const RECAP_WINDOW=14, RECAP_HOME_DAYS=2;   /* Home shows the Weekend recap card Monday and Tuesday, gone Wednesday morning */
+const RECAP_WINDOW=14, RECAP_HOME_DAYS=9;   /* the Weekend recap card shows Monday and Tuesday only (renderRecapHome), for a weekend that ended in the last 9 days */
 const sunOf=d=>{ const x=new Date(d+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+((7-x.getUTCDay())%7)); return x.toISOString().slice(0,10); };   /* the Sunday that ends the weekend's week */
 function recapResults(t,e){ if(typeof RESULTS==="undefined") return []; const end=eventEnd(e); return RESULTS.filter(r=>r.t===t.id&&r.d>=e.d&&r.d<=end); }
 function recapChampFor(sid){ return CHAMPS.find(c=>c.guide===sid||c.id===sid)||null; }
@@ -1517,7 +1517,7 @@ function hubRecapCard(c){
 function recapHomeList(){ try{ return JSON.parse(LSget(K.recapHome,"[]"))||[]; }catch(x){ return []; } }
 function dismissRecapHome(k){ LSset(K.recapHome,JSON.stringify(recapHomeList().concat(k).slice(-40))); renderRecapHome(); }
 function renderRecapHome(){
-  const el=document.getElementById("wkRecap"); if(!el) return; const lt=recapLatest(RECAP_HOME_DAYS,null);
+  const el=document.getElementById("wkRecap"); if(!el) return; const dow=new Date(localToday()+"T12:00:00").getDay(), lt=(dow===1||dow===2)?recapLatest(RECAP_HOME_DAYS,null):null;   /* the Weekend recap card: Monday and Tuesday only */
   if(!lt||recapHomeList().includes(lt.sun)){ el.innerHTML=""; return; }
   const names=[...new Set(lt.items.map(i=>i.t.short))].slice(0,3).join(", ");
   el.innerHTML=`<div class="wkRecapCard"><button class="wkRecapBtn" onclick="openWkRecap('${lt.sun}')"><span class="kick">Weekend recap</span><b>${esc(recapSpan(lt.items))}</b><small>${esc(names)} · ${lt.items.length} result${lt.items.length===1?"":"s"}, your picks and championship picture</small></button><button class="wkRecapX" aria-label="Dismiss this recap" onclick="dismissRecapHome('${lt.sun}')">&times;</button></div>`;

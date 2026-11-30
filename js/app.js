@@ -1360,7 +1360,7 @@ function gameSeason(year){
 /* ---- Weekend recap (Nov 2026): one sheet for a whole race weekend, every series you follow that raced anywhere: the top 5 of each class, how
    your Pick your podium picks scored, and the championship picture from the standings (What to watch is a preview, so it is not used). A card on the Race Day hub (14 days after a weekend with results)
    and on Home (7 days; the x dismisses it); a notification on Monday morning points to it (scheduleRecapPush). ---- */
-const RECAP_WINDOW=14, RECAP_HOME_DAYS=7;
+const RECAP_WINDOW=14, RECAP_HOME_DAYS=2;   /* Home shows the Weekend recap card Monday and Tuesday, gone Wednesday morning */
 const sunOf=d=>{ const x=new Date(d+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+((7-x.getUTCDay())%7)); return x.toISOString().slice(0,10); };   /* the Sunday that ends the weekend's week */
 function recapResults(t,e){ if(typeof RESULTS==="undefined") return []; const end=eventEnd(e); return RESULTS.filter(r=>r.t===t.id&&r.d>=e.d&&r.d<=end); }
 function recapChampFor(sid){ return CHAMPS.find(c=>c.guide===sid||c.id===sid)||null; }

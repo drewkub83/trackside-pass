@@ -48,7 +48,7 @@ def dp(p, eps):   # Douglas-Peucker, like the builder
         if d > dmax: dmax, idx = d, i
     return dp(p[:idx + 1], eps)[:-1] + dp(p[idx:], eps) if dmax > eps else [a, b]
 
-def run(tid, margin=0.35, dry=False):
+def run(tid, margin=0.35, dry=False, boxes=None):   # boxes: [(s,w,n,e)] lat/lng strips to download instead of the whole area (extend_frame.py: only the new ground)
     T = load(tid); g, vb, base = T["geo"], T["vb"], T["base"]; mpu = T["route"]["mpu"]
     n = [float(v) for v in re.findall(r'-?\d+\.?\d*', T["path"])]
     xs, ys = n[0::2], n[1::2]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
@@ -58,10 +58,16 @@ def run(tid, margin=0.35, dry=False):
     lng = lambda x: g["w"] + (x - vb[0]) / vb[2] * (g["e"] - g["w"]); lat = lambda y: g["n"] - (y - vb[1]) / vb[3] * (g["n"] - g["s"])
     X = lambda lo: vb[0] + (lo - g["w"]) / (g["e"] - g["w"]) * vb[2]; Y = lambda la: vb[1] + (g["n"] - la) / (g["n"] - g["s"]) * vb[3]
     bb = f"{lat(y1):.6f},{lng(x0):.6f},{lat(y0):.6f},{lng(x1):.6f}"
+    if boxes: bb = "|".join(",".join(f"{v:.6f}" for v in b) for b in boxes)
     cache = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "street-circuits", "osm", tid + "-streets.json")
     if os.path.exists(cache) and json.load(open(cache)).get("bb") == bb: data = json.load(open(cache))
     else:
-        data = {"elements": fetch_ways(lat(y1), lng(x0), lat(y0), lng(x1)), "bb": bb}
+        if boxes:
+            seen = {}
+            for b in boxes:
+                for el in fetch_ways(*b): seen[el["id"]] = el
+            data = {"elements": list(seen.values()), "bb": bb}
+        else: data = {"elements": fetch_ways(lat(y1), lng(x0), lat(y0), lng(x1)), "bb": bb}
         os.makedirs(os.path.dirname(cache), exist_ok=True); json.dump(data, open(cache, "w"))
     # existing drawing, sampled every ~2 m into a hash of 4 m cells, to recognise streets already drawn
     cs = 4 / mpu; have = set()

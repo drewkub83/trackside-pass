@@ -32,7 +32,19 @@ def run(tid, dry=False):
     for k in g:
         if k not in T["geo"]: T["geo"][k] = g[k]
     B.save(tid, T)
-    RS.run(tid, margin=50)          # margin so large that the street box is the whole (new) frame
+    # download streets for the NEW ground only (thin strips, overlapping the old edge a little): the whole frame was too heavy for the public Overpass servers
+    ov = list(vb); nv = new; G = T["geo"]
+    lngx = lambda x: G["w"] + (x - nv[0]) / nv[2] * (G["e"] - G["w"]); latx = lambda y: G["n"] - (y - nv[1]) / nv[3] * (G["n"] - G["s"])
+    ox0, oy0, ox1, oy1 = ov[0], ov[1], ov[0] + ov[2], ov[1] + ov[3]; nx0, ny0, nx1, ny1 = nv[0], nv[1], nv[0] + nv[2], nv[1] + nv[3]; o = 40
+    rects = []
+    if L: rects.append((nx0, ny0, ox0 + o, ny1))
+    if R: rects.append((ox1 - o, ny0, nx1, ny1))
+    if Tp: rects.append((ox0, ny0, ox1, oy0 + o))
+    if Bt: rects.append((ox0, oy1 - o, ox1, ny1))
+    boxes = [(latx(y1), lngx(x0), latx(y0), lngx(x1)) for (x0, y0, x1, y1) in rects]
+    try: RS.run(tid, margin=50, boxes=boxes)
+    except BaseException as e:            # could not get the streets: put the old frame back, so a track is never left with empty new ground
+        T2 = B.load(tid); T2["vb"] = vb; T2["geo"] = g; B.save(tid, T2); print(f"{tid}: streets failed ({e}); old frame restored, try again later"); raise SystemExit(str(e))
 
 if __name__ == "__main__":
     a = sys.argv[1:]; dry = "--dry" in a

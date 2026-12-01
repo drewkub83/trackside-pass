@@ -23,7 +23,7 @@ async function saveMaps(cache) {
   await Promise.all([0, 1, 2].map(async () => {
     while (i < todo.length) {
       const u = todo[i++];
-      try { const r = await fetch(new Request(u, { cache: "reload" })); if (r.ok) await cache.put(u, r); } catch (_) { /* offline: try again next launch */ }
+      try { const r = await fetch(new Request(u, { cache: "no-cache" })); if (r.ok) await cache.put(u, r);   /* same: an unchanged map is a 304, so a new app version does not re-download the maps */ } catch (_) { /* offline: try again next launch */ }
     }
   }));
   for (const u of MAPS) if (!(await cache.match(u))) return false;
@@ -48,7 +48,7 @@ async function saveFonts() {
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(SHELL.map(u => new Request(u, { cache: "reload" })));
+    await cache.addAll(SHELL.map(u => new Request(u, { cache: "no-cache" })));   /* no-cache = ask the server "has it changed?": an unchanged file costs a tiny 304 reply, not a download (a data-only deploy used to re-download the whole app on every phone) */
     await saveFonts();
     self.skipWaiting();
     if (await saveMaps(cache)) await tellClients("offline-ready");

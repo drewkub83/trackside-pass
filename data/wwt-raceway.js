@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":1997,
   "blurb":"World Wide Technology Raceway, a 1.25-mile (2.012 km) oval at Madison, Illinois, across the river from St. Louis. It opened in 1997 as Gateway International Raceway and hosts an NTT INDYCAR SERIES race in June 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, roads and buildings from OpenStreetMap; entries, parking, camping, restrooms, kiosks and the vendor midway placed from the official 2026 INDYCAR event map (a rotated plan: positions are approximate). Food stands are not placed on that map."},
-  "tw":3.1,"lw":0.374,"vb":[0,0,800,870],
-  "geo":{"n":38.664539,"s":38.638059,"w":-90.155338,"e":-90.124287},
+  "tw":3.1,
+  "lw":0.374,
+  "vb":[-9.5,-53.6,1034.8,1034.8],
+  "geo":{"n":38.66617041149425,"s":38.63467442988505,"w":-90.155706730625,"e":-90.11554226212499},
   "path":"M453.5,388.1 L494.9,537.7 L500.4,552.5 L502.4,556.4 L505.6,560.2 L508.7,562.9 L513.1,566.1 L518.0,568.9 L521.8,570.4 L526.4,571.5 L533.6,571.6 L542.4,570.1 L546.9,568.4 L552.8,564.9 L557.1,560.8 L559.7,557.0 L563.3,549.8 L565.2,544.6 L566.2,539.1 L564.4,519.4 L556.4,470.3 L547.0,409.7 L541.6,377.2 L534.6,345.2 L533.1,342.0 L528.4,335.3 L525.2,331.4 L521.3,327.4 L515.8,324.4 L506.0,320.2 L498.2,318.7 L491.1,318.8 L482.5,320.7 L469.3,327.2 L461.5,333.4 L453.7,345.3 L449.6,362.3 L449.6,370.9 L452.1,382.5 L453.5,388.1",
   "labels":[[509,555,"Turn 1"],[566,531,"Turn 2"],[535,337,"Turn 3"],[450,354,"Turn 4"]],
   "sf":[532,340],
@@ -23,5 +25,6 @@ TRACKS.push({
   "nturns":4,
   "turns":[],
   "rev":1,
-  "lapRecord":[{"series":"IndyCar","time":"0:24.2521","who":"Will Power","car":"Dallara DW12","year":2017,"note":"fastest lap of any session on the 1.25-mile oval (practice 1, Bommarito Automotive Group 500, Team Penske; 185.551 mph). INDYCAR's results service holds lap times from 2010 only, and publishes no single qualifying laps for ovals, only the average"}]
+  "lapRecord":[{"series":"IndyCar","time":"0:24.2521","who":"Will Power","car":"Dallara DW12","year":2017,"note":"fastest lap of any session on the 1.25-mile oval (practice 1, Bommarito Automotive Group 500, Team Penske; 185.551 mph). INDYCAR's results service holds lap times from 2010 only, and publishes no single qualifying laps for ovals, only the average"}],
+  "cov":[-162.7,-69.9,1153.6,1048.0]
 });

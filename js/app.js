@@ -808,8 +808,26 @@ function openStandings(sid){
   document.getElementById("stName").textContent=watchSeriesName({s:sid})+" standings";
   document.getElementById("stAsOf").textContent=std.asOf;
   document.getElementById("stBody").innerHTML=std.classes.map(c=>`<div class="wgroup"><h4>${esc(c.h)}</h4>${c.rows.map(standingsRowHtml).join("")}</div>`).join("")+(std.note?`<p class="wnote">${esc(std.note)}</p>`:"");
+  cmpA=sid; { const b=document.getElementById("stCmp"); if(b) b.hidden=!(isWide()&&typeof STANDINGS!=="undefined"&&STANDINGS.length>1); }
   showSheet("shStandings");
 }
+/* Compare standings (wide screens only, Dec 1 2026): two series' tables side by side in the right pane, each with its own picker. Opens from the standings sheet; the first series is the one you were reading. */
+let cmpA=null, cmpB=null;
+function cmpCol(sid,slot){
+  const opts=STANDINGS.map(x=>`<option value="${esc(x.s)}"${x.s===sid?" selected":""}>${esc(watchSeriesName({s:x.s})||x.s)}</option>`).join(""), std=standingsFor(sid);
+  return `<div class="cmpCol"><select class="cmpSel" aria-label="Series ${slot+1}" onchange="cmpPick(${slot},this.value)">${opts}</select><small class="cmpAsOf">${std?esc(std.asOf):""}</small>`
+    +(std?std.classes.map(c=>`<div class="wgroup"><h4>${esc(c.h)}</h4>${c.rows.slice(0,8).map(r=>`<div class="cmpRow"><span class="cmpPos">${r.pos}</span><span class="cmpWho">${esc(r.who)}</span><span class="cmpPts">${r.pts?esc(String(r.pts)):(r.gap?esc(r.gap):"")}</span></div>`).join("")}</div>`).join(""):"")+"</div>";
+}
+function openCompare(){
+  if(typeof STANDINGS==="undefined"||STANDINGS.length<2) return;
+  if(!cmpA||!standingsFor(cmpA)) cmpA=STANDINGS[0].s;
+  if(!cmpB||!standingsFor(cmpB)||cmpB===cmpA) cmpB=(STANDINGS.find(x=>x.s!==cmpA)||STANDINGS[0]).s;
+  document.getElementById("stName").textContent="Compare standings"; document.getElementById("stAsOf").textContent="Top 8 of each class. Pick any two series.";
+  document.getElementById("stCmp").hidden=true;
+  document.getElementById("stBody").innerHTML=`<div class="cmpGrid">${cmpCol(cmpA,0)}${cmpCol(cmpB,1)}</div>`;
+  showSheet("shStandings");
+}
+function cmpPick(slot,sid){ if(slot===0) cmpA=sid; else cmpB=sid; if(cmpA===cmpB){ const o=STANDINGS.find(x=>x.s!==sid); if(o){ if(slot===0) cmpB=o.s; else cmpA=o.s; } } openCompare(); }
 /* YouTube's "always whatever's live on this channel" embed -- loaded only on tap, into the sheet (not the
    hub body, which gets rebuilt every 30s) so it isn't restarted mid-stream. Stopped on close (see closeSheet). */
 /* "Live timing" card: a link-out to the sanctioning body's own timing page (data/series.js `timing`), not an

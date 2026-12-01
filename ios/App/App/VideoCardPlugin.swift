@@ -114,10 +114,16 @@ public class VideoCardPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControlle
         let secs: [Double] = (call.getArray("seconds") ?? []).compactMap { ($0 as? NSNumber)?.doubleValue }
         let tr = call.getDouble("transition") ?? 0.6, zoom = call.getDouble("zoom") ?? 0.06, W = call.getInt("width") ?? 1080, H = call.getInt("height") ?? 1920
         let durations = secs.count == imgs.count ? secs : Array(repeating: 3.0, count: imgs.count)
+        // optional: a piece of one of the person's clips under each card ({id,start} or null; the cards are then transparent where the clip shows)
+        let clipSpecs: [SlideClip?] = (call.getArray("clips") ?? []).map { item in
+            guard let d = item as? [String: Any], let id = d["id"] as? String else { return nil }
+            let url = self.clipURL(id); guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+            return SlideClip(url: url, start: (d["start"] as? NSNumber)?.doubleValue ?? 0)
+        }
         Task.detached(priority: .userInitiated) {
             let out = FileManager.default.temporaryDirectory.appendingPathComponent("trackside-pass-season-\(Int(Date().timeIntervalSince1970)).mp4")
             do {
-                let res = try SlideshowExport.export(cards: imgs, seconds: durations, transition: tr, zoom: zoom, width: W, height: H, output: out) { [weak self] p in
+                let res = try SlideshowExport.export(cards: imgs, seconds: durations, clips: clipSpecs, transition: tr, zoom: zoom, width: W, height: H, output: out) { [weak self] p in
                     self?.notifyListeners("progress", data: ["p": p])
                 }
                 call.resolve(["path": res.url.path, "bytes": res.bytes, "seconds": res.seconds])

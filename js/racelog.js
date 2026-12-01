@@ -327,11 +327,11 @@ function rlSeasonData(Y){
   const fav=count(rows.map(r=>{ const c=champsAt(r.t,r.e)[0]||CHAMPS.find(x=>!x.optIn&&inChamp(x,r.e)); return c?c.name:null; })), top=count(rows.map(r=>r.t.short)), mon=count(rows.map(r=>new Date(r.e.d+"T12:00:00").toLocaleString("en-US",{month:"long"})));
   return {Y,rows,tracks,gs,stampsAll,badgesAll,earned:[...stampsAll.slice(0,6),...badgesAll].slice(0,12),facts:{days,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
 }
-async function rlSeasonCardBlob(D,photo,pos,H){
+async function rlSeasonCardBlob(D,photo,pos,H,overlay){
   try{ await document.fonts.ready; }catch(x){}
   H=H||rlShape(); const W=1080, story=H>1500, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), acc="#F6A04D"; g.textBaseline="alphabetic";
-  g.fillStyle="#15161a"; g.fillRect(0,0,W,H);
-  if(photo){ let bmp; try{ bmp=await createImageBitmap(photo); }catch(e){ bmp=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(photo); }); }
+  if(!overlay){ g.fillStyle="#15161a"; g.fillRect(0,0,W,H); }
+  if(photo&&!overlay){ let bmp; try{ bmp=await createImageBitmap(photo); }catch(e){ bmp=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(photo); }); }
     const bw=bmp.width||bmp.naturalWidth, bh=bmp.height||bmp.naturalHeight, sc=Math.max(W/bw,H/bh), w=bw*sc, h=bh*sc, ps=pos||{}, px=typeof ps.x==="number"?ps.x:.5, py=typeof ps.y==="number"?ps.y:.38; g.drawImage(bmp,(W-w)*px,(H-h)*py,w,h); }
   const imgs=D.earned.length?(await rlStampImages(D.earned)).filter(Boolean):[], n=imgs.length, rowsN=n>7?2:1, per=Math.ceil(n/rowsN), ssize=n?Math.min(150,Math.floor((W-140)/per)):0, sBottom=story?H-270:H-36, blockH=n?rowsN*ssize+(rowsN-1)*12:0;
   let gt=story?.34:.2; let gr=g.createLinearGradient(0,0,0,H*.2); gr.addColorStop(0,"rgba(10,10,12,.5)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,0,W,H*.2);
@@ -369,10 +369,12 @@ function rlSoft(b){   /* a blur that does not depend on the phone's canvas smoot
   og.putImageData(od,0,0); return out;
 }
 const rlRR=(g,x,y,w,h,r)=>{ g.beginPath(); g.roundRect(x,y,w,h,r); };
-function rlStoryBase(W,H,back,dim){
+function rlStoryBase(W,H,back,dim,overlay){   /* overlay: no backdrop at all (only a dark veil), for a card that goes over one of the person's video clips in the season video */
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), story=H>1500; g.textBaseline="alphabetic";
-  g.fillStyle="#15161a"; g.fillRect(0,0,W,H);
-  if(back){ g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; rlCoverDraw(g,rlSoft(back),0,0,W,H,.5,.4); g.fillStyle=`rgba(10,10,12,${dim})`; g.fillRect(0,0,W,H); }
+  if(overlay){ g.fillStyle="rgba(10,10,12,.5)"; g.fillRect(0,0,W,H); }
+  else { g.fillStyle="#15161a"; g.fillRect(0,0,W,H); }
+  if(overlay){}
+  else if(back){ g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; rlCoverDraw(g,rlSoft(back),0,0,W,H,.5,.4); g.fillStyle=`rgba(10,10,12,${dim})`; g.fillRect(0,0,W,H); }
   else { const gr=g.createLinearGradient(0,0,W,H); gr.addColorStop(0,"#262932"); gr.addColorStop(1,"#101114"); g.fillStyle=gr; g.fillRect(0,0,W,H); }
   const gl=g.createRadialGradient(W*.92,H*.06,10,W*.92,H*.06,W*.75); gl.addColorStop(0,"rgba(246,160,77,.30)"); gl.addColorStop(1,"rgba(246,160,77,0)"); g.fillStyle=gl; g.fillRect(0,0,W,H);
   return {cv,g,P,story,W,H,acc:"#F6A04D",top:story?270:96,bot:story?H-300:H-120};     /* Story size keeps the text out of Instagram's top and bottom 250 px */
@@ -471,6 +473,13 @@ async function rlSeasonOpen(Y){
 }
 function rlStoryIdx(){ const el=document.getElementById("rlStory"); if(!el||!el.firstElementChild) return 0; const w=el.firstElementChild.getBoundingClientRect().width+12; return Math.max(0,Math.min((rlSeason&&rlSeason.cards.length||1)-1,Math.round(el.scrollLeft/w))); }
 function rlStoryDots(){ const d=document.getElementById("rlDots"); if(!d) return; const i=rlStoryIdx(); [...d.children].forEach((x,j)=>x.classList.toggle("on",j===i)); }
+/* one season card as a PNG. overlay=true draws it without a backdrop (a dark veil only) so it can go over a video clip */
+async function rlSeasonCardFor(D,cx,id,i,N,W,H,overlay){
+  if(id==="cover") return await rlSeasonCardBlob(D,cx.ph&&cx.ph.blob,cx.ph&&cx.ph.pos,H,overlay);
+  const B=rlStoryBase(W,H,id==="close"?cx.coverBmp:cx.back(i),id==="close"?.6:.8,overlay);
+  if(id==="tracks") rlCardTracks(B,D,cx.world); else if(id==="stamps") await rlCardStamps(B,D); else if(id==="picks") rlCardPicks(B,D); else if(id==="moments") await rlCardMoments(B,D,cx.photos,cx.bm); else if(id==="numbers") rlCardNumbers(B,D); else await rlCardClose(B,D);
+  rlStoryFoot(B,i+1,N); return await rlBlob(B.cv);
+}
 async function rlSeasonDraw(){
   const S=rlSeason; if(!S) return; const my=++S.seq, H=rlShape(), W=1080, D=S.D, box=()=>document.getElementById("rlStory"), live=()=>S===rlSeason&&my===S.seq;
   S.cards.forEach(c=>URL.revokeObjectURL(c.url)); S.cards=[]; { const a=document.getElementById("rlSeasonAct"); if(a) a.innerHTML=""; const vv=document.getElementById("rlSeasonVid"); if(vv) vv.innerHTML=""; } if(box()) box().innerHTML='<div class="rlNo">Making your cards…</div>'; const dots=document.getElementById("rlDots"); if(dots) dots.innerHTML="";
@@ -478,13 +487,9 @@ async function rlSeasonDraw(){
   for(const ph of S.photos){ if(!S.bm[ph.key]) S.bm[ph.key]=await rlBmp(ph.blob).catch(()=>null); } if(!live()) return;
   const ph=S.photos[S.i], back=k=>{ const L=S.photos.filter(p=>S.bm[p.key]); return L.length?S.bm[L[(S.i+1+k)%L.length].key]:null; }, coverBmp=ph&&S.bm[ph.key];
   const plan=[["cover",null]]; plan.push(["tracks",null]); if(D.stampsAll.length||D.badgesAll.length) plan.push(["stamps",null]); if(D.gs.rows.length) plan.push(["picks",null]); if(S.photos.length>1) plan.push(["moments",null]); plan.push(["numbers",null],["close",null]);
+  const cx={world,ph,back,coverBmp,photos:S.photos,bm:S.bm}; S.cx=cx; S.plan=plan.map(x=>x[0]);
   for(let i=0;i<plan.length;i++){ const id=plan[i][0]; let blob=null;
-    try{
-      if(id==="cover") blob=await rlSeasonCardBlob(D,ph&&ph.blob,ph&&ph.pos,H);
-      else { const B=rlStoryBase(W,H,id==="close"?coverBmp:back(i),id==="close"?.6:.8);
-        if(id==="tracks") rlCardTracks(B,D,world); else if(id==="stamps") await rlCardStamps(B,D); else if(id==="picks") rlCardPicks(B,D); else if(id==="moments") await rlCardMoments(B,D,S.photos,S.bm); else if(id==="numbers") rlCardNumbers(B,D); else await rlCardClose(B,D);
-        rlStoryFoot(B,i+1,plan.length); blob=await rlBlob(B.cv); }
-    }catch(e){ blob=null; }
+    try{ blob=await rlSeasonCardFor(D,cx,id,i,plan.length,W,H,false); }catch(e){ blob=null; }
     if(!live()) return; if(!blob) continue; const c={id,blob,url:URL.createObjectURL(blob)}; S.cards.push(c); const el=box(); if(el){ if(el.querySelector(".rlNo")) el.innerHTML=""; const im=new Image(); im.src=c.url; im.alt="Season card "+(i+1); el.appendChild(im); }
     if(dots) dots.innerHTML=S.cards.map((_,j)=>`<i class="${j===0?"on":""}"></i>`).join(""); }
   rlSeasonAct();
@@ -507,11 +512,33 @@ function rlSeasonAct(){
 /* how long each card is shown (the cover and the last one a little longer); the web recorder and both native exports use the same numbers */
 const rlSeasonSecs=n=>Array.from({length:n},(_,i)=>i===0?3.4:i===n-1?3.6:3.0);
 /* inside the phone apps the plugin writes the video from the cards in a few seconds (iPhone: Core Image and AVAssetWriter; Android: OpenGL into the hardware encoder). Returns false when the native way is missing or fails, so the web recorder takes over. */
+/* the person's own race clips for the season video (Dec 1 2026; phone apps only, the clips live in the app's Documents folder): clips from this year's Race Log, oldest weekend first. */
+function rlSeasonClipList(Y){
+  const o=rlLoad(); return Object.keys(o).filter(k=>o[k]&&o[k].vid&&o[k].vid.id&&(+o[k].vid.dur||0)>=2&&(k.split("|")[1]||"").slice(0,4)===String(Y)).sort((a,b)=>(a.split("|")[1]||"").localeCompare(b.split("|")[1]||"")).map(k=>({id:o[k].vid.id,dur:+o[k].vid.dur}));
+}
+/* which piece of which clip goes under each card: the clips take turns, and each one moves on from where it stopped, so ONE long clip plays on through all the cards (about 3 seconds each) and several clips give every card a different race. Under 8 seconds of footage in all is not enough: null (photo backdrops as before). A clip shorter than the cards need wraps round to the start. */
+function rlSeasonClipPlan(list,secs){
+  if(!list.length||list.reduce((a,c)=>a+c.dur,0)<8) return null;
+  const cur=list.map(()=>0), plan=[]; let ci=0;
+  secs.forEach(d=>{ let got=null;
+    for(let pass=0;pass<2&&!got;pass++){
+      for(let k=0;k<list.length&&!got;k++){ const j=(ci+k)%list.length; if(cur[j]+d<=list[j].dur+0.05){ got={id:list[j].id,start:cur[j]}; cur[j]+=d; ci=(j+1)%list.length; } }
+      if(!got) cur.fill(0);
+    }
+    plan.push(got||{id:list[0].id,start:0}); });
+  return plan;
+}
 async function rlSeasonVideoNative(P,S,say,box){
   const t0=Date.now(); say("Getting ready…"); let cards;
   try{ cards=await Promise.all(S.cards.map(c=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(c.blob); }))); }catch(e){ say("Could not get the cards ready."); return true; }
   let h=null; try{ h=await P.addListener("progress",e=>say(`Making your season video… ${Math.round(Math.min(1,e.p||0)*100)}%`)); }catch(e){}
-  try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),transition:.6,zoom:.06,width:1080,height:1920}); rlNativeOut=res.path;
+  let clips=null;   /* the person's own clips under the cards, when there is enough footage: the cards are drawn again without a backdrop and the phone lays them over the clip */
+  try{ const plan=S.cx&&rlSeasonClipPlan(rlSeasonClipList(S.Y),rlSeasonSecs(cards.length));
+    if(plan&&plan.length===cards.length){ say("Drawing your cards over your clips…");
+      const ids=S.plan||[], ov=[]; for(let i=0;i<ids.length;i++){ const b=await rlSeasonCardFor(S.D,S.cx,ids[i],i,ids.length,1080,1920,true); if(!b) throw new Error("card"); ov.push(b); }
+      if(ov.length===cards.length){ cards=await Promise.all(ov.map(b=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(b); }))); clips=plan; } }
+  }catch(e){ try{ console.warn("clip backdrops skipped:",e); }catch(x){} clips=null; }
+  try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),clips:clips||undefined,transition:.6,zoom:.06,width:1080,height:1920}); rlNativeOut=res.path;
     if(box){ box.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, no sound: add music in Instagram. Made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=box.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); }
     return true; }
   catch(e){ try{ console.warn("native season video failed, using the web recorder:",e); }catch(x){} return false; }   /* any failure (no such function in an older app, a phone whose encoder refuses the settings, ...): the web recorder takes over, so there is always a video */

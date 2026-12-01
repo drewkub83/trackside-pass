@@ -62,8 +62,47 @@ import CoreImage
 /// The season video (Dec 1 2026): the web page's Story-size season cards (opaque 1080x1920 PNGs) one after another, each with a slow zoom, pushed aside by the next
 /// (the same animation as `rlSeasonVideo` in js/racelog.js, which records it in real time; this writes the frames as fast as the phone can encode them).
 /// Kept free of UIKit like VideoCardExport, so it can be run from a small test on a Mac. Each frame is composed on the GPU with Core Image and handed to AVAssetWriter.
+/// A piece of one of the person's race clips that plays under a card (Dec 1 2026): `start` seconds into the file, for as long as the card is on screen.
+struct SlideClip { let url: URL; let start: Double }
+
+/// Reads one clip forward, frame by frame, and hands back the picture for a time in the card: filled into width x height (orientation applied, crop at the sides or top and bottom).
+/// Sequential reading is much faster than asking for each frame by time. When the file ends the last frame is held.
+final class ClipFrames {
+    private let reader: AVAssetReader, out: AVAssetReaderTrackOutput, start: Double, W: CGFloat, H: CGFloat, orient: CGImagePropertyOrientation
+    private var cur: CIImage?, pending: (CIImage, Double)?, ended = false
+    init?(clip: SlideClip, need: Double, W: CGFloat, H: CGFloat) {
+        let asset = AVURLAsset(url: clip.url)
+        guard let track = asset.tracks(withMediaType: .video).first, let r = try? AVAssetReader(asset: asset) else { return nil }
+        let o = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        guard r.canAdd(o) else { return nil }
+        r.add(o); r.timeRange = CMTimeRange(start: CMTime(seconds: max(0, clip.start), preferredTimescale: 600), duration: CMTime(seconds: need + 1.0, preferredTimescale: 600))
+        guard r.startReading() else { return nil }
+        reader = r; out = o; start = max(0, clip.start); self.W = W; self.H = H
+        let t = track.preferredTransform
+        if abs(t.a) < 0.01 && abs(t.d) < 0.01 { orient = t.b > 0 ? .right : .left } else if t.a < 0 && t.d < 0 { orient = .down } else { orient = .up }
+    }
+    private func read() -> (CIImage, Double)? {
+        guard let sb = out.copyNextSampleBuffer(), let pb = CMSampleBufferGetImageBuffer(sb) else { return nil }
+        var im = CIImage(cvPixelBuffer: pb).oriented(orient)
+        let e = im.extent, s = max(W / e.width, H / e.height)
+        im = im.transformed(by: CGAffineTransform(translationX: -e.origin.x, y: -e.origin.y).concatenating(CGAffineTransform(scaleX: s, y: s)))
+        let sz = CGSize(width: e.width * s, height: e.height * s)
+        im = im.transformed(by: CGAffineTransform(translationX: (W - sz.width) / 2, y: (H - sz.height) / 2)).cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
+        return (im, CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sb)))
+    }
+    func frame(at lt: Double) -> CIImage? {
+        let want = start + lt
+        while !ended {
+            if pending == nil { if let n = read() { pending = n } else { ended = true; break } }
+            if let p = pending, p.1 <= want + 0.001 || cur == nil { cur = p.0; pending = nil } else { break }
+        }
+        return cur
+    }
+    func cancel() { reader.cancelReading() }
+}
+
 enum SlideshowExport {
-    static func export(cards: [CGImage], seconds: [Double], transition TR: Double = 0.6, zoom: Double = 0.06, width: Int = 1080, height: Int = 1920, output: URL, progress: ((Double) -> Void)? = nil) throws -> VideoCardExport.Result {
+    static func export(cards: [CGImage], seconds: [Double], clips: [SlideClip?] = [], transition TR: Double = 0.6, zoom: Double = 0.06, width: Int = 1080, height: Int = 1920, output: URL, progress: ((Double) -> Void)? = nil) throws -> VideoCardExport.Result {
         guard !cards.isEmpty, cards.count == seconds.count else { throw VideoCardExport.Failure.message("no cards to make a video from") }
         let W = CGFloat(width), H = CGFloat(height), FPS = 30.0, n = cards.count
         try? FileManager.default.removeItem(at: output)
@@ -83,6 +122,14 @@ enum SlideshowExport {
         }
         let black = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
         var start: [Double] = [], total = 0.0; for d in seconds { start.append(total); total += d }
+        // a card with a clip: the clip frame underneath, the card (transparent where the clip should show) on top
+        var readers: [Int: ClipFrames] = [:]
+        func cardImage(_ i: Int, _ lt: Double) -> CIImage {
+            guard i < clips.count, let c = clips[i] else { return imgs[i] }
+            if readers[i] == nil, let r = ClipFrames(clip: c, need: seconds[i], W: W, H: H) { readers[i] = r }
+            guard let bg = readers[i]?.frame(at: max(0, lt)) else { return imgs[i].composited(over: black) }
+            return imgs[i].composited(over: bg)
+        }
         let frames = max(1, Int((total * FPS).rounded()))
         func ease(_ u: Double) -> Double { u < 0.5 ? 2 * u * u : 1 - pow(-2 * u + 2, 2) / 2 }
         func layer(_ img: CIImage, scale: Double, tx: Double, alpha: Double) -> CIImage {
@@ -105,8 +152,9 @@ enum SlideshowExport {
             let tp = (!last && lt > seconds[i] - TR) ? ease((lt - (seconds[i] - TR)) / TR) : 0
             let kb = 1 + zoom * min(1, lt / seconds[i]), pop = (i == 0 && lt < 0.45) ? (1 - ease(lt / 0.45)) : 0
             let alpha = (1 - tp * 0.65) * (i == 0 ? min(1, 0.25 + lt / 0.3) : 1)
-            var frame = layer(imgs[i], scale: kb + pop * 0.07, tx: -tp * Double(W) * 0.38, alpha: alpha).composited(over: black)
-            if tp > 0 { frame = layer(imgs[i + 1], scale: 1, tx: (1 - tp) * Double(W), alpha: 1).composited(over: frame) }
+            for k in readers.keys where k < i { readers[k]?.cancel(); readers[k] = nil }   // a card that has gone off screen no longer needs its clip
+            var frame = layer(cardImage(i, lt), scale: kb + pop * 0.07, tx: -tp * Double(W) * 0.38, alpha: alpha).composited(over: black)
+            if tp > 0 { frame = layer(cardImage(i + 1, 0), scale: 1, tx: (1 - tp) * Double(W), alpha: 1).composited(over: frame) }
             var pbo: CVPixelBuffer?
             guard let pool = adaptor.pixelBufferPool else { throw VideoCardExport.Failure.message("no pixel buffer pool") }
             CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pbo)

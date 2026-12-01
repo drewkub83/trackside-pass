@@ -1709,3 +1709,9 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 :root[data-style="board"] #hubView{background:none}                                                                          /* no pink wash over the top of the hub */
 :root[data-style="board"] .scard{border-left:6px solid var(--rc,var(--ink))}                                                  /* Home "Coming up": each series' own colour, not one orange */
 :root[data-style="board"] .plCard b{font-size:clamp(21px,6.4vw,26px);line-height:1.08;letter-spacing:.015em}                   /* long game titles ("Adelaide Parklands · GT World Challenge Australia Powered by AWS · Race 2") no longer run to four huge lines */
+
+/* season story (Dec 1 2026): a swipeable strip of cards */
+.rlStory{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:4px 2px 10px;margin:6px -2px 2px}
+.rlStory img{flex:none;width:auto;height:auto;max-width:84%;max-height:60vh;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);scroll-snap-align:center}.rlStory{padding-left:8%;padding-right:8%;scroll-padding:0 8%}
+.rlStory .rlNo{flex:none;width:100%;padding:60px 0;text-align:center;color:var(--ink-2)}
+.rlDots{display:flex;gap:7px;justify-content:center;margin:0 0 10px}.rlDots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.rlDots i.on{background:var(--accent)}

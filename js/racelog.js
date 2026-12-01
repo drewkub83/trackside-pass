@@ -25,7 +25,7 @@ let rlUrls=[];
 async function rlRender(){
   const el=document.getElementById("ppRaces"); if(!el) return; if(typeof ppView!=="undefined"&&ppView){ el.innerHTML=""; return; }
   rlUrls.forEach(u=>URL.revokeObjectURL(u)); rlUrls=[]; const rows=rlEntries(), log=rlLoad();
-  const sy=rlSeasonYear(), season=sy&&rlEntries().some(r=>r.was&&r.e.d.slice(0,4)===String(sy))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen()">My ${sy} season card</button>`:"";
+  const sy=rlSeasonYear(), season=sy&&rlEntries().some(r=>r.was&&r.e.d.slice(0,4)===String(sy))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen()">My ${sy} season cards</button>`:"";
   const add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
   if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div><p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${add}`; return; }
   const html=[]; for(const r of rows){ const ph=await rlGetPhoto(r.key); let img=""; if(ph){ const u=URL.createObjectURL(ph); rlUrls.push(u); img=`<img src="${u}" alt="">`; }
@@ -315,10 +315,15 @@ function rlSeasonYear(){ const d=localToday(), y=+d.slice(0,4), md=d.slice(5); r
 function rlSeasonData(Y){
   const rows=rlEntries().filter(r=>r.was&&r.e.d.slice(0,4)===String(Y)).sort((a,b)=>a.e.d.localeCompare(b.e.d)), tracks=[...new Set(rows.map(r=>r.t.id))];
   let gs={rows:[],pts:0,max:0,winners:0}; try{ gs=gameSeason(Y); }catch(e){}
-  const earned=[]; try{ const p=ppLoad(), mk=l=>({stamps:l,unlocked:{}}), after=ppStats(mk(p.stamps.filter(x=>x.ev<=Y+"-12-31"))), before=ppStats(mk(p.stamps.filter(x=>x.ev<Y+"-01-01"))), order={z:0,g:1,s:2,b:3,x:4};
-    tracks.map(id=>({id,n:(after.visits||{})[id]||1})).sort((a,b)=>b.n-a.n).slice(0,6).forEach(o=>{ const t=TRACKS.find(x=>x.id===o.id), tier=ppTier(o.n), d=ppTrackDefs().find(x=>x.track===t&&x.id.endsWith(":"+tier)); if(d) earned.push({d,at:undefined}); });
-    PP_GLOBAL.filter(d=>{ try{ return !!d.test(after)&&!d.test(before); }catch(e){ return false; } }).sort((a,b)=>(order[a.tier]??5)-(order[b.tier]??5)).forEach(d=>earned.push({d,at:undefined})); }catch(e){}
-  return {Y,rows,tracks,gs,earned:earned.slice(0,12)};
+  const stampsAll=[], badgesAll=[]; let days=0;
+  try{ const p=ppLoad(), mk=l=>({stamps:l,unlocked:{}}), after=ppStats(mk(p.stamps.filter(x=>x.ev<=Y+"-12-31"))), before=ppStats(mk(p.stamps.filter(x=>x.ev<Y+"-01-01"))), order={z:0,g:1,s:2,b:3,x:4};
+    tracks.map(id=>({id,n:(after.visits||{})[id]||1})).sort((a,b)=>b.n-a.n).forEach(o=>{ const t=TRACKS.find(x=>x.id===o.id), tier=ppTier(o.n), d=ppTrackDefs().find(x=>x.track===t&&x.id.endsWith(":"+tier)); if(d) stampsAll.push({d,at:undefined}); });
+    PP_GLOBAL.filter(d=>{ try{ return !!d.test(after)&&!d.test(before); }catch(e){ return false; } }).sort((a,b)=>(order[a.tier]??5)-(order[b.tier]??5)).forEach(d=>badgesAll.push({d,at:undefined}));
+    days=new Set(p.stamps.filter(s=>String(s.day||"").startsWith(String(Y))).map(s=>s.day)).size; }catch(e){}
+  /* the fun facts for the "year in numbers" card */
+  const count=(arr)=>{ const m=new Map(); arr.filter(Boolean).forEach(k=>m.set(k,(m.get(k)||0)+1)); let best=null; m.forEach((n,k)=>{ if(!best||n>best.n) best={k,n}; }); return best; };
+  const fav=count(rows.map(r=>{ const c=champsAt(r.t,r.e)[0]||CHAMPS.find(x=>!x.optIn&&inChamp(x,r.e)); return c?c.name:null; })), top=count(rows.map(r=>r.t.short)), mon=count(rows.map(r=>new Date(r.e.d+"T12:00:00").toLocaleString("en-US",{month:"long"})));
+  return {Y,rows,tracks,gs,stampsAll,badgesAll,earned:[...stampsAll.slice(0,6),...badgesAll].slice(0,12),facts:{days,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
 }
 async function rlSeasonCardBlob(D,photo,pos,H){
   try{ await document.fonts.ready; }catch(x){}
@@ -344,30 +349,140 @@ async function rlSeasonCardBlob(D,photo,pos,H){
       g.globalAlpha=L.ink; g.drawImage(im,-ssize/2+ssize*.05,-ssize/2+ssize*.05,ssize*.9,ssize*.9); g.restore(); }); }
   return await new Promise(ok=>cv.toBlob(ok,"image/png"));
 }
+/* ---- the season STORY (Dec 1 2026): the season card became a set of swipeable cards, all drawn on this phone from the Race Log, Passport and picks: cover (the old card), where I went (a map with a dot at every track), stamps and badges, Pick your podium, the moments (a collage of the photos and the first frames of clips), the year in numbers, and see-you-next-year. Each card's backdrop is one of the person's own photos, blurred and darkened. A card without data (no picks, no stamps, fewer than two photos) is left out. ---- */
+const rlFit=(g,t,wd)=>{ t=String(t); if(g.measureText(t).width<=wd) return t; while(g.measureText(t+"…").width>wd&&t.length>3) t=t.slice(0,-1); return t.trim()+"…"; };
+const rlPl=(n,one,many)=>n+" "+(n===1?one:many);
+async function rlBmp(blob){ try{ return await createImageBitmap(blob); }catch(e){ return await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(blob); }); } }
+const rlDim=b=>[b.width||b.naturalWidth,b.height||b.naturalHeight];
+function rlCoverDraw(g,src,x,y,w,h,px,py){ const [bw,bh]=rlDim(src), sc=Math.max(w/bw,h/bh), dw=bw*sc, dh=bh*sc; g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.drawImage(src,x+(w-dw)*px,y+(h-dh)*py,dw,dh); g.restore(); }
+function rlSoft(b){ const [bw,bh]=rlDim(b), c=document.createElement("canvas"); c.width=40; c.height=Math.max(8,Math.round(40*bh/bw)); c.getContext("2d").drawImage(b,0,0,c.width,c.height); return c; }   /* a cheap blur that works on every phone: shrink, then let the scaling smooth it */
+const rlRR=(g,x,y,w,h,r)=>{ g.beginPath(); g.roundRect(x,y,w,h,r); };
+function rlStoryBase(W,H,back,dim){
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), story=H>1500; g.textBaseline="alphabetic";
+  g.fillStyle="#15161a"; g.fillRect(0,0,W,H);
+  if(back){ g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; rlCoverDraw(g,rlSoft(back),0,0,W,H,.5,.4); g.fillStyle=`rgba(10,10,12,${dim})`; g.fillRect(0,0,W,H); }
+  else { const gr=g.createLinearGradient(0,0,W,H); gr.addColorStop(0,"#262932"); gr.addColorStop(1,"#101114"); g.fillStyle=gr; g.fillRect(0,0,W,H); }
+  const gl=g.createRadialGradient(W*.92,H*.06,10,W*.92,H*.06,W*.75); gl.addColorStop(0,"rgba(246,160,77,.30)"); gl.addColorStop(1,"rgba(246,160,77,0)"); g.fillStyle=gl; g.fillRect(0,0,W,H);
+  return {cv,g,P,story,W,H,acc:"#F6A04D",top:story?270:96,bot:story?H-300:H-120};     /* Story size keeps the text out of Instagram's top and bottom 250 px */
+}
+function rlStoryHead(B,kicker,big){
+  const {g,W,P,acc}=B; g.textAlign="left"; g.fillStyle=acc; g.font=`700 28px ${P.fontB}`; g.fillText(kicker,70,B.top);
+  let fs=150; g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(big).width>W-140&&fs>60){ fs-=6; g.font=`800 ${fs}px ${P.fontD}`; }
+  g.fillStyle="#fff"; g.fillText(big,70,B.top+fs*.92+16); return B.top+fs+46;
+}
+function rlStoryFoot(B,i,n){ const {g,W,H,P}=B; g.fillStyle="rgba(255,255,255,.72)"; g.font=`600 26px ${P.fontB}`; const y=B.story?H-270:H-52; g.textAlign="left"; g.fillText("TRACKSIDE PASS  ·  TRACKSIDEPASS.COM",70,y); g.textAlign="right"; g.fillText(i+" / "+n,W-70,y); g.textAlign="left"; }
+const rlBlob=cv=>new Promise(ok=>cv.toBlob(ok,"image/png"));
+function rlDisc(g,im,cx,cy,size){ const L=rlStampLook; g.save(); g.translate(cx,cy);
+  if(L.paper>0){ if(L.shadow){ g.shadowColor=`rgba(0,0,0,${L.shadow})`; g.shadowBlur=14; g.shadowOffsetY=3; } g.fillStyle=`rgba(243,237,224,${L.paper})`; g.beginPath(); g.arc(0,0,size/2,0,7); g.fill(); g.shadowColor="transparent"; if(L.ring){ g.strokeStyle=`rgba(243,237,224,${L.ring})`; g.lineWidth=3; g.stroke(); } }
+  g.globalAlpha=L.ink; g.drawImage(im,-size/2+size*.05,-size/2+size*.05,size*.9,size*.9); g.restore(); }
+
+function rlCardTracks(B,D,world){
+  const {g,W,P,acc}=B, n=D.tracks.length; let y=rlStoryHead(B,"WHERE I WENT",rlPl(n,"TRACK","TRACKS"));
+  const x0=70, mw=W-140, nr=Math.min(B.story?7:4,Math.ceil(n/2)), listH=nr*52+(n>nr*2?52:0)+20, mh=Math.max(280,B.bot-y-listH-20);
+  rlRR(g,x0,y,mw,mh,34); g.fillStyle="rgba(255,255,255,.07)"; g.fill();
+  const pts=D.tracks.map(id=>TRACKS.find(t=>t.id===id)).filter(t=>t&&t.geo).map(t=>({t,lat:(t.geo.n+t.geo.s)/2,lon:(t.geo.e+t.geo.w)/2}));
+  if(pts.length){
+    const lat0=pts.reduce((a,p)=>a+p.lat,0)/pts.length, k=Math.cos(lat0*Math.PI/180), xs=pts.map(p=>p.lon*k), ys=pts.map(p=>-p.lat);
+    const bx0=Math.min(...xs), bx1=Math.max(...xs), by0=Math.min(...ys), by1=Math.max(...ys), cx=(bx0+bx1)/2, cy=(by0+by1)/2, spanX=Math.max((bx1-bx0)*1.4,26*k), spanY=Math.max((by1-by0)*1.4,26), s=Math.min(mw/spanX,mh/spanY);
+    const pr=(lon,lat)=>[x0+mw/2+(lon*k-cx)*s, y+mh/2+(-lat-cy)*s];
+    g.save(); rlRR(g,x0,y,mw,mh,34); g.clip();
+    if(world){ g.fillStyle="rgba(255,255,255,.17)"; world.forEach(ring=>{ g.beginPath(); ring.forEach(([lo,la],i)=>{ const [px,py]=pr(lo,la); if(i) g.lineTo(px,py); else g.moveTo(px,py); }); g.closePath(); g.fill(); }); }
+    pts.forEach(p=>{ const [px,py]=pr(p.lon,p.lat); g.fillStyle="rgba(246,160,77,.30)"; g.beginPath(); g.arc(px,py,28,0,7); g.fill(); g.fillStyle=acc; g.strokeStyle="#fff"; g.lineWidth=4; g.beginPath(); g.arc(px,py,12,0,7); g.fill(); g.stroke(); });
+    g.restore(); }
+  const names=D.tracks.map(id=>(TRACKS.find(t=>t.id===id)||{}).short).filter(Boolean), shown=names.slice(0,nr*2), colW=(W-140)/2;
+  g.font=`600 32px ${P.fontB}`; shown.forEach((nm,i)=>{ const cx=70+(i%2)*colW, cy=y+mh+54+Math.floor(i/2)*52; g.fillStyle=acc; g.beginPath(); g.arc(cx+8,cy-11,7,0,7); g.fill(); g.fillStyle="#fff"; g.fillText(rlFit(g,nm,colW-50),cx+30,cy); });
+  if(names.length>shown.length){ g.fillStyle="rgba(255,255,255,.7)"; g.font=`600 30px ${P.fontB}`; g.fillText("+ "+(names.length-shown.length)+" more",100,y+mh+54+nr*52); }
+}
+async function rlCardStamps(B,D){
+  const {g,W,P}=B, list=[...D.badgesAll,...D.stampsAll], n=list.length; let y=rlStoryHead(B,"STAMPS & BADGES",n+" EARNED");
+  g.fillStyle="rgba(255,255,255,.88)"; g.font=`500 34px ${P.fontB}`; g.fillText(rlPl(D.stampsAll.length,"track stamp","track stamps")+"  ·  "+rlPl(D.badgesAll.length,"badge","badges"),70,y); y+=44;
+  const cols=B.story?4:5, gap=16, size=Math.floor((W-140-(cols-1)*gap)/cols), rowsMax=Math.max(1,Math.floor((B.bot-y+gap)/(size+gap))), cap=rowsMax*cols, more=n>cap, shown=list.slice(0,more?cap-1:cap), imgs=await rlStampImages(shown);
+  imgs.forEach((im,i)=>{ if(!im) return; rlDisc(g,im,70+size/2+(i%cols)*(size+gap),y+size/2+Math.floor(i/cols)*(size+gap),size); });
+  if(more){ const i=shown.length, cx=70+size/2+(i%cols)*(size+gap), cy=y+size/2+Math.floor(i/cols)*(size+gap); g.fillStyle="rgba(255,255,255,.14)"; g.beginPath(); g.arc(cx,cy,size/2,0,7); g.fill(); g.fillStyle="#fff"; g.textAlign="center"; g.font=`800 ${Math.round(size*.3)}px ${P.fontD}`; g.fillText("+"+(n-shown.length),cx,cy+size*.1); g.textAlign="left"; }
+}
+function rlCardPicks(B,D){
+  const {g,W,P,acc}=B, gs=D.gs; let y=rlStoryHead(B,"PICK YOUR PODIUM",gs.pts+(gs.pts===1?" POINT":" POINTS"));
+  g.fillStyle="rgba(255,255,255,.88)"; g.font=`500 34px ${P.fontB}`; g.fillText(`out of ${gs.max} possible over ${rlPl(gs.rows.length,"weekend","weekends")}`,70,y); y+=36;
+  const best=gs.rows.slice().sort((a,b)=>b.sc.pts-a.sc.pts)[0], stats=[[String(gs.winners),gs.winners===1?"WINNER CALLED":"WINNERS CALLED"],[String(gs.rows.length),"WEEKENDS PLAYED"],[String(best?best.sc.pts:0),"BEST WEEKEND"]], colW=(W-140)/3;
+  stats.forEach((st,i)=>{ const x=70+i*colW; g.fillStyle="#fff"; g.font=`800 96px ${P.fontD}`; g.fillText(st[0],x,y+96); g.fillStyle=acc; g.font=`700 22px ${P.fontB}`; g.fillText(rlFit(g,st[1],colW-16),x,y+134); }); y+=190;
+  const list=gs.rows.slice().sort((a,b)=>b.sc.pts-a.sc.pts), rowH=96, cap=Math.max(1,Math.floor((B.bot-y)/rowH)); list.slice(0,cap).forEach((r,i)=>{ const yy=y+i*rowH, bw=W-140;
+    g.fillStyle="#fff"; g.font=`600 30px ${P.fontB}`; g.textAlign="left"; g.fillText(rlFit(g,r.name,bw-200),70,yy+30); g.textAlign="right"; g.fillStyle=acc; g.font=`700 30px ${P.fontB}`; g.fillText(r.sc.pts+" / "+r.sc.max,W-70,yy+30); g.textAlign="left";
+    g.fillStyle="rgba(255,255,255,.14)"; rlRR(g,70,yy+46,bw,20,10); g.fill(); const f=r.sc.max?Math.max(.02,Math.min(1,r.sc.pts/r.sc.max)):0; g.fillStyle=acc; rlRR(g,70,yy+46,Math.max(20,bw*f),20,10); g.fill(); });
+}
+async function rlCardMoments(B,D,photos,bm){
+  const {g,W,P}=B; let y=rlStoryHead(B,"THE MOMENTS","MY RACES"); const R={x:70,y:y,w:W-140,h:B.bot-y};
+  const len=photos.length, pick=len<=5?photos.map((_,i)=>i):Array.from({length:5},(_,i)=>Math.round(i*(len-1)/4)), n=pick.length, spec=n===2?[2]:n===3?[2,1]:n===4?[2,2]:[2,3], gap=14, rh=(R.h-(spec.length-1)*gap)/spec.length; let k=0;
+  spec.forEach((cnt,ri)=>{ const tw=(R.w-(cnt-1)*gap)/cnt; for(let c=0;c<cnt;c++){ const ph=photos[pick[k++]], b=bm[ph.key], x=R.x+c*(tw+gap), yy=R.y+ri*(rh+gap); if(!b) continue;
+    g.save(); rlRR(g,x,yy,tw,rh,26); g.clip(); const ps=ph.pos||{}; rlCoverDraw(g,b,x,yy,tw,rh,typeof ps.x==="number"?ps.x:.5,typeof ps.y==="number"?ps.y:.38);
+    const gr=g.createLinearGradient(0,yy+rh*.6,0,yy+rh); gr.addColorStop(0,"rgba(10,10,12,0)"); gr.addColorStop(1,"rgba(10,10,12,.82)"); g.fillStyle=gr; g.fillRect(x,yy+rh*.6,tw,rh*.4);
+    g.fillStyle="#fff"; g.font=`700 ${tw<420?22:28}px ${P.fontB}`; g.fillText(rlFit(g,ph.name,tw-34),x+18,yy+rh-20); g.restore(); } });
+}
+function rlCardNumbers(B,D){
+  const {g,W,P,acc}=B, f=D.facts, rows=D.rows, first=rows[0], last=rows[rows.length-1]; let y=rlStoryHead(B,"THE YEAR IN NUMBERS","MY "+D.Y);
+  const items=[]; if(f.days) items.push([f.days===1?"DAY AT THE TRACK":"DAYS AT THE TRACK",String(f.days)]);
+  if(f.fav) items.push(["MY FAVOURITE SERIES  ·  "+rlPl(f.fav.n,"WEEKEND","WEEKENDS"),f.fav.name]);
+  if(f.top&&f.top.n>1) items.push(["MOST VISITED  ·  "+f.top.n+" TIMES",f.top.name]);
+  if(f.month) items.push(["BUSIEST MONTH  ·  "+rlPl(f.month.n,"WEEKEND","WEEKENDS"),f.month.name.toUpperCase()]);
+  if(first) items.push([rows.length>1?"FIRST RACE OF THE YEAR":"MY RACE",first.e.e]);
+  if(last&&last!==first) items.push(["LAST RACE OF THE YEAR",last.e.e]);
+  const room=B.bot-y, rowH=Math.min(210,room/Math.max(1,items.length)); items.slice(0,Math.max(1,Math.floor(room/130))).forEach((it,i)=>{ const yy=y+i*rowH;
+    g.fillStyle=acc; g.font=`700 24px ${P.fontB}`; g.fillText(rlFit(g,it[0],W-140),70,yy+24);
+    let fs=88; g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(it[1]).width>W-140&&fs>40){ fs-=4; g.font=`800 ${fs}px ${P.fontD}`; } g.fillStyle="#fff"; g.fillText(it[1],70,yy+24+fs*.95+10);
+    if(i<items.length-1){ g.fillStyle="rgba(255,255,255,.14)"; g.fillRect(70,yy+rowH-22,W-140,2); } });
+}
+async function rlCardClose(B,D){
+  const {g,W,H,P,acc}=B; let y=B.top+(B.story?40:10); g.fillStyle=acc; g.font=`700 28px ${P.fontB}`; g.fillText("THANKS FOR THE RIDE",70,y);
+  let fs=290; const next=String(+D.Y+1); g.font=`800 ${fs}px ${P.fontD}`; while((g.measureText("SEE YOU IN").width>W-140||g.measureText(next).width>W-140)&&fs>110){ fs-=10; g.font=`800 ${fs}px ${P.fontD}`; }
+  g.fillStyle="#fff"; y+=fs*.9+24; g.fillText("SEE YOU IN",70,y); y+=fs*.95; g.fillText(next,70,y); y+=64;
+  let nx=null; try{ nx=anyOrder()[0]; }catch(e){}
+  if(nx){ g.fillStyle="rgba(255,255,255,.7)"; g.font=`700 24px ${P.fontB}`; g.fillText("NEXT UP",70,y); y+=50; g.fillStyle="#fff"; g.font=`600 46px ${P.fontB}`; g.fillText(rlFit(g,nx.e.e,W-140),70,y); y+=50; g.fillStyle="rgba(255,255,255,.85)"; g.font=`500 34px ${P.fontB}`; g.fillText(rlFit(g,nx.t.short+" · "+fmtRange(nx.e),W-140),70,y); }
+  const icon=await new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src="icons/icon-192.png"; });
+  const by=B.bot-130; if(icon){ g.save(); rlRR(g,70,by,120,120,28); g.clip(); g.drawImage(icon,70,by,120,120); g.restore(); }
+  g.fillStyle="#fff"; g.font=`800 52px ${P.fontD}`; g.fillText("Trackside Pass",icon?214:70,by+62); g.fillStyle="rgba(255,255,255,.75)"; g.font=`500 30px ${P.fontB}`; g.fillText("tracksidepass.com",icon?214:70,by+104);
+}
+
 let rlSeason=null;
 async function rlSeasonOpen(Y){
   Y=Y||rlSeasonYear(); if(!Y){ toast("The season card opens in the last week of December"); return; }
   const D=rlSeasonData(Y); if(!D.rows.length){ toast("No race weekends logged for "+Y); return; }
   const photos=[]; for(const r of D.rows.slice().reverse()){ const b=await rlGetPhoto(r.key); if(b) photos.push({key:r.key,blob:b,pos:(rlLoad()[r.key]||{}).pos,name:r.e.e}); }
-  rlSeason={Y,D,photos,i:0,url:null}; setInfo(`<div class="mkick">Season recap</div><h3 id="infoTitle">My ${Y} season</h3>
-    <div class="rlSeasonPrev" id="rlSeasonPrev"><div class="rlNo">Making your card…</div></div>
+  if(rlSeason&&rlSeason.cards) rlSeason.cards.forEach(c=>URL.revokeObjectURL(c.url));
+  rlSeason={Y,D,photos,i:0,cards:[],bm:{},seq:0}; setInfo(`<div class="mkick">Season recap</div><h3 id="infoTitle">My ${Y} season</h3>
+    <div class="rlStory" id="rlStory" onscroll="rlStoryDots()"><div class="rlNo">Making your cards…</div></div>
+    <div class="rlDots" id="rlDots"></div>
     <div class="rcpBtns" id="rlSeasonPhoto"></div>
     <div class="rlSeg" id="rlSeasonSeg">${rlSegHtml()}</div>
-    <div class="rcpBtns"><button class="btn primary" onclick="rlSeasonShare()">Share season card</button></div>
+    <div class="rcpBtns"><button class="btn primary" onclick="rlSeasonShare(1)" id="rlShareAll">Share all cards</button><button class="btn quiet" onclick="rlSeasonShare()">Share this card</button></div>
     <div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>
-    <p class="fine">Made on this phone from your Race Log, Passport and picks. Nothing is uploaded.</p>`);
+    <p class="fine">Swipe through your cards. Made on this phone from your Race Log, Passport and picks. Nothing is uploaded.</p>`);
   rlSeasonDraw();
 }
+function rlStoryIdx(){ const el=document.getElementById("rlStory"); if(!el||!el.firstElementChild) return 0; const w=el.firstElementChild.getBoundingClientRect().width+12; return Math.max(0,Math.min((rlSeason&&rlSeason.cards.length||1)-1,Math.round(el.scrollLeft/w))); }
+function rlStoryDots(){ const d=document.getElementById("rlDots"); if(!d) return; const i=rlStoryIdx(); [...d.children].forEach((x,j)=>x.classList.toggle("on",j===i)); }
 async function rlSeasonDraw(){
-  const S=rlSeason; if(!S) return; const ph=S.photos[S.i]; const blob=await rlSeasonCardBlob(S.D,ph&&ph.blob,ph&&ph.pos).catch(e=>null); if(S!==rlSeason) return;
-  const box=document.getElementById("rlSeasonPrev"); if(!blob){ if(box) box.innerHTML='<div class="rlNo">Could not make the card</div>'; return; }
-  if(S.url) URL.revokeObjectURL(S.url); S.url=URL.createObjectURL(blob); S.blob=blob; if(box) box.innerHTML=`<img src="${S.url}" alt="Your season card">`;
-  const pb=document.getElementById("rlSeasonPhoto"); if(pb) pb.innerHTML=S.photos.length>1?`<button class="btn quiet" onclick="rlSeasonNext()">Different photo (${S.i+1} of ${S.photos.length})</button>`:(S.photos.length?"":`<small>Add a photo to one of your races to put it behind the card.</small>`);
+  const S=rlSeason; if(!S) return; const my=++S.seq, H=rlShape(), W=1080, D=S.D, box=()=>document.getElementById("rlStory"), live=()=>S===rlSeason&&my===S.seq;
+  S.cards.forEach(c=>URL.revokeObjectURL(c.url)); S.cards=[]; if(box()) box().innerHTML='<div class="rlNo">Making your cards…</div>'; const dots=document.getElementById("rlDots"); if(dots) dots.innerHTML="";
+  let world=null; try{ world=ppArt("world"); for(let i=0;i<10&&!world;i++){ await new Promise(r=>setTimeout(r,250)); world=ppArt("world"); } }catch(e){}
+  for(const ph of S.photos){ if(!S.bm[ph.key]) S.bm[ph.key]=await rlBmp(ph.blob).catch(()=>null); } if(!live()) return;
+  const ph=S.photos[S.i], back=k=>{ const L=S.photos.filter(p=>S.bm[p.key]); return L.length?S.bm[L[(S.i+1+k)%L.length].key]:null; }, coverBmp=ph&&S.bm[ph.key];
+  const plan=[["cover",null]]; plan.push(["tracks",null]); if(D.stampsAll.length||D.badgesAll.length) plan.push(["stamps",null]); if(D.gs.rows.length) plan.push(["picks",null]); if(S.photos.length>1) plan.push(["moments",null]); plan.push(["numbers",null],["close",null]);
+  for(let i=0;i<plan.length;i++){ const id=plan[i][0]; let blob=null;
+    try{
+      if(id==="cover") blob=await rlSeasonCardBlob(D,ph&&ph.blob,ph&&ph.pos,H);
+      else { const B=rlStoryBase(W,H,id==="close"?coverBmp:back(i),id==="close"?.6:.8);
+        if(id==="tracks") rlCardTracks(B,D,world); else if(id==="stamps") await rlCardStamps(B,D); else if(id==="picks") rlCardPicks(B,D); else if(id==="moments") await rlCardMoments(B,D,S.photos,S.bm); else if(id==="numbers") rlCardNumbers(B,D); else await rlCardClose(B,D);
+        rlStoryFoot(B,i+1,plan.length); blob=await rlBlob(B.cv); }
+    }catch(e){ blob=null; }
+    if(!live()) return; if(!blob) continue; const c={id,blob,url:URL.createObjectURL(blob)}; S.cards.push(c); const el=box(); if(el){ if(el.querySelector(".rlNo")) el.innerHTML=""; const im=new Image(); im.src=c.url; im.alt="Season card "+(i+1); el.appendChild(im); }
+    if(dots) dots.innerHTML=S.cards.map((_,j)=>`<i class="${j===0?"on":""}"></i>`).join(""); }
+  const sh=document.getElementById("rlShareAll"); if(sh) sh.textContent=S.cards.length>1?`Share all ${S.cards.length} cards`:"Share the card";
+  const pb=document.getElementById("rlSeasonPhoto"); if(pb) pb.innerHTML=S.photos.length>1?`<button class="btn quiet" onclick="rlSeasonNext()">Different cover photo (${S.i+1} of ${S.photos.length})</button>`:(S.photos.length?"":`<small>Add photos to your races and they fill these cards.</small>`);
+  if(!S.cards.length&&box()) box().innerHTML='<div class="rlNo">Could not make the cards</div>';
 }
 function rlSeasonNext(){ const S=rlSeason; if(!S||!S.photos.length) return; S.i=(S.i+1)%S.photos.length; rlSeasonDraw(); }
-async function rlSeasonShare(){
-  const S=rlSeason; if(!S||!S.blob) return; const file=new File([S.blob],"trackside-pass-season-"+S.Y+".png",{type:"image/png"});
-  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"My "+S.Y+" season"}); return; } }catch(x){ if(x&&x.name==="AbortError") return; }
-  const a=document.createElement("a"); a.href=S.url; a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); toast("Card saved");
+async function rlSeasonShare(all){
+  const S=rlSeason; if(!S||!S.cards.length) return; const list=all?S.cards:[S.cards[rlStoryIdx()]||S.cards[0]], files=list.map(c=>new File([c.blob],"trackside-pass-"+S.Y+"-"+c.id+".png",{type:"image/png"}));
+  try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files,title:"My "+S.Y+" season"}); return; } }catch(x){ if(x&&x.name==="AbortError") return; }
+  files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); },i*450)); toast(files.length>1?"Cards saved":"Card saved");
 }
-function rlSeasonLine(){ const Y=rlSeasonYear(); return Y?`Your ${Y} season card is ready`:""; }
+function rlSeasonLine(){ const Y=rlSeasonYear(); return Y?`Your ${Y} season cards are ready`:""; }

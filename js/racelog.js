@@ -494,15 +494,29 @@ function rlSeasonAct(){
     ?`<button class="btn primary" onclick="rlSeasonVideo()">Make season video</button><button class="btn quiet" onclick="rlSeasonShare(1)">Share ${n>1?"cards":"card"} as images</button>`
     :`<button class="btn primary" onclick="rlSeasonShare(1)">${n>1?"Share all "+n+" cards":"Share the card"}</button><button class="btn quiet" onclick="rlSeasonShare()">Share this card</button>`;
 }
+/* how long each card is shown (the cover and the last one a little longer); the web recorder and both native exports use the same numbers */
+const rlSeasonSecs=n=>Array.from({length:n},(_,i)=>i===0?3.4:i===n-1?3.6:3.0);
+/* inside the phone apps the plugin writes the video from the cards in a few seconds (iPhone: Core Image and AVAssetWriter; Android: OpenGL into the hardware encoder). Returns false when this app version has no such function, so the web recorder takes over. */
+async function rlSeasonVideoNative(P,S,say,box){
+  const t0=Date.now(); say("Getting ready…"); let cards;
+  try{ cards=await Promise.all(S.cards.map(c=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(c.blob); }))); }catch(e){ say("Could not get the cards ready."); return true; }
+  let h=null; try{ h=await P.addListener("progress",e=>say(`Making your season video… ${Math.round(Math.min(1,e.p||0)*100)}%`)); }catch(e){}
+  try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),transition:.6,zoom:.06,width:1080,height:1920}); rlNativeOut=res.path;
+    if(box){ box.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, no sound: add music in Instagram. Made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=box.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); }
+    return true; }
+  catch(e){ const m=String((e&&e.message)||e); if(/unimplemented|not implemented|not available/i.test(m)||(e&&e.code==="UNIMPLEMENTED")) return false; say("Could not make the video: "+m.slice(0,120)); return true; }
+  finally{ try{ if(h&&h.remove) await h.remove(); }catch(e){} }
+}
 /* the season VIDEO (Dec 1 2026): the Story-size cards one after another, each with a slow zoom, pushed aside by the next, about 3 seconds each, no sound (the person picks music in Instagram). Recorded in real time from a canvas with MediaRecorder, like the web video card (mp4 where the phone can, else webm). Needs the app open for about 25 seconds. */
 async function rlSeasonVideo(){
   const S=rlSeason; if(!S||!S.cards.length) return; const box=document.getElementById("rlSeasonVid"), say=t=>{ if(box) box.innerHTML=`<p class="fine rlProg">${t}</p>`; };
   if(rlShape()<=1500){ say("Switch to Story or Reel size first."); return; }
+  { const NP=rlNative(); if(NP&&typeof NP.makeSlideshow==="function"&&await rlSeasonVideoNative(NP,S,say,box)) return; }
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ say("This phone cannot make a video yet. The cards still share as images."); return; }
   const mime=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
   if(!mime){ say("This phone cannot record video here. The cards still share as images."); return; }
   say("Getting ready…"); const my=S.seq, W=1080, H=1920; let bm; try{ bm=await Promise.all(S.cards.map(c=>rlBmp(c.blob))); }catch(e){ say("Could not get the cards ready."); return; }
-  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), n=bm.length, D=bm.map((_,i)=>i===0?3.4:i===n-1?3.6:3.0), TR=.6, start=[]; let total=0; D.forEach(d=>{ start.push(total); total+=d; });
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), n=bm.length, D=rlSeasonSecs(n), TR=.6, start=[]; let total=0; D.forEach(d=>{ start.push(total); total+=d; });
   const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2, put=(b,x,sc,a)=>{ g.save(); g.globalAlpha=a; g.translate(W/2+x,H/2); g.scale(sc,sc); g.drawImage(b,-W/2,-H/2,W,H); g.restore(); };
   const frame=t=>{ g.fillStyle="#000"; g.fillRect(0,0,W,H); let i=n-1; for(let k=0;k<n;k++){ if(t<start[k]+D[k]){ i=k; break; } } const lt=t-start[i], last=i===n-1, tp=!last&&lt>D[i]-TR?ease((lt-(D[i]-TR))/TR):0;
     const kb=1+.06*Math.min(1,lt/D[i]), pop=i===0&&lt<.45?(1-ease(lt/.45)):0;

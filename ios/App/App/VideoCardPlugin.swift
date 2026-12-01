@@ -6,7 +6,7 @@ import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// JavaScript side: window.Capacitor.Plugins.VideoCard  (pickMedia / makeVideoCard / previewVideo / shareFile / deleteVideo)
+/// JavaScript side: window.Capacitor.Plugins.VideoCard  (pickMedia / makeVideoCard / makeSlideshow / previewVideo / shareFile / deleteVideo)
 /// The Race Log's video card, made natively: the phone's own video tools lay the card's overlay (a transparent PNG the web page draws) over the first seconds of the clip
 /// in a second or two, instead of recording the screen in real time. A picked clip is kept as a real file in Documents/RaceLog.
 @objc(VideoCardPlugin)
@@ -16,6 +16,7 @@ public class VideoCardPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControlle
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "pickMedia", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "makeVideoCard", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "makeSlideshow", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "previewVideo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deleteVideo", returnType: CAPPluginReturnPromise)
@@ -97,6 +98,27 @@ public class VideoCardPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControlle
             do {
                 let res = try await VideoCardExport.export(source: src, overlay: overlay, seconds: seconds, width: W, height: H, output: out) { [weak self] p in
                     self?.notifyListeners("progress", data: ["p": Double(p)])
+                }
+                call.resolve(["path": res.url.path, "bytes": res.bytes, "seconds": res.seconds])
+            } catch { call.reject("could not make the video: \(error)") }
+        }
+    }
+
+    // MARK: the season video
+
+    /// `cards`: the Story-size season cards as base64 PNGs, `seconds`: how long each is shown. Returns the same {path, bytes, seconds} as makeVideoCard, and fires "progress" events.
+    @objc func makeSlideshow(_ call: CAPPluginCall) {
+        guard let raw = call.getArray("cards"), !raw.isEmpty else { call.reject("missing cards"); return }
+        let imgs: [CGImage] = raw.compactMap { ($0 as? String).flatMap { Data(base64Encoded: $0) }.flatMap { UIImage(data: $0)?.cgImage } }
+        guard imgs.count == raw.count else { call.reject("could not read the cards"); return }
+        let secs: [Double] = (call.getArray("seconds") ?? []).compactMap { ($0 as? NSNumber)?.doubleValue }
+        let tr = call.getDouble("transition") ?? 0.6, zoom = call.getDouble("zoom") ?? 0.06, W = call.getInt("width") ?? 1080, H = call.getInt("height") ?? 1920
+        let durations = secs.count == imgs.count ? secs : Array(repeating: 3.0, count: imgs.count)
+        Task.detached(priority: .userInitiated) {
+            let out = FileManager.default.temporaryDirectory.appendingPathComponent("trackside-pass-season-\(Int(Date().timeIntervalSince1970)).mp4")
+            do {
+                let res = try SlideshowExport.export(cards: imgs, seconds: durations, transition: tr, zoom: zoom, width: W, height: H, output: out) { [weak self] p in
+                    self?.notifyListeners("progress", data: ["p": p])
                 }
                 call.resolve(["path": res.url.path, "bytes": res.bytes, "seconds": res.seconds])
             } catch { call.reject("could not make the video: \(error)") }

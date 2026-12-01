@@ -56,3 +56,69 @@ enum VideoCardExport {
         }
     }
 }
+
+import CoreImage
+
+/// The season video (Dec 1 2026): the web page's Story-size season cards (opaque 1080x1920 PNGs) one after another, each with a slow zoom, pushed aside by the next
+/// (the same animation as `rlSeasonVideo` in js/racelog.js, which records it in real time; this writes the frames as fast as the phone can encode them).
+/// Kept free of UIKit like VideoCardExport, so it can be run from a small test on a Mac. Each frame is composed on the GPU with Core Image and handed to AVAssetWriter.
+enum SlideshowExport {
+    static func export(cards: [CGImage], seconds: [Double], transition TR: Double = 0.6, zoom: Double = 0.06, width: Int = 1080, height: Int = 1920, output: URL, progress: ((Double) -> Void)? = nil) throws -> VideoCardExport.Result {
+        guard !cards.isEmpty, cards.count == seconds.count else { throw VideoCardExport.Failure.message("no cards to make a video from") }
+        let W = CGFloat(width), H = CGFloat(height), FPS = 30.0, n = cards.count
+        try? FileManager.default.removeItem(at: output)
+        let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
+        let settings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 8_000_000, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel, AVVideoExpectedSourceFrameRateKey: 30, AVVideoMaxKeyFrameIntervalKey: 30]]
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings); input.expectsMediaDataInRealTime = false
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height])
+        guard writer.canAdd(input) else { throw VideoCardExport.Failure.message("could not set up the video") }
+        writer.add(input); guard writer.startWriting() else { throw VideoCardExport.Failure.message("could not start writing: \(writer.error?.localizedDescription ?? "")") }
+        writer.startSession(atSourceTime: .zero)
+        let ctx = CIContext(), cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        // every card is scaled to fill the frame (they are 1080x1920 already; this only guards against a different size)
+        let imgs: [CIImage] = cards.map { cg in
+            let im = CIImage(cgImage: cg), e = im.extent, s = max(W / e.width, H / e.height)
+            return im.transformed(by: CGAffineTransform(translationX: -e.origin.x, y: -e.origin.y).concatenating(CGAffineTransform(scaleX: s, y: s)))
+        }
+        let black = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
+        var start: [Double] = [], total = 0.0; for d in seconds { start.append(total); total += d }
+        let frames = max(1, Int((total * FPS).rounded()))
+        func ease(_ u: Double) -> Double { u < 0.5 ? 2 * u * u : 1 - pow(-2 * u + 2, 2) / 2 }
+        func layer(_ img: CIImage, scale: Double, tx: Double, alpha: Double) -> CIImage {
+            var t = CGAffineTransform(translationX: -W / 2, y: -H / 2)
+            t = t.concatenating(CGAffineTransform(scaleX: CGFloat(scale), y: CGFloat(scale)))
+            t = t.concatenating(CGAffineTransform(translationX: W / 2 + CGFloat(tx), y: H / 2))
+            var im = img.transformed(by: t)
+            if alpha < 0.999 {   // the image is premultiplied: scale all four channels
+                let a = CGFloat(alpha)
+                im = im.applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: a, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: 0, y: a, z: 0, w: 0), "inputBVector": CIVector(x: 0, y: 0, z: a, w: 0), "inputAVector": CIVector(x: 0, y: 0, z: 0, w: a)])
+            }
+            return im
+        }
+        for f in 0..<frames {
+            while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.002) }
+            if writer.status == .failed { throw VideoCardExport.Failure.message("the video writer failed: \(writer.error?.localizedDescription ?? "")") }
+            let t = Double(f) / FPS
+            var i = n - 1; for k in 0..<n where t < start[k] + seconds[k] { i = k; break }
+            let lt = t - start[i], last = i == n - 1
+            let tp = (!last && lt > seconds[i] - TR) ? ease((lt - (seconds[i] - TR)) / TR) : 0
+            let kb = 1 + zoom * min(1, lt / seconds[i]), pop = (i == 0 && lt < 0.45) ? (1 - ease(lt / 0.45)) : 0
+            let alpha = (1 - tp * 0.65) * (i == 0 ? min(1, 0.25 + lt / 0.3) : 1)
+            var frame = layer(imgs[i], scale: kb + pop * 0.07, tx: -tp * Double(W) * 0.38, alpha: alpha).composited(over: black)
+            if tp > 0 { frame = layer(imgs[i + 1], scale: 1, tx: (1 - tp) * Double(W), alpha: 1).composited(over: frame) }
+            var pbo: CVPixelBuffer?
+            guard let pool = adaptor.pixelBufferPool else { throw VideoCardExport.Failure.message("no pixel buffer pool") }
+            CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pbo)
+            guard let pb = pbo else { throw VideoCardExport.Failure.message("could not make a frame") }
+            ctx.render(frame, to: pb, bounds: CGRect(x: 0, y: 0, width: W, height: H), colorSpace: cs)
+            adaptor.append(pb, withPresentationTime: CMTime(value: Int64(f), timescale: 30))
+            if f % 15 == 0 { progress?(Double(f) / Double(frames)) }
+        }
+        input.markAsFinished()
+        let sem = DispatchSemaphore(value: 0); writer.finishWriting { sem.signal() }; sem.wait()
+        guard writer.status == .completed else { throw VideoCardExport.Failure.message("the video could not be finished: \(writer.error?.localizedDescription ?? "")") }
+        let bytes = (try? FileManager.default.attributesOfItem(atPath: output.path)[.size] as? Int) ?? 0
+        return VideoCardExport.Result(url: output, bytes: bytes, seconds: total)
+    }
+}

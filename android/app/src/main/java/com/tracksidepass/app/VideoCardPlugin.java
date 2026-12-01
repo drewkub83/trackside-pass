@@ -31,6 +31,7 @@ import androidx.media3.transformer.ExportResult;
 import androidx.media3.transformer.ProgressHolder;
 import androidx.media3.transformer.Transformer;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -44,10 +45,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * JavaScript side: window.Capacitor.Plugins.VideoCard (pickMedia / makeVideoCard / previewVideo / shareFile / deleteVideo), the same API as the iPhone plugin.
+ * JavaScript side: window.Capacitor.Plugins.VideoCard (pickMedia / makeVideoCard / makeSlideshow / previewVideo / shareFile / deleteVideo), the same API as the iPhone plugin.
  * The Race Log's video card made natively: Media3 Transformer trims the first seconds of the clip, fills a 9:16 frame and lays the card overlay (a transparent PNG the
  * web page draws) over every frame, far quicker than recording the screen. A picked clip is kept as a real file in files/RaceLog.
  */
@@ -198,6 +201,35 @@ public class VideoCardPlugin extends Plugin {
                 main.postDelayed(poll, 200);
             } catch (Exception e) { call.reject("could not make the video: " + e.getMessage()); }
         });
+    }
+
+    // ---------------------------------------------------------------- the season video
+
+    /** cards: the Story-size season cards as base64 PNGs; seconds: how long each is shown. Returns {path, bytes, seconds} like makeVideoCard and fires "progress" events. */
+    @PluginMethod
+    public void makeSlideshow(PluginCall call) {
+        final JSArray cards = call.getArray("cards"), secs = call.getArray("seconds");
+        if (cards == null || cards.length() == 0) { call.reject("missing cards"); return; }
+        final double tr = call.getDouble("transition", 0.6), zoom = call.getDouble("zoom", 0.06);
+        final int width = call.getInt("width", 1080), height = call.getInt("height", 1920);
+        final File out = new File(getContext().getCacheDir(), "trackside-pass-season-" + (System.currentTimeMillis() / 1000) + ".mp4");
+        new Thread(() -> {
+            List<Bitmap> bitmaps = new ArrayList<>();
+            try {
+                int n = cards.length(); double[] d = new double[n]; double total = 0;
+                for (int i = 0; i < n; i++) {
+                    byte[] png = Base64.decode(cards.getString(i), Base64.DEFAULT);
+                    Bitmap b = BitmapFactory.decodeByteArray(png, 0, png.length);
+                    if (b == null) { call.reject("could not read card " + (i + 1)); return; }
+                    bitmaps.add(b);
+                    d[i] = (secs != null && secs.length() == n) ? secs.getDouble(i) : 3.0; total += d[i];
+                }
+                final double totalSec = total;
+                SlideshowExport.export(bitmaps, d, tr, zoom, width, height, out, p -> { JSObject o = new JSObject(); o.put("p", p); notifyListeners("progress", o); });
+                JSObject r = new JSObject(); r.put("path", out.getAbsolutePath()); r.put("bytes", out.length()); r.put("seconds", totalSec); call.resolve(r);
+            } catch (Throwable e) { call.reject("could not make the video: " + e.getMessage()); }
+            finally { for (Bitmap b : bitmaps) b.recycle(); }
+        }).start();
     }
 
     // ---------------------------------------------------------------- play and share

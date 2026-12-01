@@ -255,7 +255,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .map-wrap svg .route-c{stroke:#fff;stroke-width:4.2;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .map-wrap svg .route{stroke:var(--accent);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5 4}
 
-.map-wrap svg .plabel{display:none}
+.map-wrap svg .plabel{display:none;font-size:calc(10px*var(--lf,1))}
 .map-wrap svg .plabel.on{display:block}
 .map-wrap svg .poi.sel circle:first-child{stroke:var(--yellow);stroke-width:4}
 .map-wrap svg .poi{cursor:pointer}
@@ -1764,3 +1764,7 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
   :is(.hero,.track-row,.hubTap,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard){transition:transform .14s ease,opacity .14s ease}
   :is(.hero,.track-row,.hubTap,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard):active{transform:scale(.98)}
 }
+
+/* Nordschleife-style maps (lightTracks): the surrounding public roads sit back so the circuit and the badges lead */
+.map-wrap svg .lt :is(.l-primary,.l-residential,.l-service){opacity:.55}
+.map-wrap svg .lt :is(.l-primary-e,.l-residential-e,.l-service-e){opacity:.4}

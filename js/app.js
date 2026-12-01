@@ -681,7 +681,7 @@ function baseSvg(t){
   s+=b.labels.map(([x,y,n,a])=>`<text class="rl" transform="translate(${x},${y}) rotate(${a})" text-anchor="middle" dy="-4">${n}</text>`).join("");
   return s;
 }
-function renderMap(){ limits=null; lastTwf=1; lastRzf=1; document.getElementById("mapWrap").classList.toggle("show-shwr",layers.has("shower"));
+function renderMap(){ limits=null; lastTwf=1; lastRzf=1; lastLf=null; document.getElementById("mapWrap").classList.toggle("show-shwr",layers.has("shower"));
   const t = cur, us = userStands();
   const ov=layoutOverrides();
   const all = t.pois.map(p=>applyOv(p,ov[pid(p)])).concat(us.map(s=>({k:"food",n:s.n,x:s.x,y:s.y})));
@@ -2428,7 +2428,7 @@ function exportLayout(){ const o=layoutOverrides(); const ta=document.getElement
 function resetLayout(){ if(!confirm("Reset all badge edits on this device?\n\nThis also removes badges you added.")) return; try{ localStorage.removeItem(K.layout+cur.id); localStorage.removeItem(K.lots+cur.id); localStorage.removeItem(K.added+cur.id); }catch(e){} syncPois(); renderMap(); renderSpot(); renderFood(); redrawLots(); applyView(); toast("Badges reset to the original layout."); }
 
 let view=null;
-let lastZ=0;
+let lastLf=null, lastZ=0;
 window.addEventListener("resize",()=>{ clearTimeout(window._rz); window._rz=setTimeout(()=>{
   if(!cur||!document.getElementById("detail").classList.contains("on")) return; const w=document.getElementById("mapWrap"), sz=w.clientWidth+"x"+w.clientHeight; if(sz===lastSize) return; lastSize=sz;
   limits=null; if(view&&view===fitted){ view=fitted=fitView(); } else if(view){ view=clampView(view); } applyView(); },150); });
@@ -2439,7 +2439,11 @@ function applyView(light){       /* light: only move/scale during a gesture; the
   const v=view||cur.vb, z=cur.vb[2]/v[2];
   if(light===true&&Math.abs(z-lastZ)<1e-9) return;     /* a plain pan changes nothing else */
   lastZ=z;
-  const k=Math.pow(1/z,0.85);
+  if(!limits) computeLimits();
+  /* Badge size (Dec 1 2026): chosen on screen, not from the map's own scale. Badges were drawn at a fixed size in map units, so on a big circuit (Nordschleife, Le Mans) or at the opening zoom they came out 4 to 13 px across, too small to make out. Now the badge itself (the 19.8-unit coloured circle, 34 units with its hit area) is about 20 px at the opening zoom, grows gently as you zoom in (zr^0.3, so it never takes over the map) to at most 32 px, and shrinks to no less than 15 px when you zoom out. */
+  const zr=limits&&limits.mw?limits.fw/v[2]:1, dv=limits&&limits.mw?Math.max(15,Math.min(32,20*Math.pow(zr,0.3))):9, k=limits&&limits.mw?(dv/19.8)*v[2]/(limits.mw*HK):Math.pow(1/z,0.85);
+  const lfPx=Math.min(10*dv/19.8,12.5);   /* a badge's name stays readable but never grows past about 12 px, so zooming in does not fill the map with big text */
+  { const lf=(lfPx/(10*dv/19.8)).toFixed(2); if(lf!==lastLf){ lastLf=lf; svg.style.setProperty("--lf",lf); } }   /* only when it changes: a style change on the map root makes the browser re-check every shape */
   /* Track (and pit lane) width: as drawn at the opening zoom; zooming in keeps it the same width on screen until it is as
      wide as a narrow real track (9 m, so the two sides of a divided road stay apart), then it scales with the map. Without this a street circuit drawn 30+ m wide merges the
      two sides of a divided road it races out and back on (Baku's Neftchilar Avenue). */
@@ -2464,7 +2468,7 @@ function applyView(light){       /* light: only move/scale during a gesture; the
     let on = ((parking&&el.dataset.k==="park")||inMode(el)||isNear(el)) ? true : z>=tierMin[tier];
     if(on){
       const x=(+el.dataset.x-v[0])*px, y=(+el.dataset.y-v[1])*px;
-      const w=lab.textContent.length*5.6+8, hgt=14; const box={x:x-w/2,y:y+8,w,h:hgt};
+      const w=lab.textContent.length*lfPx*0.56+8, hgt=lfPx*1.4; const box={x:x-w/2,y:y+20*dv/19.8-lfPx,w,h:hgt};
       if(shown.some(b=>!(box.x>b.x+b.w||box.x+box.w<b.x||box.y>b.y+b.h||box.y+box.h<b.y))) on=false; else shown.push(box);
     }
     lab.classList.toggle("on",on);
@@ -2577,7 +2581,7 @@ function computeLimits(){
   pts.forEach(p=>{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
   const E=dataExtent(cur,c,pts), px=(x1-x0)*.06, py=(y1-y0)*.06, v=[E[0],E[1],E[2]-E[0],E[3]-E[1]]; x0=Math.max(v[0],x0-px); y0=Math.max(v[1],y0-py); x1=Math.min(v[0]+v[2],x1+px); y1=Math.min(v[1]+v[3],y1+py);
   const fv=viewFor(f,...c);   /* the fitted view's visible part (middle two thirds of the holder): always allowed, so the opening view is never pushed */
-  limits={fw:fv[2],F:{x:fv[0]+fv[2]*(1-1/HK)/2,y:fv[1]+fv[3]*(1-1/HK)/2,w:fv[2]/HK,h:fv[3]/HK},B:{x:x0,y:y0,w:x1-x0,h:y1-y0},maxW:Math.max(fv[2],Math.min(Math.max(Math.min(viewFor(f,x0,y0,x1,y1)[2],fv[2]*MAX_OUT),fv[2]*1.25),HK*(cur.cov?Math.min(v[2],v[3])/Math.hypot(1,f.ch/f.cw):Math.min(v[2],v[3]*f.cw/f.ch))*1.02)),E:{x0:E[0],y0:E[1],x1:E[2],y1:E[3]}}   /* and never wider than the downloaded map itself: past its edge the screen would show blank ground (the Nordschleife map is as big as its circuit) */   /* zoom-out reaches the whole venue (circuit + every badge, so a short track with far-off parking can be seen whole); at least 1.25x the fitted circuit */;
+  limits={mw:f.cw,fw:fv[2],F:{x:fv[0]+fv[2]*(1-1/HK)/2,y:fv[1]+fv[3]*(1-1/HK)/2,w:fv[2]/HK,h:fv[3]/HK},B:{x:x0,y:y0,w:x1-x0,h:y1-y0},maxW:Math.max(fv[2],Math.min(Math.max(Math.min(viewFor(f,x0,y0,x1,y1)[2],fv[2]*MAX_OUT),fv[2]*1.25),HK*(cur.cov?Math.min(v[2],v[3])/Math.hypot(1,f.ch/f.cw):Math.min(v[2],v[3]*f.cw/f.ch))*1.02)),E:{x0:E[0],y0:E[1],x1:E[2],y1:E[3]}}   /* and never wider than the downloaded map itself: past its edge the screen would show blank ground (the Nordschleife map is as big as its circuit) */   /* zoom-out reaches the whole venue (circuit + every badge, so a short track with far-off parking can be seen whole); at least 1.25x the fitted circuit */;
 }
 function clampView(v){
   if(!limits) computeLimits(); if(!limits) return v;

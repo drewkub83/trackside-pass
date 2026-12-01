@@ -3,6 +3,7 @@
 #  0. node tools/sync_tracks.js makes index.html and sw.js list exactly the tracks in data/ (a track file added without registering it still deploys).
 #  1. node tools/validate.js must pass, otherwise the build fails and Netlify keeps serving the last good version
 #     (SKIP_VALIDATE=1 skips it in an emergency).
+#  1b. tools/bundle_tracks.js joins the ~104 track files into dist/data/tracks.js and points dist/index.html and dist/sw.js at it.
 #  2. The service worker VERSION is set to the commit being built, so every deploy refreshes phones and nobody has to bump it by hand.
 cd "$(dirname "$0")" || exit 1
 if command -v node >/dev/null 2>&1; then node tools/sync_tracks.js || exit 1; fi   # the data folder is the source of truth for the track list
@@ -14,6 +15,7 @@ cp -R index.html sw.js manifest.webmanifest css js data icons dist/
 cp -R welcome dist/   # the landing page at /welcome/ (screenshots in welcome/img)
 cp _headers privacy.html dist/   # headers for the Android installer and the service worker (Cloudflare Pages and Netlify both read it)
 [ -d downloads ] && cp -R downloads dist/   # the sideloadable Android app (see CLAUDE.md, Android wrapper)
+if command -v node >/dev/null 2>&1; then node tools/bundle_tracks.js dist || { echo "bundle_tracks failed: not building" >&2; exit 1; }; fi   # one data/tracks.js instead of ~104 track files (dist only; see the header of tools/bundle_tracks.js)
 V="${COMMIT_REF:-$(git rev-parse HEAD 2>/dev/null)}"; V="${V:0:8}"; [ -z "$V" ] && V="$(date +%y%m%d%H%M)"
 sed -i.bak "s/^const VERSION = \"[^\"]*\"/const VERSION = \"$V\"/" dist/sw.js && rm -f dist/sw.js.bak
 grep -q "^const VERSION = \"$V\"" dist/sw.js || { echo "could not set the service worker version" >&2; exit 1; }

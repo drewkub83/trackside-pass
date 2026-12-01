@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
+import android.media.MediaMetadataRetriever;
 import android.media.MediaMuxer;
 import android.opengl.EGL14;
 import android.opengl.EGLConfig;
@@ -29,10 +30,10 @@ import java.util.List;
 final class SlideshowExport {
     interface Progress { void on(double p); }
 
-    private static final String VS = "attribute vec2 aPos; attribute vec2 aTex; uniform float uS; uniform float uTx; varying vec2 vTex;"
-            + "void main(){ gl_Position = vec4(aPos.x * uS + uTx, aPos.y * uS, 0.0, 1.0); vTex = aTex; }";
+    private static final String VS = "attribute vec2 aPos; attribute vec2 aTex; uniform float uS; uniform float uTx; uniform float uX; uniform float uY; varying vec2 vTex;"
+            + "void main(){ gl_Position = vec4(aPos.x * uS * uX + uTx, aPos.y * uS * uY, 0.0, 1.0); vTex = aTex; }";
     private static final String FS = "precision mediump float; varying vec2 vTex; uniform sampler2D uTexture; uniform float uA;"
-            + "void main(){ vec4 c = texture2D(uTexture, vTex); gl_FragColor = vec4(c.rgb, uA); }";
+            + "void main(){ vec4 c = texture2D(uTexture, vTex); gl_FragColor = vec4(c.rgb * uA, c.a * uA); }";
 
     private static double ease(double u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
 
@@ -43,7 +44,7 @@ final class SlideshowExport {
         return sh;
     }
 
-    static void export(List<Bitmap> cards, double[] seconds, double tr, double zoom, int W, int H, File out, Progress progress) throws Exception {
+    static void export(List<Bitmap> cards, double[] seconds, String[] clipPaths, double[] clipStarts, double tr, double zoom, int W, int H, File out, Progress progress) throws Exception {
         final int fps = 30, n = cards.size();
         MediaFormat fmt = MediaFormat.createVideoFormat("video/avc", W, H);
         fmt.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
@@ -53,6 +54,7 @@ final class SlideshowExport {
         MediaCodec enc = MediaCodec.createEncoderByType("video/avc");
         MediaMuxer mux = null; Surface surface = null; EGLDisplay dpy = EGL14.EGL_NO_DISPLAY; EGLContext ctx = EGL14.EGL_NO_CONTEXT; EGLSurface es = EGL14.EGL_NO_SURFACE;
         int[] tex = new int[n]; boolean texMade = false;
+        MediaMetadataRetriever[] rets = new MediaMetadataRetriever[n]; int[] ctex = new int[n]; float[][] cfit = new float[n][2]; boolean[] cready = new boolean[n];
         try {
             enc.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             surface = enc.createInputSurface(); enc.start();
@@ -74,13 +76,13 @@ final class SlideshowExport {
             GLES20.glAttachShader(prog, compile(GLES20.GL_VERTEX_SHADER, VS)); GLES20.glAttachShader(prog, compile(GLES20.GL_FRAGMENT_SHADER, FS)); GLES20.glLinkProgram(prog);
             GLES20.glUseProgram(prog);
             int aPos = GLES20.glGetAttribLocation(prog, "aPos"), aTex = GLES20.glGetAttribLocation(prog, "aTex");
-            int uS = GLES20.glGetUniformLocation(prog, "uS"), uTx = GLES20.glGetUniformLocation(prog, "uTx"), uA = GLES20.glGetUniformLocation(prog, "uA");
+            int uX = GLES20.glGetUniformLocation(prog, "uX"), uY = GLES20.glGetUniformLocation(prog, "uY"), uS = GLES20.glGetUniformLocation(prog, "uS"), uTx = GLES20.glGetUniformLocation(prog, "uTx"), uA = GLES20.glGetUniformLocation(prog, "uA");
             // a full-screen quad; the bitmap's top row is texture v = 0, so the top vertices carry v = 0
             float[] quad = {-1f, -1f, 0f, 1f,   1f, -1f, 1f, 1f,   -1f, 1f, 0f, 0f,   1f, 1f, 1f, 0f};
             FloatBuffer vb = ByteBuffer.allocateDirect(quad.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer(); vb.put(quad).position(0);
             GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, 16, vb); GLES20.glEnableVertexAttribArray(aPos);
             vb.position(2); GLES20.glVertexAttribPointer(aTex, 2, GLES20.GL_FLOAT, false, 16, vb); GLES20.glEnableVertexAttribArray(aTex); vb.position(0);
-            GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+            GLES20.glEnable(GLES20.GL_BLEND); GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);   // the card bitmaps are premultiplied
             GLES20.glViewport(0, 0, W, H);
 
             GLES20.glGenTextures(n, tex, 0); texMade = true;
@@ -93,6 +95,7 @@ final class SlideshowExport {
                 GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
             }
 
+            // a card with a clip: one frame of the person's clip is fetched for every output frame, drawn first (filled into the frame), and the card goes over it
             double[] start = new double[n]; double total = 0; for (int i = 0; i < n; i++) { start[i] = total; total += seconds[i]; }
             final int frames = Math.max(1, (int) Math.round(total * fps));
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo(); int[] track = {-1}; boolean[] started = {false};
@@ -103,8 +106,11 @@ final class SlideshowExport {
                 double kb = 1 + zoom * Math.min(1, lt / seconds[i]), pop = (i == 0 && lt < 0.45) ? (1 - ease(lt / 0.45)) : 0;
                 double alpha = (1 - tp * 0.65) * (i == 0 ? Math.min(1, 0.25 + lt / 0.3) : 1);
                 GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
-                draw(tex[i], (float) (kb + pop * 0.07), (float) (-tp * 0.76), (float) alpha, uS, uTx, uA);   // 0.38 of the width = 0.76 in clip space
-                if (tp > 0) draw(tex[i + 1], 1f, (float) ((1 - tp) * 2), 1f, uS, uTx, uA);
+                for (int k = 0; k < i; k++) if (rets[k] != null) { try { rets[k].release(); } catch (Exception ignored) {} rets[k] = null; if (cready[k]) { GLES20.glDeleteTextures(1, ctex, k); cready[k] = false; } }
+                float s0 = (float) (kb + pop * 0.07), tx0 = (float) (-tp * 0.76);
+                clipFrame(i, lt, W, H, clipPaths, clipStarts, rets, ctex, cfit, cready, uX, uY, uS, uTx, uA, s0, tx0, (float) alpha);
+                draw(tex[i], s0, tx0, (float) alpha, uS, uTx, uA);   // 0.38 of the width = 0.76 in clip space
+                if (tp > 0) { float tx1 = (float) ((1 - tp) * 2); clipFrame(i + 1, 0, W, H, clipPaths, clipStarts, rets, ctex, cfit, cready, uX, uY, uS, uTx, uA, 1f, tx1, 1f); draw(tex[i + 1], 1f, tx1, 1f, uS, uTx, uA); }
                 EGLExt.eglPresentationTimeANDROID(dpy, es, (long) (f * 1_000_000_000L / fps));
                 EGL14.eglSwapBuffers(dpy, es);
                 drain(enc, mux, info, track, started, false);
@@ -114,12 +120,34 @@ final class SlideshowExport {
             drain(enc, mux, info, track, started, true);
         } finally {
             try { if (texMade) GLES20.glDeleteTextures(n, tex, 0); } catch (Exception ignored) {}
+            try { for (int k = 0; k < n; k++) { if (rets[k] != null) rets[k].release(); } } catch (Exception ignored) {}
             try { if (dpy != EGL14.EGL_NO_DISPLAY) { EGL14.eglMakeCurrent(dpy, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT); if (es != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(dpy, es); if (ctx != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(dpy, ctx); EGL14.eglTerminate(dpy); } } catch (Exception ignored) {}
             try { enc.stop(); } catch (Exception ignored) {}
             enc.release();
             if (surface != null) surface.release();
             try { if (mux != null) { mux.stop(); mux.release(); } } catch (Exception ignored) {}
         }
+    }
+
+    /** The person's clip under card i: the frame at (start + lt) seconds, filled into the frame like a background, drawn with the same zoom, push and fade as its card. */
+    private static void clipFrame(int i, double lt, int W, int H, String[] paths, double[] starts, MediaMetadataRetriever[] rets, int[] ctex, float[][] cfit, boolean[] cready,
+                                  int uX, int uY, int uS, int uTx, int uA, float scale, float tx, float alpha) {
+        if (paths == null || i >= paths.length || paths[i] == null) return;
+        try {
+            if (rets[i] == null) { MediaMetadataRetriever r = new MediaMetadataRetriever(); r.setDataSource(paths[i]); rets[i] = r; }
+            if (!cready[i]) {
+                GLES20.glGenTextures(1, ctex, i); cready[i] = true; GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ctex[i]);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR); GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE); GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            }
+            Bitmap fb = rets[i].getFrameAtTime((long) ((starts[i] + Math.max(0, lt)) * 1_000_000.0), MediaMetadataRetriever.OPTION_CLOSEST);   // rotation is applied by the retriever
+            if (fb != null) {
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ctex[i]); GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, fb, 0);
+                float sc = Math.max(W / (float) fb.getWidth(), H / (float) fb.getHeight());
+                cfit[i][0] = fb.getWidth() * sc / W; cfit[i][1] = fb.getHeight() * sc / H; fb.recycle();
+            }
+            if (cfit[i][0] > 0) { GLES20.glUniform1f(uX, cfit[i][0]); GLES20.glUniform1f(uY, cfit[i][1]); draw(ctex[i], scale, tx, alpha, uS, uTx, uA); GLES20.glUniform1f(uX, 1f); GLES20.glUniform1f(uY, 1f); }
+        } catch (Exception e) { paths[i] = null; }   // a clip that cannot be read: this card just has no clip behind it
     }
 
     private static void draw(int tex, float scale, float tx, float alpha, int uS, int uTx, int uA) {

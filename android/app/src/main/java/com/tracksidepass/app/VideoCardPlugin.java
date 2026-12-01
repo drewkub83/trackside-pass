@@ -225,7 +225,13 @@ public class VideoCardPlugin extends Plugin {
                     d[i] = (secs != null && secs.length() == n) ? secs.getDouble(i) : 3.0; total += d[i];
                 }
                 final double totalSec = total;
-                SlideshowExport.export(bitmaps, d, tr, zoom, width, height, out, p -> { JSObject o = new JSObject(); o.put("p", p); notifyListeners("progress", o); });
+                // optional: a piece of one of the person's clips under each card ({id,start} or null; the cards are then transparent where the clip shows)
+                String[] cp = new String[n]; double[] cs = new double[n]; JSArray clips = call.getArray("clips");
+                if (clips != null && clips.length() == n) for (int i = 0; i < n; i++) {
+                    org.json.JSONObject o = clips.optJSONObject(i); if (o == null) continue;
+                    File f = clipFile(o.optString("id", "")); if (f.exists()) { cp[i] = f.getAbsolutePath(); cs[i] = o.optDouble("start", 0); }
+                }
+                SlideshowExport.export(bitmaps, d, cp, cs, tr, zoom, width, height, out, p -> { JSObject o = new JSObject(); o.put("p", p); notifyListeners("progress", o); });
                 JSObject r = new JSObject(); r.put("path", out.getAbsolutePath()); r.put("bytes", out.length()); r.put("seconds", totalSec); call.resolve(r);
             } catch (Throwable e) { call.reject("could not make the video: " + e.getMessage()); }
             finally { for (Bitmap b : bitmaps) b.recycle(); }

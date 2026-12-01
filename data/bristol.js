@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":1961,
   "blurb":"Bristol Motor Speedway, the high-banked short track at Bristol, Tennessee, opened in 1961. The NASCAR Cup Series races here on Apr 11, 2027, Aug 14, 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "tw":2.7,"lw":0.326,"vb":[-75,-212,1320,860],
-  "geo":{"n":36.522631524714825,"s":36.50880449049429,"w":-82.26367703125,"e":-82.23736448125},
+  "tw":2.7,
+  "lw":0.326,
+  "vb":[-91.4,-212,1336.4,860],
+  "geo":{"n":36.522631524714825,"s":36.50880449049429,"w":-82.26400394475,"e":-82.23736448125},
   "path":"M299.3,306.6 L304.7,304.4 L312.9,299.3 L321.6,290.6 L327.5,279.7 L328.9,273.8 L330.3,263.8 L329.8,257.8 L326.8,246.1 L322.3,236.6 L280.8,165.3 L273.2,154.2 L269.4,149.8 L266.0,146.4 L258.1,142.0 L251.7,139.6 L245.9,138.1 L234.8,137.2 L229.3,137.6 L223.9,138.9 L217.6,141.7 L213.6,144.2 L208.7,147.7 L204.2,151.9 L200.4,156.8 L197.7,161.6 L195.8,165.9 L194.3,171.7 L193.4,177.1 L193.2,182.6 L193.6,187.8 L196.0,197.2 L197.8,201.8 L241.5,285.2 L244.5,290.0 L248.6,295.0 L253.6,299.3 L258.9,303.2 L264.6,306.0 L272.2,308.5 L278.7,309.7 L285.5,309.8 L292.2,308.9 L299.3,306.6",
   "labels":[],
   "sf":[248,139],
@@ -22,5 +24,6 @@ TRACKS.push({
   "eventName":"NASCAR at Bristol",
   "nturns":4,
   "turns":[],
-  "rev":1
+  "rev":1,
+  "cov":[-505.9,-516.1,2635.6,695.4]
 });

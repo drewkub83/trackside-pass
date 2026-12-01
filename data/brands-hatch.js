@@ -8,8 +8,8 @@ TRACKS.push({
   "blurb":"The Grand Prix circuit at Brands Hatch in Kent, England: 3.916 km and 9 turns, from the plunge of Paddock Hill Bend through Druids and Graham Hill Bend and out into the woods to Clearways. It opens the Sprint Cup season on May 1-2, 2027.",
   "lapRecord":[{"series":"GT World Challenge Europe","time":"1:21.370","who":"Raffaele Marciello","car":"Mercedes-AMG GT3","year":2022,"note":"series record (qualifying)"},{"series":"Outright","time":"1:12.276","who":"Adam Carroll","car":"A1GP Ferrari","year":2009,"note":"race lap record on the Grand Prix circuit since its 2003 layout change"}],
   "facts":{"Signature sections":"Paddock Hill Bend, Druids, Graham Hill Bend, Clearways","Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Gates, toilets, food, first aid, shops, hospitality, car parks and camping come from the circuit's own Grand Prix circuit event map (undated, and the circuit says not all facilities are available at every event), placed by fitting its circuit line to our lap. Grandstands are from OpenStreetMap and the same map."},
-  "vb":[0,0,800,990],
-  "geo":{"n":51.368151,"s":51.330432,"w":0.251055,"e":0.299682},
+  "vb":[-263.7,-133.5,1063.7,1123.5],
+  "geo":{"n":51.37323735,"s":51.330432,"w":0.23502632512499996,"e":0.299682},
   "path":"M283.5,354.1 L266.3,400.8 L264.2,404.8 L261.1,407.1 L259.0,407.7 L239.3,410.4 L234.9,410.4 L232.4,410.1 L225.3,407.7 L209.5,402.1 L204.5,400.0 L201.0,397.8 L197.4,395.1 L194.1,392.0 L183.5,379.9 L181.9,377.7 L181.5,375.8 L181.9,364.3 L182.2,361.2 L190.3,327.3 L190.3,324.2 L189.8,321.9 L188.6,319.7 L186.8,317.9 L185.2,316.8 L181.2,315.2 L96.7,284.8 L92.8,281.4 L90.1,277.0 L88.6,273.5 L87.8,269.2 L87.8,266.1 L88.6,259.2 L90.6,252.5 L93.0,247.5 L95.3,243.1 L100.2,236.8 L105.1,232.0 L108.5,229.5 L117.3,223.6 L124.0,219.8 L139.9,211.7 L152.5,205.7 L172.5,196.6 L183.1,192.7 L191.8,190.9 L200.8,190.4 L206.1,191.3 L210.5,192.9 L212.8,194.5 L215.0,196.7 L217.4,200.2 L220.1,207.3 L221.0,211.0 L222.6,232.3 L221.1,260.8 L220.3,263.0 L218.5,265.4 L216.2,266.9 L215.0,267.3 L212.3,267.4 L209.2,266.4 L206.4,263.6 L205.5,259.7 L204.1,231.7 L199.8,220.5 L198.2,217.3 L196.7,215.5 L194.5,214.2 L192.1,213.7 L189.0,214.0 L162.6,221.2 L150.0,227.1 L135.7,234.9 L129.7,238.6 L126.4,241.2 L123.9,244.2 L122.0,247.4 L121.0,250.1 L120.4,253.2 L121.5,259.6 L122.6,261.2 L126.2,264.3 L128.5,265.6 L131.3,266.6 L167.9,275.2 L174.1,276.8 L179.6,278.8 L268.9,322.1 L272.5,324.1 L275.1,326.0 L278.6,329.2 L281.6,333.0 L283.4,336.3 L284.4,339.7 L284.9,343.4 L285.0,346.8 L284.6,349.6 L283.5,354.1",
   "labels":[[274,372,"Derek Minter Straight"],[261,399,"Westfield Bend"],[232,402,"Dingle Dell"],[182,365,"Sheene Curve"],[189,312,"Stirlings Bend"],[100,278,"Clearways"],[89,249,"Clark Curve"],[177,187,"Brabham Straight"],[214,187,"Paddock Hill Bend"],[222,238,"Hailwoods Hill"],[211,259,"Druids Bend"],[198,209,"Graham Hill Bend"],[159,214,"Cooper Straight"],[122,239,"Surtees"],[174,269,"Pilgrims Drop"],[245,303,"Hawthorn Hill"],[283,328,"Hawthorns Bend"]],
   "sf":[128,218],
@@ -26,5 +26,6 @@ TRACKS.push({
   "rev":1,
   "tw":3.87,
   "lw":0.468,
-  "links":[[119.4,275.5,114.7,273.1]]
+  "links":[[119.4,275.5,114.7,273.1]],
+  "cov":[-263.7,-524.3,1046.5,1241.4]
 });

@@ -547,7 +547,6 @@ function ppHopArt(art,mode,ink,skin,w,cx,ground){
 }
 /* Grand Tourer: a ten-sided stamp, an X (ten) in the middle and ten wedges. Wedge n holds the outline of the nth track you
    visited (in order); an unvisited wedge is an empty dot. o.order overrides the visit order (previews). */
-function ppWeekendOrder(){ const seen=new Set(), out=[]; ppLoad().stamps.slice().sort((a,b)=>(a.at||0)-(b.at||0)).forEach(x=>{ const k=x.t+"|"+x.ev; if(!seen.has(k)){ seen.add(k); out.push(x.t); } }); return out; }   /* one track per race weekend, in the order you went */
 function ppDecagon(d,o){
   const sp=PP_SERIES[d.sty], locked=!!o.locked, ink=locked?"rgba(110,98,72,.5)":sp.ink, u=++ppUid, rough=!locked&&o.rough!==false, f=n=>n.toFixed(1);
   const st=o.stats||(locked?null:ppStats(ppLoad())), vs=o.visits||(st?st.visits:{});
@@ -740,7 +739,6 @@ function stampSvg(d,o){
   return `<svg class="stamp${locked?" locked":""}" viewBox="0 0 160 160" aria-hidden="true"><defs><path id="st${u}t" d="M 28,80 A 52,52 0 0 1 132,80"/><path id="st${u}b" d="M 18,80 A 62,62 0 0 0 142,80"/>${filt}</defs>
     <g${rough?` filter="url(#st${u}f)"`:""} opacity="${locked?1:.93}">${rings}${text}${stars}${centre}${date}</g></svg>`;
 }
-const medalSvg=(d,locked)=>stampSvg(d,{locked});
 /* Full Grid: a scalloped gold seal with a chequered band, the trophy and the number of tracks */
 function legendStamp(d,o){
   o=o||{}; const locked=!!o.locked, ink=locked?"rgba(110,98,72,.5)":PP_INK.z, u=++ppUid, n=TRACKS.length, pt=(r,a)=>`${(80+r*Math.cos(a)).toFixed(2)} ${(80+r*Math.sin(a)).toFixed(2)}`;
@@ -779,7 +777,6 @@ function ppNext(){
 }
 function closeUnlock(){ const el=document.getElementById("unlock"); el.hidden=true; document.body.style.overflow=""; ppQ=[]; }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!document.getElementById("unlock").hidden) closeUnlock(); });
-function previewUnlock(){ const t=TRACKS.find(x=>x.id==="road-atlanta")||TRACKS[0]; ppEnqueue([ppTrackDefs().find(d=>d.track===t&&d.tier==="g"),PP_GLOBAL.find(d=>d.id==="tour")]); }
 function ppReplay(id,when){ const d=ppTrackDefs().concat(PP_GLOBAL).find(x=>x.id===id); if(d) ppEnqueue([when?{...d,when}:d]); }      /* tapping a stamp you hold plays its animation again, dated when you earned it */
 
 /* ---------------- passport screen and home card ---------------- */
@@ -866,7 +863,6 @@ function ppBadgeParts(p,st){
   return {next:nextHtml,earned,locked};
 }
 /* the pieces, for the page order: next up, badges earned, and (at the very bottom) badges not yet earned */
-const ppNextHtml=(p,st)=>ppBadgeParts(p,st).next, ppBadgesEarnedHtml=(p,st)=>ppBadgeParts(p,st).earned, ppBadgesLockedHtml=(p,st)=>ppBadgeParts(p,st).locked;
 
 function renderPassport(){
   const p=ppLoad(), st=ppStats(p), total=PP_GLOBAL.length, got=PP_GLOBAL.filter(d=>p.unlocked[d.id]).length, nx=ppNextUp(p,st).find(x=>x.g);

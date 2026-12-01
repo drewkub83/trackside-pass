@@ -1664,7 +1664,6 @@ function closeGameOver(){
   if(sv&&sh){ sv.hidden=true; sh.appendChild(sv); }
   const on=document.querySelector(".screen.on"); if(on&&on.id==="play") renderPlay(); syncHomeTabs(on?on.id:"play");
 }
-function openPlay(){ renderPlay(); showScreen("play"); }
 /* the Podium tab: your season, the games that are open, and what you scored */
 function renderPlay(){
   const box=document.getElementById("playBody"); if(!box) return;

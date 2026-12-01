@@ -502,6 +502,5 @@ async function acctSettingsRender() {
 async function acctSettingsPush(on) { await acctPushToggle(on); acctSettingsRender(); }
 
 /* the app calls these from its own screens */
-function acctAppOpen() { if (sbOn() && sbSession()) acctPull(); }
 /* a phone that already said yes to notifications keeps its token fresh at every start */
 document.addEventListener("DOMContentLoaded", () => { acctHomeRefresh(); if (sbOn() && sbSession()) { setTimeout(acctPull, 1500); setTimeout(acctPassportSync, 4500); setTimeout(() => acctPoll(true), 2500); acctStartPolling(); if (!localStorage.getItem(K.pushOff)) setTimeout(() => pushOn(false), 3500); } });

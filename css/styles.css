@@ -1715,3 +1715,6 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 .rlStory img{flex:none;width:auto;height:auto;max-width:84%;max-height:60vh;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);scroll-snap-align:center}.rlStory{padding-left:8%;padding-right:8%;scroll-padding:0 8%}
 .rlStory .rlNo{flex:none;width:100%;padding:60px 0;text-align:center;color:var(--ink-2)}
 .rlDots{display:flex;gap:7px;justify-content:center;margin:0 0 10px}.rlDots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.rlDots i.on{background:var(--accent)}
+
+/* two-pane: the hub tile for the layer showing on the map (Restrooms, Food, Merch, Best views) stays lit */
+html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .hubActions button.on svg{stroke:#fff}

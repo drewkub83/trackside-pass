@@ -247,7 +247,7 @@ function homeAtTrack(t){   /* true only if location is already allowed and you a
   if((atGeo&&atGeo.id===t.id)||AT_TRACK[t.id]===true) return true; if(t.id in AT_TRACK) return false; AT_TRACK[t.id]=false;
   if(!navigator.geolocation||!t.geo||!navigator.permissions||!navigator.permissions.query) return false;
   navigator.permissions.query({name:"geolocation"}).then(p=>{ if(p.state!=="granted") return;
-    navigator.geolocation.getCurrentPosition(pos=>{ const km=haversine(pos.coords.latitude,pos.coords.longitude,(t.geo.n+t.geo.s)/2,(t.geo.w+t.geo.e)/2); if(km<=HUB_RADIUS_KM){ AT_TRACK[t.id]=true; renderHero(); } },()=>{},{maximumAge:600000,timeout:8000}); }).catch(()=>{});
+    navigator.geolocation.getCurrentPosition(pos=>{ const km=haversine(pos.coords.latitude,pos.coords.longitude,(t.geo.n+t.geo.s)/2,(t.geo.w+t.geo.e)/2); if(km<=HUB_RADIUS_KM){ AT_TRACK[t.id]=true; renderHero(); try{ const d=document.getElementById("detail"); if(isWide()&&cur&&cur.id===t.id&&d&&d.classList.contains("on")&&d.dataset.wr==="events"&&!wideTouched) setWideRight("map"); }catch(e){} } },()=>{},{maximumAge:600000,timeout:8000}); }).catch(()=>{});
   return false;
 }
 function recapWeekends(){
@@ -499,7 +499,9 @@ function setWideRight(w){
   document.querySelectorAll("#detail .panel:not(#pMap)").forEach(p=>p.classList.toggle("on",(p.id==="pEvents"&&w==="events")||(p.id==="pInfo"&&w==="info")));
   if(w==="map") requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));      /* the map pane just got its size: refit the track to it */
 }
-const wideTab=btn=>setWideRight(btn.id==="mapTabBtn"?"map":btn.dataset.p==="pInfo"?"info":"events");
+/* at the track the right pane opens on the map (the hub on the left already has the sessions); wideTouched stops a late location answer from moving a pane you already chose */
+let wideTouched=false;
+const wideTab=btn=>{ wideTouched=true; setWideRight(btn.id==="mapTabBtn"?"map":btn.dataset.p==="pInfo"?"info":"events"); };
 /* folding or unfolding while the app is open: what was on the right becomes the screen when you fold, and the right pane fills in when you unfold */
 function onWideChange(){
   if(document.documentElement.classList.contains("wide")===WIDE_MQ.matches) return;
@@ -595,7 +597,7 @@ function openTrackNow(id,from){
   window.scrollTo(0,0);
   wx=null; wxToast=null; renderWx(); loadWeather();
   limits=null; view=fitted=clampView(fitView()); applyView(); { const w=document.getElementById("mapWrap"); lastSize=w.clientWidth+"x"+w.clientHeight; }
-  hubFullFor=null; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } if(isWide()) setWideRight("events"); checkRaceWeek();
+  hubFullFor=null; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } wideTouched=false; if(isWide()) setWideRight(homeAtTrack(cur)?"map":"events"); checkRaceWeek();
   /* resume live GPS automatically if it's already been allowed before, same consent-respecting check the
      hub and race-week banner use -- never asks cold, only picks back up for someone who already said yes.
      A web page can't keep watchPosition running once the OS fully closes the tab/PWA (no background
@@ -1743,9 +1745,9 @@ function hubWeatherCard(){
 function hubActionTiles(){
   const spot=getSpot();
   const hasKind=k=>cur.pois.some(p=>p.k===k&&!p.del);
-  const tile=(on,svg,label)=>`<button onclick="${on}"><svg viewBox="0 0 24 24">${svg}</svg>${label}</button>`;
+  const tile=(on,svg,label)=>{ const m=(on.match(/toggleMode\('(\w+)'\)/)||[])[1]; return `<button${m?` data-m="${m}"`:""}${m&&mode===m?' class="on"':""} onclick="${on}"><svg viewBox="0 0 24 24">${svg}</svg>${label}</button>`; };
   const actionsHtml=`<div class="hubActions">
-    <button onclick="leaveHub();toggleMode('rest')"><svg viewBox="0 0 24 24" class="wc"><circle cx="7" cy="4.5" r="2"/><path d="M4.5 8h5v6H8.4v6H5.6v-6H4.5z"/><circle cx="17" cy="4.5" r="2"/><path d="M15 8h4l2 6h-1.7l.3 6h-5.2l.3-6H13z"/><path d="M12 3v18" stroke-width="1"/></svg>Restrooms</button>
+    <button data-m="rest"${mode==="rest"?' class="on"':""} onclick="leaveHub();toggleMode('rest')"><svg viewBox="0 0 24 24" class="wc"><circle cx="7" cy="4.5" r="2"/><path d="M4.5 8h5v6H8.4v6H5.6v-6H4.5z"/><circle cx="17" cy="4.5" r="2"/><path d="M15 8h4l2 6h-1.7l.3 6h-5.2l.3-6H13z"/><path d="M12 3v18" stroke-width="1"/></svg>Restrooms</button>
     ${tile("leaveHub();toggleMode('food')",'<path d="M4 11h16M5 11a7 7 0 0 1 14 0M3 15h18M6 15v3h12v-3"/>',"Food")}
     ${hasKind("merch")?tile("leaveHub();toggleMode('merch')",'<path d="M8.5 3L3 6l2 4.5 2.5-1V21h9V9.5l2.5 1L21 6l-5.5-3q-1.5 2-3.5 2T8.5 3z"/>',"Merch"):""}
     ${hasKind("view")?tile("leaveHub();toggleMode('view')",'<path d="M2 12c3.2-6 16.8-6 20 0-3.2 6-16.8 6-20 0z"/><circle cx="12" cy="12" r="3"/>',"Best views"):""}
@@ -2287,7 +2289,7 @@ const QUIET_MODES=["rest","food","merch","view"];
 function setMode(m){
   clearNear(); mode=m; const w=document.getElementById("mapWrap"); if(!w) return;
   w.classList.toggle("m-rest",m==="rest"); w.classList.toggle("m-camp",m==="camp"); w.classList.toggle("m-food",m==="food"); w.classList.toggle("m-merch",m==="merch"); w.classList.toggle("m-view",m==="view");
-  document.getElementById("restBtn").classList.toggle("on",m==="rest");
+  document.getElementById("restBtn").classList.toggle("on",m==="rest"); document.querySelectorAll(".hubActions button[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   document.getElementById("foodBtn").classList.toggle("on",m==="food");
   /* Merch and Best views have no button on the map (they open from the hub), so while one is on, a small chip says so and clears it */
   const chip=document.getElementById("modeChip"); if(chip){ const lab={merch:"Merch",view:"Best views"}[m]; chip.hidden=!lab; if(lab) chip.firstElementChild.textContent=lab; }

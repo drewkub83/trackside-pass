@@ -1755,3 +1755,12 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 :root[data-style="board"][data-theme="dark"] .tabs button.on{color:#F5F2EB}
 :root[data-style="board"][data-theme="dark"] .tabs .lens{background:rgba(255,255,255,.13)}
 :root[data-style="board"][data-theme="dark"] .tabs .lens.moving{background:rgba(255,255,255,.2)}
+
+/* Motion polish (Dec 1 2026): screens and track panels fade in instead of cutting, and tappable cards and buttons give a little press feedback. Opacity only, so nothing moves and the map is measured as before; switched off for people who ask their phone for reduced motion. */
+@keyframes scrIn{from{opacity:.35}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+  .screen.on,.screen.on2{animation:scrIn .24s ease-out}
+  #detail .panel.on{animation:scrIn .2s ease-out}
+  :is(.hero,.track-row,.hubTap,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard){transition:transform .14s ease,opacity .14s ease}
+  :is(.hero,.track-row,.hubTap,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard):active{transform:scale(.98)}
+}

@@ -664,13 +664,20 @@ function showersAvailable(){ const ov=layoutOverrides(); return cur.pois.some(p=
 function syncShowerRow(){ document.getElementById("peShowerRow").hidden=document.getElementById("peKind").value!=="rest"; }
 /* shower badge on restrooms with showers; only visible while the Showers layer is on (see css .show-shwr) */
 function userStands(){ try{ return JSON.parse(localStorage.getItem(K.stands+cur.id)||"[]"); }catch(e){ return []; } }
+/* Neighbouring map shapes of the same kind are written as ONE path (Dec 1 2026): a circuit's base map has 3,000 to 30,000 separate paths and the browser repaints every one of them on each frame of a zoom, which is what made zooming stutter (Daytona's button zoom 36 -> 55 fps and wheel zoom 36 -> 60 fps at 4x slower CPU, no frame over 50 ms; same look). Only runs of the same kind that sit next to each other are merged, so the stacking order never changes, and kinds drawn with their own opacity or an even-odd fill (water with islands) stay separate because merging would change how overlaps look. */
+const MAP_NOMERGE_POLY=new Set(["water","grass","sports_centre","grandstand","bleachers","raceway_area"]), MAP_NOMERGE_LINE=new Set(["tunnel","path","raceway","bridge-e"]);
+function mapRuns(list,cls,skip){
+  let out="", run=null; const flush=()=>{ if(run) out+=`<path class="${run.c}" d="${run.d}"/>`; run=null; };
+  for(const it of list){ const c=cls(it); if(skip(c)){ flush(); out+=`<path class="${c}" d="${it.d}"/>`; continue; } if(run&&run.c===c) run.d+=" "+it.d; else { flush(); run={c,d:it.d}; } }
+  flush(); return out;
+}
 function baseSvg(t){
   if(!t.base) return "";
   const b=t.base; let s="";
-  s+=b.polys.map(p=>`<path class="b-${p.k}" d="${p.d}"/>`).join("");
+  s+=mapRuns(b.polys,p=>"b-"+p.k,c=>MAP_NOMERGE_POLY.has(c.slice(2)));
   const edge=["primary","residential","service","bridge","track"];
-  s+=`<g${t.lightTracks?' class="lt"':""}>`+b.lines.filter(l=>edge.includes(l.k)).map(l=>`<path class="l-${l.k}-e" d="${l.d}"/>`).join("");
-  s+=b.lines.map(l=>`<path class="l-${l.k}" d="${l.d}"/>`).join("")+`</g>`;      /* lightTracks (a track's own flag): the forest tracks on the Nordschleife map are a faint tint so the circuit stands out */
+  s+=`<g${t.lightTracks?' class="lt"':""}>`+mapRuns(b.lines.filter(l=>edge.includes(l.k)),l=>`l-${l.k}-e`,c=>MAP_NOMERGE_LINE.has(c.slice(2)));
+  s+=mapRuns(b.lines,l=>"l-"+l.k,c=>MAP_NOMERGE_LINE.has(c.slice(2)))+`</g>`;      /* lightTracks (a track's own flag): the forest tracks on the Nordschleife map are a faint tint so the circuit stands out */
   s+=b.labels.map(([x,y,n,a])=>`<text class="rl" transform="translate(${x},${y}) rotate(${a})" text-anchor="middle" dy="-4">${n}</text>`).join("");
   return s;
 }

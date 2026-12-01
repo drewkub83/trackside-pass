@@ -1718,3 +1718,14 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 
 /* two-pane: the hub tile for the layer showing on the map (Restrooms, Food, Merch, Best views) stays lit */
 html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .hubActions button.on svg{stroke:#fff}
+
+/* Home, wide screens: the weekend card that leads the right pane */
+.hwCard{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:18px}
+.hwCard small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.hwCard h3{margin:4px 0 2px;font-size:20px;font-weight:600}
+.hwSub{font-size:13px;color:var(--ink-2);margin-bottom:10px}
+.hwRow{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.hwRow b{font-weight:500;color:var(--ink-2);white-space:nowrap}.hwRow span{text-align:right}
+.hwRow.live b{color:var(--accent);font-weight:600}
+.hwNone{font-size:13px;color:var(--ink-2);padding:6px 0 4px}
+.hwGo{margin-top:8px;font-size:14px;font-weight:600;color:var(--accent);padding:6px 0}

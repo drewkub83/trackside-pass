@@ -247,7 +247,7 @@ function homeAtTrack(t){   /* true only if location is already allowed and you a
   if((atGeo&&atGeo.id===t.id)||AT_TRACK[t.id]===true) return true; if(t.id in AT_TRACK) return false; AT_TRACK[t.id]=false;
   if(!navigator.geolocation||!t.geo||!navigator.permissions||!navigator.permissions.query) return false;
   navigator.permissions.query({name:"geolocation"}).then(p=>{ if(p.state!=="granted") return;
-    navigator.geolocation.getCurrentPosition(pos=>{ const km=haversine(pos.coords.latitude,pos.coords.longitude,(t.geo.n+t.geo.s)/2,(t.geo.w+t.geo.e)/2); if(km<=HUB_RADIUS_KM){ AT_TRACK[t.id]=true; renderHero(); try{ const d=document.getElementById("detail"); if(isWide()&&cur&&cur.id===t.id&&d&&d.classList.contains("on")&&d.dataset.wr==="events"&&!wideTouched) setWideRight("map"); }catch(e){} } },()=>{},{maximumAge:600000,timeout:8000}); }).catch(()=>{});
+    navigator.geolocation.getCurrentPosition(pos=>{ const km=haversine(pos.coords.latitude,pos.coords.longitude,(t.geo.n+t.geo.s)/2,(t.geo.w+t.geo.e)/2); if(km<=HUB_RADIUS_KM){ AT_TRACK[t.id]=true; renderHero(); try{ if(isWide()&&document.getElementById("play")&&document.getElementById("play").classList.contains("on2")) renderPlay(); }catch(e){} try{ const d=document.getElementById("detail"); if(isWide()&&cur&&cur.id===t.id&&d&&d.classList.contains("on")&&d.dataset.wr==="events"&&!wideTouched) setWideRight("map"); }catch(e){} } },()=>{},{maximumAge:600000,timeout:8000}); }).catch(()=>{});
   return false;
 }
 function recapWeekends(){
@@ -1667,6 +1667,16 @@ function closeGameOver(){
   const on=document.querySelector(".screen.on"); if(on&&on.id==="play") renderPlay(); syncHomeTabs(on?on.id:"play");
 }
 /* the Podium tab: your season, the games that are open, and what you scored */
+/* Home on a wide screen (unfolded foldable, tablet): the right pane leads with the weekend on the left tile (at the track, the one you are at): the sessions still to come, in track time, with the one on track marked. Away from the track it is the next weekend's first sessions. */
+function homeWeekendHtml(){
+  const c=typeof heroPick==="function"?heroPick():null; if(!c) return "";
+  const {t,e}=c, now=new Date(), at=homeAtTrack(t), end=eventEnd(e), day0=localToDate(e.d,"00:00",t.tz), day1=new Date(+localToDate(end,"00:00",t.tz)+864e5);
+  const all=sessionsOf(t).filter(x=>x.start>=day0&&x.start<day1&&x.end>now).slice(0,6);
+  const row=x=>{ const live=x.start<=now&&now<x.end; return `<div class="hwRow${live?" live":""}"><b>${live?"On track now":esc(fmtWhen(x.start,t.tz))}</b><span>${esc(x.n)}</span></div>`; };
+  return `<div class="hwCard"><small>${at?"You are here":"Up next"}</small><h3>${esc(e.e)}</h3><div class="hwSub">${esc(t.short)} · ${esc(fmtRange(e))}</div>
+    ${all.length?all.map(row).join(""):`<div class="hwNone">${(t.sessions||[]).length?"That weekend's sessions are over.":"Session times are not published yet."}</div>`}
+    <button class="hwGo" onclick="openTrack('${t.id}','home')">Open the weekend &rsaquo;</button></div>`;
+}
 function renderPlay(){
   const box=document.getElementById("playBody"); if(!box) return;
   const y=new Date().getFullYear(), st=gameSeason(y), today=localToday(), signed=typeof sbSession==="function"&&sbSession()&&typeof sbOn==="function"&&sbOn();
@@ -1682,7 +1692,8 @@ function renderPlay(){
     const tap=open&&!locked?` onclick="playNow(${ENTRIES.indexOf(g)})"`:` disabled style="opacity:.7"`;
     return `<button class="plCard" data-s="${g.s}"${tap}><span class="plGo">${locked?"Locked":!open?"Soon":done===n?"Edit":"Pick"}</span><b>${esc(t.short)} · ${esc(watchSeriesName({s:g.s}))}${g.label?" · "+esc(g.label):""}</b><small>${esc(fmtSpan({d:g.d,t:3}))}</small><small>${line}</small></button>`;
   };
-  box.innerHTML=`<h3 class="acH">Pick your podium · ${y}</h3>
+  { const tt=document.querySelector("#play .ptitle2"); if(tt) tt.textContent=isWide()&&homeWeekendHtml()?"Your weekend":"Pick your podium"; }
+  box.innerHTML=(isWide()?homeWeekendHtml():"")+`<h3 class="acH">Pick your podium · ${y}</h3>
     <p class="plRules">Before each race, call the top three drivers or cars from the official entry list. Right place scores 5, a podium finisher in the wrong place 2, more for long shots and for picking early. <a href="#" onclick="openPoints();return false">How points work</a></p>
     <div class="plKick">${y} season</div>
     <div class="plTotal"><div><b>${st.pts}</b><small>points in ${y}</small></div><div><b>${st.rows.length}</b><small>weekend${st.rows.length===1?"":"s"} played</small></div></div>

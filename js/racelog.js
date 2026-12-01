@@ -357,7 +357,17 @@ const rlPl=(n,one,many)=>n+" "+(n===1?one:many);
 async function rlBmp(blob){ try{ return await createImageBitmap(blob); }catch(e){ return await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(blob); }); } }
 const rlDim=b=>[b.width||b.naturalWidth,b.height||b.naturalHeight];
 function rlCoverDraw(g,src,x,y,w,h,px,py){ const [bw,bh]=rlDim(src), sc=Math.max(w/bw,h/bh), dw=bw*sc, dh=bh*sc; g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.drawImage(src,x+(w-dw)*px,y+(h-dh)*py,dw,dh); g.restore(); }
-function rlSoft(b){ const [bw,bh]=rlDim(b), c=document.createElement("canvas"); c.width=40; c.height=Math.max(8,Math.round(40*bh/bw)); c.getContext("2d").drawImage(b,0,0,c.width,c.height); return c; }   /* a cheap blur that works on every phone: shrink, then let the scaling smooth it */
+function rlSoft(b){   /* a blur that does not depend on the phone's canvas smoothing (some phones stretch a tiny canvas into visible squares): halve the photo down to a tiny image, then enlarge it ourselves with smooth interpolation in code, so what reaches the card is already soft and only a 4x stretch is left */
+  let [w,h]=rlDim(b), src=b;
+  while(w>64){ const tw=Math.max(32,Math.round(w/2)), th=Math.max(16,Math.round(h/2)), c=document.createElement("canvas"); c.width=tw; c.height=th; const g=c.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(src,0,0,tw,th); src=c; w=tw; h=th; }
+  const sc=document.createElement("canvas"); sc.width=w; sc.height=h; sc.getContext("2d").drawImage(src,0,0,w,h);
+  const sd=sc.getContext("2d").getImageData(0,0,w,h).data, ow=288, oh=Math.max(64,Math.round(ow*h/w)), out=document.createElement("canvas"); out.width=ow; out.height=oh;
+  const og=out.getContext("2d"), od=og.createImageData(ow,oh), sm=t=>t*t*(3-2*t);
+  for(let y=0;y<oh;y++){ const fy=Math.min(h-1,Math.max(0,(y+.5)*h/oh-.5)), y0=Math.floor(fy), y1=Math.min(h-1,y0+1), ty=sm(fy-y0);
+    for(let x=0;x<ow;x++){ const fx=Math.min(w-1,Math.max(0,(x+.5)*w/ow-.5)), x0=Math.floor(fx), x1=Math.min(w-1,x0+1), tx=sm(fx-x0), o=(y*ow+x)*4;
+      for(let k=0;k<3;k++){ const a=sd[(y0*w+x0)*4+k]*(1-tx)+sd[(y0*w+x1)*4+k]*tx, c2=sd[(y1*w+x0)*4+k]*(1-tx)+sd[(y1*w+x1)*4+k]*tx; od.data[o+k]=a*(1-ty)+c2*ty; } od.data[o+3]=255; } }
+  og.putImageData(od,0,0); return out;
+}
 const rlRR=(g,x,y,w,h,r)=>{ g.beginPath(); g.roundRect(x,y,w,h,r); };
 function rlStoryBase(W,H,back,dim){
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), story=H>1500; g.textBaseline="alphabetic";

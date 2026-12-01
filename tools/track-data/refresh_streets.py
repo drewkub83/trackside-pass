@@ -8,7 +8,7 @@ import sys, os, re, json, math, time, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_route import load, save, pts, rle_encode, rle_decode, WIDTH
 
-EPS = ["https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter", "https://lz4.overpass-api.de/api/interpreter"]
+EPS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass-api.de/api/interpreter", "https://lz4.overpass-api.de/api/interpreter"]
 # same classes as tools/street-circuits/build_permanent.rb, plus pedestrian streets (old-town lanes such as Baku's)
 KIND = {"motorway": "primary", "motorway_link": "primary", "trunk": "primary", "trunk_link": "primary", "primary": "primary", "primary_link": "primary",
         "secondary": "primary", "secondary_link": "primary", "tertiary": "primary", "tertiary_link": "primary",

@@ -2517,6 +2517,10 @@ let limits=null;
 /* where the map has something to show (Nov 29 2026): the streets, the circuit and every badge, plus a small margin, clipped to the downloaded rectangle. The screen never shows ground beyond this (no blank grass past the last street), and zoom-out stops where the screen would. */
 function dataExtent(t,c,pts){
   let x0=c[0],y0=c[1],x1=c[2],y1=c[3];
+  /* a track the cover tool (tools/track-data/extend_cover.py) has been run on carries `cov`: the area the map really covers (big enough to zoom all the way out and turn to any angle). That is the edge of the map. */
+  if(t.cov&&t.cov.length===4){ const v=t.vb; x0=Math.min(x0,t.cov[0]); y0=Math.min(y0,t.cov[1]); x1=Math.max(x1,t.cov[2]); y1=Math.max(y1,t.cov[3]);
+    pts.forEach(p=>{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
+    return [Math.max(v[0],x0),Math.max(v[1],y0),Math.min(v[0]+v[2],x1),Math.min(v[1]+v[3],y1)]; }
   if(t._ext0===undefined){ let a=1e9,b=1e9,e=-1e9,g=-1e9; const re=/-?\d+\.?\d*/g;
     ((t.base&&t.base.lines)||[]).forEach(l=>{ const n=l.d.match(re)||[]; for(let i=0;i+1<n.length;i+=2){ const x=+n[i], y=+n[i+1]; if(x<a)a=x; if(x>e)e=x; if(y<b)b=y; if(y>g)g=y; } });
     t._ext0=a<1e9?[a,b,e,g]:null; }
@@ -2531,7 +2535,7 @@ function computeLimits(){
   pts.forEach(p=>{ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); });
   const E=dataExtent(cur,c,pts), px=(x1-x0)*.06, py=(y1-y0)*.06, v=[E[0],E[1],E[2]-E[0],E[3]-E[1]]; x0=Math.max(v[0],x0-px); y0=Math.max(v[1],y0-py); x1=Math.min(v[0]+v[2],x1+px); y1=Math.min(v[1]+v[3],y1+py);
   const fv=viewFor(f,...c);   /* the fitted view's visible part (middle two thirds of the holder): always allowed, so the opening view is never pushed */
-  limits={fw:fv[2],F:{x:fv[0]+fv[2]*(1-1/HK)/2,y:fv[1]+fv[3]*(1-1/HK)/2,w:fv[2]/HK,h:fv[3]/HK},B:{x:x0,y:y0,w:x1-x0,h:y1-y0},maxW:Math.max(fv[2],Math.min(Math.max(Math.min(viewFor(f,x0,y0,x1,y1)[2],fv[2]*MAX_OUT),fv[2]*1.25),HK*Math.min(v[2],v[3]*f.cw/f.ch)*1.02)),E:{x0:E[0],y0:E[1],x1:E[2],y1:E[3]}}   /* and never wider than the downloaded map itself: past its edge the screen would show blank ground (the Nordschleife map is as big as its circuit) */   /* zoom-out reaches the whole venue (circuit + every badge, so a short track with far-off parking can be seen whole); at least 1.25x the fitted circuit */;
+  limits={fw:fv[2],F:{x:fv[0]+fv[2]*(1-1/HK)/2,y:fv[1]+fv[3]*(1-1/HK)/2,w:fv[2]/HK,h:fv[3]/HK},B:{x:x0,y:y0,w:x1-x0,h:y1-y0},maxW:Math.max(fv[2],Math.min(Math.max(Math.min(viewFor(f,x0,y0,x1,y1)[2],fv[2]*MAX_OUT),fv[2]*1.25),HK*(cur.cov?Math.min(v[2],v[3])/Math.hypot(1,f.ch/f.cw):Math.min(v[2],v[3]*f.cw/f.ch))*1.02)),E:{x0:E[0],y0:E[1],x1:E[2],y1:E[3]}}   /* and never wider than the downloaded map itself: past its edge the screen would show blank ground (the Nordschleife map is as big as its circuit) */   /* zoom-out reaches the whole venue (circuit + every badge, so a short track with far-off parking can be seen whole); at least 1.25x the fitted circuit */;
 }
 function clampView(v){
   if(!limits) computeLimits(); if(!limits) return v;

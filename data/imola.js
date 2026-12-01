@@ -8,8 +8,8 @@ TRACKS.push({
   "blurb":"The Autodromo Internazionale Enzo e Dino Ferrari at Imola in Italy: 4.909 km and 19 turns, including Tamburello, Tosa, Acque Minerali and Rivazza. GT World plans a three-hour Endurance Cup race here on May 21-23, 2027, its first visit since 2022; the round is subject to final agreement.",
   "lapRecord":[{"series":"Formula 1","time":"1:13.609","who":"Valtteri Bottas","car":"Mercedes W11","year":2020,"note":"fastest lap ever (Q3 pole lap); race lap record 1:15.484, Lewis Hamilton, 2020"},{"series":"WEC Hypercar","time":"1:28.920","who":"Antonio Giovinazzi","car":"Ferrari 499P","year":2025,"note":"Hyperpole qualifying lap, 6 Hours of Imola"},{"series":"WEC LMGT3","time":"1:41.181","who":"Tom Fleming","car":"McLaren 720S GT3 Evo","year":2026,"note":"Hyperpole qualifying lap (pole), 6 Hours of Imola; Garage 59"},{"series":"GT World Challenge Europe","time":"1:39.489","who":"Marvin Kirchhofer","car":"McLaren 720S GT3","year":2022,"note":"fastest lap of any session (Endurance Cup qualifying 3, #38 JOTA)"}],
   "facts":{"Signature sections":"Tamburello, Tosa, Acque Minerali, Rivazza","Venue data":"Circuit, pit lane, roads, buildings, lots and some grandstands from OpenStreetMap. Grandstands, toilets, water points, food, giant screens, medical posts and gates also come from the 2026 FIA WEC 6 Hours of Imola spectator map (the circuit's own PDF, fitted to our lap). GT World's own plan for its Imola round (subject to final agreement) may differ, so treat them as the circuit's usual layout, not this event's."},
-  "vb":[0,0,800,765],
-  "geo":{"n":44.372454,"s":44.335475,"w":11.685616,"e":11.739465},
+  "vb":[-308.5,-31.5,1449.2,1449.2],
+  "geo":{"n":44.37397666470588,"s":44.30392442052288,"w":11.664850479375,"e":11.762397942875},
   "path":"M505.0,588.3 L456.5,587.5 L418.1,579.4 L408.5,578.2 L400.6,577.8 L394.9,577.9 L357.9,581.1 L336.1,586.5 L334.9,587.5 L334.1,588.8 L332.4,596.2 L330.9,598.9 L328.5,600.8 L311.6,608.9 L309.2,610.8 L307.9,612.7 L279.3,683.2 L278.8,685.3 L278.9,687.0 L282.0,699.2 L281.5,702.1 L279.3,704.7 L249.0,730.3 L245.2,734.3 L244.3,736.5 L244.2,737.7 L245.0,740.7 L247.2,743.4 L249.1,744.2 L251.1,744.5 L292.9,738.8 L312.6,736.5 L321.3,736.6 L327.1,737.2 L352.2,741.7 L355.0,741.6 L358.4,740.1 L359.8,739.0 L361.8,736.7 L363.2,734.4 L367.5,725.5 L369.2,721.1 L370.7,714.1 L370.8,709.6 L370.2,704.9 L363.3,673.2 L363.2,670.3 L364.3,667.9 L373.1,654.1 L374.0,653.1 L375.7,652.6 L377.1,652.8 L384.6,655.9 L388.2,656.5 L467.2,656.0 L468.8,656.7 L470.0,660.3 L470.8,661.2 L471.8,661.6 L473.1,661.5 L502.9,649.3 L506.7,647.5 L511.0,645.0 L520.8,637.9 L526.9,632.9 L553.2,607.1 L555.6,605.1 L561.1,601.6 L584.9,591.3 L586.9,589.9 L588.0,587.5 L587.9,585.5 L581.6,570.8 L579.7,568.4 L577.9,567.4 L576.1,566.9 L573.4,567.2 L560.0,572.1 L526.1,585.7 L520.6,587.2 L511.7,588.4 L505.0,588.3",
   "labels":[[334,580,"Variante Tamburello"],[279,678,"Variante Villeneuve"],[245,733,"Tosa"],[358,732,"Piratella"],[363,661,"Acque Minerali"],[468,648,"Gresini"],[588,580,"Rivazza"]],
   "sf":[466,588],
@@ -25,5 +25,6 @@ TRACKS.push({
   "turns":[],
   "rev":1,
   "tw":6.77,
-  "lw":0.818
+  "lw":0.818,
+  "cov":[-397.6,-186.1,1140.7,1417.7]
 });

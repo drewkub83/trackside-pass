@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":2014,
   "blurb":"Chang International Circuit, a 4.554 km circuit, 12 turns at Buriram, Thailand. MotoGP races here (next: 2027-03-05).",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap; gates, ticket offices, toilets, first aid, food, parking, camps and shuttle stations from the Thailand Grand Prix event map. Event facilities are temporary and can differ for other events."},
-  "tw":2.62,"lw":0.317,"vb":[0,0,800,758],
-  "geo":{"n":14.975996,"s":14.936480556894244,"w":103.062591,"e":103.105581},
+  "tw":2.62,
+  "lw":0.317,
+  "vb":[-28.3,-175.5,878.1,933.5],
+  "geo":{"n":14.985145024096386,"s":14.936480556894244,"w":103.06107022875,"e":103.1082571275},
   "path":"M451.5,354.6 L366.8,314.2 L365.9,313.4 L365.4,312.3 L365.3,309.8 L389.7,206.1 L396.8,146.8 L398.1,143.7 L400.6,141.4 L403.8,140.4 L406.2,140.6 L407.5,141.0 L409.8,142.5 L410.7,143.5 L411.9,145.9 L412.2,148.5 L393.0,280.2 L392.5,285.2 L393.2,291.1 L394.3,294.0 L396.2,296.6 L424.7,326.2 L426.1,327.0 L427.6,327.5 L429.2,327.4 L432.3,326.0 L433.5,325.1 L434.4,323.6 L438.2,314.9 L438.8,311.9 L438.8,309.0 L438.2,305.4 L437.0,302.4 L434.8,299.5 L431.8,297.1 L416.2,289.5 L414.0,287.3 L410.5,279.5 L410.4,275.7 L416.5,226.9 L416.9,225.8 L418.2,223.8 L420.1,222.3 L421.2,221.8 L443.5,217.9 L446.3,217.7 L449.0,218.3 L451.1,219.3 L452.8,220.8 L454.8,224.0 L455.4,226.7 L455.2,229.5 L454.4,231.7 L453.2,233.6 L446.5,239.8 L444.6,242.0 L442.4,246.7 L441.8,249.7 L441.7,252.9 L442.2,256.9 L443.2,260.1 L444.2,262.4 L449.7,271.2 L450.9,273.6 L451.8,277.0 L453.0,304.3 L454.6,323.3 L456.3,352.2 L456.0,353.2 L454.6,354.7 L452.5,355.0 L451.5,354.6",
   "labels":[],
   "sf":[376,319],
@@ -23,5 +25,6 @@ TRACKS.push({
   "nturns":12,
   "turns":[],
   "rev":1,
-  "lapRecord":[{"series":"MotoGP","time":"1:28.526","who":"Marco Bezzecchi","car":"Aprilia","year":2026,"note":"fastest lap ever in the MotoGP class (any session), from MotoGP's own circuit information sheet for the 2026 Grand Prix"}]
+  "lapRecord":[{"series":"MotoGP","time":"1:28.526","who":"Marco Bezzecchi","car":"Aprilia","year":2026,"note":"fastest lap ever in the MotoGP class (any session), from MotoGP's own circuit information sheet for the 2026 Grand Prix"}],
+  "cov":[-270.6,-188.8,990.7,1207.2]
 });

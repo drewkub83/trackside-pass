@@ -7,8 +7,8 @@ TRACKS.push({
   "opened":1909,
   "blurb":"The 2.5-mile oval at Indianapolis Motor Speedway, the Racing Capital of the World, home of the Indianapolis 500 since 1911. Four gently banked corners connect the Main Straightaway to the Backstretch, with the Yard of Bricks marking the start/finish line. This is the oval -- the infield road course IndyCar also races is a separate track in this app, with its own turns and its own lap record.",
   "facts":{"Signature section":"The Yard of Bricks on the front straight, and Turn 1, where the field goes three-wide into the race's first corner","Layout":"Oval, run counterclockwise. Same grounds as the road course, but a different racing surface and a different grandstand set.","Venue data":"Turn and straight positions and a handful of landmarks are mapped; the rest of the oval's grandstands, gates and parking are still to be added."},
-  "vb":[0,0,800,830],
-  "geo":{"n":39.810292,"s":39.774113,"w":-86.257292,"e":-86.212064},
+  "vb":[-246.9,-273.8,1295.1,1295.1],
+  "geo":{"n":39.82222671108433,"s":39.76577439433735,"w":-86.27125049150001,"e":-86.198032013},
   "path":"M324.3,251.5 L326.9,454.4 L327.8,465.1 L329.2,471.1 L331.8,478.2 L336.4,485.7 L339.1,489.2 L344.9,495.3 L350.9,499.9 L354.8,502.3 L358.9,504.3 L362.9,506.0 L367.1,507.3 L376.1,508.6 L426.7,508.2 L432.3,507.6 L437.1,506.6 L441.1,505.4 L449.6,501.5 L455.3,497.6 L462.3,491.3 L466.5,486.5 L471.3,479.1 L475.2,468.9 L476.5,463.5 L476.9,457.7 L476.9,436.0 L473.9,240.7 L472.7,232.6 L471.3,228.0 L469.2,222.7 L467.6,219.7 L464.6,215.2 L462.4,212.2 L457.6,206.9 L449.2,200.2 L443.3,196.8 L440.3,195.4 L434.0,193.5 L426.5,192.3 L420.2,192.1 L374.7,192.6 L368.5,193.2 L364.8,193.9 L357.7,196.4 L351.1,199.6 L347.6,201.8 L339.6,208.4 L335.5,213.3 L331.5,219.3 L329.3,223.6 L326.3,231.5 L324.7,239.4 L324.3,249.4 L324.3,251.5",
   "labels":[[339,481,"Turn 1"],[462,483,"Turn 2"],[458,199,"Turn 3"],[338,203,"Turn 4"],[475,272,"Backstretch"],[325,316,"Main Straightaway"]],
   "sf":[326,393],
@@ -26,5 +26,6 @@ TRACKS.push({
   "rev":1,
   "tw":3.87,
   "lw":0.468,
-  "links":[[472.3,482.6,484.7,480.5]]
+  "links":[[472.3,482.6,484.7,480.5]],
+  "cov":[-246.9,-300.9,1070.1,1021.2]
 });

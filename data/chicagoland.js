@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":2001,
   "blurb":"Chicagoland Speedway, the 1.5-mile tri-oval at Joliet, Illinois, opened in 2001. The NASCAR Cup Series races here on Jun 27, 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "tw":9.15,"lw":1.107,"vb":[-114,-16,1087,868],
-  "geo":{"n":41.47989387817259,"s":41.46731448730964,"w":-88.0685200625,"e":-88.04756134375},
+  "tw":9.15,
+  "lw":1.107,
+  "vb":[-582.6,-710.2,2164.2,2164.2],
+  "geo":{"n":41.48995449238579,"s":41.458590071065984,"w":-88.07755525625,"e":-88.035826775},
   "path":"M386.6,511.3 L435.1,541.4 L534.4,588.0 L580.2,597.3 L624.8,592.9 L663.9,576.9 L698.2,547.2 L720.0,509.9 L731.6,465.6 L728.9,420.3 L707.1,360.8 L664.8,292.1 L611.0,214.4 L569.6,164.3 L529.5,119.5 L488.0,88.8 L440.0,71.1 L396.4,68.4 L359.0,78.6 L326.0,96.8 L295.3,125.7 L273.5,169.6 L267.3,210.4 L278.9,322.2 L291.8,372.8 L311.8,420.7 L345.6,469.1 L386.6,511.3",
   "labels":[],
   "sf":[337,457],
@@ -23,5 +25,6 @@ TRACKS.push({
   "nturns":4,
   "turns":[],
   "rev":1,
-  "links":[[330.5,465.8,293.2,490.6]]
+  "links":[[330.5,465.8,293.2,490.6]],
+  "cov":[-582.6,-710.2,1581.5,1453.9]
 });

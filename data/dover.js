@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":1969,
   "blurb":"Dover Motor Speedway, the one-mile concrete oval at Dover, Delaware, opened in 1969. The NASCAR Cup Series races here on May 16, 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "tw":1.9,"lw":0.229,"vb":[0,0,800,817],
-  "geo":{"n":39.209423,"s":39.178927,"w":-75.546052,"e":-75.507662},
+  "tw":1.9,
+  "lw":0.229,
+  "vb":[0,0,800,859.0],
+  "geo":{"n":39.209423,"s":39.17735927417381,"w":-75.546052,"e":-75.507662},
   "path":"M299.1,586.7 L300.5,589.6 L302.9,593.2 L306.2,596.9 L310.8,600.5 L316.3,603.8 L321.5,605.9 L326.6,607.1 L331.5,607.8 L336.8,607.8 L343.0,607.0 L348.5,605.2 L353.6,602.6 L358.1,599.5 L361.9,595.7 L365.1,591.7 L367.6,587.7 L369.6,583.4 L371.1,579.0 L371.8,573.9 L372.0,568.3 L371.0,560.9 L358.0,484.6 L357.2,481.0 L355.2,475.3 L352.5,469.7 L350.6,467.1 L349.0,465.3 L344.6,461.1 L339.5,457.8 L333.6,455.0 L327.6,453.5 L321.3,452.7 L314.6,453.0 L307.7,454.7 L301.1,457.8 L295.2,461.6 L290.0,467.0 L286.1,472.9 L283.8,478.6 L282.5,483.9 L282.1,489.9 L282.6,497.3 L294.7,568.6 L296.5,577.9 L297.7,582.5 L299.1,586.7",
   "labels":[],
   "sf":[368,542],
@@ -22,5 +24,6 @@ TRACKS.push({
   "eventName":"NASCAR at Dover",
   "nturns":4,
   "turns":[],
-  "rev":1
+  "rev":1,
+  "cov":[-124.1,-286.3,1004.7,1010.1]
 });

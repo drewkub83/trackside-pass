@@ -9,8 +9,8 @@ TRACKS.push({
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings, parking lots and restrooms from OpenStreetMap, plus gates, information, nursing rooms, EV charging, bus stop and restrooms placed from the official 2026 WEC 6 Hours of Fuji circuit guide (the previous placement came from the 2017 guide). Positions are approximate; the 2027 plan may differ. The guide shows no food stands on the map, so none are placed. The Toyota Gazoo Racing Park, Camp Japan and Active Park camp badges are from the older 2017 guide."},
   "tw":6.07,
   "lw":0.734,
-  "vb":[0,-37.8,800,790.6],
-  "geo":{"n":35.38375597643741,"s":35.35484307930573,"w":138.903578,"e":138.939306},
+  "vb":[-130.8,-303.7,1306.3,1314.4],
+  "geo":{"n":35.393480159775784,"s":35.34541146259657,"w":138.89773647200002,"e":138.95607582999997},
   "path":"M660.8,171.1 L666.2,166.3 L667.4,165.5 L669.7,164.7 L671.9,164.8 L674.6,166.0 L676.0,167.6 L677.0,169.6 L677.3,172.7 L674.2,195.8 L672.5,202.2 L670.9,204.9 L614.9,275.3 L613.7,277.3 L613.2,279.0 L613.5,282.6 L614.7,286.4 L625.9,309.2 L627.9,315.6 L628.5,318.7 L629.0,326.5 L628.2,335.9 L627.2,340.7 L626.0,344.6 L623.7,349.8 L622.0,352.4 L619.4,355.0 L617.7,356.3 L612.5,359.1 L608.6,360.6 L604.1,362.1 L597.3,363.3 L594.1,363.2 L590.8,362.8 L587.0,361.3 L582.9,359.2 L578.8,355.8 L554.3,323.0 L552.4,321.9 L549.6,321.4 L547.4,321.9 L544.9,323.6 L542.2,327.0 L540.0,330.8 L538.5,334.1 L537.3,337.7 L536.1,344.3 L535.9,351.8 L536.2,356.2 L539.1,379.8 L539.4,384.3 L538.7,392.4 L537.8,396.0 L535.9,400.7 L519.3,434.2 L517.5,436.9 L514.2,441.1 L510.0,445.5 L508.0,447.2 L459.6,482.1 L457.5,482.9 L455.6,482.5 L454.9,482.0 L454.3,481.0 L453.7,478.7 L453.6,472.0 L453.3,470.8 L452.3,468.9 L450.5,467.3 L448.4,466.5 L447.2,466.3 L437.3,468.4 L433.8,468.4 L430.2,467.7 L418.0,461.2 L412.1,456.8 L407.7,452.7 L404.9,449.0 L404.4,447.5 L404.1,444.9 L404.5,442.2 L405.5,439.7 L406.4,438.2 L409.0,435.7 L412.7,433.3 L421.7,428.6 L425.2,426.2 L428.0,423.7 L430.7,420.2 L432.3,416.8 L432.9,414.8 L433.1,412.7 L433.0,408.2 L431.9,403.2 L430.2,399.3 L426.0,393.1 L423.9,391.6 L422.6,391.4 L420.6,391.4 L418.7,392.3 L416.9,393.8 L404.8,407.2 L401.1,410.5 L396.6,414.1 L393.7,415.9 L389.3,418.4 L385.3,419.8 L381.6,420.0 L378.3,419.7 L374.1,418.5 L372.1,417.7 L369.6,415.8 L368.7,414.4 L367.6,411.7 L367.4,410.2 L367.5,408.8 L368.1,406.3 L369.6,404.0 L412.9,369.4 L660.8,171.1",
   "labels":[],
   "sf":[590,227],
@@ -25,5 +25,6 @@ TRACKS.push({
   "nturns":16,
   "turns":[],
   "rev":1,
-  "lapRecord":[{"series":"WEC Hypercar","time":"1:27.794","who":"Kamui Kobayashi","car":"Toyota GR010 Hybrid","year":2023,"note":"pole lap, 6 Hours of Fuji (Toyota's release called it a new Hypercar lap record; later poles 1:28.236 in 2025, 1:28.901 in 2024)"},{"series":"WEC LMGT3","time":"1:39.981","who":"Eduardo Barrichello","car":"Aston Martin Vantage AMR GT3 Evo","year":2025,"note":"Hyperpole qualifying lap (pole), 6 Hours of Fuji; Racing Spirit of Léman #10. Source: fiawec.com results"}]
+  "lapRecord":[{"series":"WEC Hypercar","time":"1:27.794","who":"Kamui Kobayashi","car":"Toyota GR010 Hybrid","year":2023,"note":"pole lap, 6 Hours of Fuji (Toyota's release called it a new Hypercar lap record; later poles 1:28.236 in 2025, 1:28.901 in 2024)"},{"series":"WEC LMGT3","time":"1:39.981","who":"Eduardo Barrichello","car":"Aston Martin Vantage AMR GT3 Evo","year":2025,"note":"Hyperpole qualifying lap (pole), 6 Hours of Fuji; Racing Spirit of Léman #10. Source: fiawec.com results"}],
+  "cov":[-255.5,-303.7,1175.5,1010.7]
 });

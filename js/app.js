@@ -258,12 +258,17 @@ function recapWeekends(){
   return out.sort((a,b)=>b.e.d.localeCompare(a.e.d));
 }
 function resWinner(r){ const g=(r.groups||[])[0]||{}, l=(g.order&&g.order[0])||g.winner||""; return String(l).replace(/^\d+\.\s*/,"").replace(/^#\S+\s+/,"").replace(/\s*\(.*$/,"").replace(/ — .*$/,""); }
+/* the winner of a result as people say it: a crew series row ("1. #92 Earl Bamber Motorsport Porsche 992 GT3R EVO — Laurin Heinrich, Yasser Shahin") gives the drivers as the main line and the team and car as the small line; a one-driver series gives just the driver */
+function resWinnerParts(r){ const g=(r.groups||[])[0]||{}, l=String((g.order&&g.order[0])||g.winner||"").replace(/^\d+\.\s*/,""), k=l.indexOf(" \u2014 ");
+  if(k<0) return {who:resWinner(r),team:""};
+  const team=l.slice(0,k).replace(/^#\S+\s+/,"").trim(), names=l.slice(k+3).split(/\s*,\s*/).map(x=>x.replace(/\s*\(.*$/,"").trim()).filter(Boolean);
+  const who=names.length<=2?names.join(" & "):names.map(x=>x.split(" ").slice(-1)[0]).join(" / "); return {who:who||resWinner(r),team}; }
 function recapTilesHtml(wk){
   /* one tile per series per weekend: a series with several races (GT World's Race 1 and Race 2, an F1 Sprint and Grand Prix) shows each race's winner inside the same tile */
   return wk.flatMap(({t,e,res})=>{ const by=new Map(); res.forEach((r,i)=>{ if(!by.has(r.s)) by.set(r.s,[]); by.get(r.s).push({r,i}); });
     return [...by.values()].map(list=>{ list.sort((a,b)=>String(a.r.d).localeCompare(String(b.r.d))||a.i-b.i); const rs=list.map(x=>x.r), r0=rs[0], nm=watchSeriesName({s:r0.s})||r0.s, multi=rs.length>1;
       const hl=rs.map(r=>headlinesList(r)[0]).filter(Boolean).pop();
-      const wins=rs.map(r=>{ const w=resWinner(r); if(!w) return ""; const lab=multi?(String(r.race||"").split(" - ")[0]||"Race")+" winner":"Winner"; return `<div class="rcWin"><small>${esc(lab)}</small>${esc(w)}</div>`; }).join("");
+      const wins=rs.map(r=>{ const w=resWinnerParts(r); if(!w.who) return ""; const lab=multi?(String(r.race||"").split(" - ")[0]||"Race")+" winner":"Winner"; return `<div class="rcWin${w.team?" crew":""}"><small>${esc(lab)}</small>${esc(w.who)}${w.team?`<span class="rcTeam">${esc(w.team)}</span>`:""}</div>`; }).join("");
       return `<button class="hero heroRecap" data-s="${esc(r0.s)}" onclick="openTrack('${t.id}','home')">
       <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
       <span class="kick">Race recap · ${esc(nm)}</span>

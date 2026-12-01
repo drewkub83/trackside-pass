@@ -1635,6 +1635,8 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 .rlSeasonPrev img{max-width:100%;max-height:60vh;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 
 .heroRecap .rcWin+.rcWin{margin-top:8px}
+.heroRecap .rcWin.crew{font-size:21px;line-height:1.2}
+.heroRecap .rcWin .rcTeam{display:block;margin-top:3px;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.3;opacity:.7}
 
 :root[data-style="board"] .heroRecap[data-s="imsa"]{--rc:#F7B21B}
 :root[data-style="board"] .heroRecap[data-s="indycar"]{--rc:#31D58C}

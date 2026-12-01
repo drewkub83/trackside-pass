@@ -356,8 +356,11 @@ function recapState(now) {
   const d = now || new Date(), done = recapYear(d);
   return done ? { year: done, done: true } : d.getMonth() === 11 ? { year: d.getFullYear(), done: false } : null;
 }
+let rcFrom = "account";   // the screen the recap was opened from (Home's "Your year so far" card or the Account screen): Back returns there, not always to Account
+function rcBack() { showScreen(rcFrom || "account"); }
 async function openRecap(year) {
-  if (!sbOn()) return; const y = year || (recapState() || {}).year || new Date().getFullYear(), box = document.getElementById("rcBody");
+  if (!sbOn()) return;
+  { const on = document.querySelector(".screen.on"); if (on && on.id !== "recap") rcFrom = on.id; } const y = year || (recapState() || {}).year || new Date().getFullYear(), box = document.getElementById("rcBody");
   box.innerHTML = `<h3 class="acH">${y}</h3><p class="plRules">Loading…</p>`; showScreen("recap");
   await acctPassportSync();                                   // so your friends see this weekend's check-ins and you see theirs
   let shared = null, rows = null; try { [shared, rows] = await Promise.all([sbRpc("friends_shared", { p_year: y }), sbRpc("leaderboard", { p_scope: "friends", p_year: y, p_series: null, p_game: null })]); } catch (e) {}

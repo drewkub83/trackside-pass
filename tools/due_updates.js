@@ -52,6 +52,12 @@ for (const t of tracks) for (const ev of t.events || []) {
   for (const [id, r] of Object.entries(races)) if (r.end < NOW && (!prevEvent[id] || r.end > prevEvent[id].end)) prevEvent[id] = r;
 }
 const ENTRIES = load("data/entries.js", "ENTRIES"), gameSeen = new Set();
+/* instructions carried by an "entries" item of a series that is NOT IMSA (the routine prompt's "entries" paragraph is written for IMSA's four classes): GT World Challenge Australia and Asia */
+function GT_HOWTO(sr, games) {
+  return `NOT IMSA: ignore the IMSA classes and the "one entry" wording in your prompt for this item. Write the Pick your podium entries for ${sr.name} exactly like the Adelaide GT World Challenge Australia pair already in data/entries.js (copy their shape, asOf, note). `
+    + (games > 1 ? `This round has ${games} races, so write ${games} entries (one game each, in this one run): Race 1 with d = the item's d (the weekend's first day), label:"Race 1", lockRace:"^Race 1 -"; Race 2 with d = the weekend's LAST day, label:"Race 2", lockRace:"^Race 2 -" (and so on). The lockRace patterns must match the race session names in the track file. ` : `Write ONE entry (d = the item's d). `)
+    + `Classes and cars: exactly as the series' published entry list prints them (GT World Challenge Australia: Pro-Am, Am, Trophy; GT World Challenge Asia: use the class names of the series' own entry list, and results lines later use the same names). Source: the series' own entry list (a PDF on the series site; gt-world-challenge-asia.com or gt-world-challenge-australia.com), else a reputable report (Speedcafe, sportscar365, series press release); open it, never guess a car or driver; if the full list is not published yet write NOTHING (the next hourly run retries). After writing the entries run python3 tools/game_odds.py <t> <day> ${sr.id} once per entry day, then node tools/validate.js. Commit message: "Pick your podium: <track> ${sr.name} entry list (recurring routine)".`;
+}
 const due = [];
 for (const t of tracks) {
   for (const ev of t.events || []) {
@@ -74,9 +80,10 @@ for (const t of tracks) {
         } }
       /* "Pick your podium" entry list for a series whose list cannot be read by a script (sr.gameManual): due from 8 days before until the race starts */
       const firstRace0 = list.find(x => x.kind === "race"), gk = t.id + "|" + sr.id + "|" + (firstRace0 ? firstRace0.start.toISOString() : "");   // overlapping events at a track (Daytona lists two) share one entry
-      if (sr.gameManual && firstRace0 && !gameSeen.has(gk) && !ENTRIES.some(x => x.t === t.id && x.s === sr.id && x.d >= ev.d && x.d <= end)) {
+      const gamesNeeded = Math.max(1, list.filter(x => x.kind === "race" && /^Race \d\b/.test(x.n)).length);   // a round with Race 1 and Race 2 (GT World Australia, Asia) has two games: it stays due until both entries exist
+      if (sr.gameManual && firstRace0 && !gameSeen.has(gk) && ENTRIES.filter(x => x.t === t.id && x.s === sr.id && x.d >= ev.d && x.d <= end).length < gamesNeeded) {
         gameSeen.add(gk); const firstRace = firstRace0;
-        if ((new Date(ev.d + "T00:00:00Z") - NOW) / 864e5 <= AHEAD && NOW < firstRace.start) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "entries", sessions: list.map(x => ({ n: x.n, start: x.start.toISOString() })) });
+        if ((new Date(ev.d + "T00:00:00Z") - NOW) / 864e5 <= AHEAD && NOW < firstRace.start) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "entries", ...(sr.id === "weathertech" ? {} : { notImsa: GT_HOWTO(sr, gamesNeeded) }), sessions: list.map(x => ({ n: x.n, start: x.start.toISOString() })) });
       }
       const entries = WATCH.filter(w => w.t === t.id && w.d === ev.d && w.s === sr.id), newest = entries.map(stamp).sort((a, b) => b - a)[0] || null;
       const daysTo = (new Date(ev.d + "T00:00:00Z") - NOW) / 864e5;

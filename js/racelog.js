@@ -454,16 +454,16 @@ async function rlSeasonOpen(Y){
     <div class="rlDots" id="rlDots"></div>
     <div class="rcpBtns" id="rlSeasonPhoto"></div>
     <div class="rlSeg" id="rlSeasonSeg">${rlSegHtml()}</div>
-    <div class="rcpBtns"><button class="btn primary" onclick="rlSeasonShare(1)" id="rlShareAll">Share all cards</button><button class="btn quiet" onclick="rlSeasonShare()">Share this card</button></div>
+    <div class="rcpBtns" id="rlSeasonAct"></div><div id="rlSeasonVid"></div>
     <div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>
-    <p class="fine">Swipe through your cards. Made on this phone from your Race Log, Passport and picks. Nothing is uploaded.</p>`);
+    <p class="fine">Swipe through your cards. Feed size shares them as photos; Story or Reel size can make them into a video. Made on this phone from your Race Log, Passport and picks. Nothing is uploaded.</p>`);
   rlSeasonDraw();
 }
 function rlStoryIdx(){ const el=document.getElementById("rlStory"); if(!el||!el.firstElementChild) return 0; const w=el.firstElementChild.getBoundingClientRect().width+12; return Math.max(0,Math.min((rlSeason&&rlSeason.cards.length||1)-1,Math.round(el.scrollLeft/w))); }
 function rlStoryDots(){ const d=document.getElementById("rlDots"); if(!d) return; const i=rlStoryIdx(); [...d.children].forEach((x,j)=>x.classList.toggle("on",j===i)); }
 async function rlSeasonDraw(){
   const S=rlSeason; if(!S) return; const my=++S.seq, H=rlShape(), W=1080, D=S.D, box=()=>document.getElementById("rlStory"), live=()=>S===rlSeason&&my===S.seq;
-  S.cards.forEach(c=>URL.revokeObjectURL(c.url)); S.cards=[]; if(box()) box().innerHTML='<div class="rlNo">Making your cards…</div>'; const dots=document.getElementById("rlDots"); if(dots) dots.innerHTML="";
+  S.cards.forEach(c=>URL.revokeObjectURL(c.url)); S.cards=[]; { const a=document.getElementById("rlSeasonAct"); if(a) a.innerHTML=""; const vv=document.getElementById("rlSeasonVid"); if(vv) vv.innerHTML=""; } if(box()) box().innerHTML='<div class="rlNo">Making your cards…</div>'; const dots=document.getElementById("rlDots"); if(dots) dots.innerHTML="";
   let world=null; try{ world=ppArt("world"); for(let i=0;i<10&&!world;i++){ await new Promise(r=>setTimeout(r,250)); world=ppArt("world"); } }catch(e){}
   for(const ph of S.photos){ if(!S.bm[ph.key]) S.bm[ph.key]=await rlBmp(ph.blob).catch(()=>null); } if(!live()) return;
   const ph=S.photos[S.i], back=k=>{ const L=S.photos.filter(p=>S.bm[p.key]); return L.length?S.bm[L[(S.i+1+k)%L.length].key]:null; }, coverBmp=ph&&S.bm[ph.key];
@@ -477,7 +477,7 @@ async function rlSeasonDraw(){
     }catch(e){ blob=null; }
     if(!live()) return; if(!blob) continue; const c={id,blob,url:URL.createObjectURL(blob)}; S.cards.push(c); const el=box(); if(el){ if(el.querySelector(".rlNo")) el.innerHTML=""; const im=new Image(); im.src=c.url; im.alt="Season card "+(i+1); el.appendChild(im); }
     if(dots) dots.innerHTML=S.cards.map((_,j)=>`<i class="${j===0?"on":""}"></i>`).join(""); }
-  const sh=document.getElementById("rlShareAll"); if(sh) sh.textContent=S.cards.length>1?`Share all ${S.cards.length} cards`:"Share the card";
+  rlSeasonAct();
   const pb=document.getElementById("rlSeasonPhoto"); if(pb) pb.innerHTML=S.photos.length>1?`<button class="btn quiet" onclick="rlSeasonNext()">Different cover photo (${S.i+1} of ${S.photos.length})</button>`:(S.photos.length?"":`<small>Add photos to your races and they fill these cards.</small>`);
   if(!S.cards.length&&box()) box().innerHTML='<div class="rlNo">Could not make the cards</div>';
 }
@@ -486,5 +486,34 @@ async function rlSeasonShare(all){
   const S=rlSeason; if(!S||!S.cards.length) return; const list=all?S.cards:[S.cards[rlStoryIdx()]||S.cards[0]], files=list.map(c=>new File([c.blob],"trackside-pass-"+S.Y+"-"+c.id+".png",{type:"image/png"}));
   try{ if(navigator.canShare&&navigator.canShare({files})){ await navigator.share({files,title:"My "+S.Y+" season"}); return; } }catch(x){ if(x&&x.name==="AbortError") return; }
   files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); },i*450)); toast(files.length>1?"Cards saved":"Card saved");
+}
+/* the buttons depend on the size: Feed shares the cards as photos; Story or Reel makes them into a video (and can still share them as images) */
+function rlSeasonAct(){
+  const S=rlSeason, el=document.getElementById("rlSeasonAct"); if(!S||!el) return; const n=S.cards.length; if(!n){ el.innerHTML=""; return; }
+  el.innerHTML=rlShape()>1500
+    ?`<button class="btn primary" onclick="rlSeasonVideo()">Make season video</button><button class="btn quiet" onclick="rlSeasonShare(1)">Share ${n>1?"cards":"card"} as images</button>`
+    :`<button class="btn primary" onclick="rlSeasonShare(1)">${n>1?"Share all "+n+" cards":"Share the card"}</button><button class="btn quiet" onclick="rlSeasonShare()">Share this card</button>`;
+}
+/* the season VIDEO (Dec 1 2026): the Story-size cards one after another, each with a slow zoom, pushed aside by the next, about 3 seconds each, no sound (the person picks music in Instagram). Recorded in real time from a canvas with MediaRecorder, like the web video card (mp4 where the phone can, else webm). Needs the app open for about 25 seconds. */
+async function rlSeasonVideo(){
+  const S=rlSeason; if(!S||!S.cards.length) return; const box=document.getElementById("rlSeasonVid"), say=t=>{ if(box) box.innerHTML=`<p class="fine rlProg">${t}</p>`; };
+  if(rlShape()<=1500){ say("Switch to Story or Reel size first."); return; }
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ say("This phone cannot make a video yet. The cards still share as images."); return; }
+  const mime=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
+  if(!mime){ say("This phone cannot record video here. The cards still share as images."); return; }
+  say("Getting ready…"); const my=S.seq, W=1080, H=1920; let bm; try{ bm=await Promise.all(S.cards.map(c=>rlBmp(c.blob))); }catch(e){ say("Could not get the cards ready."); return; }
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), n=bm.length, D=bm.map((_,i)=>i===0?3.4:i===n-1?3.6:3.0), TR=.6, start=[]; let total=0; D.forEach(d=>{ start.push(total); total+=d; });
+  const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2, put=(b,x,sc,a)=>{ g.save(); g.globalAlpha=a; g.translate(W/2+x,H/2); g.scale(sc,sc); g.drawImage(b,-W/2,-H/2,W,H); g.restore(); };
+  const frame=t=>{ g.fillStyle="#000"; g.fillRect(0,0,W,H); let i=n-1; for(let k=0;k<n;k++){ if(t<start[k]+D[k]){ i=k; break; } } const lt=t-start[i], last=i===n-1, tp=!last&&lt>D[i]-TR?ease((lt-(D[i]-TR))/TR):0;
+    const kb=1+.06*Math.min(1,lt/D[i]), pop=i===0&&lt<.45?(1-ease(lt/.45)):0;
+    put(bm[i],-tp*W*.38,kb+pop*.07,(1-tp*.65)*(i===0?Math.min(1,.25+lt/.3):1)); if(tp>0) put(bm[i+1],(1-tp)*W,1,1); };
+  const stream=cv.captureStream(30), chunks=[]; let rec; try{ rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000}); }catch(e){ say("This phone could not start recording."); return; }
+  rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); }; const done=new Promise(ok=>{ rec.onstop=ok; });
+  frame(0); rec.start(500); const t0=performance.now(); let lastSec=-1;
+  await new Promise(ok=>{ const tick=()=>{ const t=(performance.now()-t0)/1000; if(t>=total){ frame(total-.001); setTimeout(()=>{ try{ rec.stop(); }catch(e){} ok(); },250); return; } frame(t); const sec=Math.floor(t); if(sec!==lastSec){ lastSec=sec; say(`Making your season video… ${sec} of ${Math.ceil(total)} s. Keep the app open.`); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  await done; if(S!==rlSeason||my!==S.seq) return;
+  const blob=new Blob(chunks,{type:mime.split(";")[0]}); if(blob.size<20000){ say("The recording came out empty on this phone."); return; }
+  const ext=blob.type==="video/mp4"?"mp4":"webm"; rlVid={blob,file:new File([blob],"trackside-pass-season-"+S.Y+"."+ext,{type:blob.type}),title:"My "+S.Y+" season"}; if(rlVidUrl) URL.revokeObjectURL(rlVidUrl); rlVidUrl=URL.createObjectURL(blob);
+  if(box) box.innerHTML=`<video class="rlVidPrev" src="${rlVidUrl}" controls playsinline loop autoplay muted></video><div class="rcpBtns"><button class="btn primary" onclick="rlShareVideo()">Share video</button><button class="btn quiet" onclick="rlSaveVideo()">Save to my phone</button></div><small>${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()}, no sound: add music in Instagram.</small>`;
 }
 function rlSeasonLine(){ const Y=rlSeasonYear(); return Y?`Your ${Y} season cards are ready`:""; }

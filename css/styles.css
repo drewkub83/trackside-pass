@@ -1741,3 +1741,17 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 .cmpWho{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .cmpPts{color:var(--ink-2);font-size:12px;white-space:nowrap}
 .cmpCol .wgroup h4{margin:12px 0 6px}
+
+/* Pit Board, night: the tab bar is dark translucent glass with soft icons (it was cream-grey and hid the text behind it); the lens under the active tab is a light veil */
+@media (prefers-color-scheme: dark){
+  :root[data-style="board"]:not([data-theme="light"]) .tabs{background:rgba(24,24,26,.66);border:1px solid rgba(255,255,255,.12)}
+  :root[data-style="board"]:not([data-theme="light"]) .tabs button{color:rgba(245,242,235,.62)}
+  :root[data-style="board"]:not([data-theme="light"]) .tabs button.on{color:#F5F2EB}
+  :root[data-style="board"]:not([data-theme="light"]) .tabs .lens{background:rgba(255,255,255,.13)}
+  :root[data-style="board"]:not([data-theme="light"]) .tabs .lens.moving{background:rgba(255,255,255,.2)}
+}
+:root[data-style="board"][data-theme="dark"] .tabs{background:rgba(24,24,26,.66);border:1px solid rgba(255,255,255,.12)}
+:root[data-style="board"][data-theme="dark"] .tabs button{color:rgba(245,242,235,.62)}
+:root[data-style="board"][data-theme="dark"] .tabs button.on{color:#F5F2EB}
+:root[data-style="board"][data-theme="dark"] .tabs .lens{background:rgba(255,255,255,.13)}
+:root[data-style="board"][data-theme="dark"] .tabs .lens.moving{background:rgba(255,255,255,.2)}

@@ -1638,14 +1638,14 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 .heroRecap .rcWin.crew{font-size:21px;line-height:1.2}
 .heroRecap .rcWin .rcTeam{display:block;margin-top:3px;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.3;opacity:.7}
 
-:root[data-style="board"] .heroRecap[data-s="imsa"]{--rc:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="indycar"]{--rc:#31D58C}
-:root[data-style="board"] .heroRecap[data-s="f1"],:root[data-style="board"] .heroRecap[data-s="f2"],:root[data-style="board"] .heroRecap[data-s="f3"],:root[data-style="board"] .heroRecap[data-s="f1academy"]{--rc:#FF4B3E}
-:root[data-style="board"] .heroRecap[data-s="motogp"],:root[data-style="board"] .heroRecap[data-s="moto2"],:root[data-style="board"] .heroRecap[data-s="moto3"]{--rc:#FF8A24}
-:root[data-style="board"] .heroRecap[data-s="nascar"],:root[data-style="board"] .heroRecap[data-s="oreilly"],:root[data-style="board"] .heroRecap[data-s="trucks"]{--rc:#FFD23F}
-:root[data-style="board"] .heroRecap[data-s="wec"]{--rc:#5AA2FF}
-:root[data-style="board"] .heroRecap[data-s="gtwca"],:root[data-style="board"] .heroRecap[data-s="gtamerica"]{--rc:#8D9DFF}
-:root[data-style="board"] .heroRecap[data-s="gtwce"],:root[data-style="board"] .heroRecap[data-s="igtc"]{--rc:#FF6B7B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="imsa"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="indycar"]{--rc:#31D58C}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="f1"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="f2"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="f3"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="f1academy"]{--rc:#FF4B3E}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="motogp"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="moto2"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="moto3"]{--rc:#FF8A24}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="nascar"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="oreilly"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="trucks"]{--rc:#FFD23F}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="wec"]{--rc:#5AA2FF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gtwca"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gtamerica"]{--rc:#8D9DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gtwce"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="igtc"]{--rc:#FF6B7B}
 /* race recap tiles are lighter than the live tile (Nov 29 2026): a paper card with the series colour as an edge, so a weekend that is on now does not compete with finished ones */
 :root[data-style="board"] .heroRecap{--rc:var(--wk);min-height:0;display:block;width:calc(100% - 28px);margin:10px 14px 0;padding:18px 18px 16px 24px;border:1px solid var(--line);border-radius:22px;background:var(--card,#fff);color:var(--ink);box-shadow:none}
 :root[data-style="board"] .heroRecap::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--rc)}
@@ -1660,54 +1660,60 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 :root:not([data-style]) .heroRecap{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
 :root:not([data-style]) .heroRecap .art{opacity:.08}
 :root[data-style="board"][data-wk="gtwcau"]{--wk:#3FC1B0}:root[data-style="board"][data-wk="gtwcasia"]{--wk:#C77DFF}
-:root[data-style="board"] .heroRecap[data-s="gtwcau"]{--rc:#3FC1B0}:root[data-style="board"] .heroRecap[data-s="gtwcasia"]{--rc:#C77DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gtwcau"]{--rc:#3FC1B0}:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gtwcasia"]{--rc:#C77DFF}
 
 #mapSvg>rect{stroke:var(--road-2);stroke-opacity:.45;stroke-width:calc(1.4px*var(--lw,1))}
 
 /* every series and guide id has a Pit Board colour (support series take their parent's), generated Nov 29 2026 */
 :root[data-style="board"][data-wk="carrera"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="carrera"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="carrera"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="carreracup"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="carreracup"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="carreracup"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="grcup"]{--wk:#8D9DFF}
-:root[data-style="board"] .heroRecap[data-s="grcup"]{--rc:#8D9DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="grcup"]{--rc:#8D9DFF}
 :root[data-style="board"][data-wk="gt2europe"]{--wk:#FF6B7B}
-:root[data-style="board"] .heroRecap[data-s="gt2europe"]{--rc:#FF6B7B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gt2europe"]{--rc:#FF6B7B}
 :root[data-style="board"][data-wk="gt3revival"]{--wk:#FF6B7B}
-:root[data-style="board"] .heroRecap[data-s="gt3revival"]{--rc:#FF6B7B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gt3revival"]{--rc:#FF6B7B}
 :root[data-style="board"][data-wk="gt4a"]{--wk:#8D9DFF}
-:root[data-style="board"] .heroRecap[data-s="gt4a"]{--rc:#8D9DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gt4a"]{--rc:#8D9DFF}
 :root[data-style="board"][data-wk="gt4america"]{--wk:#8D9DFF}
-:root[data-style="board"] .heroRecap[data-s="gt4america"]{--rc:#8D9DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gt4america"]{--rc:#8D9DFF}
 :root[data-style="board"][data-wk="gt4europe"]{--wk:#FF6B7B}
-:root[data-style="board"] .heroRecap[data-s="gt4europe"]{--rc:#FF6B7B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gt4europe"]{--rc:#FF6B7B}
 :root[data-style="board"][data-wk="gta"]{--wk:#8D9DFF}
-:root[data-style="board"] .heroRecap[data-s="gta"]{--rc:#8D9DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="gta"]{--rc:#8D9DFF}
 :root[data-style="board"][data-wk="hsr"]{--wk:#C9A24A}
-:root[data-style="board"] .heroRecap[data-s="hsr"]{--rc:#C9A24A}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="hsr"]{--rc:#C9A24A}
 :root[data-style="board"][data-wk="lambo"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="lambo"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="lambo"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="legendsle"]{--wk:#5AA2FF}
-:root[data-style="board"] .heroRecap[data-s="legendsle"]{--rc:#5AA2FF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="legendsle"]{--rc:#5AA2FF}
 :root[data-style="board"][data-wk="masters"]{--wk:#FF4B3E}
-:root[data-style="board"] .heroRecap[data-s="masters"]{--rc:#FF4B3E}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="masters"]{--rc:#FF4B3E}
 :root[data-style="board"][data-wk="mclarentrophy"]{--wk:#FF6B7B}
-:root[data-style="board"] .heroRecap[data-s="mclarentrophy"]{--rc:#FF6B7B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="mclarentrophy"]{--rc:#FF6B7B}
 :root[data-style="board"][data-wk="mx5"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="mx5"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="mx5"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="pilot"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="pilot"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="pilot"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="pilotchallenge"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="pilotchallenge"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="pilotchallenge"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="supercup"]{--wk:#FF4B3E}
-:root[data-style="board"] .heroRecap[data-s="supercup"]{--rc:#FF4B3E}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="supercup"]{--rc:#FF4B3E}
 :root[data-style="board"][data-wk="tca"]{--wk:#8D9DFF}
-:root[data-style="board"] .heroRecap[data-s="tca"]{--rc:#8D9DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="tca"]{--rc:#8D9DFF}
 :root[data-style="board"][data-wk="tcamerica"]{--wk:#8D9DFF}
-:root[data-style="board"] .heroRecap[data-s="tcamerica"]{--rc:#8D9DFF}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="tcamerica"]{--rc:#8D9DFF}
 :root[data-style="board"][data-wk="vp"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="vp"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="vp"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="vpracing"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="vpracing"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="vpracing"]{--rc:#F7B21B}
 :root[data-style="board"][data-wk="weathertech"]{--wk:#F7B21B}
-:root[data-style="board"] .heroRecap[data-s="weathertech"]{--rc:#F7B21B}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="weathertech"]{--rc:#F7B21B}
+
+/* Pit Board clean-up (Dec 1 2026) */
+:root[data-style="board"] .bar::before{bottom:0;background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}   /* the blurred header used to fade into the coloured block under it (Podium, Passport): a plain header now */
+:root[data-style="board"] #hubView{background:none}                                                                          /* no pink wash over the top of the hub */
+:root[data-style="board"] .scard{border-left:6px solid var(--rc,var(--ink))}                                                  /* Home "Coming up": each series' own colour, not one orange */
+:root[data-style="board"] .plCard b{font-size:clamp(21px,6.4vw,26px);line-height:1.08;letter-spacing:.015em}                   /* long game titles ("Adelaide Parklands · GT World Challenge Australia Powered by AWS · Race 2") no longer run to four huge lines */

@@ -496,7 +496,7 @@ function rlSeasonAct(){
 }
 /* how long each card is shown (the cover and the last one a little longer); the web recorder and both native exports use the same numbers */
 const rlSeasonSecs=n=>Array.from({length:n},(_,i)=>i===0?3.4:i===n-1?3.6:3.0);
-/* inside the phone apps the plugin writes the video from the cards in a few seconds (iPhone: Core Image and AVAssetWriter; Android: OpenGL into the hardware encoder). Returns false when this app version has no such function, so the web recorder takes over. */
+/* inside the phone apps the plugin writes the video from the cards in a few seconds (iPhone: Core Image and AVAssetWriter; Android: OpenGL into the hardware encoder). Returns false when the native way is missing or fails, so the web recorder takes over. */
 async function rlSeasonVideoNative(P,S,say,box){
   const t0=Date.now(); say("Getting ready…"); let cards;
   try{ cards=await Promise.all(S.cards.map(c=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(c.blob); }))); }catch(e){ say("Could not get the cards ready."); return true; }
@@ -504,7 +504,7 @@ async function rlSeasonVideoNative(P,S,say,box){
   try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),transition:.6,zoom:.06,width:1080,height:1920}); rlNativeOut=res.path;
     if(box){ box.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, no sound: add music in Instagram. Made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=box.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); }
     return true; }
-  catch(e){ const m=String((e&&e.message)||e); if(/unimplemented|not implemented|not available/i.test(m)||(e&&e.code==="UNIMPLEMENTED")) return false; say("Could not make the video: "+m.slice(0,120)); return true; }
+  catch(e){ try{ console.warn("native season video failed, using the web recorder:",e); }catch(x){} return false; }   /* any failure (no such function in an older app, a phone whose encoder refuses the settings, ...): the web recorder takes over, so there is always a video */
   finally{ try{ if(h&&h.remove) await h.remove(); }catch(e){} }
 }
 /* the season VIDEO (Dec 1 2026): the Story-size cards one after another, each with a slow zoom, pushed aside by the next, about 3 seconds each, no sound (the person picks music in Instagram). Recorded in real time from a canvas with MediaRecorder, like the web video card (mp4 where the phone can, else webm). Needs the app open for about 25 seconds. */

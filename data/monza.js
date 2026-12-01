@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":1922,
   "blurb":"The Autodromo Nazionale di Monza, the Temple of Speed in a royal park north of Milan: 5.793 km and 11 turns of long straights and chicanes. It hosts the Italian Grand Prix.",
   "facts":{"Signature sections":"Variante del Rettifilo, the Curva Grande, Lesmo 1 and 2, Variante Ascari, Parabolica","Venue data":"Circuit, pit lane, roads and buildings from OpenStreetMap. Official grandstand numbers, gates, parking areas, medical points and water points come from the official 2026 Italian Grand Prix spectator map, placed by georeferencing the map onto the circuit, so positions are approximate; where an OpenStreetMap grandstand sat at the same spot it keeps its Italian name with the map number added. Info points and food stands on that map are not placed yet. Event layouts change each year: check the current year's map."},
-  "tw":6.07,"lw":0.734,"vb":[0,0,800,902],
-  "geo":{"n":45.632354,"s":45.596831,"w":9.258188,"e":9.303054},
+  "tw":6.07,
+  "lw":0.734,
+  "vb":[-467.8,-703.8,2026.3,2026.3],
+  "geo":{"n":45.66007139179601,"s":45.580270665742795,"w":9.231952606500002,"e":9.345592576249999},
   "path":"M617.3,140.0 L608.6,145.8 L599.0,153.2 L496.5,242.6 L494.8,244.3 L493.9,245.7 L493.5,248.3 L494.4,256.4 L494.5,261.2 L494.0,264.3 L492.9,268.1 L490.9,272.4 L489.4,274.5 L486.3,277.7 L480.5,282.3 L479.2,284.3 L478.4,286.6 L472.4,334.3 L454.4,506.2 L453.3,509.6 L451.6,512.5 L449.3,515.1 L445.9,517.6 L443.2,519.0 L438.7,520.2 L435.6,520.4 L432.1,519.9 L427.5,518.5 L422.7,516.2 L419.2,513.8 L415.2,510.2 L411.8,506.1 L409.3,502.3 L406.9,497.6 L405.5,494.0 L403.4,486.6 L402.7,483.2 L401.7,471.1 L401.2,434.3 L401.5,424.5 L402.0,417.5 L409.8,340.0 L411.7,324.6 L422.7,200.7 L423.0,199.1 L424.5,197.9 L426.0,197.9 L429.0,198.9 L430.4,199.0 L431.9,198.2 L432.6,197.2 L433.0,195.9 L432.3,191.7 L427.0,170.5 L426.0,162.1 L425.9,156.5 L428.6,124.1 L430.7,114.3 L432.2,109.8 L434.8,103.9 L437.6,98.6 L440.9,93.7 L446.6,87.0 L452.8,81.3 L460.0,76.1 L468.6,71.2 L475.5,68.1 L481.4,66.1 L491.4,63.5 L497.2,62.4 L505.7,61.4 L560.6,57.2 L590.9,55.6 L592.2,55.1 L593.0,54.3 L595.6,47.0 L597.2,45.6 L613.1,42.2 L662.5,26.0 L667.1,25.2 L671.0,25.5 L675.3,27.1 L679.4,29.9 L680.9,31.6 L682.4,33.9 L684.1,38.1 L684.7,42.5 L689.4,93.6 L689.4,96.6 L688.7,98.9 L687.0,101.0 L684.1,102.9 L619.5,138.8 L617.3,140.0",
   "labels":[[605,141,"Curva del Serraglio"],[494,238,"Curva Vialone"],[488,268,"Variante Ascari"],[424,509,"Curva Alboreto"],[414,290,"Rettifilo di partenza"],[430,191,"Variante del Rettifilo"],[453,73,"Curva Biassono"],[594,45,"Variante della Roggia"],[677,20,"Lesmo 1"],[688,92,"Lesmo 2"]],
   "sf":[405,382],
@@ -24,5 +26,6 @@ TRACKS.push({
   "nturns":11,
   "turns":[],
   "rev":1,
-  "lapRecord":[{"series":"Formula 1","time":"1:18.792","who":"Max Verstappen","car":"Red Bull RB21","year":2025,"note":"fastest lap ever (Q3 pole lap, 2025 Italian GP); race lap record 1:20.901, Lando Norris, McLaren MCL39, 2025"},{"series":"WEC Hypercar","time":"1:35.358","who":"Kamui Kobayashi","car":"Toyota GR010 Hybrid","year":2023,"note":"pole lap, 6 Hours of Monza (Toyota's release called it the fastest Hypercar lap of the circuit). LMGT3 has not raced here yet (first WEC LMGT3 round is Nov 2026)"}]
+  "lapRecord":[{"series":"Formula 1","time":"1:18.792","who":"Max Verstappen","car":"Red Bull RB21","year":2025,"note":"fastest lap ever (Q3 pole lap, 2025 Italian GP); race lap record 1:20.901, Lando Norris, McLaren MCL39, 2025"},{"series":"WEC Hypercar","time":"1:35.358","who":"Kamui Kobayashi","car":"Toyota GR010 Hybrid","year":2023,"note":"pole lap, 6 Hours of Monza (Toyota's release called it the fastest Hypercar lap of the circuit). LMGT3 has not raced here yet (first WEC LMGT3 round is Nov 2026)"}],
+  "cov":[-467.8,-703.8,1558.4,1322.5]
 });

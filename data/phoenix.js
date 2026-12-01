@@ -8,8 +8,8 @@ TRACKS.push({
   "blurb":"A 1.022-mile oval in the desert west of Phoenix, opened in 1964. The low-banked corners and a distinctive dogleg make it one of the most unusual ovals on the schedule, and the desert setting means big open views of the mountains. IndyCar comes here for the second race of the 2027 season.",
   "lapRecord":[{"series":"NASCAR Cup","time":"0:26.450","who":"Denny Hamlin","car":"Toyota Camry","year":2019,"note":"race lap record"},{"series":"IndyCar","time":"0:20.5005","who":"David Malukas","car":"Dallara IR-18","year":2026,"note":"fastest lap of any session on the layout in use since 2018 (practice 1, Good Ranchers 250, Team Penske); INDYCAR publishes no single qualifying laps for ovals, only the average"}],
   "facts":{"Signature sections":"The dogleg, Turns 1 and 2 beside the hillside, Turns 3 and 4 in front of the grandstand","Layout":"Oval, run counterclockwise. The grandstand, pit road and start/finish line are on the south side.","Camping":"RV and tent camping in the Flats and Trails areas west and south of the track","Venue data":"Positions from the track's public interactive map for its NASCAR weekend, so some amenities may differ on the IndyCar weekend. Check the event's own map."},
-  "vb":[0,0,800,588],
-  "geo":{"n":33.380941,"s":33.369118,"w":-112.323813,"e":-112.304617},
+  "vb":[-59.6,-259.8,1205.2,1205.2],
+  "geo":{"n":33.38616483571428,"s":33.36193170714286,"w":-112.325243102,"e":-112.29632432799998},
   "path":"M594.4,219.3 L461.9,266.8 L428.4,279.4 L423.6,282.3 L419.1,285.6 L413.2,291.6 L409.4,296.6 L406.3,301.6 L403.1,308.9 L400.9,318.1 L400.0,328.0 L400.0,331.4 L400.7,338.0 L402.1,344.4 L403.2,347.5 L405.9,353.6 L409.5,359.3 L411.6,362.1 L416.7,367.6 L422.8,372.9 L430.1,377.8 L437.2,381.9 L443.4,385.0 L450.1,387.9 L466.6,393.9 L498.1,403.4 L509.2,405.9 L521.4,407.4 L531.6,407.6 L535.7,407.2 L539.0,406.4 L545.6,404.3 L552.3,401.5 L573.1,391.5 L584.5,385.5 L635.0,356.1 L658.7,341.8 L663.2,338.3 L667.6,334.3 L673.5,327.4 L678.0,319.6 L680.6,313.9 L682.8,307.8 L685.0,298.1 L685.9,288.3 L685.7,279.1 L685.0,273.7 L684.0,268.6 L681.6,260.9 L677.5,252.5 L671.8,244.1 L665.7,237.2 L656.8,229.2 L652.2,226.0 L642.9,221.2 L636.2,218.8 L626.0,216.7 L619.4,215.9 L613.3,215.8 L605.3,216.5 L595.0,219.1 L594.4,219.3",
   "labels":[[678,312,"Turn 1"],[638,211,"Turn 2"],[405,295,"Turn 3"],[440,375,"Turn 4"],[551,394,"Front stretch"],[562,223,"Backstretch"]],
   "sf":[475,397],
@@ -25,5 +25,6 @@ TRACKS.push({
   "turns":[],
   "rev":10,
   "tw":5.6,
-  "lw":0.677
+  "lw":0.677,
+  "cov":[-523.2,-513.7,1145.5,945.4]
 });

@@ -7,8 +7,8 @@ TRACKS.push({
   "opened":1957,
   "blurb":"Lime Rock Park, a 2.372 km (1.474 mi), seven-turn road course in Lakeville, in the northwest corner of Connecticut. It opened in 1957 and hosts the Michelin Pilot Challenge in September 2027.",
   "facts":{"Signature sections":"The Lefthander and Righthander, Paul Newman Straight, Big Bend","Venue data":"Circuit, pit lane, roads and buildings from OpenStreetMap. Gates, tickets, info and guest services, medical, food, restrooms, camping, RV and handicap parking and the hospitality chalets come from Lime Rock Park's official spectator map (a perspective illustration, 2026 update), placed by tracing its drawn circuit onto the real one, so positions are approximate. The outfield gate and ticket booth lie outside the area this map covers and are not placed. Event layouts change: check the current year's map."},
-  "vb":[0,-270.0,800,941.2],
-  "geo":{"n":41.93687837671216,"s":41.91656250045417,"w":-73.38995,"e":-73.366809},
+  "vb":[-547.2,-576.9,1555.0,1555.0],
+  "geo":{"n":41.94350283742569,"s":41.90993803974064,"w":-73.40577844399999,"e":-73.36079812525},
   "path":"M368.8,212.9 L350.0,200.7 L330.4,189.7 L324.7,187.7 L318.9,187.0 L313.2,187.4 L307.5,188.8 L300.2,192.8 L297.5,194.9 L294.4,198.5 L292.6,201.9 L291.6,205.0 L290.6,210.5 L292.0,233.1 L291.4,243.1 L288.5,249.6 L284.4,253.7 L278.8,257.9 L272.4,261.1 L246.2,270.8 L237.0,273.7 L230.1,274.8 L222.1,274.8 L202.0,271.5 L192.8,270.6 L179.8,270.4 L131.9,275.1 L122.4,274.7 L115.1,272.8 L109.1,269.7 L102.7,264.4 L97.0,257.4 L89.5,244.5 L73.0,208.7 L46.2,153.9 L45.9,140.5 L48.4,132.3 L52.7,124.5 L62.7,112.7 L70.8,103.9 L104.4,68.0 L116.2,58.2 L126.2,51.5 L135.0,47.7 L145.6,45.9 L155.3,46.6 L159.9,47.3 L173.1,52.4 L207.3,68.3 L363.9,137.7 L402.2,155.1 L408.6,162.2 L411.6,167.4 L413.7,173.8 L414.7,178.7 L414.8,185.3 L414.1,189.5 L412.2,195.4 L408.8,201.3 L405.4,206.5 L401.4,210.8 L396.9,214.0 L386.5,217.3 L378.2,216.8 L368.8,212.9",
   "labels":[[298,187,"The Lefthander"],[288,242,"The Righthander"],[212,265,"Paul Newman Straight"],[132,267,"Climbing Turn"],[48,124,"West Bend"],[146,38,"Diving Turn"],[267,87,"Sam Posey Straight"],[414,166,"Big Bend"]],
   "sf":[286,103],
@@ -24,5 +24,6 @@ TRACKS.push({
   "turns":[],
   "rev":1,
   "tw":7.22,
-  "lw":0.873
+  "lw":0.873,
+  "cov":[-547.2,-1236.1,1007.9,978.1]
 });

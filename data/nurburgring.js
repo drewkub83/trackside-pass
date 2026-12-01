@@ -8,8 +8,8 @@ TRACKS.push({
   "blurb":"The Grand Prix circuit at the Nürburgring in Germany's Eifel region, beside the famous Nordschleife. It hosts the Endurance Cup round of the 2027 GT World Challenge Europe season.",
   "lapRecord":[{"series":"Formula 1","time":"1:26.225","who":"Valtteri Bottas","car":"Mercedes W11","year":2020,"note":"fastest lap ever (FP3, Eifel Grand Prix weekend); race lap record 1:28.139, Max Verstappen, 2020"},{"series":"GT World Challenge Europe","time":"1:53.070","who":"Ben Dörr","car":"McLaren 720S GT3 Evo","year":2026,"note":"fastest lap of any session on the Grand Prix circuit (Endurance Cup qualifying 3, #23 Team RJN)"}],
   "facts":{"Signature sections":"Ford-Kurve, Goodyear-Kehre, the Michael-Schumacher-S","Venue data":"Circuit, pit lane, roads, buildings, lots and grandstands from OpenStreetMap, plus its restaurants, fast food, pubs, drinking water, information points, police station, museum and caravan park (OpenStreetMap volunteers have mapped the Nürburgring in detail). The official fan maps (the 2013 Blancpain circuit map and the 6 Hours of Nürburgring map) are drawn schematically, so they were used only to check which buildings exist, not for positions. Gates and entrances are not on the map: use the official map for the event.","Layouts":"This map covers the Grand Prix circuit (5.137 km) and the paddock, parking and camping around it. The 20.8 km Nordschleife and the grill huts along it (such as Grillhütte Herschbroich, Reimerath and Welcherath, and Manthey Porsche Servicezentrum Meuspath) will be a separate layout."},
-  "vb":[-27,280,710,710],
-  "geo":{"n":50.351017,"s":50.313756,"w":6.915526,"e":6.973696},
+  "vb":[-240.2,147.0,1074.1,1074.1],
+  "geo":{"n":50.357996877464785,"s":50.30162780690141,"w":6.898058614084507,"e":6.986059173239437},
   "path":"M260.2,690.9 L255.7,705.2 L255.5,708.9 L256.2,711.4 L258.0,714.5 L260.7,717.0 L274.1,723.6 L276.2,725.4 L277.3,727.0 L277.7,729.4 L277.5,731.2 L276.4,733.5 L273.7,736.1 L258.5,744.4 L250.3,749.5 L243.5,754.6 L237.8,759.5 L229.7,767.6 L221.8,777.6 L218.0,783.6 L212.5,793.0 L210.5,795.0 L209.3,795.6 L207.2,795.9 L205.0,795.6 L203.2,794.8 L201.9,793.8 L200.9,792.4 L200.4,790.9 L200.1,788.4 L200.6,786.1 L201.5,784.5 L235.0,751.2 L236.9,749.0 L238.4,745.5 L239.3,741.5 L239.3,737.7 L238.9,734.8 L236.5,726.3 L236.2,723.3 L236.5,720.4 L238.9,711.8 L249.1,680.9 L256.5,656.6 L256.9,653.8 L256.0,651.1 L254.6,649.4 L253.4,648.6 L232.2,639.3 L230.0,637.7 L228.5,635.8 L227.6,633.2 L227.2,630.6 L227.3,627.2 L228.2,624.9 L229.5,622.9 L266.2,578.6 L270.4,574.6 L274.2,572.4 L277.3,571.2 L345.3,553.1 L345.9,552.7 L346.1,552.1 L345.2,547.4 L345.8,546.1 L346.6,545.2 L347.6,544.5 L354.0,541.6 L361.2,539.0 L382.1,534.0 L386.2,533.4 L389.8,534.7 L392.4,537.2 L393.5,539.5 L393.5,544.2 L392.4,546.8 L390.6,549.1 L313.8,627.2 L305.3,634.9 L298.7,640.0 L287.9,647.0 L285.9,647.8 L285.0,647.6 L283.9,646.4 L283.4,644.7 L284.3,640.1 L285.8,636.0 L291.1,626.1 L292.1,623.1 L292.0,620.3 L291.1,617.2 L289.6,614.9 L288.5,613.7 L286.0,612.1 L283.3,611.5 L279.8,611.5 L274.7,612.2 L269.7,613.1 L263.2,614.9 L259.4,616.5 L256.7,618.5 L255.1,620.9 L254.5,623.1 L255.3,625.9 L256.1,627.0 L258.1,628.4 L259.9,629.0 L266.4,628.7 L269.8,629.4 L271.2,630.9 L271.9,634.7 L270.2,649.9 L266.6,669.7 L260.9,688.3 L260.2,690.9",
   "labels":[[278,722,"Ford-Kurve"],[202,786,"Goodyear-Kehre"],[238,724,"Michael-Schumacher-S"]],
   "sf":[365,575],
@@ -26,5 +26,6 @@ TRACKS.push({
   "rev":1,
   "tw":3.8,
   "lw":0.459,
-  "links":[[509.4,425.1,511.2,430.2],[281.1,522.9,281.1,529.8]]
+  "links":[[509.4,425.1,511.2,430.2],[281.1,522.9,281.1,529.8]],
+  "cov":[-286.4,-84.0,881.8,1221.1]
 });

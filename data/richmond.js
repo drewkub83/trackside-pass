@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":1946,
   "blurb":"Richmond Raceway, the 0.75-mile D-shaped oval at Richmond, Virginia, with racing since 1946. The NASCAR Cup Series races here on Sep 11, 2027.",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "tw":3.23,"lw":0.391,"vb":[0,0,800,1287],
-  "geo":{"n":37.61286,"s":37.580608,"w":-77.43548,"e":-77.410281},
+  "tw":3.23,
+  "lw":0.391,
+  "vb":[0,0,857.3,1287],
+  "geo":{"n":37.61286,"s":37.580608,"w":-77.43548,"e":-77.408476121625},
   "path":"M589.3,789.3 L586.4,784.2 L583.9,781.1 L581.0,778.0 L576.4,774.3 L572.0,771.9 L566.0,769.7 L563.0,769.0 L558.2,768.4 L554.2,768.5 L549.5,769.2 L454.5,794.5 L449.7,796.1 L444.3,799.4 L440.0,802.8 L436.3,806.4 L432.4,812.6 L430.1,818.5 L428.8,824.4 L428.3,829.2 L428.9,835.0 L429.9,839.9 L432.0,845.6 L436.4,853.1 L444.1,860.1 L448.2,862.3 L455.0,864.9 L466.2,867.6 L481.9,869.6 L490.3,869.8 L502.4,869.4 L510.3,868.2 L526.1,864.7 L546.1,856.6 L554.3,852.8 L569.9,842.3 L582.2,831.1 L586.3,826.4 L589.2,821.4 L590.7,817.0 L592.6,807.9 L592.8,803.1 L592.2,798.0 L591.4,794.6 L589.3,789.3",
   "labels":[],
   "sf":[514,867],
@@ -22,5 +24,6 @@ TRACKS.push({
   "eventName":"NASCAR at Richmond (Chase opener)",
   "nturns":4,
   "turns":[],
-  "rev":1
+  "rev":1,
+  "cov":[-352.6,115.6,897.4,1861.9]
 });

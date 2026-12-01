@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":1998,
   "blurb":"Petronas Sepang International Circuit, a 5.543 km circuit, 15 turns at Sepang, Malaysia. MotoGP races here (next: 2027-10-22).",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "tw":4.78,"lw":0.578,"vb":[0,0,800,503],
-  "geo":{"n":2.767625,"s":2.74598,"w":101.712041,"e":101.746359},
+  "tw":4.78,
+  "lw":0.578,
+  "vb":[0,-328.5,1112.2,1023.1],
+  "geo":{"n":2.7817609493041746,"s":2.737735105367793,"w":101.712041,"e":101.75975159949999},
   "path":"M596.6,62.1 L596.0,59.6 L594.7,58.0 L592.6,57.3 L591.4,57.4 L571.8,66.1 L548.3,75.2 L510.9,87.9 L507.0,89.9 L503.1,92.7 L500.0,95.4 L497.3,98.5 L494.9,102.2 L491.9,110.1 L490.2,120.3 L490.3,129.7 L491.5,135.1 L494.4,140.8 L499.9,147.7 L501.4,151.5 L501.2,154.8 L500.4,156.4 L499.3,157.4 L496.8,158.0 L495.0,157.7 L486.8,154.9 L483.6,155.3 L481.1,157.0 L479.7,159.3 L479.3,160.5 L479.3,164.0 L480.3,166.4 L482.7,168.9 L484.6,169.5 L487.3,169.7 L613.3,159.5 L679.5,154.8 L682.1,154.8 L684.5,155.5 L686.3,156.7 L687.6,158.3 L688.7,163.2 L687.9,165.7 L686.9,167.3 L685.0,168.7 L682.6,169.6 L665.2,173.0 L647.3,176.0 L507.8,201.2 L506.2,201.6 L504.4,202.6 L503.0,204.1 L502.2,205.6 L501.9,207.4 L502.0,209.7 L503.2,213.2 L505.2,216.4 L507.3,218.5 L510.5,221.5 L515.1,224.2 L520.0,226.2 L525.4,227.2 L533.2,227.2 L536.4,226.7 L539.1,226.1 L541.9,225.0 L556.5,217.4 L559.4,216.3 L564.8,216.0 L568.0,217.1 L570.2,218.4 L613.9,254.4 L616.2,255.5 L618.1,255.9 L620.3,255.7 L622.8,254.8 L625.0,252.7 L628.7,247.3 L632.4,238.7 L633.4,235.7 L634.4,230.1 L634.6,223.0 L634.3,219.5 L632.8,213.9 L630.5,210.5 L627.0,207.8 L613.4,199.3 L612.5,196.9 L613.0,194.9 L613.7,194.2 L614.8,193.4 L616.4,193.1 L641.1,189.7 L668.2,186.7 L710.4,184.0 L712.0,183.6 L713.5,182.7 L715.2,180.3 L721.7,164.5 L722.0,163.1 L721.9,161.6 L720.4,159.0 L682.6,115.7 L679.8,112.8 L676.3,110.5 L672.6,108.7 L668.9,107.8 L665.4,107.8 L661.8,108.2 L658.6,109.2 L655.3,110.7 L652.8,112.5 L650.5,114.6 L646.6,119.1 L644.3,121.1 L638.4,124.1 L634.9,125.2 L631.4,125.7 L626.7,125.7 L621.7,124.5 L617.7,122.7 L614.6,120.7 L610.1,116.6 L606.8,111.5 L605.8,108.8 L598.4,73.7 L596.6,62.1",
   "labels":[[595,50,"Langkawi Curve"],[492,102,"3"],[485,147,"Pangkor Laut Chicane"],[550,157,"Kuala Lumpur Straight"],[688,152,"15"],[647,168,"Penang Straight"],[503,196,"Sunway Lagoon Corner"],[520,218,"13"],[563,208,"12"],[618,248,"Kenyir Lake Corner"],[635,219,"10"],[613,188,"Berjaya Tioman Corner"],[715,172,"KLIA Curve"],[644,113,"Genting Curve"]],
   "sf":[571,163],
@@ -24,5 +26,6 @@ TRACKS.push({
   "nturns":15,
   "turns":[],
   "rev":1,
-  "lapRecord":[{"series":"MotoGP","time":"1:56.337","who":"Francesco Bagnaia","car":"Ducati","year":2024,"note":"fastest lap ever in the MotoGP class (any session), from MotoGP's own circuit information sheet for the 2026 Grand Prix"}]
+  "lapRecord":[{"series":"MotoGP","time":"1:56.337","who":"Francesco Bagnaia","car":"Ducati","year":2024,"note":"fastest lap ever in the MotoGP class (any session), from MotoGP's own circuit information sheet for the 2026 Grand Prix"}],
+  "cov":[-333.6,-481.5,1112.2,937.8]
 });

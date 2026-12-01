@@ -7,8 +7,9 @@ TRACKS.push({
   "opened":2026,
   "blurb":"Madring: a 5.416 km, 22-turn hybrid circuit, part purpose-built track and part public streets, around the IFEMA fairgrounds and the Valdebebas district of Madrid, with the steeply banked La Monumental corner. Home of the Spanish Grand Prix from 2026.",
   "facts":{"Signature sections":"La Monumental (banked)","Venue data":"Circuit and pit lane from OpenStreetMap; the street sections were joined along the roads shown on the official 2026 fan map. Roads, buildings and lots from OpenStreetMap. Fan facilities are placed from the official 2026 fan map."},
-  "lw":0.468,"vb":[0,0,800,877],
-  "geo":{"n":40.488286,"s":40.442609,"w":-3.639409,"e":-3.584823},
+  "lw":0.468,
+  "vb":[-337.1,-314.9,1283.6,1283.6],
+  "geo":{"n":40.504687011744586,"s":40.437832967046745,"w":-3.6624101757500003,"e":-3.5748269387500002},
   "path":"M303.5,448.5 L296.6,450.2 L295.4,452.2 L295.1,458.0 L294.2,459.4 L292.9,460.0 L283.5,460.6 L281.2,460.1 L274.3,457.9 L267.5,454.1 L228.3,392.6 L223.7,383.3 L221.4,377.2 L219.2,369.8 L217.5,361.2 L217.0,357.1 L217.0,346.2 L218.3,339.2 L220.2,332.8 L223.2,325.8 L225.2,322.3 L225.2,320.6 L223.4,317.5 L223.4,315.2 L224.4,313.2 L227.4,311.1 L227.6,310.3 L223.4,297.7 L220.8,293.8 L214.4,286.1 L211.5,276.4 L209.0,265.6 L208.6,264.3 L206.4,261.0 L206.5,259.9 L207.2,258.7 L213.1,253.9 L213.7,250.8 L213.5,247.9 L213.0,246.3 L207.6,236.8 L207.0,235.1 L206.7,209.9 L207.5,206.9 L209.0,204.8 L217.5,198.8 L219.4,197.0 L221.5,193.6 L222.0,191.2 L221.8,188.7 L220.9,185.2 L213.8,167.5 L213.2,164.6 L213.3,162.1 L214.0,159.0 L215.2,156.1 L216.7,153.5 L220.7,149.9 L223.4,148.6 L226.6,147.5 L230.2,146.9 L233.7,147.0 L239.9,148.6 L243.0,150.3 L245.4,152.3 L247.9,155.1 L249.5,157.3 L250.9,160.0 L251.7,162.9 L252.0,169.3 L251.6,173.1 L250.8,176.7 L248.4,182.1 L242.4,191.1 L223.1,217.0 L217.9,224.7 L217.1,226.7 L217.0,228.3 L217.5,229.7 L218.6,231.0 L237.9,245.7 L239.7,247.5 L241.0,249.7 L241.9,252.0 L242.3,254.9 L243.3,276.6 L244.0,279.8 L245.6,283.0 L247.5,285.5 L250.2,288.3 L253.3,290.8 L256.0,292.4 L259.0,293.6 L262.1,294.1 L266.2,294.5 L282.0,294.4 L284.6,293.8 L288.1,292.3 L292.4,289.6 L294.3,289.4 L296.4,291.3 L300.7,300.5 L304.1,303.7 L307.5,309.2 L312.2,319.0 L314.4,321.1 L317.0,322.7 L320.1,323.7 L324.9,324.1 L339.9,323.4 L345.5,324.2 L349.6,325.7 L350.7,326.6 L353.5,330.0 L356.5,336.5 L364.6,384.2 L366.9,384.0 L373.1,380.1 L385.1,378.5 L390.6,378.3 L392.2,378.7 L393.1,379.4 L394.1,381.1 L402.9,427.9 L402.0,429.9 L401.1,430.9 L400.1,431.5 L373.6,436.5 L310.8,447.4 L303.5,448.5",
   "labels":[[299,453,"T1"],[296,463,"T2"],[277,463,"T3"],[222,364,"T4"],[229,321,"T5"],[228,317,"T5A"],[230,314,"T6"],[212,260,"T7"],[218,252,"T8"],[212,236,"T9"],[216,205,"T10"],[226,192,"T11"],[225,152,"T12"],[222,229,"T13"],[246,254,"T14"],[253,286,"T15"],[289,296,"T16"],[301,291,"T17"],[321,328,"T18"],[344,328,"T19"],[368,388,"T20"],[373,385,"T20A"],[391,385,"T21"],[401,435,"T22"],[230,139,"La Monumental"]],
   "sf":[336,443],
@@ -24,5 +25,6 @@ TRACKS.push({
   "turns":[],
   "rev":3,
   "tw":3.87,
-  "lapRecord":[{"series":"Formula 1","time":"1:31.824","who":"Lando Norris","car":"McLaren","year":2026,"note":"pole lap, 2026 Spanish Grand Prix qualifying (Q3), the first pole at Madring (PlanetF1, The Race, crash.net and McLaren's qualifying report agree). The race's fastest lap and practice laps were not checked"}]
+  "lapRecord":[{"series":"Formula 1","time":"1:31.824","who":"Lando Norris","car":"McLaren","year":2026,"note":"pole lap, 2026 Spanish Grand Prix qualifying (Q3), the first pole at Madring (PlanetF1, The Race, crash.net and McLaren's qualifying report agree). The race's fastest lap and practice laps were not checked"}],
+  "cov":[-337.1,-314.9,946.4,1048.8]
 });

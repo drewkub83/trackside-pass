@@ -7,8 +7,10 @@ TRACKS.push({
   "opened":1999,
   "blurb":"Circuit Ricardo Tormo, a 4.005 km circuit, 14 turns at Cheste, Spain. MotoGP races here (next: 2027-11-26).",
   "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
-  "tw":5.12,"lw":0.619,"vb":[0,0,800,853],
-  "geo":{"n":39.499747,"s":39.476656,"w":-0.646674,"e":-0.618729},
+  "tw":5.12,
+  "lw":0.619,
+  "vb":[-132.7,-45.5,1185.0,1185.0],
+  "geo":{"n":39.500978700468934,"s":39.468900347596716,"w":-0.651309376875,"e":-0.609915845625},
   "path":"M459.4,589.6 L581.2,505.5 L584.3,502.5 L586.7,499.6 L588.3,496.8 L590.0,491.5 L590.3,488.7 L590.0,483.3 L589.1,479.9 L585.1,468.3 L552.9,387.2 L551.2,384.4 L550.2,383.3 L546.4,381.3 L544.4,380.8 L542.6,380.8 L540.8,381.2 L537.4,383.3 L536.2,384.6 L535.0,386.6 L533.9,388.9 L527.5,429.2 L527.4,433.5 L528.8,437.1 L558.8,473.4 L560.1,476.5 L560.4,479.7 L559.4,482.4 L557.8,484.6 L527.4,506.0 L521.2,507.7 L516.8,507.4 L512.3,505.9 L509.2,503.5 L505.6,499.2 L503.5,491.8 L503.1,426.5 L502.4,422.7 L500.5,419.6 L494.6,415.3 L492.7,414.7 L490.6,414.5 L487.1,414.9 L480.1,418.2 L403.5,471.5 L400.1,474.4 L397.2,478.8 L372.8,521.1 L372.6,526.7 L373.3,532.1 L375.6,536.4 L378.4,539.6 L381.9,541.8 L386.5,543.4 L390.3,543.3 L393.9,542.8 L397.1,541.0 L427.3,520.2 L431.0,515.7 L432.7,511.5 L438.7,481.8 L440.4,478.6 L442.5,475.9 L445.2,473.4 L462.1,460.8 L466.2,459.6 L470.7,459.4 L474.1,460.5 L476.8,462.6 L478.7,465.4 L480.0,468.4 L480.1,472.7 L478.9,476.7 L429.5,558.7 L427.7,560.7 L425.2,562.2 L403.0,560.3 L390.2,561.5 L380.5,563.9 L374.5,566.1 L366.5,570.1 L357.5,576.8 L350.4,583.7 L346.5,588.4 L338.5,600.5 L334.1,609.9 L331.8,619.0 L329.9,629.5 L329.2,641.7 L330.9,656.9 L331.9,663.1 L333.6,666.5 L337.2,669.4 L339.7,670.4 L342.6,670.3 L446.6,598.4 L459.4,589.6",
   "labels":[],
   "sf":[453,594],
@@ -24,5 +26,6 @@ TRACKS.push({
   "nturns":14,
   "turns":[],
   "rev":1,
-  "lapRecord":[{"series":"MotoGP","time":"1:28.809","who":"Marco Bezzecchi","car":"","year":2025,"note":"fastest lap ever in the MotoGP class (any session), from MotoGP's own circuit information sheet for the 2026 Grand Prix"}]
+  "lapRecord":[{"series":"MotoGP","time":"1:28.809","who":"Marco Bezzecchi","car":"","year":2025,"note":"fastest lap ever in the MotoGP class (any session), from MotoGP's own circuit information sheet for the 2026 Grand Prix"}],
+  "cov":[-277.7,-229.4,1792.2,1139.5]
 });

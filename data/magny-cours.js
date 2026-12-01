@@ -7,8 +7,8 @@ TRACKS.push({
   "opened":1960,
   "blurb":"The Grand Prix circuit at Magny-Cours in central France: 4.411 km and 17 turns, home of the French Grand Prix from 1991 to 2008. It hosts the Sprint Cup round of the 2027 GT World Challenge Europe season on July 30 to August 1.",
   "facts":{"Venue data":"Circuit, pit lane, roads, buildings, lots and grandstands from OpenStreetMap. Toilets and showers, food points, first aid, disabled parking, entrances, giant screens, the south reception, shops and the camping-car areas come from Magny-Cours' official spectator plan (an older plan drawn to scale, fitted to our lap). They are the circuit's usual layout, so a GT World weekend may use fewer of them; the 2026 GT World map also shows a village with camping, water points, snacks and a cool room in the infield, drawn as a diagram without scale (not placed here)."},
-  "vb":[0,0,800,724],
-  "geo":{"n":46.87308,"s":46.854721,"w":3.149067,"e":3.178618},
+  "vb":[-324.5,-352.2,1493.1,1493.1],
+  "geo":{"n":46.8820109941989,"s":46.84414936035911,"w":3.137080375625,"e":3.1922336232500004},
   "path":"M473.6,547.9 L471.4,549.0 L467.7,549.8 L464.4,549.9 L460.8,549.2 L457.2,548.1 L453.1,546.2 L444.3,540.3 L437.0,533.7 L433.9,530.3 L391.2,480.9 L383.7,473.4 L380.4,470.4 L376.9,467.5 L367.6,461.0 L362.8,458.2 L352.2,453.7 L300.4,436.9 L299.0,435.9 L298.0,434.1 L298.2,432.2 L298.9,430.0 L303.1,421.8 L308.8,414.2 L314.2,408.3 L317.5,405.1 L319.6,404.1 L321.6,404.2 L322.9,405.0 L325.9,408.0 L327.5,408.6 L329.2,408.3 L331.2,406.9 L449.2,312.7 L452.3,309.0 L454.6,305.2 L455.9,302.5 L457.6,296.0 L457.9,290.6 L458.4,256.8 L458.0,251.9 L457.3,248.9 L451.8,238.0 L450.3,232.6 L449.4,225.7 L449.2,217.1 L450.1,211.3 L451.9,206.9 L453.2,204.4 L456.8,199.1 L460.1,195.5 L462.8,193.3 L467.4,190.1 L472.2,187.9 L477.1,186.2 L479.8,185.5 L484.0,185.0 L490.6,185.2 L494.2,185.7 L499.5,187.1 L502.8,188.7 L504.6,189.6 L509.1,193.0 L512.5,196.5 L515.6,200.7 L520.5,209.2 L531.9,234.2 L533.6,238.4 L537.5,251.0 L539.6,260.5 L540.3,264.9 L541.2,273.9 L546.0,355.6 L546.1,364.1 L545.6,375.2 L544.3,386.2 L542.3,397.4 L509.9,517.0 L508.4,519.6 L506.9,520.5 L505.6,520.9 L502.8,519.9 L501.3,518.3 L500.3,515.3 L495.6,483.1 L496.1,477.8 L501.2,441.1 L503.2,429.7 L503.4,426.7 L501.2,334.5 L501.8,331.4 L503.1,328.9 L509.4,323.2 L511.4,321.0 L514.2,316.8 L516.0,313.0 L517.3,308.4 L517.8,304.0 L517.6,289.0 L516.2,276.6 L513.9,264.9 L511.7,257.1 L508.6,248.0 L505.9,243.1 L503.9,240.6 L499.6,236.7 L496.6,235.0 L493.7,234.1 L489.7,233.9 L485.7,234.9 L483.2,236.3 L480.3,239.5 L478.6,243.0 L478.1,247.1 L478.6,249.9 L480.0,252.7 L483.6,258.0 L486.1,262.3 L488.2,266.8 L490.5,274.2 L491.3,282.2 L491.2,285.7 L490.3,291.5 L480.7,323.6 L479.0,332.2 L478.7,335.5 L478.5,339.0 L478.8,367.9 L480.0,443.7 L479.7,449.8 L478.5,453.4 L477.2,455.5 L475.6,457.4 L467.0,465.7 L464.2,469.1 L462.9,472.1 L461.9,478.1 L461.7,484.9 L461.9,491.2 L463.6,504.8 L464.8,510.8 L467.9,522.4 L474.6,543.9 L474.8,546.0 L474.0,547.5 L473.6,547.9",
   "labels":[],
   "sf":[433,325],
@@ -25,5 +25,6 @@ TRACKS.push({
   "rev":1,
   "lapRecord":[{"series":"GT World Challenge Europe","time":"1:35.444","who":"Raffaele Marciello","car":"Mercedes-AMG GT3","year":2022,"note":"fastest lap of any session (Sprint Cup qualifying 2, pole for race 2, #89 Akkodis ASP)"}],
   "tw":4.89,
-  "lw":0.591
+  "lw":0.591,
+  "cov":[-324.5,-352.2,1168.6,1140.9]
 });

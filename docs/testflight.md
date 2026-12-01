@@ -34,3 +34,6 @@ The app loads the live site, so ordinary changes reach TestFlight testers the sa
 https://testflight.apple.com/join/mgJnx3AH — on the landing page (`welcome/index.html`): hero button, the iPhone install card and the "Help me test it" box. If the link is ever replaced in App Store Connect, change all three.
 
 Build 9 (Nov 27 2026): the first build with the native video card plugin (`VideoCardPlugin.swift`, `VideoCardExport.swift`); CURRENT_PROJECT_VERSION is 9 for both targets. The next upload needs 10 or more.
+
+Build 10 (Dec 1 2026): adds the native season video (`SlideshowExport` in `VideoCardExport.swift`, `makeSlideshow` in `VideoCardPlugin.swift`): Passport > My races > season cards > Story or Reel size > Make season video makes the video in seconds instead of a 25-second live recording. CURRENT_PROJECT_VERSION is 10 for both targets; the next upload needs 11 or more. Tested on a Mac (25 s of video in 4.5 s, frames checked) and the app builds for the simulator; NOT yet run on a real iPhone. What to test on the phone: make the season video, watch the demo under the button, tap Share video (the share sheet), and note the "Made in N s" line.
+

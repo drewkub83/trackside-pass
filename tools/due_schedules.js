@@ -5,7 +5,8 @@
      node tools/due_schedules.js [--now 2026-10-28T14:00:00Z] [--ahead 21] [--text]
    A due item is one (track, event) of a main series (a CHAMPS entry that is not viaSupport) that starts within --ahead days (or is on
    now) and has no session in data/<track>.js (`sessions`) whose name matches that series' `match`. `support` lists the support series
-   named in the event's `support` list that have no session either (written together with the main series, from the same timetable).
+   named in the event's `support` list that have no session; a weekend is also due when only support series are missing (`series` empty),
+   e.g. F1, whose times tools/f1_update.py writes by itself, so the F2/F3/F1 Academy times were never asked for before Dec 2 2026.
    `late` is true from 3 days before the start: the routine then says so in its answer so the owner can look.
    Venues that are only a `stops` entry in data/champs.js ("Map coming soon") have no track file, so they are not listed here. */
 const fs = require("fs"), path = require("path");
@@ -25,10 +26,11 @@ for (const t of tracks) for (const ev of t.events || []) {
   const sess = (t.sessions || []).filter(s => s.d >= ev.d && s.d <= end);
   const has = c => sess.some(s => c.match.test(s.n));
   const main = CHAMPS.filter(c => !c.viaSupport && inChamp(c, ev)), sup = CHAMPS.filter(c => c.viaSupport && inChamp(c, ev));
-  const missMain = main.filter(c => !has(c) && !AUTO.has(c.id)); if (!missMain.length) continue;
+  const missMain = main.filter(c => !has(c) && !AUTO.has(c.id)), missSup = sup.filter(c => !has(c));
+  if (!missMain.length && !missSup.length) continue;   // Dec 2 2026: a weekend whose main series is written automatically (F1) but whose support series have no times is due too
   due.push({ t: t.id, tz: t.tz, d: ev.d, end, event: ev.e, days: daysTo, series: missMain.map(c => ({ id: c.id, name: c.name, full: c.full })),
-    support: sup.filter(c => !has(c)).map(c => ({ id: c.id, name: c.name, full: c.full })), haveSessions: sess.length, late: daysTo <= 3 });
+    support: missSup.map(c => ({ id: c.id, name: c.name, full: c.full })), haveSessions: sess.length, late: daysTo <= 3 });
 }
 due.sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
-if (process.argv.includes("--text")) { console.log(`now ${NOW.toISOString()}: ${due.length} due`); for (const x of due) console.log(`- ${x.t} ${x.d} (${x.days}d${x.late ? ", LATE" : ""}) ${x.event}: ${x.series.map(s => s.name).join(", ")}${x.support.length ? " + " + x.support.map(s => s.name).join(", ") : ""}`); }
+if (process.argv.includes("--text")) { console.log(`now ${NOW.toISOString()}: ${due.length} due`); for (const x of due) console.log(`- ${x.t} ${x.d} (${x.days}d${x.late ? ", LATE" : ""}) ${x.event}: ${x.series.length ? x.series.map(s => s.name).join(", ") : "(main series written)"}${x.support.length ? " + " + x.support.map(s => s.name).join(", ") : ""}`); }
 else console.log(JSON.stringify({ now: NOW.toISOString(), due }, null, 1));

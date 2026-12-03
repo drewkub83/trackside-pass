@@ -53,13 +53,24 @@ const watchTime=d=>d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"
 /* Layout (Dec 3 2026): "On track now" on top, then "Up next" (two followed sessions), then one day at a time (day tabs), and inside the day one block per series and track that folds away. Series you follow
    come first, in your Settings order, and start open; the rest start folded (open when nothing you follow is on that day and there are only one or two). What you open or fold is remembered per series. */
 let watchDay=null, watchGroups=[];
+/* inside a block the heading already names the series, so a row drops it again ("... (Michelin Pilot Challenge)", "WeatherTech Championship Qualifying") */
+const watchShort=n=>shortName(n).replace(/\s*\([^)]*(Championship|Challenge|Cup)[^)]*\)/i,"").replace(/^WeatherTech( Championship)?\s+(?=\S)/i,"").replace(" SportsCar Challenge","").replace(/^Mazda /,"");
+const watchTitle=(c,sr,who,n)=>c&&c.id==="imsa"?"IMSA":c?c.name:sr?(sr.id==="hsr"?"HSR":sr.name):who||n;
+/* a support series sits inside the main series it is running with that WEEKEND (the track's event, so a support-only day still goes there): its own `parent` if that one is
+   there, else the first main series of the event in your order. With no main series that weekend it keeps its own block. */
+function watchParent(t,s,own){
+  if(!own||!own.viaSupport) return null;
+  const e=(t.events||[]).find(e=>e.d<=s.d&&s.d<=eventEnd(e)); if(!e) return null;
+  const mains=orderedChamps().filter(c=>!c.viaSupport&&inChamp(c,e)), c=mains.find(m=>m.id===own.parent)||mains[0]; if(!c) return null;
+  return {id:c.guide||c.id, title:c.id==="imsa"?"IMSA":c.name, mine:followed(c)?orderedChamps().indexOf(c):999};
+}
 const watchDayKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function watchFolds(){ try{ return JSON.parse(LSget(K.watchFolds,"{}"))||{}; }catch(e){ return {}; } }
 function watchMeta(s){   /* which block a session belongs to, and what its row says once the block's heading has named the series */
   const sr=seriesFor(s.n), cut=s.n.lastIndexOf(" - "), what=cut>0?s.n.slice(0,cut):s.n, who=cut>0?s.n.slice(cut+3):"";
   const order=orderedChamps(), c=(sr&&order.find(x=>(x.guide||x.id)===sr.id))||order.find(x=>x.match&&x.match.test(s.n)&&!(x.skip&&x.skip.test(s.n)));   /* by the series guide id first (IMSA's championship is "imsa", its guide "weathertech") */
-  const title=sr&&sr.id==="weathertech"?"IMSA WeatherTech":c?c.name:sr?(sr.id==="hsr"?"HSR":sr.name):who||s.n;
-  return {id:(sr&&sr.id)||title, title, label:sr&&sr.id==="hsr"&&who?what+" · "+who.replace(/^HSR /,""):what, mine:c&&followed(c)?order.indexOf(c):999};
+  const title=watchTitle(c,sr,who,s.n);
+  return {own:c, id:(sr&&sr.id)||title, title, label:sr&&sr.id==="hsr"&&who?what+" · "+who.replace(/^HSR /,""):watchShort(what), mine:c&&followed(c)?order.indexOf(c):999};
 }
 function renderWatch(){
   const box=document.getElementById("watchBody"); if(!box) return; const now=new Date(); watchList=watchRows(now);
@@ -75,16 +86,22 @@ function renderWatch(){
   if(watchDay){
     const today=watchDayKey(now);
     h+=`<div class="wtTabs" role="tablist">${keys.map(k=>{ const d=new Date(k+"T12:00:00"); return `<button role="tab" aria-selected="${k===watchDay}" class="${k===watchDay?"on":""}" onclick="watchPickDay('${k}')">${k===today?"Today":d.toLocaleDateString("en-US",{weekday:"short"})}<small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></button>`; }).join("")}</div>`;
-    const by={}; days[watchDay].forEach(i=>{ const x=watchList[i], m=watchMeta(x.s), k=m.id+"|"+x.t.id; (by[k]=by[k]||{...m,t:x.t,rows:[]}).rows.push({i,label:m.label}); });
-    watchGroups=Object.values(by).sort((a,b)=>a.mine-b.mine||watchList[a.rows[0].i].s.start-watchList[b.rows[0].i].s.start);
+    const by={}; days[watchDay].forEach(i=>{ const x=watchList[i], m=watchMeta(x.s), p=watchParent(x.t,x.s,m.own), head=p||m, k=head.id+"|"+x.t.id;
+      const g=by[k]=by[k]||{id:head.id,title:head.title,mine:head.mine,t:x.t,rows:[],subs:{},all:[]};
+      g.all.push(i); g.mine=Math.min(g.mine,m.mine);   /* a block with a series you follow counts as yours */
+      if(p&&m.id!==p.id) (g.subs[m.id]=g.subs[m.id]||{title:m.title,rows:[]}).rows.push({i,label:m.label}); else g.rows.push({i,label:m.label}); });
+    watchGroups=Object.values(by).sort((a,b)=>a.mine-b.mine||watchList[a.all[0]].s.start-watchList[b.all[0]].s.start);
     const anyMine=watchGroups.some(g=>g.mine<999), folds=watchFolds();
     h+=watchGroups.map((g,n)=>{
       const open=folds[g.id]!==undefined?!!folds[g.id]:watchGroups.length<=3&&(g.mine<999||(!anyMine&&watchGroups.length<=2));   /* a busy day (4 or more blocks) starts all folded */
-      /* one broadcaster button for the whole block when every session in it is on the same one and none has its own video */
-      const tvs=g.rows.map(r=>{ const x=watchList[r.i]; return x.video?null:x.tv; }), one=tvs.every(v=>v&&v===tvs[0])?tvs[0]:null;
-      const first=watchList[g.rows[0].i].s.start;
-      return `<div class="wtGroup${open?" open":""}"><div class="wtHead"><button class="wtFold" aria-expanded="${open}" onclick="watchFold(${n})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span><b>${esc(g.title)}</b><small>${esc(g.t.short)} · ${open?`${g.rows.length} session${g.rows.length===1?"":"s"}`:`${g.rows.length} session${g.rows.length===1?"":"s"}, from ${esc(watchTime(first))}`}</small></span></button>${one?`<button class="wtPill" onclick="watchOpen(${g.rows[0].i})">${esc(one.n)} ↗</button>`:""}</div>`
-        +(open?g.rows.map(r=>watchRow(watchList[r.i],r.i,false,{label:r.label,quiet:!!one})).join(""):"")+`</div>`;
+      /* one broadcaster button for a heading when every session under it is on the same one and none has its own video */
+      const shared=rows=>{ if(!rows.length) return null; const tvs=rows.map(r=>{ const x=watchList[r.i]; return x.video?null:x.tv; }); return tvs.every(v=>v&&v===tvs[0])?tvs[0]:null; };
+      const button=(rows,v)=>v?`<button class="wtPill" onclick="watchOpen(${rows[0].i})">${esc(v.n)} ↗</button>`:"";
+      const list=(rows,v)=>rows.map(r=>watchRow(watchList[r.i],r.i,false,{label:r.label,quiet:!!v})).join("");
+      const one=shared(g.rows), subs=Object.values(g.subs), count=`${g.all.length} session${g.all.length===1?"":"s"}`;
+      const more=subs.length?` · ${g.rows.length?"with ":""}${subs.map(x=>watchShort(x.title)).join(", ")}`:"";
+      return `<div class="wtGroup${open?" open":""}"><div class="wtHead"><button class="wtFold" aria-expanded="${open}" onclick="watchFold(${n})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span><b>${esc(g.title)}</b><small>${esc(g.t.short)} · ${count}${open?"":`, from ${esc(watchTime(watchList[g.all[0]].s.start))}`}${esc(more)}</small></span></button>${button(g.rows,one)}</div>`
+        +(open?list(g.rows,one)+subs.map(x=>{ const v=shared(x.rows), same=v&&v===one; return `<div class="wtSub"><b>${esc(watchShort(x.title))}</b>${same?"":button(x.rows,v)}</div>`+list(x.rows,v); }).join(""):"")+`</div>`;
     }).join("");
   }
   box.innerHTML=`<p class="plRules">US viewing, in your time. Only what you can watch is listed; free YouTube streams appear once the series sets them up, often the same day.${nativeNotifier()?" Tap the bell for an alert.":""}</p>`

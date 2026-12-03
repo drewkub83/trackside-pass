@@ -1808,3 +1808,7 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 .wtNextRow .wtAt{width:76px;font-weight:600;color:var(--ink)}
 .wtNextRow .wtTxt small{margin:1px 0 0;display:block}
 .wtNextRow .wtPill{flex:none}
+
+/* Watch: a support series inside its main series' block */
+.wtSub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 6px 28px;border-top:1px solid var(--line)}
+.wtSub b{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}.wtSub .wtPill{flex:none}

@@ -45,6 +45,7 @@ const K={
   goDays:"paddock:goDays",        /* how many days before a weekend the hub shows What to watch / the game */
   going:"paddock:going",         /* races you are going to */
   stars:"paddock:stars",         /* starred sessions */
+  watchFolds:"paddock:watchFolds",   /* Watch screen: which series blocks you opened or folded */
   picks:"paddock:picks",         /* Pick your podium picks, with the win chance and timing bonus banked per pick (_p, _m) */
   session:"paddock:session",       /* the signed-in session (js/account.js): tokens, never exported in backups */
   unsynced:"paddock:unsynced",     /* picks changed on this phone that the server has not received yet */

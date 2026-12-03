@@ -50,20 +50,50 @@ function openWatch(){
 }
 async function watchRefresh(){ watchLooking=true; renderWatch(); await watchLookUp(); watchLooking=false; renderWatch(); }
 const watchTime=d=>d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});   /* the viewer's own clock: this screen is for tuning in, and the list mixes tracks around the world */
+/* Layout (Dec 3 2026): "On track now" on top, then one day at a time (day tabs), and inside the day one block per series and track that folds away. Series you follow
+   come first, in your Settings order, and start open; the rest start folded (open when nothing you follow is on that day and there are only one or two). What you open or fold is remembered per series. */
+let watchDay=null, watchGroups=[];
+const watchDayKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function watchFolds(){ try{ return JSON.parse(LSget(K.watchFolds,"{}"))||{}; }catch(e){ return {}; } }
+function watchMeta(s){   /* which block a session belongs to, and what its row says once the block's heading has named the series */
+  const sr=seriesFor(s.n), cut=s.n.lastIndexOf(" - "), what=cut>0?s.n.slice(0,cut):s.n, who=cut>0?s.n.slice(cut+3):"";
+  const order=orderedChamps(), c=(sr&&order.find(x=>(x.guide||x.id)===sr.id))||order.find(x=>x.match&&x.match.test(s.n)&&!(x.skip&&x.skip.test(s.n)));   /* by the series guide id first (IMSA's championship is "imsa", its guide "weathertech") */
+  const title=sr&&sr.id==="weathertech"?"IMSA WeatherTech":c?c.name:sr?(sr.id==="hsr"?"HSR":sr.name):who||s.n;
+  return {id:(sr&&sr.id)||title, title, label:sr&&sr.id==="hsr"&&who?what+" · "+who.replace(/^HSR /,""):what, mine:c&&followed(c)?order.indexOf(c):999};
+}
 function renderWatch(){
   const box=document.getElementById("watchBody"); if(!box) return; const now=new Date(); watchList=watchRows(now);
-  const live=watchList.map((x,i)=>({x,i})).filter(o=>o.x.s.start<=now);
-  let h=live.length?`<h3 class="wtDay">On track now</h3>`+live.map(o=>watchRow(o.x,o.i,true)).join(""):"";
-  let day="";
-  watchList.forEach((x,i)=>{ if(x.s.start<=now) return; const d=x.s.start.toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}); if(d!==day){ day=d; h+=`<h3 class="wtDay">${esc(d)}</h3>`; } h+=watchRow(x,i,false); });
+  const live=[], days={};
+  watchList.forEach((x,i)=>{ if(x.s.start<=now){ live.push(i); return; } (days[watchDayKey(x.s.start)]=days[watchDayKey(x.s.start)]||[]).push(i); });
+  const keys=Object.keys(days).sort(); if(!keys.includes(watchDay)) watchDay=keys[0]||null;
+  let h=live.length?`<h3 class="wtDay">On track now</h3>`+live.map(i=>watchRow(watchList[i],i,true,null)).join(""):"";
+  watchGroups=[];
+  if(watchDay){
+    const today=watchDayKey(now);
+    h+=`<div class="wtTabs" role="tablist">${keys.map(k=>{ const d=new Date(k+"T12:00:00"); return `<button role="tab" aria-selected="${k===watchDay}" class="${k===watchDay?"on":""}" onclick="watchPickDay('${k}')">${k===today?"Today":d.toLocaleDateString("en-US",{weekday:"short"})}<small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></button>`; }).join("")}</div>`;
+    const by={}; days[watchDay].forEach(i=>{ const x=watchList[i], m=watchMeta(x.s), k=m.id+"|"+x.t.id; (by[k]=by[k]||{...m,t:x.t,rows:[]}).rows.push({i,label:m.label}); });
+    watchGroups=Object.values(by).sort((a,b)=>a.mine-b.mine||watchList[a.rows[0].i].s.start-watchList[b.rows[0].i].s.start);
+    const anyMine=watchGroups.some(g=>g.mine<999), folds=watchFolds();
+    h+=watchGroups.map((g,n)=>{
+      const open=folds[g.id]!==undefined?!!folds[g.id]:(g.mine<999||(!anyMine&&watchGroups.length<=2));
+      /* one broadcaster button for the whole block when every session in it is on the same one and none has its own video */
+      const tvs=g.rows.map(r=>{ const x=watchList[r.i]; return x.video?null:x.tv; }), one=tvs.every(v=>v&&v===tvs[0])?tvs[0]:null;
+      const first=watchList[g.rows[0].i].s.start;
+      return `<div class="wtGroup${open?" open":""}"><div class="wtHead"><button class="wtFold" aria-expanded="${open}" onclick="watchFold(${n})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span><b>${esc(g.title)}</b><small>${esc(g.t.short)} · ${open?`${g.rows.length} session${g.rows.length===1?"":"s"}`:`${g.rows.length} session${g.rows.length===1?"":"s"}, from ${esc(watchTime(first))}`}</small></span></button>${one?`<button class="wtPill" onclick="watchOpen(${g.rows[0].i})">${esc(one.n)} ↗</button>`:""}</div>`
+        +(open?g.rows.map(r=>watchRow(watchList[r.i],r.i,false,{label:r.label,quiet:!!one})).join(""):"")+`</div>`;
+    }).join("");
+  }
   box.innerHTML=`<p class="plRules">US viewing, in your time. Only what you can watch is listed; free YouTube streams appear once the series sets them up, often the same day.${nativeNotifier()?" Tap the bell for an alert.":""}</p>`
     +(h||`<p class="plRules">${watchLooking?"Checking for streams…":"Nothing to watch in the next 7 days yet."}</p>`);
 }
-function watchRow(x,i,isLive){
+function watchPickDay(k){ watchDay=k; renderWatch(); }
+function watchFold(n){ const g=watchGroups[n]; if(!g) return; const el=document.querySelectorAll("#watchBody .wtGroup")[n], f=watchFolds(); f[g.id]=!(el&&el.classList.contains("open")); LSset(K.watchFolds,JSON.stringify(f)); renderWatch(); }
+/* a row inside a block (g) shows the time and the session; a row on its own (on track now) also names the series and track */
+function watchRow(x,i,isLive,g){
   const {t,s,video,tv}=x, on=isStarred(t,s);
   const where=video?(video.live?`<button class="wtPill live" onclick="watchPlay(${i})">Watch live</button>`:`<button class="wtPill free" onclick="watchPlay(${i})">YouTube · starts ${esc(watchTime(new Date(video.start)))} ↗</button>`)
-    :`<button class="wtPill" onclick="watchOpen(${i})">${esc(tv.n)} ↗</button>`;
-  return `<div class="wtRow"><div class="wtTxt"><b>${esc(shortName(s.n))}</b><small>${esc(watchTime(s.start))} · ${esc(t.short)}</small>${where}</div>`
+    :g&&g.quiet?"":`<button class="wtPill" onclick="watchOpen(${i})">${esc(tv.n)} ↗</button>`;
+  return `<div class="wtRow">${g?`<span class="wtAt">${esc(watchTime(s.start))}</span>`:""}<div class="wtTxt"><b>${esc(g?g.label:shortName(s.n))}</b>${g?"":`<small>${esc(watchTime(s.start))} · ${esc(t.short)}</small>`}${where}</div>`
     +(isLive?"":`<button class="wtBell${on?" on":""}" aria-pressed="${on}" aria-label="Alert me before ${esc(s.n)}" onclick="watchBell(${i})"><svg viewBox="0 0 24 24"><path d="M6 16V10a6 6 0 0 1 12 0v6l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></button>`)+`</div>`;
 }
 function watchOpen(i){ const x=watchList[i]; if(x&&x.tv) openLiveTiming(x.tv.u); }

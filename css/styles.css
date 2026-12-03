@@ -1800,3 +1800,11 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 .wtGroup .wtRow{padding:6px 0 6px 28px;border-bottom:0;border-top:1px solid var(--line)}
 .wtGroup .wtTxt b{font-weight:500}.wtGroup .wtTxt .wtPill{margin-top:6px}
 .wtAt{flex:none;width:68px;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+/* Watch: the Up next strip */
+.wtNext{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 14px 4px;margin-top:6px}
+.wtNext .wtDay{margin:12px 0 0}
+.wtNextRow{display:flex;align-items:center;gap:8px;padding:10px 0}.wtNextRow+.wtNextRow{border-top:1px solid var(--line)}
+.wtNextRow .wtAt{width:76px;font-weight:600;color:var(--ink)}
+.wtNextRow .wtTxt small{margin:1px 0 0;display:block}
+.wtNextRow .wtPill{flex:none}

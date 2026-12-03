@@ -50,7 +50,7 @@ function openWatch(){
 }
 async function watchRefresh(){ watchLooking=true; renderWatch(); await watchLookUp(); watchLooking=false; renderWatch(); }
 const watchTime=d=>d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});   /* the viewer's own clock: this screen is for tuning in, and the list mixes tracks around the world */
-/* Layout (Dec 3 2026): "On track now" on top, then one day at a time (day tabs), and inside the day one block per series and track that folds away. Series you follow
+/* Layout (Dec 3 2026): "On track now" on top, then "Up next" (two followed sessions), then one day at a time (day tabs), and inside the day one block per series and track that folds away. Series you follow
    come first, in your Settings order, and start open; the rest start folded (open when nothing you follow is on that day and there are only one or two). What you open or fold is remembered per series. */
 let watchDay=null, watchGroups=[];
 const watchDayKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -68,6 +68,10 @@ function renderWatch(){
   const keys=Object.keys(days).sort(); if(!keys.includes(watchDay)) watchDay=keys[0]||null;
   let h=live.length?`<h3 class="wtDay">On track now</h3>`+live.map(i=>watchRow(watchList[i],i,true,null)).join(""):"";
   watchGroups=[];
+  /* Up next: the next two sessions of series you follow, whatever day is picked, so "what's on next" never needs a block opened */
+  const next=watchList.map((x,i)=>({x,i,m:watchMeta(x.s)})).filter(o=>o.x.s.start>now&&o.m.mine<999).slice(0,2);
+  if(next.length) h+=`<div class="wtNext"><h3 class="wtDay">Up next</h3>${next.map(({x,i,m})=>{ const v=x.video, when=(watchDayKey(x.s.start)===watchDayKey(now)?"":x.s.start.toLocaleDateString("en-US",{weekday:"short"})+" ")+watchTime(x.s.start);
+    return `<div class="wtNextRow"><span class="wtAt">${esc(when)}</span><span class="wtTxt"><b>${esc(m.title)}</b><small>${esc(m.label)}</small></span>${v?`<button class="wtPill free" onclick="watchPlay(${i})">YouTube ↗</button>`:`<button class="wtPill" onclick="watchOpen(${i})">${esc(x.tv.n)} ↗</button>`}</div>`; }).join("")}</div>`;
   if(watchDay){
     const today=watchDayKey(now);
     h+=`<div class="wtTabs" role="tablist">${keys.map(k=>{ const d=new Date(k+"T12:00:00"); return `<button role="tab" aria-selected="${k===watchDay}" class="${k===watchDay?"on":""}" onclick="watchPickDay('${k}')">${k===today?"Today":d.toLocaleDateString("en-US",{weekday:"short"})}<small>${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</small></button>`; }).join("")}</div>`;
@@ -75,7 +79,7 @@ function renderWatch(){
     watchGroups=Object.values(by).sort((a,b)=>a.mine-b.mine||watchList[a.rows[0].i].s.start-watchList[b.rows[0].i].s.start);
     const anyMine=watchGroups.some(g=>g.mine<999), folds=watchFolds();
     h+=watchGroups.map((g,n)=>{
-      const open=folds[g.id]!==undefined?!!folds[g.id]:(g.mine<999||(!anyMine&&watchGroups.length<=2));
+      const open=folds[g.id]!==undefined?!!folds[g.id]:watchGroups.length<=3&&(g.mine<999||(!anyMine&&watchGroups.length<=2));   /* a busy day (4 or more blocks) starts all folded */
       /* one broadcaster button for the whole block when every session in it is on the same one and none has its own video */
       const tvs=g.rows.map(r=>{ const x=watchList[r.i]; return x.video?null:x.tv; }), one=tvs.every(v=>v&&v===tvs[0])?tvs[0]:null;
       const first=watchList[g.rows[0].i].s.start;

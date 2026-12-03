@@ -171,7 +171,7 @@ async function scheduleStarAlerts(ask){
   if(!out.length) return;
   let display=(await LN.checkPermissions()).display; if(display!=="granted"&&ask) display=(await LN.requestPermissions()).display; if(display!=="granted") return;
   out.sort((a,b)=>a.s.start-b.s.start);
-  await LN.schedule({notifications:out.slice(0,40).map(({t,s},i)=>({id:STAR_ID_BASE+i,...alertCopy(t,s,leadMin),sound:"racecar.caf",schedule:{at:new Date(s.start.getTime()-lead)}}))});
+  await LN.schedule({notifications:out.slice(0,40).map(({t,s},i)=>({id:STAR_ID_BASE+i,...starCopy(t,s,leadMin),sound:"racecar.caf",schedule:{at:new Date(s.start.getTime()-lead)}}))});
 }
 function hubToggleGoing(){ const fo=focusAt(cur); if(!fo) return; const on=!isGoing(cur,fo.first); setGoing(cur,fo.first,on); renderHub(); renderHero(); toast(on?`You're going: ${cur.short}`:"Removed from your races"); }
 function nextGoing(skip){ const out=[]; TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(isGoing(t,e)&&!eventDone(t,e)&&!(skip&&skip.has(t.id+"|"+e.d))) out.push({t,e}); })); return out.sort((a,b)=>a.e.d.localeCompare(b.e.d))[0]||null; }
@@ -475,7 +475,7 @@ document.addEventListener("pointerup",e=>{
    Everything here is off on a phone and on a phone held sideways: <html class="wide"> is set from the same media query in index.html. ---- */
 const WIDE_MQ=window.matchMedia("(min-width:700px) and (min-height:520px)"), isWide=()=>WIDE_MQ.matches;
 let wideLeft="home";
-const WIDE_RIGHT_ONLY=["series","passport","friendPass","recap","settings"];
+const WIDE_RIGHT_ONLY=["watch","series","passport","friendPass","recap","settings"];
 function showScreenWide(id){
   let left=wideLeft, right=null;
   if(id==="detail") left="detail";
@@ -1982,7 +1982,7 @@ function renderSessSheet(){
 const STREAM_TAIL_MIN=20;
 /* where a session streams free on YouTube: the series' own channel (SERIES.yt), else a one-weekend support series listed on the event itself (events[].streams = [{m: regex on the session name, ch: channel id, name, q?: regex the live title must match, default m}]) */
 function streamFor(n,cur){
-  const sr=seriesFor(n); if(sr&&sr.yt) return {yt:sr.yt,name:sr.name};
+  const sr=seriesFor(n); if(sr&&sr.yt) return {yt:sr.yt,name:sr.name,q:sr.ytq?new RegExp(sr.ytq,"i"):undefined};   /* ytq: the series shares a channel (HSR on IMSA's), so only a live video whose title matches counts */
   const today=localToday(), ev=((cur&&cur.events)||[]).filter(e=>e.d<=today&&(e.streams||[]).some(x=>new RegExp(x.m,"i").test(n))).sort((a,b)=>b.d.localeCompare(a.d))[0]; const st=ev&&ev.streams.find(x=>new RegExp(x.m,"i").test(n));
   return st?{yt:st.ch,name:st.name||st.m,q:new RegExp(st.q||st.m,"i")}:null;
 }
@@ -2793,6 +2793,8 @@ function alertCopy(t,s,lead){
   const k=sessTint(s.n).trim(), tag=k==="k-q"?"Qualifying":k==="k-r"?"Race":"Session";
   return {title:`${shortName(s.n)} in ${lead} min`,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. Tap for the live card.`,threadIdentifier:t.id,summaryArgument:t.short,group:t.id,extra:{track:t.id,tag}};
 }
+/* a starred session's alert also says who carries it (js/watchscreen.js); tapped away from the track it opens the Watch screen */
+function starCopy(t,s,lead){ const c=alertCopy(t,s,lead), w=typeof watchWhere==="function"?watchWhere(s.n):null; return w?{...c,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. ${w.yt?w.n:"On "+w.n}.`,extra:{...c.extra,watch:true}}:c; }
 function nativeNotifier(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LocalNotifications)||null; }
 /* The track is picked by where the phone is, not one global "next event", so each person's phone alerts for the
    race they're actually at. Not at a track (or no location) leaves the current schedule alone -- so alerts set
@@ -2903,7 +2905,7 @@ async function schedulePickReminders(ask){
   let display=(await LN.checkPermissions()).display; if(display!=="granted"&&ask) display=(await LN.requestPermissions()).display; if(display!=="granted") return;
   await LN.schedule({notifications:out.slice(0,20)});
 }
-(function(){ const LN=nativeNotifier(); if(LN&&LN.addListener) LN.addListener("localNotificationActionPerformed",a=>{ const x=a&&a.notification&&a.notification.extra; if(x&&x.play) homeTab("play"); else if(x&&x.recap) openWkRecap(x.recap); else if(x&&x.track) openTrack(x.track,"home"); }); })();
+(function(){ const LN=nativeNotifier(); if(LN&&LN.addListener) LN.addListener("localNotificationActionPerformed",a=>{ const x=a&&a.notification&&a.notification.extra; if(x&&x.watch&&typeof openWatch==="function"&&!(atTrackNow&&atTrackNow.id===x.track)) openWatch(); else if(x&&x.play) homeTab("play"); else if(x&&x.recap) openWkRecap(x.recap); else if(x&&x.track) openTrack(x.track,"home"); }); })();
 /* ---- Live Activity (iPhone app, Nov 2026): the lock screen and Dynamic Island card for the session at the track you are AT, and only there.
    The native side (ios/App/App/LiveSessionPlugin.swift, ios/App/TracksideLive) draws it; this decides when it exists. It is started and refreshed
    only while the phone's location puts it at a track (whereAmI) and ended when it does not, so at home there is never one. A session is shown from 45

@@ -42,6 +42,7 @@
 <section class="screen on" id="home">
   <div class="mastbar">
     <h1><img class="logo" src="icons/pin.svg" alt="" width="26" height="35">Trackside Pass</h1>
+    <button class="fab watchBtn" aria-label="Watch: where to stream" onclick="openWatch()"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM8 3l4 4 4-4"/></svg><span>Watch</span></button>
     <button class="fab gear" aria-label="Settings" onclick="openSettings()"><svg viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 12h2M12 12h8M4 17h9M19 17h1"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="16" cy="17" r="2.2"/></svg></button>
 
   </div>
@@ -101,6 +102,12 @@
   <div class="ppSeg" role="group" aria-label="Group tracks"><button id="ppgRegion" onclick="ppGroup('region')">By continent</button><button id="ppgSeries" onclick="ppGroup('series')">By series</button></div>
   <div id="ppMore"></div>
   <div id="ppLocked"></div>
+</section>
+
+<!-- WATCH: where to stream -->
+<section class="screen" id="watch">
+  <div class="bar"><button class="fab" aria-label="Back" onclick="showScreen('home')"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2">Watch</h2></div>
+  <div class="acScreen" id="watchBody"></div>
 </section>
 
 <!-- RECAP -->
@@ -532,6 +539,7 @@
 <script src="js/avatar.js"></script>
 <script src="js/passport.js"></script>
 <script src="js/racelog.js"></script>
+<script src="js/watchscreen.js"></script>
 <script src="js/onboard.js"></script>
 </body>
 </html>

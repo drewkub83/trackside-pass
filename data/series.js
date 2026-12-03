@@ -166,7 +166,7 @@ const SERIES = [
     fine:"A spectator summary of GT3 racing and GT World Challenge America. For official details, see GT-World-Challenge-America.com."
   },
   {
-    id:"igtc", rc:"UC-yHapH6mW1ceZ_5PDUf1_g", rq:"IGTC|Intercontinental GT|Bathurst 12|N[uü]rburgring 24|24 Hours of Spa|Suzuka 1000|Texas 8 Hour", match:/Intercontinental GT Challenge/i, timing:"https://www.intercontinentalgtchallenge.com/watch-live#live-timing",
+    id:"igtc", yt:"UC-yHapH6mW1ceZ_5PDUf1_g", rc:"UC-yHapH6mW1ceZ_5PDUf1_g", rq:"IGTC|Intercontinental GT|Bathurst 12|N[uü]rburgring 24|24 Hours of Spa|Suzuka 1000|Texas 8 Hour", match:/Intercontinental GT Challenge/i, timing:"https://www.intercontinentalgtchallenge.com/watch-live#live-timing",
     name:"Intercontinental GT Challenge", tag:"Five GT3 endurance races on four continents",
     blurb:"SRO Motorsports Group's global GT3 series: five long endurance races in five countries. The 2027 season opens with the Bathurst 12 Hour in Australia, then the Texas 8 Hour at Circuit of the Americas (new for 2027, replacing the Indianapolis 8 Hour), the Nürburgring 24 Hours in Germany, the CrowdStrike 24 Hours of Spa in Belgium and the Suzuka 1000 km in Japan. Several rounds are also part of GT World Challenge Europe or America, so the same race can count in two championships.",
     cars:[
@@ -462,7 +462,7 @@ const SERIES = [
     fine:"A spectator summary based on Masters Historic Racing's 2026 event and series pages and its 2024 Austin race report (mastershistoricracing.com), and Formula 1's timetable. For official details, see mastershistoricracing.com."
   },
   {
-    "id": "hsr", "noWatch": true,
+    "id": "hsr", "yt": "UC58em84jwiyM20qR-iqBDZw|UCD8GF0bTwUsjXO9AQJ4JGZw", "ytq": "HSR", "noWatch": true,
     "match": /\bHSR\b/,
     "name": "HSR, Historic Sportscar Racing",
     "tag": "Vintage and historic race cars, by era",
@@ -847,7 +847,7 @@ const SERIES = [
     "fine": "A spectator summary based on SRO's series page and the series' 2026 announcement (sro-motorsports.com, gt2europeanseries.com). Classes and rules are set each season. For official details, see gt2europeanseries.com."
   },
   {
-    "id": "gt4europe", "noWatch": true, "yt": "UCLKDc9r7EjOtfOpytVbpDyg",
+    "id": "gt4europe", "noWatch": true, "yt": "UC-yHapH6mW1ceZ_5PDUf1_g|UCLKDc9r7EjOtfOpytVbpDyg",
     "match": /GT4 European/i,
     "name": "GT4 European Series",
     "tag": "Production-based GT cars, a stepping stone to GT3",
@@ -952,7 +952,7 @@ const SERIES = [
     "fine": "A spectator summary based on Peter Auto's and the ACO's announcements of the series (24h-lemans.com, peterauto.fr). The races are streamed free on Peter Auto's YouTube channel. For official details, see Peter Auto."
   },
   {
-    "id": "gt3revival", "noWatch": true,
+    "id": "gt3revival", "noWatch": true, "yt": "UC-yHapH6mW1ceZ_5PDUf1_g",
     "match": /GT3 Revival/i,
     "name": "GT3 Revival Series",
     "tag": "The first generation of GT3 cars, 2006 to 2013",

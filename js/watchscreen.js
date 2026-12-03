@@ -11,16 +11,20 @@ const WATCH_TV={f1:["apple","pqr"],f1academy:["apple","pqr"],f2:["f1tva","qr"],f
   indycar:["fox","r"],nascar:["nascar","r"],oreilly:["cw","r"],trucks:["foxs","r"],motogp:["espn","r"],wec:["max","qr"]};
 /* free on YouTube: how each series names its videos (shared channels carry several series). A series not here is never looked up. Checked Dec 3 2026: SRO, its support
    series, GT3 Revival and Intercontinental stream on GT World; HSR on IMSA's channel (first, priority) or its own. */
-const WATCH_YT={weathertech:/WeatherTech/i,pilot:/Pilot Challenge/i,vp:/VP Racing/i,mx5:/MX-?5/i,carrera:/Carrera Cup/i,lambo:/Super Trofeo/i,hsr:/HSR/i,
+const WATCH_YT={weathertech:/WeatherTech Championship/i,pilot:/Pilot Challenge/i,vp:/VP Racing/i,mx5:/MX-?5/i,carrera:/Carrera Cup/i,lambo:/Super Trofeo/i,hsr:/HSR/i,
   gtwca:/GT World Challenge America/i,gtwce:/GT World Challenge(?! (America|Asia|Australia))/i,gtwcasia:/GT World Challenge Asia/i,gtwcau:/GT World Challenge Australia/i,
   gt4a:/GT4 America/i,gta:/\bGT America/i,tca:/TC America/i,grcup:/GR Cup/i,gt2europe:/GT2 Europe/i,gt4europe:/GT4 Europe/i,mclarentrophy:/McLaren Trophy/i,gt3revival:/GT3 Revival/i,legendsle:/Legends|Le Mans Classic/i,
   igtc:/Intercontinental GT|Indianapolis 8|Bathurst 12|Suzuka 1000|Gulf 12/i};
+/* extra channels the Watch screen asks, ahead of the one in data/series.js (checked on their Live tabs Dec 3 2026): IMSA streams its support series (Pilot, VP, MX-5,
+   Super Trofeo, Carrera Cup) and WeatherTech QUALIFYING; MX-5 also streams on RACER's channel (data/series.js). WeatherTech RACES are Peacock in the US, so a
+   WeatherTech race video on YouTube is never offered. */
+const IMSA_YT="UC58em84jwiyM20qR-iqBDZw", WATCH_CH={weathertech:[IMSA_YT],mx5:[IMSA_YT],carrera:[IMSA_YT]};
 const watchKind=n=>/qualif|hyperpole|shootout/i.test(n)?"q":/practice|test|warm.?up/i.test(n)?"p":"r";
 function watchTv(name){ const sr=seriesFor(name), e=sr&&WATCH_TV[sr.id]; return e&&e[1].includes(watchKind(name))?TV[e[0]]:null; }
 /* does this video cover this session? The title must name the series; a video for one session ("... Race 2 ...") must be that kind and number and start within 90 minutes of it;
    a whole-day video ("Sunday Live Coverage") covers sessions from its start for 11 hours. On-board and other-language feeds are ignored. */
 function watchVideoFits(v,s,sid){
-  const t=v.title||""; if(!WATCH_YT[sid].test(t)||/onboard|ob car|español|italiano|deutsch|français|highlights|replay/i.test(t)) return false;
+  const t=v.title||""; if(!WATCH_YT[sid].test(t)||/onboard|ob car|español|italiano|deutsch|français|highlights|replay|esports/i.test(t)) return false;
   const at=Date.parse(v.start||""); if(!at) return false; const diff=s.start-at;
   const kind=/qualif|superpole|shootout/i.test(t)?"q":/practice/i.test(t)?"p":/\b(race|rennen|gara|course)\b/i.test(t)?"r":"";
   if(!kind) return diff>-30*6e4&&diff<11*36e5;
@@ -28,7 +32,10 @@ function watchVideoFits(v,s,sid){
   return kind===watchKind(s.n)&&(!a||!b||a===b)&&Math.abs(diff)<90*6e4;
 }
 const watchVids={};   /* channel -> {at, videos} */
-function watchChannels(s){ const sr=seriesFor(s.n); return sr&&sr.yt&&WATCH_YT[sr.id]?sr.yt.split("|"):[]; }
+function watchChannels(s){
+  const sr=seriesFor(s.n); if(!sr||!WATCH_YT[sr.id]||(sr.id==="weathertech"&&watchKind(s.n)==="r")) return [];
+  return [...new Set((WATCH_CH[sr.id]||[]).concat(sr.yt?sr.yt.split("|"):[]))];
+}
 function watchVideo(s){   /* a live video wins over a scheduled one; channels in data/series.js order are the priority */
   const sr=seriesFor(s.n); let soon=null;
   for(const ch of watchChannels(s)){ const hit=((watchVids[ch]||{}).videos||[]).filter(v=>watchVideoFits(v,s,sr.id)); const live=hit.find(v=>v.live); if(live) return live; if(!soon&&hit.length) soon=hit[0]; }

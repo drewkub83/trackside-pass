@@ -598,7 +598,7 @@ function openTrackNow(id,from){
   window.scrollTo(0,0);
   wx=null; wxToast=null; renderWx(); loadWeather();
   limits=null; view=fitted=clampView(fitView()); applyView(); { const w=document.getElementById("mapWrap"); lastSize=w.clientWidth+"x"+w.clientHeight; }
-  hubFullFor=null; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } wideTouched=false; if(isWide()) setWideRight(homeAtTrack(cur)?"map":"events"); checkRaceWeek();
+  hubFullFor=null; stripUser=false; stripPos=null; stripDown=false; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } wideTouched=false; if(isWide()) setWideRight(homeAtTrack(cur)?"map":"events"); checkRaceWeek();
   /* resume live GPS automatically if it's already been allowed before, same consent-respecting check the
      hub and race-week banner use -- never asks cold, only picks back up for someone who already said yes.
      A web page can't keep watchPosition running once the OS fully closes the tab/PWA (no background
@@ -2126,6 +2126,7 @@ function hubPostHtml(c,post){
   return videos+recaps+standings+wk+friends+next+actions+`<div class="hubCard postEnd"><button class="btn quiet" onclick="hubFullFor=cur.id;renderHub()">Show the full weekend hub</button></div>`;
 }
 function renderHub(){
+  if((stripDown||(stripUser&&Date.now()-stripMoved<800))&&document.querySelector("#hubView .hubStrip")){ clearTimeout(stripWait); stripWait=setTimeout(()=>{ if(hubMode) renderHub(); },900); return; }
   if(!hubMode||hubDragging) return;
   const nameEl=document.getElementById("hubTrackName"); if(nameEl) nameEl.textContent=cur.short;
   const body=document.getElementById("hubBody"); if(!body) return;
@@ -2141,17 +2142,25 @@ function renderHub(){
   const liveStreamHtml=hubLiveStream(ctx), liveTimingHtml=hubTimingCard(ctx);
   const {quickHtml,dayHtml,lastHereHtml}=hubBeforeWeekend(ctx);
   const gm=gameNow(), gameHtml=gm?gameCardHtml(gm,chev):"", lv=liveSrc(), liveHtml=lv?liveCardHtml(lv,chev):""; if(lv) liveStart();
+  { const o=body.querySelector(".hubStrip"); stripPos=o?o.scrollLeft:null; }
   body.innerHTML=hubCompose([["session",sessionHtml],["recap",recapHtml2],["friends",hubFriendsCard()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["timing",liveTimingHtml],["actions",actionsHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
   sessEnsure();
   /* keep the Today strip pinned to the live/next session instead of wherever it happens to scroll to --
      body.innerHTML just replaced it, so it's back at scrollLeft 0 (the day's first, likely-past session)
      every render unless we reposition it. */
   const stripEl=body.querySelector(".hubStrip");
-  if(stripEl){
+  if(stripEl&&stripUser&&stripPos!==null) stripEl.scrollLeft=stripPos;   /* you moved it: a redraw must not move it back */
+  else if(stripEl){
     const target=stripEl.querySelector(".hubChip.live")||[...stripEl.querySelectorAll(".hubChip")].find(c=>!c.classList.contains("past"))||stripEl.lastElementChild;
     if(target) stripEl.scrollLeft=Math.max(0,target.offsetLeft-stripEl.offsetLeft);
   }
 }
+/* the hub's Today strip: once you slide it, redraws (every 30 s, and when weather or results arrive) keep your place, and wait while your finger or its glide is still moving */
+let stripUser=false, stripPos=null, stripDown=false, stripMoved=0, stripWait=0;
+const onStrip=e=>!!(e.target&&e.target.closest&&e.target.closest(".hubStrip"));
+["touchstart","mousedown","wheel"].forEach(n=>document.addEventListener(n,e=>{ if(onStrip(e)){ stripUser=true; stripMoved=Date.now(); if(n==="touchstart") stripDown=true; } },{passive:true,capture:true}));
+["touchend","touchcancel"].forEach(n=>document.addEventListener(n,()=>{ if(stripDown){ stripDown=false; stripMoved=Date.now(); } },{passive:true,capture:true}));
+document.addEventListener("scroll",e=>{ if(stripUser&&e.target.classList&&e.target.classList.contains("hubStrip")&&Date.now()-stripMoved<1500) stripMoved=Date.now(); },{passive:true,capture:true});
 function renderSchedule(){
   tzNote();
   const sec=document.getElementById("schedSection"); const ss=sessionsResolved(), fo=focusAt(cur);

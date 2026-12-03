@@ -234,7 +234,9 @@ function champsAt(t,e){ const last=eventEnd(e); return CHAMPS.filter(c=>{ if(c.o
 /* Being at an event outranks everything else (Settings order, "I'm going", date): if your phone is at a track (location already allowed) while a weekend there is on, that weekend is the big tile */
 function atTrackPick(){
   const today=localToday();   /* any event at the track counts (support-only weekends too), from the day before it starts (people arrive and camp) until it is over */
-  for(const t of TRACKS){ const e=(t.events||[]).filter(e=>daysBetween(today,e.d)<=1&&eventEnd(e)>=today&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; if(e&&homeAtTrack(t)) return {t,e}; }
+  /* two events at once (HSR runs alongside the Rolex 24): the one with the series you arranged first leads, not whichever started first */
+  const champs=orderedChamps().filter(followed), rank=e=>{ const i=champs.findIndex(c=>inChamp(c,e)); return i<0?999:i; };
+  for(const t of TRACKS){ const e=(t.events||[]).filter(e=>daysBetween(today,e.d)<=1&&eventEnd(e)>=today&&!eventDone(t,e)).sort((a,b)=>rank(a)-rank(b)||a.d.localeCompare(b.d))[0]; if(e&&homeAtTrack(t)) return {t,e}; }
   return null;
 }
 /* weekends that already have a race recap tile on Home (every race run, results in): the big tile and "This week" leave them to the recap (Nov 29 2026) */

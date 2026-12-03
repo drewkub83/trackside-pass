@@ -23,7 +23,9 @@ export default async (req, env) => {
       if (!r.ok) return json({ videos: [], why: "youtube api answered " + r.status }, 502);
       ((await r.json()).items || []).forEach((v) => {
         const state = v.snippet && v.snippet.liveBroadcastContent, d = v.liveStreamingDetails || {};
-        if ((state === "live" || state === "upcoming") && v.status && v.status.privacyStatus === "public")
+        /* an "upcoming" video with no time, or one that should have started hours ago and never did, is a leftover */
+        const stale = state === "upcoming" && !(Date.parse(d.scheduledStartTime || "") > Date.now() - 6 * 36e5);
+        if ((state === "live" || state === "upcoming") && !stale && v.status && v.status.privacyStatus === "public")
           videos.push({ id: v.id, title: v.snippet.title, start: d.actualStartTime || d.scheduledStartTime || null, live: state === "live", embeddable: v.status.embeddable !== false });
       });
     }

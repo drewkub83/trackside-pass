@@ -2794,7 +2794,7 @@ function alertCopy(t,s,lead){
   return {title:`${shortName(s.n)} in ${lead} min`,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. Tap for the live card.`,threadIdentifier:t.id,summaryArgument:t.short,group:t.id,extra:{track:t.id,tag}};
 }
 /* a starred session's alert also says who carries it (js/watchscreen.js); tapped away from the track it opens the Watch screen */
-function starCopy(t,s,lead){ const c=alertCopy(t,s,lead), w=typeof watchWhere==="function"?watchWhere(s.n):null; return w?{...c,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. ${w.yt?w.n:"On "+w.n}.`,extra:{...c.extra,watch:true}}:c; }
+function starCopy(t,s,lead){ const c=alertCopy(t,s,lead), w=typeof watchTv==="function"?watchTv(s.n):null; return w?{...c,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. On ${w.n}.`,extra:{...c.extra,watch:true}}:c; }
 function nativeNotifier(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LocalNotifications)||null; }
 /* The track is picked by where the phone is, not one global "next event", so each person's phone alerts for the
    race they're actually at. Not at a track (or no location) leaves the current schedule alone -- so alerts set

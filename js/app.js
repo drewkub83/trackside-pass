@@ -1767,7 +1767,7 @@ function hubTodayStrip(c){
     const chips=today.map(s=>{ const isLive=s.start<=now&&now<s.end, past=s.end<=now;
       const kcls=sessTint(s.n);
       return `<div class="hubChip${kcls}${isLive?" live":past?" past":""}"><b>${fmtTime(s.start,cur.tz)}</b><span>${esc(shortName(s.n))}</span></div>`; }).join("");
-    stripHtml=`<div class="hubCard hubTap" role="button" onclick="showNowSession()"><h4>Today</h4><div class="hubStripSub">${today.length} session${today.length>1?"s":""} today${doneCount?` · ${doneCount} done`:""}</div><div class="hubStrip">${chips}</div></div>`;
+    stripHtml=`<div class="hubCard"><div class="hubTap" role="button" onclick="showNowSession()"><h4>Today</h4><div class="hubStripSub">${today.length} session${today.length>1?"s":""} today${doneCount?` · ${doneCount} done`:""}</div></div><div class="hubStrip" onclick="showNowSession()">${chips}</div></div>`;
   }
   return stripHtml;
 }

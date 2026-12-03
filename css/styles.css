@@ -113,7 +113,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hubWxDesc{font-size:14px;color:var(--ink-2)}
 .hubWxAlert{font-size:13.5px;font-weight:600;color:var(--accent);margin-top:3px}
 .hubStripSub{font-size:13px;color:var(--ink-2);margin:-2px 0 10px}
-.hubStrip{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px}
+.hubStrip{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
 .hubChip{flex:none;min-width:76px;max-width:108px;padding:8px 10px;border-radius:14px;background:var(--tint-2)}
 .hubChip b{display:block;font-size:12.5px;font-weight:600}
 .hubChip span{display:block;font-size:11px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
@@ -1756,13 +1756,14 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 :root[data-style="board"][data-theme="dark"] .tabs .lens{background:rgba(255,255,255,.13)}
 :root[data-style="board"][data-theme="dark"] .tabs .lens.moving{background:rgba(255,255,255,.2)}
 
+/* NEVER put the press effect on .hubTap (or anything holding a sideways scroller): on iPhone a transform applied on touch stops the scroller inside it from sliding (the hub's Today strip, Dec 3 2026). */
 /* Motion polish (Dec 1 2026): screens and track panels fade in instead of cutting, and tappable cards and buttons give a little press feedback. Opacity only, so nothing moves and the map is measured as before; switched off for people who ask their phone for reduced motion. */
 @keyframes scrIn{from{opacity:.35}to{opacity:1}}
 @media (prefers-reduced-motion:no-preference){
   .screen.on,.screen.on2{animation:scrIn .24s ease-out}
   #detail .panel.on{animation:scrIn .2s ease-out}
-  :is(.hero,.track-row,.hubTap,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard){transition:transform .14s ease,opacity .14s ease}
-  :is(.hero,.track-row,.hubTap,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard):active{transform:scale(.98)}
+  :is(.hero,.track-row,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard){transition:transform .14s ease,opacity .14s ease}
+  :is(.hero,.track-row,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard):active{transform:scale(.98)}
 }
 
 /* Nordschleife-style maps (lightTracks): the surrounding public roads sit back so the circuit and the badges lead */
@@ -1812,3 +1813,6 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 /* Watch: a support series inside its main series' block */
 .wtSub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 6px 28px;border-top:1px solid var(--line)}
 .wtSub b{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}.wtSub .wtPill{flex:none}
+
+/* the Watch button must not push the app name onto two lines: icon only on narrow screens */
+@media (max-width:430px){ .watchBtn span{display:none} .watchBtn{width:46px !important;height:46px;justify-content:center;padding:0 !important} }

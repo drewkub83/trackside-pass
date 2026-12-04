@@ -16,11 +16,13 @@
 <body>
 <main>
 <h1>Trackside Pass</h1>
-<p class="fine">Privacy policy and terms. Last updated December 4, 2026. This is a plain-language draft for a personal project; it will be reviewed before the App Store release.</p>
+<p class="fine">Privacy policy and terms. Last updated December 4, 2026. A plain-language policy for a personal project.</p>
 
 <h2>What Trackside Pass is</h2>
 <p>A race-day companion for motorsport fans: track maps and walking directions, schedules, weather, results, a passport of stamps and a free game (Pick your podium). It is not affiliated with, endorsed by or sponsored by any racing series, team, driver, circuit or Apple. Series and track names are used only to identify them.</p>
 
+<h2>Who is responsible</h2>
+<p>Trackside Pass is a personal project that decides how the information below is used. For any question or request about it, write to <a href="mailto:privacy@tracksidepass.com">privacy@tracksidepass.com</a>.</p>
 <h2>You can use it without an account</h2>
 <p>Everything works with no account. Your picks, stamps, starred sessions, saved spots and settings are kept on your own device. If you choose to sign in, some of it is also stored on our server (below).</p>
 
@@ -36,8 +38,9 @@
 </ul>
 <p>Other players can see your display name, your points and your passport. If your account is public (the default, a switch in Account) anyone can; if you switch it off only your friends can. Friends can also see when you have checked in at a track on a race weekend (the Friends here card) and, if you are friends, your picks once a race has started. They cannot see your email.</p>
 
+<p>Depending on what you use, the server also holds: friend requests and the notices about them; race tags (the friend, the track, the weekend and its title) when you tag a friend in your Race Log; your notification and privacy switches; if you turn on notifications, a token that lets us send them to your phone; and, for rain alerts, a record of which track you were alerted about and when. Your Race Log photos, videos and notes are never uploaded.</p>
 <h2>Anonymous usage counts</h2>
-<p>To see whether the app is useful, it sends simple counts: which screen or feature was used (for example "Passport opened" or "a podium pick was made"), the kind of device (iPhone app, Android app, home-screen web app or browser) and a random number stored on your device. The random number is not linked to an account, name, email or location, and we do not store your IP address with it. You can turn this off in Settings, Your data, Share anonymous usage.</p>
+<p>To see whether the app is useful, it sends simple counts: which screen, track or feature was used (for example "Passport opened" or "a podium pick was made"), the kind of device (iPhone app, Android app, home-screen web app or browser) and a random number stored on your device. The random number is not linked to an account, name, email or location, and we do not store your IP address with it. You can turn this off in Settings, Your data, Share anonymous usage.</p>
 
 <h2>Feedback</h2>
 <p>If you send feedback from Settings, we store your message, the optional email or name you typed so we can reply, the screen you were on, your device type and screen size, and the random number described above. Only what you choose to write and send is stored. New notes are emailed to the app's owner through an email service (Resend).</p>
@@ -47,15 +50,30 @@
 
 <h2>Services we rely on</h2>
 <ul>
-<li><b>Supabase</b> hosts sign-in and the database for accounts.</li>
-<li><b>Cloudflare</b> hosts the app and its small servers (live results and the live stream lookup). Like any web host it sees technical request data such as your IP address.</li>
-<li><b>Weather and radar:</b> the app asks Open-Meteo and RainViewer for the forecast and radar at a track.</li>
-<li><b>YouTube:</b> when you press Watch here, the stream is played by YouTube and its terms and privacy policy apply to that video.</li>
+<li>Supabase hosts sign-in and the database for accounts.</li>
+<li>Cloudflare hosts the app and its small servers (live results, weather and the live stream lookup).</li>
+<li>Weather: our server asks Apple Weather, or Open-Meteo as a backup, for the forecast at a track. It sends the track's position, not yours.</li>
+<li>Rain radar: your phone loads the radar from RainViewer and its background map from OpenStreetMap, using a library from jsDelivr.</li>
+<li>Fonts are loaded from Google Fonts.</li>
+<li>Notifications are delivered by Apple (iPhone) or Google's Firebase (Android). Feedback is emailed to us by Resend.</li>
+<li>YouTube: when you press Watch, the stream is played by YouTube and its terms and privacy policy apply to that video.</li>
+<li>If you open directions to a track in Apple Maps or Google Maps, or follow another link out of the app, that service's own policy applies.</li>
 </ul>
+<p>Like any web service, these see technical request data such as your IP address. Several are based in the United States, so information may be processed outside your own country.</p>
 <p>We do not sell your data, show ads or use tracking for advertising.</p>
-
+<h2>Why we use it</h2>
+<p>If you are in the European Economic Area, the United Kingdom or somewhere with similar law, these are our legal grounds:</p>
+<ul>
+<li>Account, picks, passport, friends and tags: to provide the features you asked for.</li>
+<li>Notifications: your consent, which you can withdraw in the app or your phone's settings.</li>
+<li>Anonymous usage counts: our legitimate interest in knowing what to improve. You can turn them off.</li>
+<li>Feedback and reports: our legitimate interest in answering you, fixing problems and keeping the game fair.</li>
+<li>Technical request data: our legitimate interest in running and protecting the service.</li>
+</ul>
+<h2>Your rights</h2>
+<p>Wherever you live, you can ask for a copy of your data, ask us to correct or delete it, or object to or limit how we use it. Write to <a href="mailto:privacy@tracksidepass.com">privacy@tracksidepass.com</a>. If you are not happy with our answer, you can complain to your country's data protection authority (in the UK, the Information Commissioner's Office).</p>
 <h2 id="delete-account">How long we keep it, and deleting your account</h2>
-<p>Until you delete your account. In the app: Settings, Your data, Delete my account. That removes your profile, picks, friendships and friend code from the server for good. Anything stored on your device stays there until you delete the app. To ask about your data you can also write to the address below.</p>
+<p>Account data is kept until you delete your account. Anonymous usage counts and feedback notes currently have no fixed end date; ask us if you want a note you sent removed. In the app: Settings, Your data, Delete my account. That removes your profile, picks, friendships and friend code from the server for good. Anything stored on your device stays there until you delete the app. To ask about your data you can also write to the address below.</p>
 <p><b>To delete your account:</b></p>
 <ol>
 <li>In the app, open Settings, then Your data, then Delete my account, and confirm. Your profile, picks, friendships, friend code and passport copy are removed from our server straight away.</li>
@@ -84,7 +102,7 @@
 <p>Choose a name that is not offensive or misleading and do not impersonate anyone. We can remove names or accounts, hide players from leaderboards, or reset scores that break these rules or try to cheat the game. You can report a player from the leaderboard.</p>
 
 <h2>Children</h2>
-<p>Accounts are for people aged 13 and over.</p>
+<p>Accounts are for people aged 13 and over, or older where your country requires it (up to 16 in parts of Europe).</p>
 
 <h2>Changes</h2>
 <p>If this policy changes in a way that matters, the date above changes and the app will say so.</p>

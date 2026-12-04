@@ -20,7 +20,15 @@ const WATCH_YT={weathertech:/WeatherTech Championship/i,pilot:/Pilot Challenge/i
    WeatherTech race video on YouTube is never offered. */
 const IMSA_YT="UC58em84jwiyM20qR-iqBDZw", WATCH_CH={weathertech:[IMSA_YT],mx5:[IMSA_YT],carrera:[IMSA_YT]};
 const watchKind=n=>/qualif|hyperpole|shootout/i.test(n)?"q":/practice|test|warm.?up/i.test(n)?"p":"r";
-function watchTv(name){ const sr=seriesFor(name), e=sr&&WATCH_TV[sr.id]; return e&&e[1].includes(watchKind(name))?TV[e[0]]:null; }
+/* The TV list is for the United States only (Dec 4 2026): elsewhere it would send people to channels that do not have the race. Decided by the phone's time zone (no
+   location needed); the line under the list lets anyone switch (a US fan travelling abroad, or the reverse). Outside the US only free YouTube streams are listed. */
+const US_ZONE=/^(America\/(New_York|Detroit|Kentucky\/|Indiana\/|Chicago|Menominee|North_Dakota\/|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak)|Pacific\/Honolulu|US\/)/;
+function watchUS(){
+  const c=LSget(K.watchRegion,""); if(c==="us"||c==="intl") return c==="us";
+  try{ return US_ZONE.test(Intl.DateTimeFormat().resolvedOptions().timeZone||""); }catch(e){ return true; }
+}
+function watchSetRegion(r){ LSset(K.watchRegion,r); renderWatch(); scheduleStarAlerts(false); }
+function watchTv(name){ if(!watchUS()) return null; const sr=seriesFor(name), e=sr&&WATCH_TV[sr.id]; return e&&e[1].includes(watchKind(name))?TV[e[0]]:null; }
 /* does this video cover this session? The title must name the series; a video for one session ("... Race 2 ...") must be that kind and number and start within 90 minutes of it;
    a whole-day video ("Sunday Live Coverage") covers sessions from its start for 11 hours. On-board and other-language feeds are ignored. */
 function watchVideoFits(v,s,sid){
@@ -111,8 +119,10 @@ function renderWatch(){
         +(open?list(g.rows,one)+subs.map(x=>{ const v=shared(x.rows), same=v&&v===one; return `<div class="wtSub"><b>${esc(watchShort(x.title))}</b>${same?"":button(x.rows,v)}</div>`+list(x.rows,v); }).join(""):"")+`</div>`;
     }).join("");
   }
-  box.innerHTML=`<p class="plRules">US viewing, in your time. Only what you can watch is listed; free YouTube streams appear once the series sets them up, often the same day.${nativeNotifier()?" Tap the bell for an alert.":""}</p>`
-    +(h||`<p class="plRules">${watchLooking?"Checking for streams…":"Nothing to watch in the next 7 days yet."}</p>`);
+  const us=watchUS();
+  box.innerHTML=`<p class="plRules">${us?"US TV and free YouTube":"Free YouTube streams"}, in your time. ${us?"Only what you can watch is listed; free":"These"} ${us?"YouTube streams appear":"appear"} once the series sets them up, often the same day.${us?"":" A few may be blocked in your country."}${nativeNotifier()?" Tap the bell for an alert.":""}</p>`
+    +(h||`<p class="plRules">${watchLooking?"Checking for streams…":us?"Nothing to watch in the next 7 days yet.":"No free streams set up yet."}</p>`)
+    +`<p class="plRules fine">${us?"Not in the United States?":"In the United States?"} <button class="wtRegion" onclick="watchSetRegion('${us?"intl":"us"}')">${us?"Hide US TV channels":"Show US TV channels"}</button></p>`;
 }
 function watchPickDay(k){ watchDay=k; renderWatch(); }
 function watchFold(n){ const g=watchGroups[n]; if(!g) return; const el=document.querySelectorAll("#watchBody .wtGroup")[n], f=watchFolds(); f[g.id]=!(el&&el.classList.contains("open")); LSset(K.watchFolds,JSON.stringify(f)); renderWatch(); }

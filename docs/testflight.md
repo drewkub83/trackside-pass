@@ -39,3 +39,5 @@ Build 10 (Dec 1 2026): adds the native season video (`SlideshowExport` in `Video
 
 
 Build 11 (Dec 4 2026): Watch opens the broadcaster's own app; the season video uses your clips; the Dynamic Island shows a countdown only while a session is on track; the lock screen card moves on while the phone is locked (needs `supabase/live_activity.sql` and the redeployed `push` function). The next upload needs 12 or more. What to test: at a track (or with the test location), lock the phone across a session start and end; tap a TV button on Watch.
+
+Build 12 (Dec 4 2026): fixes the season video being killed for memory on a real iPhone (EXC_RESOURCE at 14% while reading a clip): clips are decoded 4:2:0 and no bigger than needed, Core Image keeps no intermediates, each frame's memory is freed as it is written (`ios/App/App/VideoCardExport.swift`). The next upload needs 13 or more.

@@ -73,7 +73,14 @@ final class ClipFrames {
     init?(clip: SlideClip, need: Double, W: CGFloat, H: CGFloat) {
         let asset = AVURLAsset(url: clip.url)
         guard let track = asset.tracks(withMediaType: .video).first, let r = try? AVAssetReader(asset: asset) else { return nil }
-        let o = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        // Memory (Dec 4 2026: iOS killed the app on a real phone): never decode a 4K frame in full colour. Ask for 4:2:0 frames, scaled down to what filling the
+        // output needs. naturalSize is before rotation, so compare with the turned size.
+        let ns = track.naturalSize, turned = abs(track.preferredTransform.a) < 0.01 && abs(track.preferredTransform.d) < 0.01
+        let fit = max(W / max(1, turned ? ns.height : ns.width), H / max(1, turned ? ns.width : ns.height))
+        var want: [String: Any] = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        if fit < 1 { want[kCVPixelBufferWidthKey as String] = Int((ns.width * fit / 2).rounded()) * 2; want[kCVPixelBufferHeightKey as String] = Int((ns.height * fit / 2).rounded()) * 2 }
+        let o = AVAssetReaderTrackOutput(track: track, outputSettings: want)
+        o.alwaysCopiesSampleData = false
         guard r.canAdd(o) else { return nil }
         r.add(o); r.timeRange = CMTimeRange(start: CMTime(seconds: max(0, clip.start), preferredTimescale: 600), duration: CMTime(seconds: need + 1.0, preferredTimescale: 600))
         guard r.startReading() else { return nil }
@@ -92,9 +99,12 @@ final class ClipFrames {
     }
     func frame(at lt: Double) -> CIImage? {
         let want = start + lt
-        while !ended {
-            if pending == nil { if let n = read() { pending = n } else { ended = true; break } }
-            if let p = pending, p.1 <= want + 0.001 || cur == nil { cur = p.0; pending = nil } else { break }
+        var more = true
+        while !ended && more {
+            autoreleasepool {   // a 60 or 120 fps clip is read several frames at a time
+                if pending == nil { if let n = read() { pending = n } else { ended = true; more = false; return } }
+                if let p = pending, p.1 <= want + 0.001 || cur == nil { cur = p.0; pending = nil } else { more = false }
+            }
         }
         return cur
     }
@@ -114,7 +124,7 @@ enum SlideshowExport {
         guard writer.canAdd(input) else { throw VideoCardExport.Failure.message("could not set up the video") }
         writer.add(input); guard writer.startWriting() else { throw VideoCardExport.Failure.message("could not start writing: \(writer.error?.localizedDescription ?? "")") }
         writer.startSession(atSourceTime: .zero)
-        let ctx = CIContext(), cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let ctx = CIContext(options: [.cacheIntermediates: false]), cs = CGColorSpace(name: CGColorSpace.sRGB)!
         // every card is scaled to fill the frame (they are 1080x1920 already; this only guards against a different size)
         let imgs: [CIImage] = cards.map { cg in
             let im = CIImage(cgImage: cg), e = im.extent, s = max(W / e.width, H / e.height)
@@ -144,6 +154,7 @@ enum SlideshowExport {
             return im
         }
         for f in 0..<frames {
+          try autoreleasepool {
             while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.002) }
             if writer.status == .failed { throw VideoCardExport.Failure.message("the video writer failed: \(writer.error?.localizedDescription ?? "")") }
             let t = Double(f) / FPS
@@ -161,7 +172,8 @@ enum SlideshowExport {
             guard let pb = pbo else { throw VideoCardExport.Failure.message("could not make a frame") }
             ctx.render(frame, to: pb, bounds: CGRect(x: 0, y: 0, width: W, height: H), colorSpace: cs)
             adaptor.append(pb, withPresentationTime: CMTime(value: Int64(f), timescale: 30))
-            if f % 15 == 0 { progress?(Double(f) / Double(frames)) }
+            if f % 15 == 0 { progress?(Double(f) / Double(frames)); ctx.clearCaches() }
+          }
         }
         input.markAsFinished()
         let sem = DispatchSemaphore(value: 0); writer.finishWriting { sem.signal() }; sem.wait()

@@ -2271,7 +2271,7 @@ function showNowSession(){
   document.querySelector(".tabs button[data-p=pEvents]").click(); renderSchedule();
   requestAnimationFrame(()=>{ const l=document.getElementById("schedList"), el=l&&(l.querySelector(".sess.live")||l.querySelector(".sess:not(.past)")); if(el) el.scrollIntoView({block:"center"}); });
 }
-setInterval(()=>{ if(document.getElementById("home").classList.contains("on")) renderHero(); if(cur){ renderNow(); if(hubMode&&atTrackNow&&cur.id===atTrackNow.id&&Date.now()-liveActAt>60000){ liveActAt=Date.now(); liveActivitySync(cur); } if(hubMode) renderHub(); if(document.getElementById("pEvents").classList.contains("on")){ renderSchedule(); renderEvents(); } } },30000);
+setInterval(()=>{ if(atTrackNow&&Date.now()-liveActAt>60000){ liveActAt=Date.now(); liveActivitySync(atTrackNow); } if(document.getElementById("home").classList.contains("on")) renderHero(); if(cur){ renderNow(); if(hubMode) renderHub(); if(document.getElementById("pEvents").classList.contains("on")){ renderSchedule(); renderEvents(); } } },30000);
 /* origin for walk times and nearest */
 function walkOrigin(){ if(userPos&&userPos.inside) return {x:userPos.x,y:userPos.y,l:"you"}; const s=getSpot(); if(s) return {x:s.x,y:s.y,l:"your spot"}; return null; }
 function distField(sx,sy){
@@ -2803,10 +2803,10 @@ function setAlertLead(v){ LSset(K.alertLead,String(v)); renderSettingsMore(); sc
 /* what an alert says: the session first (that is what you read on the lock screen), then where and when; the group keeps one weekend together */
 function alertCopy(t,s,lead){
   const k=sessTint(s.n).trim(), tag=k==="k-q"?"Qualifying":k==="k-r"?"Race":"Session";
-  return {title:`${shortName(s.n)} in ${lead} min`,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. Tap for the live card.`,threadIdentifier:t.id,summaryArgument:t.short,group:t.id,extra:{track:t.id,tag}};
+  return {title:`${shortName(s.n)} in ${lead} min`,body:`${t.short} · ${fmtTime(s.start,t.tz)} ${timeWord()}. Tap for the live card.`,threadIdentifier:t.id,summaryArgument:t.short,group:t.id,extra:{track:t.id,tag}};
 }
 /* a starred session's alert also says who carries it (js/watchscreen.js); tapped away from the track it opens the Watch screen */
-function starCopy(t,s,lead){ const c=alertCopy(t,s,lead), w=typeof watchTv==="function"?watchTv(s.n):null; return w?{...c,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. On ${w.n}.`,extra:{...c.extra,watch:true}}:c; }
+function starCopy(t,s,lead){ const c=alertCopy(t,s,lead), w=typeof watchTv==="function"?watchTv(s.n):null; return w?{...c,body:`${t.short} · ${fmtTime(s.start,t.tz)} ${timeWord()}. On ${w.n}.`,extra:{...c.extra,watch:true}}:c; }
 function nativeNotifier(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LocalNotifications)||null; }
 /* The track is picked by where the phone is, not one global "next event", so each person's phone alerts for the
    race they're actually at. Not at a track (or no location) leaves the current schedule alone -- so alerts set
@@ -2865,7 +2865,7 @@ async function scheduleGoingReminders(ask){
     const first=sessionsOf(t).filter(x=>x.d>=e.d&&x.d<=eventEnd(e)).sort((a,b)=>a.start-b.start)[0], extra={track:t.id};
     const wk=at(e.d,7,9), eve=at(e.d,1,18);
     if(wk.getTime()>now) out.push({id:id++,title:`${t.short} is in a week`,body:`${e.e} · ${fmtRange(e)}. Tap for the plan.`,schedule:{at:wk},extra});
-    if(eve.getTime()>now) out.push({id:id++,title:`Tomorrow: ${t.short}`,body:first?`First session ${fmtWhen(first.start,t.tz)} (track time). Gates, parking and the schedule are in the app.`:`${e.e}. Session times aren't published yet.`,schedule:{at:eve},extra});
+    if(eve.getTime()>now) out.push({id:id++,title:`Tomorrow: ${t.short}`,body:first?`First session ${fmtWhen(first.start,t.tz)} (${timeWord()}). Gates, parking and the schedule are in the app.`:`${e.e}. Session times aren't published yet.`,schedule:{at:eve},extra});
   });
   if(out.length) await LN.schedule({notifications:out});
 }
@@ -2921,7 +2921,7 @@ async function schedulePickReminders(ask){
 /* ---- Live Activity (iPhone app, Nov 2026): the lock screen and Dynamic Island card for the session at the track you are AT, and only there.
    The native side (ios/App/App/LiveSessionPlugin.swift, ios/App/TracksideLive) draws it; this decides when it exists. It is started and refreshed
    only while the phone's location puts it at a track (whereAmI) and ended when it does not, so at home there is never one. A session is shown from 45
-   minutes before it starts until it ends; the series are the ones you follow (and sessions you starred). ---- */
+   minutes before it starts until it ends; every series on that weekend's timetable counts. ---- */
 let atTrackNow=null, liveActAt=0;
 function liveSessionPlugin(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LiveSession)||null; }
 function liveActOn(){ return LSget(K.liveAct,"1")!=="0"; }
@@ -2933,13 +2933,16 @@ async function liveActivitySync(t){   /* t: the track the phone is at, null when
   if(!t){ liveSay("not at a track, so no Live Activity."); try{ await P.end(); }catch(e){} return; }
   if(!liveActOn()){ liveSay("switched off in Settings."); try{ await P.end(); }catch(e){} return; }
   let sup=null; try{ sup=await P.supported(); }catch(e){} if(sup&&sup.ok===false){ liveSay("iOS has Live Activities turned off for this app (Settings > Trackside Pass > Live Activities)."); return; }
-  const now=new Date(), rank=orderedChamps().map(c=>c.id), ss=sessionsOf(t).map(s=>{ const sr=seriesFor(s.n), c=sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null; return {s,c}; })
-    .filter(x=>x.s.end>now&&((x.c&&followed(x.c))||isStarred(t,x.s))).sort((a,b)=>a.s.start-b.s.start);
+  /* At the track the WHOLE weekend is followed: every series on the timetable, support series included, whether or not you follow it (Dec 4 2026: F2 qualifying
+     was skipped for F1 practice two hours later). Fan events only when starred. What is on track leads; otherwise whatever comes next. */
+  const now=new Date(), rank=orderedChamps().map(c=>c.id), ss=sessionsAllOf(t).filter(s=>s.end>now&&(!s.fan||isStarred(t,s)))
+    .map(s=>{ const sr=seriesFor(s.n), c=sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null; return {s,c}; }).sort((a,b)=>a.s.start-b.s.start);
   const live=ss.filter(x=>x.s.start<=now), soon=ss.filter(x=>x.s.start>now&&x.s.start-now<=(fakeTrack()?8*3600000:45*60000));
-  const pool=live.length?live:soon; if(!pool.length){ liveSay(`at ${t.short}, but no session of a series you follow is on track or within ${fakeTrack()?"8 hours":"45 minutes"} (${ss.length} later ones).`); try{ await P.end(); }catch(e){} return; }
-  const pick=pool.slice().sort((a,b)=>((a.c?rank.indexOf(a.c.id):99)-(b.c?rank.indexOf(b.c.id):99))||(a.s.start-b.s.start))[0], nx=ss.find(x=>x.s!==pick.s&&x.s.start>pick.s.start);
+  if(!live.length&&!soon.length){ liveSay(`at ${t.short}, but nothing is on track or within ${fakeTrack()?"8 hours":"45 minutes"} (${ss.length} later sessions).`); try{ await P.end(); }catch(e){} return; }
+  const pos=x=>{ const i=x.c?rank.indexOf(x.c.id):-1; return i<0?99:i; };
+  const pick=live.length?live.slice().sort((a,b)=>pos(a)-pos(b)||b.s.start-a.s.start)[0]:soon.slice().sort((a,b)=>a.s.start-b.s.start||pos(a)-pos(b))[0], nx=ss.find(x=>x.s!==pick.s&&x.s.start>pick.s.start);
   const k=sessTint(pick.s.n).trim();
-  try{ const r=await P.sync({trackId:t.id,track:t.short,sessionName:shortName(pick.s.n),series:pick.c?pick.c.name:"",kind:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(pick.s.n)?"practice":"other",
+  try{ const r=await P.sync({trackId:t.id,track:t.short,sessionName:shortName(pick.s.n),series:pick.c?pick.c.name:(pick.s.n.split(" - ")[1]||""),kind:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(pick.s.n)?"practice":"other",
     startMs:+pick.s.start,endMs:+pick.s.end,live:pick.s.start<=now,nextName:nx?shortName(nx.s.n):"",nextStartMs:nx?+nx.s.start:null});
     liveSay(`${r&&r.state||"?"}: ${t.short}, ${shortName(pick.s.n)}${r&&r.message?" ("+String(r.message).slice(0,120)+")":""}.`); }catch(e){ liveSay("error: "+String(e).slice(0,120)); }
 }
@@ -2971,7 +2974,7 @@ async function scheduleRaceAlerts(ask){
   const now=Date.now(), leadMin=alertLead(), lead=leadMin*60000, list=mainRaces(21).filter(x=>x.s.start.getTime()-lead>now&&!isStarred(x.t,x.s)).sort((a,b)=>a.s.start-b.s.start).slice(0,40);
   if(!list.length) return;
   let display=(await LN.checkPermissions()).display; if(display!=="granted"&&ask) display=(await LN.requestPermissions()).display; if(display!=="granted") return;
-  await LN.schedule({notifications:list.map(({t,c,s},i)=>({id:RACE_ID_BASE+i,title:`${c.name} race in ${leadMin} min`,body:`${t.short} · ${fmtTime(s.start,t.tz)} track time. Tap for the live card.`,sound:"racecar.caf",schedule:{at:new Date(s.start.getTime()-lead)},threadIdentifier:t.id,summaryArgument:t.short,group:t.id,extra:{track:t.id}}))});
+  await LN.schedule({notifications:list.map(({t,c,s},i)=>({id:RACE_ID_BASE+i,title:`${c.name} race in ${leadMin} min`,body:`${t.short} · ${fmtTime(s.start,t.tz)} ${timeWord()}. Tap for the live card.`,sound:"racecar.caf",schedule:{at:new Date(s.start.getTime()-lead)},threadIdentifier:t.id,summaryArgument:t.short,group:t.id,extra:{track:t.id}}))});
 }
 async function toggleRecapPush(){
   const on=!recapPushOn(); LSset(K.recapNotif,on?"1":"0"); renderSettingsMore();
@@ -3311,6 +3314,7 @@ function LSget(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:v; 
 function LSset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function goDays(){ return +LSget(K.goDays,"14")||14; }         /* how early the home tile and the watch list switch to your race */
 function timesPref(){ return LSget(K.times,"track"); }        /* "track" or "mine" */
+function timeWord(){ return timesPref()==="mine"?"your time":"track time"; }   /* fmtTime() follows the setting, so the words after it must too */
 function hiddenSeries(){ try{ return JSON.parse(LSget(K.unfollow,"[]")); }catch(e){ return []; } }
 function followedSub(){ try{ return JSON.parse(LSget(K.followSub,"[]")); }catch(e){ return []; } }
 /* a support series (optIn) is off unless explicitly turned on; a main series is on unless explicitly turned off */

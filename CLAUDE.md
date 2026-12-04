@@ -211,6 +211,9 @@ Home's **Watch** button opens `#watch` (`js/watchscreen.js`; in `sw.js` SHELL an
 ## NEXT NATIVE BUILD: do these when the owner asks for the next release (iPhone build 11, Android versionCode 9)
 1. **Watch screen: open the broadcaster's own app** (owner's request, Dec 3 2026). Today `watchOpen` uses `openLiveTiming` (the in-app browser sheet, often not signed in). In the native apps hand the link to the phone instead (add `@capacitor/app-launcher`, so universal links open Apple TV, Peacock, ESPN etc. when installed; keep the web behaviour elsewhere) and test on a real phone.
 2. Ship the season video with the person's clips (already written; iPhone tested on a Mac only, Android never run).
+3. Dynamic Island shows no countdown until a session is on track (`LiveSessionLiveActivity.swift`, Dec 4 2026).
+
+**At the track, the whole timetable (Dec 4 2026):** the Live Activity follows every series on that weekend, followed or not (it used to skip support series, so F2 qualifying never showed). Alert text says "your time" or "track time" to match the setting (`timeWord()`). iOS only lets the app update the lock screen card while the app is open; changing it on a locked phone would need Apple push (not built).
 
 **Hub Today strip kept snapping back (fixed Dec 3 2026):** every hub redraw (30 s timer, weather, results) reset the strip to the current session, undoing a swipe. Once touched (`stripUser`) the position is kept across redraws and `renderHub` waits while a finger or its glide is on the strip; opening a track again pins it to now.
 

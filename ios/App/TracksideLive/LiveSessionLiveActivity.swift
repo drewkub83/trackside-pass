@@ -76,12 +76,11 @@ struct LiveSessionLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "flag.checkered").foregroundStyle(kindColor(s.kind))
             } compactTrailing: {
-                // short and numeric so it never truncates: minutes and seconds left (live) or until the start (to come)
-                Group {
-                    if s.live || context.isStale { Text(timerInterval: s.start...max(s.end, s.start.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: false) }
-                    else { Text(timerInterval: Date.now...max(s.start, Date.now.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: false) }
+                // Only a session that is ON TRACK puts a clock up here (minutes and seconds left). Before it starts the island is just the flag: the lock screen card says when.
+                if s.live || context.isStale {
+                    Text(timerInterval: s.start...max(s.end, s.start.addingTimeInterval(1)), pauseTime: nil, countsDown: true, showsHours: false)
+                        .monospacedDigit().font(.caption2).minimumScaleFactor(0.7).lineLimit(1).frame(width: 46)
                 }
-                .monospacedDigit().font(.caption2).minimumScaleFactor(0.7).lineLimit(1).frame(width: 46)
             } minimal: {
                 Image(systemName: "flag.checkered").foregroundStyle(kindColor(s.kind))
             }

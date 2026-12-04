@@ -971,13 +971,16 @@ grant execute on function public.set_allow_tags(boolean) to authenticated;
 -- While the card is up the app registers its push token with the day's sessions (works signed out). Every minute the `push` edge function ({"live": true})
 -- moves each card to what is on track or next, and sends only when that changes. Rows live at most 9 hours (iOS ends an activity after about 8).
 create table if not exists public.live_tokens (
-  token      text primary key check (token ~ '^[0-9a-f]{32,400}$'),
+  token      text primary key,
   track      text not null check (track ~ '^[a-z0-9-]{1,40}$'),
   plan       jsonb not null,                 -- [{n: session, r: series, k: kind, s: start ms, e: end ms, p: series rank}]
   sig        text not null default '',       -- what the card was last told
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '9 hours'
 );
+-- the token is hex, 32 to 400 characters (Postgres regexes cannot repeat more than 255 times, so the length is checked on its own)
+alter table public.live_tokens drop constraint if exists live_tokens_token_check;
+alter table public.live_tokens add constraint live_tokens_token_check check (token ~ '^[0-9a-f]+$' and char_length(token) between 32 and 400);
 alter table public.live_tokens enable row level security;     -- no policies: only the functions below and the service role touch it
 revoke all on public.live_tokens from anon, authenticated;
 create or replace function public.register_live(p_token text, p_track text, p_plan jsonb) returns void language plpgsql security definer set search_path = public as $$

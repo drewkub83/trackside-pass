@@ -46,6 +46,30 @@ async function sendFcm(token: string, title: string, body: string, data: Record<
   if (st === "UNREGISTERED" || st === "NOT_FOUND" || st === "INVALID_ARGUMENT") return "dead";
   console.log("fcm", r.status, JSON.stringify(j).slice(0, 200)); return "retry";
 }
+// ---- lock screen cards (iPhone Live Activity): what each card should show now, by the same rule as liveActivitySync() in js/app.js ----
+// plan = [{n, r, k, s, e, p}] (ms). On track leads (your series order, then the latest start); otherwise the next one within 8 hours; otherwise the card ends.
+// Dates inside content-state are Swift's own: seconds since 2001-01-01.
+export function liveState(plan: any, now: number): { sig: string; state: any; stale: number } | null {
+  const ok = (Array.isArray(plan) ? plan : []).filter((x: any) => x && Number.isFinite(x.s) && Number.isFinite(x.e) && x.e > now && typeof x.n === "string").sort((a: any, b: any) => a.s - b.s);
+  const live = ok.filter((x: any) => x.s <= now), soon = ok.filter((x: any) => x.s > now && x.s - now <= 8 * 3600000);
+  const pick = live.length ? live.sort((a: any, b: any) => (a.p || 0) - (b.p || 0) || b.s - a.s)[0] : soon.sort((a: any, b: any) => a.s - b.s || (a.p || 0) - (b.p || 0))[0];
+  if (!pick) return null;
+  const next = ok.filter((x: any) => x !== pick && x.s > pick.s).sort((a: any, b: any) => a.s - b.s)[0], on = pick.s <= now, apple = (ms: number) => ms / 1000 - 978307200;
+  const state: any = { sessionName: pick.n.slice(0, 80), series: String(pick.r || "").slice(0, 60), kind: String(pick.k || "other"), start: apple(pick.s), end: apple(pick.e), nextName: next ? next.n.slice(0, 80) : "", live: on };
+  if (next) state.nextStart = apple(next.s);
+  return { sig: `${pick.s}|${state.sessionName}|${on}|${state.nextName}`, state, stale: Math.floor((on ? pick.e : pick.s) / 1000) };
+}
+async function sendLive(token: string, aps: Record<string, unknown>): Promise<string> {
+  const jwt = await apnsToken(); let dead = 0;
+  for (const host of ["api.push.apple.com", "api.sandbox.push.apple.com"]) {
+    const r = await fetch(`https://${host}/3/device/${token}`, { method: "POST", headers: { authorization: `bearer ${jwt}`, "apns-topic": `${Deno.env.get("APNS_TOPIC")}.push-type.liveactivity`, "apns-push-type": "liveactivity", "apns-priority": "10" }, body: JSON.stringify({ aps }) });
+    if (r.ok) return "ok";
+    const j = await r.json().catch(() => ({})); const why = j.reason || "";
+    if (why === "BadDeviceToken" || why === "Unregistered" || r.status === 410) { dead++; continue; }
+    console.log("apns live", host, r.status, why); return "retry";
+  }
+  return dead === 2 ? "dead" : "retry";
+}
 // ---- rain alerts: is rain about to start at a track? ----
 // minutely = Open-Meteo-shaped minutely_15 ({time: local "YYYY-MM-DDTHH:MM" = END of each 15-minute bucket, precipitation: mm per bucket}); nowLocalMs = the track's wall clock read as UTC milliseconds.
 // Returns minutes until the rain starts (0 to 20) and its strength when it is dry now and wet within 20 minutes, else null.
@@ -72,6 +96,21 @@ Deno.serve(async (req) => {
     try { await apnsToken(); res.apnsKeyReadable = true; } catch (e) { res.apnsKeyReadable = String(e).slice(0, 120); }
     try { if (have("FCM_SERVICE_ACCOUNT")) { await fcmToken(JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT")!)); res.fcmLogin = true; } } catch (e) { res.fcmLogin = String(e).slice(0, 160); }
     return new Response(JSON.stringify(res), { headers: { "Content-Type": "application/json" } });
+  }
+  if (input.live) {     // lock screen cards (called every minute by pg_cron while any card is registered)
+    const r = await rest(`live_tokens?expires_at=gt.${new Date().toISOString()}&select=token,plan,sig&limit=1000`);
+    const rows: { token: string; plan: unknown; sig: string }[] = r.ok ? await r.json() : [];
+    const count = { cards: rows.length, sent: 0, ended: 0, dead: 0 };
+    for (const row of rows) {
+      const now = Date.now(), s = liveState(row.plan, now), at = `live_tokens?token=eq.${row.token}`;
+      if (s && s.sig === row.sig) continue;
+      let res = "retry";
+      try { res = await sendLive(row.token, s ? { timestamp: Math.floor(now / 1000), event: "update", "content-state": s.state, "stale-date": s.stale } : { timestamp: Math.floor(now / 1000), event: "end", "dismissal-date": Math.floor(now / 1000) }); } catch (e) { console.log("live send failed", String(e)); }
+      if (res === "dead") { count.dead++; await rest(at, { method: "DELETE" }); }
+      else if (res === "ok" && s) { count.sent++; await rest(at, { method: "PATCH", body: JSON.stringify({ sig: s.sig }) }); }
+      else if (res === "ok") { count.ended++; await rest(at, { method: "DELETE" }); }
+    }
+    return new Response(JSON.stringify({ live: count }), { headers: { "Content-Type": "application/json" } });
   }
   if (input.rain) {     // rain alerts (called every 5 minutes by pg_cron, see schema.sql)
     const r = await rest("rpc/rain_candidates", { method: "POST", body: "{}" });

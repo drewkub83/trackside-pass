@@ -15,7 +15,30 @@ public class LiveSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     @objc func supported(_ call: CAPPluginCall) {
-        if #available(iOS 16.2, *) { call.resolve(["ok": ActivityAuthorizationInfo().areActivitiesEnabled]) } else { call.resolve(["ok": false]) }
+        // "push" tells the web app this build can be updated while the phone is locked
+        if #available(iOS 16.2, *) { call.resolve(["ok": ActivityAuthorizationInfo().areActivitiesEnabled, "push": true]) } else { call.resolve(["ok": false]) }
+    }
+
+    private var watched = Set<String>()
+
+    /// Hands each activity's push token (and any new one) to JavaScript as a "liveToken" event.
+    @available(iOS 16.2, *)
+    @MainActor private func watch(_ activity: Activity<LiveSessionAttributes>) {
+        guard watched.insert(activity.id).inserted else { return }
+        let trackId = activity.attributes.trackId
+        Task { [weak self] in
+            for await data in activity.pushTokenUpdates { self?.notifyListeners("liveToken", data: ["token": Self.hex(data), "trackId": trackId]) }
+        }
+    }
+
+    private static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
+
+    @available(iOS 16.2, *)
+    private func answer(_ call: CAPPluginCall, _ state: String, _ activity: Activity<LiveSessionAttributes>) async {
+        await watch(activity)
+        var out: JSObject = ["state": state]
+        if let token = activity.pushToken { out["token"] = Self.hex(token) }
+        call.resolve(out)
     }
 
     @objc func sync(_ call: CAPPluginCall) {
@@ -34,12 +57,19 @@ public class LiveSessionPlugin: CAPPlugin, CAPBridgedPlugin {
             for a in Activity<LiveSessionAttributes>.activities where a.attributes.trackId != trackId { await a.end(nil, dismissalPolicy: .immediate) }
             if let existing = Activity<LiveSessionAttributes>.activities.first(where: { $0.attributes.trackId == trackId }) {
                 await existing.update(content)
-                call.resolve(["state": "updated"])
+                await answer(call, "updated", existing)
+            } else if call.getBool("onlyUpdate") ?? false {
+                // nothing on or about to be: keep a card that is already up, but do not start one
+                call.resolve(["state": "none"])
             } else {
+                let attributes = LiveSessionAttributes(trackId: trackId, track: track)
                 do {
-                    _ = try Activity.request(attributes: LiveSessionAttributes(trackId: trackId, track: track), content: content, pushType: nil)
-                    call.resolve(["state": "started"])
-                } catch { call.resolve(["state": "error", "message": "\(error)"]) }
+                    await answer(call, "started", try Activity.request(attributes: attributes, content: content, pushType: .token))
+                } catch {
+                    // if iOS will not give a push token, the card still works while the app is open
+                    do { _ = try Activity.request(attributes: attributes, content: content, pushType: nil); call.resolve(["state": "started"]) }
+                    catch { call.resolve(["state": "error", "message": "\(error)"]) }
+                }
             }
         }
     }

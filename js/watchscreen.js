@@ -134,7 +134,14 @@ function watchRow(x,i,isLive,g){
   return `<div class="wtRow">${g?`<span class="wtAt">${esc(watchTime(s.start))}</span>`:""}<div class="wtTxt"><b>${esc(g?g.label:shortName(s.n))}</b>${g?"":`<small>${esc(watchTime(s.start))} · ${esc(t.short)}</small>`}${where}</div>`
     +(isLive?"":`<button class="wtBell${on?" on":""}" aria-pressed="${on}" aria-label="Alert me before ${esc(s.n)}" onclick="watchBell(${i})"><svg viewBox="0 0 24 24"><path d="M6 16V10a6 6 0 0 1 12 0v6l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></button>`)+`</div>`;
 }
-function watchOpen(i){ const x=watchList[i]; if(x&&x.tv) openLiveTiming(x.tv.u); }
+/* In the phone apps hand the broadcaster's link to the phone, so Apple TV, Peacock, ESPN and the rest open in their OWN app (already signed in) when installed.
+   Builds without the AppLauncher plugin, and the website, open it as before. */
+function openOwnApp(url){
+  const c=window.Capacitor, A=c&&c.isNativePlatform&&c.isNativePlatform()&&c.isPluginAvailable&&c.isPluginAvailable("AppLauncher")&&c.Plugins&&c.Plugins.AppLauncher;
+  if(!A){ openLiveTiming(url); return; }
+  A.openUrl({url}).then(r=>{ if(r&&r.completed===false) openLiveTiming(url); }).catch(()=>openLiveTiming(url));
+}
+function watchOpen(i){ const x=watchList[i]; if(x&&x.tv) openOwnApp(x.tv.u); }
 function watchBell(i){
   const x=watchList[i]; if(!x) return; const k=starKey(x.t,x.s), on=!starList().includes(k), l=starList().filter(v=>v!==k); if(on) l.push(k);
   try{ localStorage.setItem(STAR_KEY,JSON.stringify(l.slice(-80))); }catch(e){}

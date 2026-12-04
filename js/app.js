@@ -2929,23 +2929,39 @@ function liveActOn(){ return LSget(K.liveAct,"1")!=="0"; }
 function toggleLiveAct(){ const on=!liveActOn(); LSset(K.liveAct,on?"1":"0"); renderSettingsMore(); if(!on){ const P=liveSessionPlugin(); if(P) P.end().catch(()=>{}); } else { liveActivitySync(atTrackNow); } toast(on?"Live Activity on: it shows on the lock screen when you are at a track.":"Live Activity off."); }
 let liveDbg="Not run yet since the app opened.";
 function liveSay(m){ liveDbg=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"})+" "+m; const el=document.getElementById("abLive"); if(el) el.textContent=liveDbg; }
+/* Updates while the phone is locked (iPhone build 11+): the card's push token and the day's sessions go to our database (register_live, works signed out) and the
+   `push` edge function moves the card along by the same rule as below. Older builds have no token and behave as before. */
+let liveTok=null, liveSent="", livePlan=null, liveHeard=false;
+function liveRpc(fn,body){ return fetch(SB.url+"/rest/v1/rpc/"+fn,{method:"POST",keepalive:true,headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify(body)}); }
+async function liveRegister(token){
+  if(!token||!livePlan) return; liveTok=token; const body={p_token:token,p_track:livePlan.track,p_plan:livePlan.plan}, sig=JSON.stringify(body); if(sig===liveSent) return;
+  liveSent=sig; try{ const r=await liveRpc("register_live",body); if(!r.ok){ liveSent=""; liveSay("card is up, but lock screen updates are not set up on the server ("+r.status+")."); } }catch(e){ liveSent=""; }
+}
+function liveForget(){ if(liveTok) liveRpc("unregister_live",{p_token:liveTok}).catch(()=>{}); liveTok=null; liveSent=""; livePlan=null; }
+function liveListen(P){ if(liveHeard||!P.addListener) return; liveHeard=true; P.addListener("liveToken",d=>{ if(d&&livePlan&&d.trackId===livePlan.track) liveRegister(d.token); }); }
 async function liveActivitySync(t){   /* t: the track the phone is at, null when it is not at one, undefined when the location is unknown (then nothing changes) */
   const P=liveSessionPlugin(); if(!P){ liveSay("not the iPhone app (no Live Activity plugin)."); return; } if(t===undefined){ liveSay("no location yet."); return; }
-  if(!t){ liveSay("not at a track, so no Live Activity."); try{ await P.end(); }catch(e){} return; }
-  if(!liveActOn()){ liveSay("switched off in Settings."); try{ await P.end(); }catch(e){} return; }
+  const stop=async()=>{ liveForget(); try{ await P.end(); }catch(e){} };
+  if(!t){ liveSay("not at a track, so no Live Activity."); await stop(); return; }
+  if(!liveActOn()){ liveSay("switched off in Settings."); await stop(); return; }
   let sup=null; try{ sup=await P.supported(); }catch(e){} if(sup&&sup.ok===false){ liveSay("iOS has Live Activities turned off for this app (Settings > Trackside Pass > Live Activities)."); return; }
   /* At the track the WHOLE weekend is followed: every series on the timetable, support series included, whether or not you follow it (Dec 4 2026: F2 qualifying
      was skipped for F1 practice two hours later). Fan events only when starred. What is on track leads; otherwise whatever comes next. */
-  const now=new Date(), rank=orderedChamps().map(c=>c.id), ss=sessionsAllOf(t).filter(s=>s.end>now&&(!s.fan||isStarred(t,s)))
+  const canPush=!!(sup&&sup.push), now=new Date(), rank=orderedChamps().map(c=>c.id), ss=sessionsAllOf(t).filter(s=>s.end>now&&(!s.fan||isStarred(t,s)))
     .map(s=>{ const sr=seriesFor(s.n), c=sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null; return {s,c}; }).sort((a,b)=>a.s.start-b.s.start);
   const live=ss.filter(x=>x.s.start<=now), soon=ss.filter(x=>x.s.start>now&&x.s.start-now<=(fakeTrack()?8*3600000:45*60000));
-  if(!live.length&&!soon.length){ liveSay(`at ${t.short}, but nothing is on track or within ${fakeTrack()?"8 hours":"45 minutes"} (${ss.length} later sessions).`); try{ await P.end(); }catch(e){} return; }
+  /* a card already up stays through a gap in the day (it shows what is next), so the lock screen updates have something to move on */
+  const later=canPush?ss.filter(x=>x.s.start>now&&x.s.start-now<=8*3600000):[];
+  if(!live.length&&!soon.length&&!later.length){ liveSay(`at ${t.short}, but nothing is on track or coming up (${ss.length} later sessions).`); await stop(); return; }
   const pos=x=>{ const i=x.c?rank.indexOf(x.c.id):-1; return i<0?99:i; };
-  const pick=live.length?live.slice().sort((a,b)=>pos(a)-pos(b)||b.s.start-a.s.start)[0]:soon.slice().sort((a,b)=>a.s.start-b.s.start||pos(a)-pos(b))[0], nx=ss.find(x=>x.s!==pick.s&&x.s.start>pick.s.start);
-  const k=sessTint(pick.s.n).trim();
-  try{ const r=await P.sync({trackId:t.id,track:t.short,sessionName:shortName(pick.s.n),series:pick.c?pick.c.name:(pick.s.n.split(" - ")[1]||""),kind:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(pick.s.n)?"practice":"other",
-    startMs:+pick.s.start,endMs:+pick.s.end,live:pick.s.start<=now,nextName:nx?shortName(nx.s.n):"",nextStartMs:nx?+nx.s.start:null});
-    liveSay(`${r&&r.state||"?"}: ${t.short}, ${shortName(pick.s.n)}${r&&r.message?" ("+String(r.message).slice(0,120)+")":""}.`); }catch(e){ liveSay("error: "+String(e).slice(0,120)); }
+  const pick=live.length?live.slice().sort((a,b)=>pos(a)-pos(b)||b.s.start-a.s.start)[0]:(soon.length?soon:later).slice().sort((a,b)=>a.s.start-b.s.start||pos(a)-pos(b))[0], nx=ss.find(x=>x.s!==pick.s&&x.s.start>pick.s.start);
+  const item=x=>{ const k=sessTint(x.s.n).trim(); return {n:shortName(x.s.n),r:x.c?x.c.name:(x.s.n.split(" - ")[1]||""),k:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(x.s.n)?"practice":"other",s:+x.s.start,e:+x.s.end,p:pos(x)}; };
+  const it=item(pick);
+  if(canPush){ liveListen(P); livePlan={track:t.id,plan:ss.filter(x=>x.s.start-now<=12*3600000).slice(0,40).map(item)}; }
+  try{ const r=await P.sync({trackId:t.id,track:t.short,sessionName:it.n,series:it.r,kind:it.k,startMs:it.s,endMs:it.e,live:pick.s.start<=now,
+    onlyUpdate:!live.length&&!soon.length,nextName:nx?shortName(nx.s.n):"",nextStartMs:nx?+nx.s.start:null});
+    liveSay(`${r&&r.state||"?"}: ${t.short}, ${it.n}${r&&r.message?" ("+String(r.message).slice(0,120)+")":""}.`);
+    if(canPush&&r&&r.token) await liveRegister(r.token); }catch(e){ liveSay("error: "+String(e).slice(0,120)); }
 }
 /* ---- Main race alerts and the Monday recap (Nov 2026). Session alerts for the track you are AT stay as they were (scheduleSessionAlerts: at the track only);
    starred sessions alert wherever you are; and now every series you follow also alerts you for its main race, wherever you are. ---- */

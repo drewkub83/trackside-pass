@@ -140,7 +140,9 @@ final class SlideshowExport {
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR); GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE); GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
             }
-            Bitmap fb = rets[i].getFrameAtTime((long) ((starts[i] + Math.max(0, lt)) * 1_000_000.0), MediaMetadataRetriever.OPTION_CLOSEST);   // rotation is applied by the retriever
+            long us = (long) ((starts[i] + Math.max(0, lt)) * 1_000_000.0);   // rotation is applied by the retriever
+            // no bigger than filling the frame needs (a 4K frame in full is 33 MB): the box fits a 16:9 clip either way up at the output's height
+            Bitmap fb = android.os.Build.VERSION.SDK_INT >= 27 ? rets[i].getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, H * 16 / 9, H) : rets[i].getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST);
             if (fb != null) {
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ctex[i]); GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, fb, 0);
                 float sc = Math.max(W / (float) fb.getWidth(), H / (float) fb.getHeight());

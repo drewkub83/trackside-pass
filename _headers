@@ -5,3 +5,10 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
+# every page and file (Dec 4 2026): no other site may show ours inside a frame, no content-type guessing, always https, send other sites only our address
+/*
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000

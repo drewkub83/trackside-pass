@@ -6,6 +6,7 @@
    Optional v = comma-separated venue words (first letters of the track and event names) that prefer this weekend's titles over the next race's.
    Optional q = a regular expression the title must match (data/series.js `rq`): channels that carry several series (NASCAR, GT World, IMSA) would otherwise give another series' highlights.
    Only the series' official channels are ever listed (data/series.js `rc` / `yt`); the app embeds the video with YouTube's own player. */
+import { ytFetch } from "../../worker/ytfetch.mjs";
 const json = (o, status, head) => new Response(JSON.stringify(o), { status, headers: head });
 const WANT = /highlights|best (motogp )?moments|recap|race review|race report|race summary|as it happened|race in \d|extended (cut|highlights)/i;
 const SKIP = /\b(live|preview|reaction|press conference|onboard|practice|qualifying|sprint|fp[123]|warm.?up|trailer|shorts?|best radio|top \d+)\b/i;
@@ -26,7 +27,7 @@ export default async (req, env) => {
     /* the channel's uploads, newest first, 50 a page (1 quota unit each): keep paging until a page reaches back before the race day (at most 4 pages, so a very busy channel like NASCAR's still reaches a race two weeks ago) */
     let items = [], token = "";
     for (let page = 0; page < 4; page++) {
-      const pl = await fetch(`${api}playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=UU${ch.slice(2)}${token ? "&pageToken=" + token : ""}&key=${key}`);
+      const pl = await ytFetch(`${api}playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=UU${ch.slice(2)}${token ? "&pageToken=" + token : ""}&key=${key}`);
       if (!pl.ok) { if (!page) return json({ id: null, why: "youtube api answered " + pl.status }, 200, head); break; }
       const pj = await pl.json(); const got = pj.items || []; items = items.concat(got); token = pj.nextPageToken || "";
       const oldest = got.length ? Math.min(...got.map((i) => Date.parse((i.contentDetails && i.contentDetails.videoPublishedAt) || (i.snippet && i.snippet.publishedAt) || "") || Infinity)) : 0;
@@ -39,7 +40,7 @@ export default async (req, env) => {
     if (replay) { const norm0 = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); if (vtok.length) { const m = cand.filter((x) => vtok.some((t) => norm0(x.title).includes(t))); cand.splice(0, cand.length, ...m); } }   // a replay must name this venue
     else if (vtok.length) { const m = cand.filter((x) => vtok.some((t) => norm(x.title).includes(t))); if (m.length) cand.splice(0, cand.length, ...m); else if (cand.length > 1) cand.splice(0, cand.length, cand.slice().sort((a, b) => a.at - b.at)[0]); }   // no title names the venue: the earliest one after the race
     if (!cand.length) return json({ id: null, why: "no recap video yet" }, 200, head);
-    const v = await fetch(`${api}videos?part=status&id=${cand.slice(0, 50).map((x) => x.id).join(",")}&key=${key}`);
+    const v = await ytFetch(`${api}videos?part=status&id=${cand.slice(0, 50).map((x) => x.id).join(",")}&key=${key}`);
     const ok = new Set(v.ok ? ((await v.json()).items || []).filter((x) => x.status && x.status.embeddable !== false && x.status.privacyStatus === "public").map((x) => x.id) : cand.map((x) => x.id));
     if (replay) { const list = cand.filter((x) => ok.has(x.id)).sort((a, b) => ((/race\s*(\d)/i.exec(a.title) || [0, 9])[1] - (/race\s*(\d)/i.exec(b.title) || [0, 9])[1]) || a.at - b.at).map((x) => ({ id: x.id, title: x.title, at: new Date(x.at).toISOString() })); return json(list.length ? { id: list[0].id, title: list[0].title, list } : { id: null, why: "no replay yet" }, 200, head); }
     const best = cand.filter((x) => ok.has(x.id)).sort((a, b) => (/race( \d)? highlights/i.test(b.title) - /race( \d)? highlights/i.test(a.title)) || (/^extended/i.test(a.title) - /^extended/i.test(b.title)) || b.at - a.at)[0];   // the normal race highlights first (not the extended cut), then the newest (a doubleheader's second race)

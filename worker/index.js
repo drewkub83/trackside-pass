@@ -17,6 +17,7 @@ import weather from "../netlify/functions/weather.mjs";
 import session from "../netlify/functions/session.mjs";
 import recap from "../netlify/functions/recap.mjs";
 import ytsched from "../netlify/functions/ytsched.mjs";
+import { refuse } from "./guard.js";
 
 const TTL = { "/api/session": 25, "/api/gtwce": 30, "/api/recap": 300, "/api/ytsched": 900 };
 
@@ -58,6 +59,7 @@ export class YtLiveCache extends DurableObject {
 export default {
   async fetch(request, env, ctx) {
     const p = new URL(request.url).pathname;
+    if (p.startsWith("/api/")) { const refused = await refuse(request, env); if (refused) return refused; }
     if (p === "/api/ytlive") {
       const ch = new URL(request.url).searchParams.get("ch") || "";
       if (env.YT_LIVE && /^UC[\w-]{22}$/.test(ch)) {

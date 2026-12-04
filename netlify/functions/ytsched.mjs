@@ -2,6 +2,7 @@
    GET /api/ytsched?ch=UC…  ->  { videos: [{ id, title, start, live, embeddable }] }
    Reads the channel's newest uploads (playlistItems, 1 quota unit per 50, 2 pages: scheduled streams are listed there) and asks videos.list (1 unit per 50)
    which of them are live or upcoming. Needs the YT_API_KEY secret. worker/index.js caches the answer for 15 minutes. */
+import { ytFetch } from "../../worker/ytfetch.mjs";
 export default async (req, env) => {
   const ch = new URL(req.url).searchParams.get("ch") || "";
   const head = { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=600" };
@@ -13,13 +14,13 @@ export default async (req, env) => {
   try {
     const ids = []; let token = "";
     for (let page = 0; page < 2; page++) {
-      const r = await fetch(`${api}playlistItems?part=contentDetails&maxResults=50&playlistId=UU${ch.slice(2)}${token ? "&pageToken=" + token : ""}&key=${key}`);
+      const r = await ytFetch(`${api}playlistItems?part=contentDetails&maxResults=50&playlistId=UU${ch.slice(2)}${token ? "&pageToken=" + token : ""}&key=${key}`);
       if (!r.ok) { if (!page) return json({ videos: [], why: "youtube api answered " + r.status }, 502); break; }
       const j = await r.json(); (j.items || []).forEach((i) => ids.push(i.contentDetails.videoId)); token = j.nextPageToken || ""; if (!token) break;
     }
     const videos = [];
     for (let i = 0; i < ids.length; i += 50) {
-      const r = await fetch(`${api}videos?part=snippet,liveStreamingDetails,status&id=${ids.slice(i, i + 50).join(",")}&key=${key}`);
+      const r = await ytFetch(`${api}videos?part=snippet,liveStreamingDetails,status&id=${ids.slice(i, i + 50).join(",")}&key=${key}`);
       if (!r.ok) return json({ videos: [], why: "youtube api answered " + r.status }, 502);
       ((await r.json()).items || []).forEach((v) => {
         const state = v.snippet && v.snippet.liveBroadcastContent, d = v.liveStreamingDetails || {};

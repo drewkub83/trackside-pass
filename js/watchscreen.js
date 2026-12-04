@@ -3,9 +3,11 @@
    (2) a US broadcaster is known to carry that KIND of session (WATCH_TV below).
    Everything else is left out: no "maybe", no "not listed". Home's Watch button opens it; the bell is the SAME mark as the schedule star, so one alert.
    WATCH_TV holds only what a series or rights holder has published (r = races, q = qualifying, p = practice). Recheck it before each season. ---- */
-const TV={apple:{n:"Apple TV",u:"https://tv.apple.com/"},peacock:{n:"Peacock",u:"https://www.peacocktv.com/"},fox:{n:"FOX",u:"https://www.foxsports.com/live"},
-  nascar:{n:"FOX, Prime, TNT or USA",u:"https://www.nascar.com/tv-schedule/"},cw:{n:"The CW",u:"https://www.cwtv.com/"},foxs:{n:"FOX Sports",u:"https://www.foxsports.com/live"},
-  espn:{n:"ESPN",u:"https://www.espn.com/watch/"},max:{n:"HBO Max",u:"https://www.hbomax.com/"},f1tv:{n:"F1 TV",u:"https://f1tv.formula1.com/"},f1tva:{n:"F1 TV (with Apple TV)",u:"https://f1tv.formula1.com/"}};
+/* u = an address the company's app has claimed (iOS hands ONLY those to the app; home pages mostly are not: checked against each apple-app-site-association file,
+   Dec 4 2026). app = the app's own scheme where there is no such address (undocumented; the web address is the fallback). */
+const TV={apple:{n:"Apple TV",u:"https://tv.apple.com/",app:"videos://"},peacock:{n:"Peacock",u:"https://www.peacocktv.com/watch/home"},fox:{n:"FOX",u:"https://www.foxsports.com/live/"},
+  nascar:{n:"FOX, Prime, TNT or USA",u:"https://www.nascar.com/tv-schedule/"},cw:{n:"The CW",u:"https://www.cwtv.com/"},foxs:{n:"FOX Sports",u:"https://www.foxsports.com/live/"},
+  espn:{n:"ESPN",u:"https://www.espn.com/watch/",app:"sportscenter://"},max:{n:"HBO Max",u:"https://www.hbomax.com/sports"},f1tv:{n:"F1 TV",u:"https://f1tv.formula1.com/page/395/home"},f1tva:{n:"F1 TV (with Apple TV)",u:"https://f1tv.formula1.com/page/395/home"}};
 /* series -> [broadcaster, the kinds of session it carries]. Races only unless more has been published. IMSA support series: races only (owner). */
 const WATCH_TV={f1:["apple","pqr"],f1academy:["apple","pqr"],f2:["f1tva","qr"],f3:["f1tva","qr"],supercup:["f1tv","pqr"],weathertech:["peacock","qr"],pilot:["peacock","r"],vp:["peacock","r"],mx5:["peacock","r"],
   indycar:["fox","r"],nascar:["nascar","r"],oreilly:["cw","r"],trucks:["foxs","r"],motogp:["espn","r"],wec:["max","qr"]};
@@ -136,12 +138,14 @@ function watchRow(x,i,isLive,g){
 }
 /* In the phone apps hand the broadcaster's link to the phone, so Apple TV, Peacock, ESPN and the rest open in their OWN app (already signed in) when installed.
    Builds without the AppLauncher plugin, and the website, open it as before. */
-function openOwnApp(url){
+function openOwnApp(url,scheme){
   const c=window.Capacitor, A=c&&c.isNativePlatform&&c.isNativePlatform()&&c.isPluginAvailable&&c.isPluginAvailable("AppLauncher")&&c.Plugins&&c.Plugins.AppLauncher;
   if(!A){ openLiveTiming(url); return; }
-  A.openUrl({url}).then(r=>{ if(r&&r.completed===false) openLiveTiming(url); }).catch(()=>openLiveTiming(url));
+  const web=()=>A.openUrl({url}).then(r=>{ if(r&&r.completed===false) openLiveTiming(url); }).catch(()=>openLiveTiming(url));
+  if(!scheme||c.getPlatform()!=="ios"){ web(); return; }
+  A.openUrl({url:scheme}).then(r=>{ if(r&&r.completed===false) web(); }).catch(web);
 }
-function watchOpen(i){ const x=watchList[i]; if(x&&x.tv) openOwnApp(x.tv.u); }
+function watchOpen(i){ const x=watchList[i]; if(x&&x.tv) openOwnApp(x.tv.u,x.tv.app); }
 function watchBell(i){
   const x=watchList[i]; if(!x) return; const k=starKey(x.t,x.s), on=!starList().includes(k), l=starList().filter(v=>v!==k); if(on) l.push(k);
   try{ localStorage.setItem(STAR_KEY,JSON.stringify(l.slice(-80))); }catch(e){}

@@ -10,7 +10,7 @@ For each race that finished in the last 10 days at a venue the app has an event 
   3. data/<track>.js   lowers the venue's lapRecord row if any session of the weekend produced a faster lap (the fastest lap in ANY session,
                        the project's rule; oval qualifying publishes only 4-lap averages, so only practice and race laps count there)
 Idempotent. Usage: python3 tools/indycar_update.py [--days 10] [--now 2026-09-07T12:00:00Z] [--since 2026-09-01] [--dry-run]"""
-import sys, os, re, json, html, datetime, urllib.request
+import sys, os, re, json, html, datetime, urllib.request, concurrent.futures
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dataio as D
 A = sys.argv[1:]; DRY = "--dry-run" in A
@@ -29,7 +29,11 @@ VENUES = {
  "wwt-raceway": (r"Bommarito|World Wide Technology|Gateway", 2010), "portland": (r"Portland", 2018), "milwaukee-mile": (r"Milwaukee|Makers and Fixers", 2010),
  "markham": (r"Markham", 2026), "barcelona-catalunya": (r"Barcelona", 2027),
 }
+_seen = {}   # pages already read in this run
 def get(path):
+    if path not in _seen: _seen[path] = fetch(path)
+    return _seen[path]
+def fetch(path):
     for k in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(path, headers={"User-Agent": "Mozilla/5.0 (Trackside Pass data tools)"}), timeout=40) as r: return r.read().decode("utf-8", "replace")
@@ -42,11 +46,29 @@ def venue_of(name):
         if re.search(rx, name, re.I) and not re.search(r"nxt|lights|test", name, re.I): return t, since
     return None, None
 
+def recent_event(events_app):
+    """True when a venue in VENUES has an app event that was on between SINCE and today. Otherwise there can be nothing to import, and INDYCAR's
+    site is not read at all (finding race dates there means one slow request per race)."""
+    for t in VENUES:
+        for e in events_app.get(t, []):
+            start = datetime.date.fromisoformat(e["d"])
+            if start <= now.date() and start + datetime.timedelta(days=e["t"] - 1) >= SINCE: return True
+    return False
+
+def prefetch(years):
+    """Read every race classification of these seasons side by side; the loop in main() then finds them already read."""
+    ids = [s["EventsSessionID"] for y in years for ev in y["Events"] for s in ev["Sessions"] if s["SessionName"] == "Race"]
+    with concurrent.futures.ThreadPoolExecutor(8) as pool: list(pool.map(lambda i: api("EventsSessionDetails", id=i), ids))
+
 def main():
+    events_app = D.track_events()
+    if not recent_event(events_app): print(f"no event at an IndyCar venue since {SINCE}; nothing to read"); return
     years = api("SeasonDropDown", id=SID)
     if not years: print("INDYCAR site unreadable"); return
-    events_app = D.track_events(); changed_results = False; touched = []
-    for yr in [y for y in years if y["Year"] in (str(now.year), str(now.year - 1))]:
+    changed_results = False; touched = []
+    wanted = [y for y in years if y["Year"] in (str(now.year), str(now.year - 1))]
+    prefetch(wanted)
+    for yr in wanted:
         evs = yr["Events"]
         for n, ev in enumerate(evs):
             sess = {s["SessionName"]: s["EventsSessionID"] for s in ev["Sessions"]}

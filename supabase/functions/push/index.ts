@@ -63,6 +63,16 @@ export function liveState(plan: any, now: number): { sig: string; state: any; st
   if (next) state.nextStart = apple(next.s);
   return { sig: `${pick.s}|${state.sessionName}|${on}|${state.nextName}`, state, stale: Math.floor((on ? pick.e : pick.s) / 1000) };
 }
+// the card's last content, sent with an "end" (Dec 5 2026: an end without content-state was accepted by Apple but the phone kept the card up)
+export function liveFinal(plan: any, now: number): any {
+  const all = (Array.isArray(plan) ? plan : []).filter((x: any) => x && Number.isFinite(x.s) && Number.isFinite(x.e) && typeof x.n === "string").sort((a: any, b: any) => a.s - b.s);
+  const done = all.filter((x: any) => x.e <= now), last = done[done.length - 1] || all[0], apple = (ms: number) => ms / 1000 - 978307200;
+  if (!last) return { sessionName: "", series: "", kind: "other", start: apple(now), end: apple(now), nextName: "", live: false };
+  const next = all.find((x: any) => x.s > now);
+  const st: any = { sessionName: last.n.slice(0, 80), series: String(last.r || "").slice(0, 60), kind: String(last.k || "other"), start: apple(last.s), end: apple(last.e), nextName: next ? next.n.slice(0, 80) : "", live: false };
+  if (next) st.nextStart = apple(next.s);
+  return st;
+}
 async function sendLive(token: string, aps: Record<string, unknown>): Promise<string> {
   const jwt = await apnsToken(); let dead = 0;
   for (const host of ["api.push.apple.com", "api.sandbox.push.apple.com"]) {
@@ -109,7 +119,7 @@ Deno.serve(async (req) => {
       const now = Date.now(), s = liveState(row.plan, now), at = `live_tokens?token=eq.${row.token}`;
       if (s && s.sig === row.sig) continue;
       let res = "retry";
-      try { res = await sendLive(row.token, s ? { timestamp: Math.floor(now / 1000), event: "update", "content-state": s.state, "stale-date": s.stale } : { timestamp: Math.floor(now / 1000), event: "end", "dismissal-date": Math.floor(now / 1000) }); } catch (e) { console.log("live send failed", String(e)); }
+      try { res = await sendLive(row.token, s ? { timestamp: Math.floor(now / 1000), event: "update", "content-state": s.state, "stale-date": s.stale } : { timestamp: Math.floor(now / 1000), event: "end", "content-state": liveFinal(row.plan, now), "dismissal-date": Math.floor(now / 1000) }); } catch (e) { console.log("live send failed", String(e)); }
       if (res === "dead") { count.dead++; await rest(at, { method: "DELETE" }); }
       else if (res === "ok" && s) { count.sent++; await rest(at, { method: "PATCH", body: JSON.stringify({ sig: s.sig }) }); }
       else if (res === "ok") { count.ended++; await rest(at, { method: "DELETE" }); }

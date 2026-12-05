@@ -29,7 +29,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Take a profile photo. It is shared only with your friends.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Trackside Pass uses your location to show where you are on the track map and give walking directions to seats, food and restrooms.</string>
+	<string>Choose Always so the live session card can appear on your lock screen when you arrive at a track, without opening the app. Your location is checked on your phone and is not sent to us.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Trackside Pass uses your location to show where you are on the track map and give walking directions to seats, food and restrooms.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

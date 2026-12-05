@@ -74,6 +74,34 @@ export function liveFinal(plan: any, now: number): any {
   if (next) st.nextStart = apple(next.s);
   return st;
 }
+// A track's timetable from the site, as a card plan (the same items the app makes). Used for phones that registered a track, so the app need not be open.
+const zoneMs = (d: string, t: string, tz: string) => {   // "2026-12-06" + "17:00" in the track's zone -> ms since 1970
+  const guess = Date.parse(`${d}T${t}:00Z`), fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const off = (ms: number) => { const p = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value])); return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`) - ms; };
+  return guess - off(guess - off(guess));
+};
+const MAIN_SERIES = /Formula 1|MotoGP$|WeatherTech|FIA WEC|NASCAR Cup|IndyCar|GT World Challenge/i;
+export function trackPlan(text: string, now: number): { plan: any[]; short: string } | null {
+  const tz = (/"tz":\s*"([^"]+)"/.exec(text) || [])[1], short = (/"short":\s*"([^"]+)"/.exec(text) || [])[1] || "", block = (/"sessions":\s*(\[[^\]]*\])/.exec(text) || [])[1];
+  if (!tz || !block) return null;
+  let list: any[]; try { list = JSON.parse(block); } catch (_) { return null; }
+  const plan = list.filter((x) => x && !x.fan && x.d && x.s && typeof x.n === "string").map((x) => {
+    const s = zoneMs(x.d, x.s, tz), guess = /Qualif|Shootout/i.test(x.n) ? 25 : /Race|8 Hour/i.test(x.n) ? 60 : /Practice|Test/i.test(x.n) ? 50 : 30;
+    let e = x.e ? zoneMs(x.d, x.e, tz) : s + (x.m || guess) * 60000; if (e <= s) e += 86400000;
+    const cut = x.n.indexOf(" - "), name = x.n.replace("WeatherTech Championship", "WeatherTech").replace("Michelin Pilot Challenge", "Pilot Challenge").replace("VP Racing SportsCar Challenge", "VP Challenge").replace(" - ", " \u00b7 ");
+    const series = cut < 0 ? "" : x.n.slice(cut + 3);
+    return { n: name, r: series, k: /qualif|shootout|superpole|hyperpole/i.test(x.n) ? "qualifying" : /practice/i.test(x.n) ? "practice" : /\brace\b|sprint|feature|hours? of/i.test(x.n) ? "race" : "other", s, e, p: MAIN_SERIES.test(series) ? 0 : 1 };
+  }).filter((x) => x.e > now - 3 * 3600000 && x.s < now + 36 * 3600000).sort((a, b) => a.s - b.s);
+  return { plan, short };
+}
+const planCache = new Map<string, { at: number; text: string }>();
+async function timetable(track: string, now: number) {
+  let hit = planCache.get(track);
+  if (!hit || now - hit.at > 5 * 60000) {
+    try { const r = await fetch(`https://tracksidepass.com/data/${encodeURIComponent(track)}.js`); if (!r.ok) return null; hit = { at: now, text: await r.text() }; planCache.set(track, hit); } catch (_) { return null; }
+  }
+  return trackPlan(hit.text, now);
+}
 async function sendLive(token: string, aps: Record<string, unknown>): Promise<string> {
   const jwt = await apnsToken(); let dead = 0;
   for (const host of ["api.push.apple.com", "api.sandbox.push.apple.com"]) {
@@ -113,11 +141,13 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify(res), { headers: { "Content-Type": "application/json" } });
   }
   if (input.live) {     // lock screen cards (called every minute by pg_cron while any card is registered)
-    const r = await rest(`live_tokens?expires_at=gt.${new Date().toISOString()}&select=token,plan,sig&limit=1000`);
-    const rows: { token: string; plan: unknown; sig: string }[] = r.ok ? await r.json() : [];
+    const r = await rest(`live_tokens?expires_at=gt.${new Date().toISOString()}&select=token,plan,sig,track,start_token&limit=1000`);
+    const rows: { token: string; plan: unknown; sig: string; track: string; start_token: string | null }[] = r.ok ? await r.json() : [];
     const count = { cards: rows.length, sent: 0, ended: 0, dead: 0 };
     for (const row of rows) {
-      const now = Date.now(), s = liveState(row.plan, now), at = `live_tokens?token=eq.${row.token}`;
+      const now = Date.now(), at = `live_tokens?token=eq.${row.token}`;
+      if (row.start_token) { const t = await timetable(row.track, now); if (!t) continue; row.plan = t.plan; }   // the site's timetable as it is now
+      const s = liveState(row.plan, now);
       if (s && s.sig === row.sig) continue;
       let res = "retry";
       try { res = await sendLive(row.token, s ? { timestamp: Math.floor(now / 1000), event: "update", "content-state": s.state, "stale-date": s.stale } : { timestamp: Math.floor(now / 1000), event: "end", "content-state": liveFinal(row.plan, now), "dismissal-date": Math.floor(now / 1000) }); } catch (e) { console.log("live send failed", String(e)); }
@@ -125,26 +155,26 @@ Deno.serve(async (req) => {
       else if (res === "ok" && s) { count.sent++; await rest(at, { method: "PATCH", body: JSON.stringify({ sig: s.sig }) }); }
       else if (res === "ok") { count.ended++; await rest(at, { method: "DELETE" }); }
     }
-    // push-to-start (iPhone build 13+): start a card on a phone at the track when a session goes on track, once per session, and never on a phone whose card is up
-    const iso = new Date().toISOString(), sr = await rest(`live_start?expires_at=gt.${iso}&select=token,track,plan,started&limit=1000`);
-    const starts: { token: string; track: string; plan: unknown; started: number }[] = sr.ok ? await sr.json() : [];
+    // push-to-start (iPhone build 13+): a phone registered for a track (arrived there, or "I'm going") gets a card when a session goes on track,
+    // once per session, and never while it has a card up
+    const iso = new Date().toISOString(), sr = await rest(`live_start?expires_at=gt.${iso}&from_at=lte.${iso}&select=token,track,started&order=created_at.desc&limit=2000`);
+    const starts: { token: string; track: string; started: number }[] = sr.ok ? await sr.json() : [];
     const st = { phones: starts.length, started: 0 };
     if (starts.length) {
       const ur = await rest(`live_tokens?expires_at=gt.${iso}&start_token=not.is.null&select=start_token&limit=2000`);
       const up = new Set<string>(ur.ok ? (await ur.json()).map((x: any) => x.start_token) : []);
-      const names: Record<string, string> = {};
       for (const row of ur.ok ? starts : []) {
-        const now = Date.now(), s = liveState(row.plan, now);
-        if (!s || !s.state.live || up.has(row.token)) continue;
+        if (up.has(row.token)) continue;
+        const now = Date.now(), t = await timetable(row.track, now), s = t && liveState(t.plan, now);
+        if (!t || !s || !s.state.live) continue;
         const ps = Math.round((s.state.start + 978307200) * 1000);
         if (Number(row.started) >= ps) continue;
-        const short = names[row.track] ||= await trackShort(row.track);
+        const short = t.short || row.track, at = `live_start?token=eq.${row.token}&track=eq.${row.track}`;
         let res = "retry";
         try { res = await sendLive(row.token, { timestamp: Math.floor(now / 1000), event: "start", "attributes-type": "LiveSessionAttributes", attributes: { trackId: row.track, track: short },
           "content-state": s.state, "stale-date": s.stale, alert: { title: s.state.sessionName, body: `On track now at ${short}` } }); } catch (e) { console.log("live start failed", String(e)); }
-        const at = `live_start?token=eq.${row.token}`;
-        if (res === "ok") { st.started++; await rest(at, { method: "PATCH", body: JSON.stringify({ started: ps }) }); }
-        else if (res === "dead") await rest(at, { method: "DELETE" });
+        if (res === "ok") { st.started++; up.add(row.token); await rest(at, { method: "PATCH", body: JSON.stringify({ started: ps }) }); }
+        else if (res === "dead") await rest(`live_start?token=eq.${row.token}`, { method: "DELETE" });
       }
     }
     return new Response(JSON.stringify({ live: count, start: st }), { headers: { "Content-Type": "application/json" } });

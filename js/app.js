@@ -31,6 +31,7 @@ const K={
   rainAlerts:"paddock:rainAlerts",    /* "0" = rain alerts switched off (the server also keeps the choice: profiles.rain_alerts) */
   recapHome:"paddock:recapHome",      /* weekend recap cards on Home that were dismissed ("track|date") */
   fakeAt:"paddock:fakeAt",            /* TESTING: pretend the phone is at this track (id) for opening the hub, session alerts and the Live Activity; never for the Passport */
+  liveAuto:"paddock:liveAuto",        /* 1: the "show the card by itself" offer has been answered */
   liveAct:"paddock:liveAct",          /* the lock screen Live Activity for the track I am at (iPhone app, default on) */
   raceAlerts:"paddock:raceAlerts",    /* alert for the main race of every series I follow, wherever I am (default on) */
   recapNotif:"paddock:recapNotif",    /* Monday morning: the weekend recap is ready (default on) */
@@ -149,7 +150,7 @@ const GO_KEY=K.going;
 function goingList(){ try{ return JSON.parse(localStorage.getItem(GO_KEY)||"[]"); }catch(e){ return []; } }
 const goKey=(t,e)=>t.id+"|"+e.d+"|"+e.e;
 function isGoing(t,e){ return goingList().includes(goKey(t,e)); }
-function setGoing(t,e,on){ if(on&&typeof uTrack==="function") uTrack("going",t.id); let l=goingList().filter(k=>k!==goKey(t,e)); if(on) l.push(goKey(t,e)); try{ localStorage.setItem(GO_KEY,JSON.stringify(l)); }catch(x){} setTimeout(()=>{ scheduleGoingReminders(on); scheduleRecapPush(false); if(on) offlineEnsure("going",t); },0); if(on) setTimeout(()=>offerLocation(t),700); }
+function setGoing(t,e,on){ if(on&&typeof uTrack==="function") uTrack("going",t.id); let l=goingList().filter(k=>k!==goKey(t,e)); if(on) l.push(goKey(t,e)); try{ localStorage.setItem(GO_KEY,JSON.stringify(l)); }catch(x){} setTimeout(()=>{ scheduleGoingReminders(on); scheduleRecapPush(false); if(on) offlineEnsure("going",t); liveAutoSetup(); },0); if(on) setTimeout(()=>offerLocation(t),700); }
 /* Starred sessions: tap the star on a session to get an alert 10 minutes before it (works anywhere, not just at the track,
    because you picked that session yourself). The star list is on this phone; alerts are the iPhone app's own notifications. */
 const STAR_KEY=K.stars, STAR_ID_BASE=2000, PICK_ID_BASE=3000;   /* notification ids: sessions 1-60, going 1000+, stars 2000-2999, pick reminders 3000-3099 */
@@ -2398,6 +2399,7 @@ function forgetSpot(){
   closeSheet(); renderSpot(); if(mode) refreshMode(false); toast("Spot forgotten.");
 }
 function routeToSpot(){ if(!getSpot()||!cur.route){ toast("Directions aren\'t available on this track yet."); return; } routeDest="spot"; following=false; devHeading=null; const sel=document.getElementById("dirFrom"); const os=routeOrigins(); sel.innerHTML=os.map(o=>`<option value="${o.v}">${o.l}</option>`).join(""); sel.value=os[0].v; const w=document.getElementById("dirWalk"); if(w) w.textContent="Start walking"; showSheet("shDir"); computeRoute(); }
+setTimeout(()=>{ liveAutoSetup(); },2500); setTimeout(()=>{ liveAutoOffer(); },9000);   /* iPhone app only */
 /* developer unlock (prototype stand-in for an editor role) */
 let devTaps=0, devTimer=null;
 function isDev(){ try{ return localStorage.getItem(K.dev)==="1"||location.hash==="#dev"; }catch(e){ return location.hash==="#dev"; } }
@@ -2927,7 +2929,7 @@ let atTrackNow=null, liveActAt=0;
 const LIVE_GAP_MIN=10, LIVE_LEAD_MIN=15;   /* LIVE_LEAD_MIN: with the app open this long before a session, a "starts in" card goes up */   /* the lock screen card stays between two sessions only when the next starts within this many minutes of the last one ending */
 function liveSessionPlugin(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LiveSession)||null; }
 function liveActOn(){ return LSget(K.liveAct,"1")!=="0"; }
-function toggleLiveAct(){ const on=!liveActOn(); LSset(K.liveAct,on?"1":"0"); renderSettingsMore(); if(!on){ const P=liveSessionPlugin(); if(P) P.end().catch(()=>{}); } else { liveActivitySync(atTrackNow); } toast(on?"Live Activity on: it shows on the lock screen when you are at a track.":"Live Activity off."); }
+function toggleLiveAct(){ const on=!liveActOn(); LSset(K.liveAct,on?"1":"0"); renderSettingsMore(); setTimeout(()=>{ liveAutoSetup(); if(on) liveAutoOffer(); },0); if(!on){ const P=liveSessionPlugin(); if(P) P.end().catch(()=>{}); } else { liveActivitySync(atTrackNow); } toast(on?"Live Activity on: it shows on the lock screen when you are at a track.":"Live Activity off."); }
 let liveDbg="Not run yet since the app opened.";
 function liveSay(m){ liveDbg=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"})+" "+m; const el=document.getElementById("abLive"); if(el) el.textContent=liveDbg; }
 /* Updates while the phone is locked (iPhone build 11+): the card's push token and the day's sessions go to our database (register_live, works signed out) and the
@@ -2939,27 +2941,52 @@ async function liveRegister(token){
   liveSent=sig; try{ const r=await liveRpc("register_live",body); if(!r.ok){ liveSent=""; liveSay("card is up, but lock screen updates are not set up on the server ("+r.status+")."); } }catch(e){ liveSent=""; }
 }
 function liveForget(){ if(liveTok) liveRpc("unregister_live",{p_token:liveTok}).catch(()=>{}); liveTok=null; liveSent=""; livePlan=null; }
-function liveListen(P){ if(liveHeard||!P.addListener) return; liveHeard=true; P.addListener("liveToken",d=>{ if(d&&livePlan&&d.trackId===livePlan.track) liveRegister(d.token); });
-  P.addListener("liveStartToken",d=>{ if(d&&d.token&&d.token!==liveStartTok){ liveStartTok=d.token; liveStartSent=""; if(liveStartPlan) liveStartRegister(); } }); }
-/* Push-to-start (iPhone build 13+, iOS 17.2+, Dec 5 2026): the phone's ONE start token is registered with the day's sessions while you are at a track, so the
-   server can start the card when a session goes on track with the app closed (supabase/live_start.sql, the start part of the `live` job in the push function).
-   The phone itself ties each card to this token (LiveStartWatcher in LiveSessionPlugin.swift), so a phone never gets two cards. */
-let liveStartTok="", liveStartSent="", liveStartPlan=null, liveStartInit=false;
-async function liveStartSetup(P){
-  if(liveStartInit||!P.setServer) return; liveStartInit=true;
-  try{ await P.setServer({url:SB.url,key:SB.key}); const r=await P.startToken(); if(r&&r.token) liveStartTok=r.token; }catch(e){}
+function liveListen(P){ if(liveHeard||!P.addListener) return; liveHeard=true; P.addListener("liveToken",d=>{ if(d&&livePlan&&d.trackId===livePlan.track) liveRegister(d.token); }); }
+/* The card without opening the app (iPhone build 13+, iOS 17.2+, Dec 5 2026). The phone (LiveArrival in LiveSessionPlugin.swift) registers a track with our
+   database when it arrives there ("Always" location), from the arrival notification ("While Using"), or ahead of time for a weekend marked "I'm going";
+   the push function then starts, moves and ends the cards from the track's timetable. The web app only hands the phone what it needs. */
+function liveAutoData(){
+  const today=localToday(), last=addDays(today,60), going=goingList(), places=[], go=[];
+  TRACKS.forEach(t=>{ if(!t.geo) return; const windows=[];
+    (t.events||[]).forEach(e=>{ if(eventEnd(e)<addDays(today,-1)||e.d>last) return;
+      const from=Date.parse(e.d+"T00:00:00")-12*3600000, until=Date.parse(eventEnd(e)+"T23:59:00")+12*3600000;
+      windows.push([from,until]); if(going.includes(goKey(t,e))) go.push({id:t.id,from,until}); });
+    if(windows.length) places.push({id:t.id,name:t.short,lat:(t.geo.n+t.geo.s)/2,lon:(t.geo.w+t.geo.e)/2,windows}); });
+  return {places,going:go};
 }
-async function liveStartRegister(){
-  if(!liveStartTok||!liveStartPlan) return; const body={p_token:liveStartTok,p_track:liveStartPlan.track,p_plan:liveStartPlan.plan}, sig=JSON.stringify(body); if(sig===liveStartSent) return;
-  liveStartSent=sig; try{ const r=await liveRpc("register_live_start",body); if(!r.ok) liveStartSent=""; }catch(e){ liveStartSent=""; }
+async function liveAutoSetup(){
+  const P=liveSessionPlugin(); if(!P||!P.configure) return;
+  try{ const sup=await P.supported(); if(!sup||!sup.auto) return; await P.configure({url:SB.url,key:SB.key,on:liveActOn(),...liveAutoData()}); }catch(e){}
 }
-function liveStartForget(){ if(liveStartPlan&&liveStartTok) liveRpc("unregister_live_start",{p_token:liveStartTok}).catch(()=>{}); liveStartPlan=null; liveStartSent=""; }
+/* asked once, in plain words, before the phone's own location prompts */
+async function liveAutoOffer(force){
+  const P=liveSessionPlugin(); if(!P||!P.requestAuto||!liveActOn()) return;
+  try{ const sup=await P.supported(); if(!sup||!sup.auto) return; const st=await P.autoStatus(); if(!force&&(st.location==="always"||LSget(K.liveAuto,"")==="1")) return; }catch(e){ return; }
+  if(!force&&!document.getElementById("infoModal").hidden) return;
+  setInfo(`<div class="mkick">Lock screen card</div><h3 id="infoTitle">Show it by itself when you arrive?</h3><p>With location set to <b>Always</b>, your phone notices when you arrive at a track on a race weekend and puts the session on your lock screen, even if you have not opened the app. Your location is checked on your phone and is not sent to us; only the name of the track is.</p><p>With "While Using" you get a notification when you arrive instead. Weekends you mark "I'm going" work without location.</p><div class="rcpBtns"><button class="btn" onclick="liveAutoAccept()">Turn it on</button><button class="btn quiet" onclick="LSset(K.liveAuto,'1');closeInfo()">Not now</button></div>`);
+}
+async function liveAutoAccept(){
+  LSset(K.liveAuto,"1"); closeInfo(); const P=liveSessionPlugin(); if(!P) return;
+  await liveAutoSetup(); try{ await P.requestAuto(); }catch(e){}
+  toast("If your phone asks, choose Always Allow. You can change it later in the phone's settings.");
+}
+async function liveTestHere(on){
+  const P=liveSessionPlugin(); if(!P||!P.testPlace){ toast("Needs iPhone build 13 or later."); return; }
+  const run=async(c)=>{ await liveAutoSetup(); await P.testPlace(on?{trackId:"yas-marina",lat:c.latitude,lon:c.longitude}:{}); setTimeout(liveStatusShow,1500); toast(on?"Test circle set here (Abu Dhabi times).":"Test circle removed."); };
+  if(!on) return run(); navigator.geolocation.getCurrentPosition(p=>run(p.coords),()=>toast("No location."),{timeout:15000,maximumAge:0});
+}
+async function liveStatusShow(){
+  const P=liveSessionPlugin(), el=document.getElementById("abAuto"); if(!el) return; if(!P||!P.autoStatus){ el.textContent="needs iPhone build 13."; return; }
+  try{ const s=await P.autoStatus(); el.textContent=`location ${s.location}; watching ${s.watching}; start token ${s.token?"yes":"no"}; wanted: ${s.tracks||"none"}; on server: ${s.registered||"none"}${s.test?"; test circle: "+s.test:""}`; }catch(e){ el.textContent=String(e).slice(0,100); }
+}
 async function liveActivitySync(t){   /* t: the track the phone is at, null when it is not at one, undefined when the location is unknown (then nothing changes) */
   const P=liveSessionPlugin(); if(!P){ liveSay("not the iPhone app (no Live Activity plugin)."); return; } if(t===undefined){ liveSay("no location yet."); return; }
   const stop=async()=>{ liveForget(); try{ await P.end(); }catch(e){} };
-  if(!t){ liveSay("not at a track, so no Live Activity."); liveStartForget(); await stop(); return; }
-  if(!liveActOn()){ liveSay("switched off in Settings."); liveStartForget(); await stop(); return; }
-  let sup=null; try{ sup=await P.supported(); }catch(e){} if(sup&&sup.ok===false){ liveSay("iOS has Live Activities turned off for this app (Settings > Trackside Pass > Live Activities)."); return; }
+  let sup=null; try{ sup=await P.supported(); }catch(e){}
+  if(!liveActOn()){ liveSay("switched off in Settings."); await liveAutoSetup(); await stop(); return; }
+  if(!t){   /* build 13+: the phone ends only cards for tracks it no longer wants (a card for an "I'm going" weekend stays) */
+    liveSay("not at a track."); if(sup&&sup.auto){ liveForget(); try{ await P.departed(); }catch(e){} } else await stop(); return; }
+  if(sup&&sup.ok===false){ liveSay("iOS has Live Activities turned off for this app (Settings > Trackside Pass > Live Activities)."); return; }
   /* At the track the WHOLE weekend is followed: every series on the timetable, support series included, whether or not you follow it (Dec 4 2026: F2 qualifying
      was skipped for F1 practice two hours later). Fan events only when starred. What is on track leads; otherwise whatever comes next. */
   const canPush=!!(sup&&sup.push), now=new Date(), rank=orderedChamps().map(c=>c.id), all=sessionsAllOf(t).filter(s=>!s.fan||isStarred(t,s)), ss=all.filter(s=>s.end>now)
@@ -2969,9 +2996,7 @@ async function liveActivitySync(t){   /* t: the track the phone is at, null when
      Same rule on the server (liveState in supabase/functions/push/index.ts), which moves the card while the phone is locked. */
   const pos=x=>{ const i=x.c?rank.indexOf(x.c.id):-1; return i<0?99:i; };
   const item=x=>{ const k=sessTint(x.s.n).trim(); return {n:shortName(x.s.n),r:x.c?x.c.name:(x.s.n.split(" - ")[1]||""),k:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(x.s.n)?"practice":"other",s:+x.s.start,e:+x.s.end,p:pos(x)}; };
-  if(sup&&sup.pushStart){ liveListen(P); await liveStartSetup(P);
-    const sp=all.filter(s=>s.end>now-3*3600000&&s.start-now<=20*3600000).sort((a,b)=>a.start-b.start).slice(0,40);
-    if(sp.length){ liveStartPlan={track:t.id,plan:sp.map(s=>{ const sr=seriesFor(s.n); return item({s,c:sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null}); })}; liveStartRegister(); } }
+  if(sup&&sup.auto){ await liveAutoSetup(); const f=focusAt(t); try{ await P.arrived({trackId:t.id,until:f?Date.parse(f.end+"T23:59:00")+12*3600000:0}); }catch(e){} }
   const live=ss.filter(x=>x.s.start<=now), lastEnd=Math.max(0,...all.filter(s=>s.end<=now).map(s=>+s.end)), nxt=ss.find(x=>x.s.start>now);
   const bridge=!live.length&&nxt&&lastEnd&&now-lastEnd<3*3600000&&nxt.s.start-lastEnd<=LIVE_GAP_MIN*60000?[nxt]:[];
   /* Dec 5 2026: iOS only lets a card START while the app is open, so with the app open in the LIVE_LEAD_MIN before a session a "starts in" card goes up
@@ -3465,6 +3490,7 @@ document.addEventListener("visibilitychange",updateWake);
 /* about, and a way to fetch the newest version without deleting the app */
 function renderAbout(){
   { const el=document.getElementById("abLive"); if(el) el.textContent=liveDbg; }
+  liveStatusShow();
   { const sel=document.getElementById("fakeAtSel"); if(sel){ sel.innerHTML='<option value="">Off: use my real location</option>'+TRACKS.slice().sort((a,b)=>a.short.localeCompare(b.short)).map(t=>`<option value="${t.id}">${esc(t.short)}</option>`).join(""); sel.value=LSget(K.fakeAt,""); } }
   { const o=document.getElementById("abOff"); if(o){ o.textContent="Checking…"; offlineCheck(true).then(s=>{ o.textContent=offlineLine(s); }); } }
   const v=document.getElementById("abVer"), d=document.getElementById("abData");

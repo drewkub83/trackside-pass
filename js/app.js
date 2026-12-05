@@ -2939,12 +2939,26 @@ async function liveRegister(token){
   liveSent=sig; try{ const r=await liveRpc("register_live",body); if(!r.ok){ liveSent=""; liveSay("card is up, but lock screen updates are not set up on the server ("+r.status+")."); } }catch(e){ liveSent=""; }
 }
 function liveForget(){ if(liveTok) liveRpc("unregister_live",{p_token:liveTok}).catch(()=>{}); liveTok=null; liveSent=""; livePlan=null; }
-function liveListen(P){ if(liveHeard||!P.addListener) return; liveHeard=true; P.addListener("liveToken",d=>{ if(d&&livePlan&&d.trackId===livePlan.track) liveRegister(d.token); }); }
+function liveListen(P){ if(liveHeard||!P.addListener) return; liveHeard=true; P.addListener("liveToken",d=>{ if(d&&livePlan&&d.trackId===livePlan.track) liveRegister(d.token); });
+  P.addListener("liveStartToken",d=>{ if(d&&d.token&&d.token!==liveStartTok){ liveStartTok=d.token; liveStartSent=""; if(liveStartPlan) liveStartRegister(); } }); }
+/* Push-to-start (iPhone build 13+, iOS 17.2+, Dec 5 2026): the phone's ONE start token is registered with the day's sessions while you are at a track, so the
+   server can start the card when a session goes on track with the app closed (supabase/live_start.sql, the start part of the `live` job in the push function).
+   The phone itself ties each card to this token (LiveStartWatcher in LiveSessionPlugin.swift), so a phone never gets two cards. */
+let liveStartTok="", liveStartSent="", liveStartPlan=null, liveStartInit=false;
+async function liveStartSetup(P){
+  if(liveStartInit||!P.setServer) return; liveStartInit=true;
+  try{ await P.setServer({url:SB.url,key:SB.key}); const r=await P.startToken(); if(r&&r.token) liveStartTok=r.token; }catch(e){}
+}
+async function liveStartRegister(){
+  if(!liveStartTok||!liveStartPlan) return; const body={p_token:liveStartTok,p_track:liveStartPlan.track,p_plan:liveStartPlan.plan}, sig=JSON.stringify(body); if(sig===liveStartSent) return;
+  liveStartSent=sig; try{ const r=await liveRpc("register_live_start",body); if(!r.ok) liveStartSent=""; }catch(e){ liveStartSent=""; }
+}
+function liveStartForget(){ if(liveStartPlan&&liveStartTok) liveRpc("unregister_live_start",{p_token:liveStartTok}).catch(()=>{}); liveStartPlan=null; liveStartSent=""; }
 async function liveActivitySync(t){   /* t: the track the phone is at, null when it is not at one, undefined when the location is unknown (then nothing changes) */
   const P=liveSessionPlugin(); if(!P){ liveSay("not the iPhone app (no Live Activity plugin)."); return; } if(t===undefined){ liveSay("no location yet."); return; }
   const stop=async()=>{ liveForget(); try{ await P.end(); }catch(e){} };
-  if(!t){ liveSay("not at a track, so no Live Activity."); await stop(); return; }
-  if(!liveActOn()){ liveSay("switched off in Settings."); await stop(); return; }
+  if(!t){ liveSay("not at a track, so no Live Activity."); liveStartForget(); await stop(); return; }
+  if(!liveActOn()){ liveSay("switched off in Settings."); liveStartForget(); await stop(); return; }
   let sup=null; try{ sup=await P.supported(); }catch(e){} if(sup&&sup.ok===false){ liveSay("iOS has Live Activities turned off for this app (Settings > Trackside Pass > Live Activities)."); return; }
   /* At the track the WHOLE weekend is followed: every series on the timetable, support series included, whether or not you follow it (Dec 4 2026: F2 qualifying
      was skipped for F1 practice two hours later). Fan events only when starred. What is on track leads; otherwise whatever comes next. */
@@ -2953,15 +2967,18 @@ async function liveActivitySync(t){   /* t: the track the phone is at, null when
   /* Dec 5 2026 (owner): the card comes on when a session STARTS, not hours before (it counted down 7 h to an AZM GT race). Between sessions it stays, showing
      what is next, only when the next one starts within LIVE_GAP_MIN of the last one ending; a longer gap ends it, and the next start brings it back.
      Same rule on the server (liveState in supabase/functions/push/index.ts), which moves the card while the phone is locked. */
+  const pos=x=>{ const i=x.c?rank.indexOf(x.c.id):-1; return i<0?99:i; };
+  const item=x=>{ const k=sessTint(x.s.n).trim(); return {n:shortName(x.s.n),r:x.c?x.c.name:(x.s.n.split(" - ")[1]||""),k:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(x.s.n)?"practice":"other",s:+x.s.start,e:+x.s.end,p:pos(x)}; };
+  if(sup&&sup.pushStart){ liveListen(P); await liveStartSetup(P);
+    const sp=all.filter(s=>s.end>now-3*3600000&&s.start-now<=20*3600000).sort((a,b)=>a.start-b.start).slice(0,40);
+    if(sp.length){ liveStartPlan={track:t.id,plan:sp.map(s=>{ const sr=seriesFor(s.n); return item({s,c:sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null}); })}; liveStartRegister(); } }
   const live=ss.filter(x=>x.s.start<=now), lastEnd=Math.max(0,...all.filter(s=>s.end<=now).map(s=>+s.end)), nxt=ss.find(x=>x.s.start>now);
   const bridge=!live.length&&nxt&&lastEnd&&now-lastEnd<3*3600000&&nxt.s.start-lastEnd<=LIVE_GAP_MIN*60000?[nxt]:[];
   /* Dec 5 2026: iOS only lets a card START while the app is open, so with the app open in the LIVE_LEAD_MIN before a session a "starts in" card goes up
      (the server then turns it live at the start). Not when the session before ended inside that window: the 10-minute gap rule decides those. */
   const lead=!live.length&&!bridge.length&&nxt&&nxt.s.start-now<=LIVE_LEAD_MIN*60000&&!(lastEnd>nxt.s.start-LIVE_LEAD_MIN*60000)?[nxt]:[];
   if(!live.length&&!bridge.length&&!lead.length){ liveSay(`at ${t.short}, nothing on track${nxt?" (next "+shortName(nxt.s.n)+" at "+nxt.s.start.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+")":""}.`); await stop(); return; }
-  const pos=x=>{ const i=x.c?rank.indexOf(x.c.id):-1; return i<0?99:i; };
   const pick=live.length?live.slice().sort((a,b)=>pos(a)-pos(b)||b.s.start-a.s.start)[0]:(bridge[0]||lead[0]), nx=ss.find(x=>x.s!==pick.s&&x.s.start>pick.s.start);
-  const item=x=>{ const k=sessTint(x.s.n).trim(); return {n:shortName(x.s.n),r:x.c?x.c.name:(x.s.n.split(" - ")[1]||""),k:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(x.s.n)?"practice":"other",s:+x.s.start,e:+x.s.end,p:pos(x)}; };
   const it=item(pick);
   if(canPush){ liveListen(P); livePlan={track:t.id,plan:all.filter(s=>s.end>now-3*3600000&&s.start-now<=12*3600000).sort((a,b)=>a.start-b.start).slice(0,40).map(s=>{ const sr=seriesFor(s.n); return item({s,c:sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null}); })}; }
   try{ const r=await P.sync({trackId:t.id,track:t.short,sessionName:it.n,series:it.r,kind:it.k,startMs:it.s,endMs:it.e,live:pick.s.start<=now,

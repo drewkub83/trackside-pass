@@ -125,7 +125,29 @@ Deno.serve(async (req) => {
       else if (res === "ok" && s) { count.sent++; await rest(at, { method: "PATCH", body: JSON.stringify({ sig: s.sig }) }); }
       else if (res === "ok") { count.ended++; await rest(at, { method: "DELETE" }); }
     }
-    return new Response(JSON.stringify({ live: count }), { headers: { "Content-Type": "application/json" } });
+    // push-to-start (iPhone build 13+): start a card on a phone at the track when a session goes on track, once per session, and never on a phone whose card is up
+    const iso = new Date().toISOString(), sr = await rest(`live_start?expires_at=gt.${iso}&select=token,track,plan,started&limit=1000`);
+    const starts: { token: string; track: string; plan: unknown; started: number }[] = sr.ok ? await sr.json() : [];
+    const st = { phones: starts.length, started: 0 };
+    if (starts.length) {
+      const ur = await rest(`live_tokens?expires_at=gt.${iso}&start_token=not.is.null&select=start_token&limit=2000`);
+      const up = new Set<string>(ur.ok ? (await ur.json()).map((x: any) => x.start_token) : []);
+      const names: Record<string, string> = {};
+      for (const row of ur.ok ? starts : []) {
+        const now = Date.now(), s = liveState(row.plan, now);
+        if (!s || !s.state.live || up.has(row.token)) continue;
+        const ps = Math.round((s.state.start + 978307200) * 1000);
+        if (Number(row.started) >= ps) continue;
+        const short = names[row.track] ||= await trackShort(row.track);
+        let res = "retry";
+        try { res = await sendLive(row.token, { timestamp: Math.floor(now / 1000), event: "start", "attributes-type": "LiveSessionAttributes", attributes: { trackId: row.track, track: short },
+          "content-state": s.state, "stale-date": s.stale, alert: { title: s.state.sessionName, body: `On track now at ${short}` } }); } catch (e) { console.log("live start failed", String(e)); }
+        const at = `live_start?token=eq.${row.token}`;
+        if (res === "ok") { st.started++; await rest(at, { method: "PATCH", body: JSON.stringify({ started: ps }) }); }
+        else if (res === "dead") await rest(at, { method: "DELETE" });
+      }
+    }
+    return new Response(JSON.stringify({ live: count, start: st }), { headers: { "Content-Type": "application/json" } });
   }
   if (input.rain) {     // rain alerts (called every 5 minutes by pg_cron, see schema.sql)
     const r = await rest("rpc/rain_candidates", { method: "POST", body: "{}" });

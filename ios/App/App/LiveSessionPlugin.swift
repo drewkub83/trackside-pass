@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Capacitor
 import ActivityKit
 
@@ -11,27 +12,49 @@ public class LiveSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "supported", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startToken", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setServer", returnType: CAPPluginReturnPromise)
     ]
+
+    override public func load() {
+        LiveStartWatcher.shared.plugin = self
+        LiveStartWatcher.shared.begin()
+    }
+
+    /// The phone's push-to-start token (iOS 17.2+), or "" before iOS has given one.
+    @objc func startToken(_ call: CAPPluginCall) { call.resolve(["token": UserDefaults.standard.string(forKey: LiveStartWatcher.startKey) ?? ""]) }
+
+    /// Where the phone sends the token of a card Apple started (the app may be closed then): the Supabase address and its public key.
+    @objc func setServer(_ call: CAPPluginCall) {
+        if let u = call.getString("url"), let k = call.getString("key") { UserDefaults.standard.set(u, forKey: "liveSbUrl"); UserDefaults.standard.set(k, forKey: "liveSbKey") }
+        call.resolve()
+    }
 
     @objc func supported(_ call: CAPPluginCall) {
         // "push" tells the web app this build can be updated while the phone is locked
-        if #available(iOS 16.2, *) { call.resolve(["ok": ActivityAuthorizationInfo().areActivitiesEnabled, "push": true]) } else { call.resolve(["ok": false]) }
+        var pushStart = false
+        if #available(iOS 17.2, *) { pushStart = true }
+        if #available(iOS 16.2, *) { call.resolve(["ok": ActivityAuthorizationInfo().areActivitiesEnabled, "push": true, "pushStart": pushStart]) } else { call.resolve(["ok": false]) }
     }
 
     private var watched = Set<String>()
 
     /// Hands each activity's push token (and any new one) to JavaScript as a "liveToken" event.
     @available(iOS 16.2, *)
-    @MainActor private func watch(_ activity: Activity<LiveSessionAttributes>) {
+    @MainActor func watch(_ activity: Activity<LiveSessionAttributes>) {
         guard watched.insert(activity.id).inserted else { return }
         let trackId = activity.attributes.trackId
         Task { [weak self] in
-            for await data in activity.pushTokenUpdates { self?.notifyListeners("liveToken", data: ["token": Self.hex(data), "trackId": trackId]) }
+            for await data in activity.pushTokenUpdates {
+                let token = Self.hex(data)
+                self?.notifyListeners("liveToken", data: ["token": token, "trackId": trackId])
+                LiveStartWatcher.shared.linkCard(token)
+            }
         }
     }
 
-    private static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
+    static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
 
     @available(iOS 16.2, *)
     private func answer(_ call: CAPPluginCall, _ state: String, _ activity: Activity<LiveSessionAttributes>) async {
@@ -80,5 +103,53 @@ public class LiveSessionPlugin: CAPPlugin, CAPBridgedPlugin {
             for a in Activity<LiveSessionAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
             call.resolve()
         }
+    }
+}
+
+/// Push-to-start (iOS 17.2+, Dec 5 2026). Started from AppDelegate, so it also runs when iOS wakes the app in the background for a card Apple started.
+/// It keeps the phone's push-to-start token (the web app registers it with the day's sessions while you are at a track), and sends every card's update
+/// token to `register_live_pushed`, which ties the card to this phone so the server can move it along and end it, with no web page running.
+final class LiveStartWatcher {
+    static let shared = LiveStartWatcher()
+    static let startKey = "liveStartToken"
+    weak var plugin: LiveSessionPlugin?
+    private var begun = false
+
+    func begin() {
+        guard !begun else { return }
+        begun = true
+        if #available(iOS 17.2, *) {
+            Task {
+                for await data in Activity<LiveSessionAttributes>.pushToStartTokenUpdates {
+                    let token = LiveSessionPlugin.hex(data)
+                    UserDefaults.standard.set(token, forKey: Self.startKey)
+                    self.plugin?.notifyListeners("liveStartToken", data: ["token": token])
+                }
+            }
+        }
+        if #available(iOS 16.2, *) {
+            Task {
+                for await activity in Activity<LiveSessionAttributes>.activityUpdates {
+                    if let p = self.plugin { await p.watch(activity) }
+                    else { Task { for await data in activity.pushTokenUpdates { self.linkCard(LiveSessionPlugin.hex(data)) } } }
+                }
+            }
+        }
+    }
+
+    /// Ties a card's update token to this phone's push-to-start row on the server (a no-op until both are known).
+    func linkCard(_ token: String) {
+        let d = UserDefaults.standard
+        guard let start = d.string(forKey: Self.startKey), !start.isEmpty, let base = d.string(forKey: "liveSbUrl"), let key = d.string(forKey: "liveSbKey"),
+              let url = URL(string: base + "/rest/v1/rpc/register_live_pushed") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["p_start": start, "p_token": token])
+        let app = UIApplication.shared
+        var bg: UIBackgroundTaskIdentifier = .invalid
+        DispatchQueue.main.async { bg = app.beginBackgroundTask { app.endBackgroundTask(bg) } }
+        URLSession.shared.dataTask(with: req) { _, _, _ in DispatchQueue.main.async { if bg != .invalid { app.endBackgroundTask(bg) } } }.resume()
     }
 }

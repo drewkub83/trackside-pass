@@ -7,7 +7,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Lock screen card: follow the push-to-start token and every card (also one Apple starts while the app is closed, Dec 5 2026)
+        LiveStartWatcher.shared.begin()
         return true
     }
 

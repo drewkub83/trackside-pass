@@ -4,7 +4,7 @@
   "indycar": "ok",
   "gtwca": "ok",
   "gtwce": "ok",
-  "f1": "ok",
+  "f1": "unreachable: HTTP Error 403: Forbidden",
   "nascar": "ok",
   "motogp": "ok"
  },

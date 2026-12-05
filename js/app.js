@@ -2924,6 +2924,7 @@ async function schedulePickReminders(ask){
    only while the phone's location puts it at a track (whereAmI) and ended when it does not, so at home there is never one. A session is shown from 45
    minutes before it starts until it ends; every series on that weekend's timetable counts. ---- */
 let atTrackNow=null, liveActAt=0;
+const LIVE_GAP_MIN=10;   /* the lock screen card stays between two sessions only when the next starts within this many minutes of the last one ending */
 function liveSessionPlugin(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LiveSession)||null; }
 function liveActOn(){ return LSget(K.liveAct,"1")!=="0"; }
 function toggleLiveAct(){ const on=!liveActOn(); LSset(K.liveAct,on?"1":"0"); renderSettingsMore(); if(!on){ const P=liveSessionPlugin(); if(P) P.end().catch(()=>{}); } else { liveActivitySync(atTrackNow); } toast(on?"Live Activity on: it shows on the lock screen when you are at a track.":"Live Activity off."); }
@@ -2947,19 +2948,21 @@ async function liveActivitySync(t){   /* t: the track the phone is at, null when
   let sup=null; try{ sup=await P.supported(); }catch(e){} if(sup&&sup.ok===false){ liveSay("iOS has Live Activities turned off for this app (Settings > Trackside Pass > Live Activities)."); return; }
   /* At the track the WHOLE weekend is followed: every series on the timetable, support series included, whether or not you follow it (Dec 4 2026: F2 qualifying
      was skipped for F1 practice two hours later). Fan events only when starred. What is on track leads; otherwise whatever comes next. */
-  const canPush=!!(sup&&sup.push), now=new Date(), rank=orderedChamps().map(c=>c.id), ss=sessionsAllOf(t).filter(s=>s.end>now&&(!s.fan||isStarred(t,s)))
+  const canPush=!!(sup&&sup.push), now=new Date(), rank=orderedChamps().map(c=>c.id), all=sessionsAllOf(t).filter(s=>!s.fan||isStarred(t,s)), ss=all.filter(s=>s.end>now)
     .map(s=>{ const sr=seriesFor(s.n), c=sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null; return {s,c}; }).sort((a,b)=>a.s.start-b.s.start);
-  const live=ss.filter(x=>x.s.start<=now), soon=ss.filter(x=>x.s.start>now&&x.s.start-now<=(fakeTrack()?8*3600000:45*60000));
-  /* a card already up stays through a gap in the day (it shows what is next), so the lock screen updates have something to move on */
-  const later=canPush?ss.filter(x=>x.s.start>now&&x.s.start-now<=8*3600000):[];
-  if(!live.length&&!soon.length&&!later.length){ liveSay(`at ${t.short}, but nothing is on track or coming up (${ss.length} later sessions).`); await stop(); return; }
+  /* Dec 5 2026 (owner): the card comes on when a session STARTS, not hours before (it counted down 7 h to an AZM GT race). Between sessions it stays, showing
+     what is next, only when the next one starts within LIVE_GAP_MIN of the last one ending; a longer gap ends it, and the next start brings it back.
+     Same rule on the server (liveState in supabase/functions/push/index.ts), which moves the card while the phone is locked. */
+  const live=ss.filter(x=>x.s.start<=now), lastEnd=Math.max(0,...all.filter(s=>s.end<=now).map(s=>+s.end)), nxt=ss.find(x=>x.s.start>now);
+  const bridge=!live.length&&nxt&&lastEnd&&now-lastEnd<3*3600000&&nxt.s.start-lastEnd<=LIVE_GAP_MIN*60000?[nxt]:[];
+  if(!live.length&&!bridge.length){ liveSay(`at ${t.short}, nothing on track${nxt?" (next "+shortName(nxt.s.n)+" at "+nxt.s.start.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+")":""}.`); await stop(); return; }
   const pos=x=>{ const i=x.c?rank.indexOf(x.c.id):-1; return i<0?99:i; };
-  const pick=live.length?live.slice().sort((a,b)=>pos(a)-pos(b)||b.s.start-a.s.start)[0]:(soon.length?soon:later).slice().sort((a,b)=>a.s.start-b.s.start||pos(a)-pos(b))[0], nx=ss.find(x=>x.s!==pick.s&&x.s.start>pick.s.start);
+  const pick=live.length?live.slice().sort((a,b)=>pos(a)-pos(b)||b.s.start-a.s.start)[0]:bridge[0], nx=ss.find(x=>x.s!==pick.s&&x.s.start>pick.s.start);
   const item=x=>{ const k=sessTint(x.s.n).trim(); return {n:shortName(x.s.n),r:x.c?x.c.name:(x.s.n.split(" - ")[1]||""),k:k==="k-q"?"qualifying":k==="k-r"?"race":/practice/i.test(x.s.n)?"practice":"other",s:+x.s.start,e:+x.s.end,p:pos(x)}; };
   const it=item(pick);
-  if(canPush){ liveListen(P); livePlan={track:t.id,plan:ss.filter(x=>x.s.start-now<=12*3600000).slice(0,40).map(item)}; }
+  if(canPush){ liveListen(P); livePlan={track:t.id,plan:all.filter(s=>s.end>now-3*3600000&&s.start-now<=12*3600000).sort((a,b)=>a.start-b.start).slice(0,40).map(s=>{ const sr=seriesFor(s.n); return item({s,c:sr?CHAMPS.find(x=>(x.guide||x.id)===sr.id):null}); })}; }
   try{ const r=await P.sync({trackId:t.id,track:t.short,sessionName:it.n,series:it.r,kind:it.k,startMs:it.s,endMs:it.e,live:pick.s.start<=now,
-    onlyUpdate:!live.length&&!soon.length,nextName:nx?shortName(nx.s.n):"",nextStartMs:nx?+nx.s.start:null});
+    onlyUpdate:!live.length,nextName:nx?shortName(nx.s.n):"",nextStartMs:nx?+nx.s.start:null});
     liveSay(`${r&&r.state||"?"}: ${t.short}, ${it.n}${r&&r.message?" ("+String(r.message).slice(0,120)+")":""}.`);
     if(canPush&&r&&r.token) await liveRegister(r.token); }catch(e){ liveSay("error: "+String(e).slice(0,120)); }
 }

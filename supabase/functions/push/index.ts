@@ -47,12 +47,16 @@ async function sendFcm(token: string, title: string, body: string, data: Record<
   console.log("fcm", r.status, JSON.stringify(j).slice(0, 200)); return "retry";
 }
 // ---- lock screen cards (iPhone Live Activity): what each card should show now, by the same rule as liveActivitySync() in js/app.js ----
-// plan = [{n, r, k, s, e, p}] (ms). On track leads (your series order, then the latest start); otherwise the next one within 8 hours; otherwise the card ends.
+// plan = [{n, r, k, s, e, p}] (ms), including sessions that ended in the last 3 hours. On track leads (your series order, then the latest start); between sessions
+// the card shows the next one only when it starts within LIVE_GAP_MIN of the last one ending (Dec 5 2026; it used to count down up to 8 hours); otherwise it ends.
 // Dates inside content-state are Swift's own: seconds since 2001-01-01.
+const LIVE_GAP_MIN = 10;   // same as LIVE_GAP_MIN in js/app.js
 export function liveState(plan: any, now: number): { sig: string; state: any; stale: number } | null {
   const ok = (Array.isArray(plan) ? plan : []).filter((x: any) => x && Number.isFinite(x.s) && Number.isFinite(x.e) && x.e > now && typeof x.n === "string").sort((a: any, b: any) => a.s - b.s);
-  const live = ok.filter((x: any) => x.s <= now), soon = ok.filter((x: any) => x.s > now && x.s - now <= 8 * 3600000);
-  const pick = live.length ? live.sort((a: any, b: any) => (a.p || 0) - (b.p || 0) || b.s - a.s)[0] : soon.sort((a: any, b: any) => a.s - b.s || (a.p || 0) - (b.p || 0))[0];
+  const live = ok.filter((x: any) => x.s <= now), nxt = ok.filter((x: any) => x.s > now)[0];
+  const lastEnd = Math.max(0, ...(Array.isArray(plan) ? plan : []).filter((x: any) => x && Number.isFinite(x.e) && x.e <= now).map((x: any) => x.e));
+  const bridge = !live.length && nxt && lastEnd && now - lastEnd < 3 * 3600000 && nxt.s - lastEnd <= LIVE_GAP_MIN * 60000 ? nxt : null;
+  const pick = live.length ? live.sort((a: any, b: any) => (a.p || 0) - (b.p || 0) || b.s - a.s)[0] : bridge;
   if (!pick) return null;
   const next = ok.filter((x: any) => x !== pick && x.s > pick.s).sort((a: any, b: any) => a.s - b.s)[0], on = pick.s <= now, apple = (ms: number) => ms / 1000 - 978307200;
   const state: any = { sessionName: pick.n.slice(0, 80), series: String(pick.r || "").slice(0, 60), kind: String(pick.k || "other"), start: apple(pick.s), end: apple(pick.e), nextName: next ? next.n.slice(0, 80) : "", live: on };

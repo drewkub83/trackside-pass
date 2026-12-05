@@ -1011,6 +1011,34 @@ const RESULTS = [
       ] }
     ],
     note:"Sources: Pit Debrief's feature race results page and race report, cross-checked against Motorsport Week, RacingNews365 and GPblog race reports, Nov 29 2026 (via web search; direct fetch of pitdebrief.com, motorsportweek.com, racingnews365.com and fiaformula2.com was blocked in this environment). The race was red-flagged on lap 11 of the scheduled 32 after Rafael Villagomez crashed at the final corner, and was not restarted. Pole-sitter Ugo Ugochukwu crossed the line 7th but a post-race 10-second penalty for forcing Montoya off track dropped him to 12th, already reflected in the order above. Dunne's win takes him to the top of the standings, 6 points clear of Tsolov, heading into the Abu Dhabi finale. Only the top 10 (points-paying) positions could be confirmed from sources reachable in this environment; positions 11 onward are not listed here." },
+  { t:"yas-marina", d:"2026-12-04", s:"f2", race:"Sprint Race - FIA Formula 2", event:"Abu Dhabi Grand Prix: F2 Sprint Race",
+    groups:[
+      { h:"Race", order:[
+        "1. #7 Dino Beganovic (DAMS Lucas Oil)",
+        "2. #9 Gabriele Mini (MP Motorsport)",
+        "3. #5 Noel Leon (Campos Racing)",
+        "4. #6 Nikola Tsolov (Campos Racing)",
+        "5. #2 Joshua Duerksen (Invicta Racing)",
+        "6. #15 Alexander Dunne (Rodin Motorsport)",
+        "7. #1 Freddie Slater (Invicta Racing)",
+        "8. #10 Oliver Goethe (MP Motorsport)",
+        "9. #24 Laurens van Hoepen (TRIDENT)",
+        "10. #12 Mari Boya (Prema Racing)",
+        "11. #3 Ritomo Miyata (Hitech TGR)",
+        "12. #4 Roman Bilinski (Hitech TGR)",
+        "13. #8 Sebastian Montoya (DAMS Lucas Oil)",
+        "14. #14 Martinius Stenshorne (Rodin Motorsport)",
+        "15. #16 Tuukka Taponen (ART Grand Prix)",
+        "16. #17 Tasanapol Inthraphuvasak (ART Grand Prix)",
+        "17. #20 Emerson Fittipaldi Jr. (AIX Racing)",
+        "18. #11 Nicola Lacorte (Prema Racing)",
+        "19. #25 John Bennett (TRIDENT)",
+        "20. #23 Rafael Villagomez (Van Amersfoort Racing)",
+        "21. #21 Nicolás Pino (AIX Racing) (DNF)",
+        "22. #22 Ugo Ugochukwu (Van Amersfoort Racing) (DNF)"
+      ] }
+    ],
+    note:"Sources: motorsport.com's FIA F2 2026 Yas Marina results page (fetched directly, its full Race 1/Sprint classification table: positions, car numbers, drivers, teams, laps and gaps) for the complete finishing order; cross-checked for the headline facts -- Beganovic passing Mini and then Leon late in the race to win by 1.4 seconds, Tsolov's fourth place plus a fastest-lap bonus point, and a post-race penalty for Freddie Slater that promoted Dunne from 7th to 6th (already reflected in the order above) -- against web-search summaries of fiaformula2.com's own race report and racingnews365.com's and Yahoo Sports' results pages (direct fetch of those blocked in this environment), the same sources already used for this race in data/watch.js. The resulting championship points, Dunne 222 and Tsolov 219 (data/standings.js, automatic update from www.fiaformula2.com, read 2026-12-05), match the arithmetic of 3 points for Dunne's sixth and 6 points (5 plus the fastest-lap bonus) for Tsolov's fourth, confirming the classification; Sunday's title-deciding Feature Race grid (Slater pole, Dunne 3rd, Tsolov 7th) was set by Friday's qualifying and is unaffected by this race. Pino (AIX Racing, standing in for Cian Shields for the last two rounds, per Emol/Autocosmos) and Ugochukwu (Van Amersfoort Racing) are shown as the source's own table lists them, one lap down and retired respectively; no cause was found for either beyond the table itself. Full names for positions 15-22 cross-checked against formulascout.com's, pitdebrief.com's and Wikipedia's 2026 F2 driver announcements (Tasanapol Inthraphuvasak, Nicolás Pino, Emerson Fittipaldi Jr., Nicola Lacorte)." },
 ];
 
 const HEADLINES = [

@@ -75,22 +75,22 @@ const STANDINGS = [
       ] }
     ],
     note:"(automatic update) Source: www.fiaformula3.com drivers' standings, top ten, read 2026-10-26. The page lists no team per driver. Check the site for the current round count." },
-  { s:"f2", asOf:"Current as of 2026-12-05, from www.fiaformula2.com (the series' own standings page).",
+  { s:"f2", asOf:"Current as of 2026-12-06, from www.fiaformula2.com (the series' own standings page).",
     classes:[
       { h:"Drivers", rows:[
-        { pos:1, who:"Alexander Dunne", pts:223 },
+        { pos:1, who:"Alexander Dunne", pts:237 },
         { pos:2, who:"Nikola Tsolov", pts:220 },
         { pos:3, who:"Rafael Camara", pts:207 },
         { pos:4, who:"Gabriele Mini", pts:183 },
-        { pos:5, who:"Noel Leon", pts:160 },
-        { pos:6, who:"Dino Beganovic", pts:147 },
+        { pos:5, who:"Noel Leon", pts:166 },
+        { pos:6, who:"Dino Beganovic", pts:159 },
         { pos:7, who:"Martinius Stenshorne", pts:118 },
         { pos:8, who:"Joshua Dürksen", pts:105 },
-        { pos:9, who:"Laurens van Hoepen", pts:96 },
+        { pos:9, who:"Laurens van Hoepen", pts:104 },
         { pos:10, who:"Kush Maini", pts:94 }
       ] }
     ],
-    note:"(automatic update) Source: www.fiaformula2.com drivers' standings, top ten, read 2026-12-05. The page lists no team per driver. Check the site for the current round count." },
+    note:"(automatic update) Source: www.fiaformula2.com drivers' standings, top ten, read 2026-12-06. The page lists no team per driver. Check the site for the current round count." },
   { s:"weathertech", asOf:"Final 2026 standings after Motul Petit Le Mans (Oct 3); the season is complete.",
     classes:[
       { h:"GTP", rows:[

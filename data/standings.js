@@ -78,15 +78,15 @@ const STANDINGS = [
   { s:"f2", asOf:"Current as of 2026-12-06, from www.fiaformula2.com (the series' own standings page).",
     classes:[
       { h:"Drivers", rows:[
-        { pos:1, who:"Alexander Dunne", pts:237 },
+        { pos:1, who:"Alexander Dunne", pts:242 },
         { pos:2, who:"Nikola Tsolov", pts:220 },
         { pos:3, who:"Rafael Camara", pts:207 },
         { pos:4, who:"Gabriele Mini", pts:183 },
-        { pos:5, who:"Noel Leon", pts:166 },
-        { pos:6, who:"Dino Beganovic", pts:159 },
+        { pos:5, who:"Noel Leon", pts:168 },
+        { pos:6, who:"Dino Beganovic", pts:161 },
         { pos:7, who:"Martinius Stenshorne", pts:118 },
-        { pos:8, who:"Joshua Dürksen", pts:105 },
-        { pos:9, who:"Laurens van Hoepen", pts:104 },
+        { pos:8, who:"Laurens van Hoepen", pts:106 },
+        { pos:9, who:"Joshua Dürksen", pts:105 },
         { pos:10, who:"Kush Maini", pts:94 }
       ] }
     ],

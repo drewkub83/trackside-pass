@@ -4,9 +4,9 @@
   "indycar": "ok",
   "gtwca": "ok",
   "gtwce": "ok",
-  "f1": "unreachable: HTTP Error 403: Forbidden",
+  "f1": "ok",
   "nascar": "ok",
   "motogp": "ok"
  },
- "firstSeen": "2026-12-05"
+ "firstSeen": "2026-12-06"
 }

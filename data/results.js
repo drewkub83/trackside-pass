@@ -1039,6 +1039,30 @@ const RESULTS = [
       ] }
     ],
     note:"Sources: motorsport.com's FIA F2 2026 Yas Marina results page (fetched directly, its full Race 1/Sprint classification table: positions, car numbers, drivers, teams, laps and gaps) for the complete finishing order; cross-checked for the headline facts -- Beganovic passing Mini and then Leon late in the race to win by 1.4 seconds, Tsolov's fourth place plus a fastest-lap bonus point, and a post-race penalty for Freddie Slater that promoted Dunne from 7th to 6th (already reflected in the order above) -- against web-search summaries of fiaformula2.com's own race report and racingnews365.com's and Yahoo Sports' results pages (direct fetch of those blocked in this environment), the same sources already used for this race in data/watch.js. The resulting championship points, Dunne 222 and Tsolov 219 (data/standings.js, automatic update from www.fiaformula2.com, read 2026-12-05), match the arithmetic of 3 points for Dunne's sixth and 6 points (5 plus the fastest-lap bonus) for Tsolov's fourth, confirming the classification; Sunday's title-deciding Feature Race grid (Slater pole, Dunne 3rd, Tsolov 7th) was set by Friday's qualifying and is unaffected by this race. Pino (AIX Racing, standing in for Cian Shields for the last two rounds, per Emol/Autocosmos) and Ugochukwu (Van Amersfoort Racing) are shown as the source's own table lists them, one lap down and retired respectively; no cause was found for either beyond the table itself. Full names for positions 15-22 cross-checked against formulascout.com's, pitdebrief.com's and Wikipedia's 2026 F2 driver announcements (Tasanapol Inthraphuvasak, Nicolás Pino, Emerson Fittipaldi Jr., Nicola Lacorte)." },
+  { t:"yas-marina", d:"2026-12-04", s:"f2", race:"Feature Race - FIA Formula 2", event:"Abu Dhabi Grand Prix: F2 Feature Race",
+    groups:[
+      { h:"Race", order:[
+        "1. #22 Ugo Ugochukwu (Van Amersfoort Racing)",
+        "2. #15 Alexander Dunne (Rodin Motorsport)",
+        "3. #7 Dino Beganovic (DAMS Lucas Oil)",
+        "4. #25 John Bennett (TRIDENT)",
+        "5. #24 Laurens van Hoepen (TRIDENT)",
+        "6. #5 Noel Leon (Campos Racing)",
+        "7. #17 Tasanapol Inthraphuvasak (ART Grand Prix)",
+        "8. #3 Ritomo Miyata (Hitech TGR)",
+        "9. #8 Sebastian Montoya (DAMS Lucas Oil)",
+        "10. #1 Freddie Slater (Invicta Racing)",
+        "11. #23 Rafael Villagomez (Van Amersfoort Racing)",
+        "12. #14 Martinius Stenshorne (Rodin Motorsport)",
+        "13. #2 Joshua Duerksen (Invicta Racing)",
+        "14. #9 Gabriele Mini (MP Motorsport)",
+        "15. #11 Nicola Lacorte (Prema Racing)",
+        "16. #20 Emerson Fittipaldi Jr. (AIX Racing)",
+        "17. #21 Nicolás Pino (AIX Racing)",
+        "18. #4 Roman Bilinski (Hitech TGR)"
+      ] }
+    ],
+    note:"Sources: Motorsport Week's race-results table (\"F2 2026 Abu Dhabi GP - Feature Race Results\", positions 1-12 with gaps) cross-checked against GPBlog's full-results report (positions 13-18, agreeing with Motorsport Week where they overlap at 12th) and the race report itself (\"Alex Dunne claims 2026 F2 title as Ugochukwu wins Abu Dhabi Feature\"), plus Sky Sports, Autosport and Asian Motorsport's reports for the headline facts, Dec 6 2026 (via web search; direct fetch of motorsport.com, motorsportweek.com, racingnews365.com, gpblog.com, autosport.com, skysports.com and fiaformula2.com was blocked in this environment). Alex Dunne crossed the line first and led by roughly 3.2 seconds entering the final lap, but a 5-second penalty for repeated track-limits breaches dropped him to 2nd, 1.4 seconds behind race winner Ugo Ugochukwu (his maiden F2 win); Dino Beganovic completed the podium. Title rival Nikola Tsolov's championship bid ended at Turn 1 on lap 1, when he was collected by Mari Boya's car and sustained race-ending damage; neither driver was further sanctioned by the stewards. The race was later red-flagged (sources differ on the exact lap, lap 7 or 8) after Tuukka Taponen's car suffered an engine failure; Oliver Goethe also retired with a mechanical problem. Dunne's 2nd place, plus Tsolov's retirement, clinched the drivers' title for Dunne, the first Irish F2 champion -- confirmed by the updated standings in data/standings.js (Dunne 237, Tsolov 220, read from fiaformula2.com Dec 6 2026). Car numbers above are carried over from this same weekend's F2 Sprint Race entry already in this file (the grid is unchanged race to race); that entry's sources already verified them against the published entry list. Positions 19-22 (Taponen, Goethe, Tsolov and Boya, all retirements) could not be placed in a confirmed relative order from the sources found, so are left out rather than guessed." },
 ];
 
 const HEADLINES = [

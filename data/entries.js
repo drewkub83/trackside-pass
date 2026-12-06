@@ -542,5 +542,5 @@ const ENTRIES = [
         ["41", "Arvid Lindblad", "Racing Bulls", "", 0.5, "Qualified 9th of 22. averaged 0.0 points a race over the last 6 Grands Prix", 0.0]
       ] }
     ],
-    note:"Source: api.jolpi.ca (Ergast-compatible mirror of the official FIA results), read 2026-12-05. Win chances are our own estimate, not betting odds. (automatic update)" }
+    note:"Source: api.jolpi.ca (Ergast-compatible mirror of the official FIA results), read 2026-12-06. Win chances are our own estimate, not betting odds. (automatic update)" }
 ];

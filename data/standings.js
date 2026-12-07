@@ -269,8 +269,8 @@ const STANDINGS = [
       { h:"Drivers", rows:[
         { pos:1, who:"Kimi Antonelli (Mercedes)", pts:442 },
         { pos:2, who:"Max Verstappen (Red Bull Racing)", pts:341 },
-        { pos:3, who:"George Russell (Mercedes)", pts:292 },
-        { pos:4, who:"Lando Norris (McLaren)", pts:286 },
+        { pos:3, who:"George Russell (Mercedes)", pts:294 },
+        { pos:4, who:"Lando Norris (McLaren)", pts:284 },
         { pos:5, who:"Lewis Hamilton (Ferrari)", pts:283 },
         { pos:6, who:"Charles Leclerc (Ferrari)", pts:262 },
         { pos:7, who:"Oscar Piastri (McLaren)", pts:200 },
@@ -294,10 +294,10 @@ const STANDINGS = [
         { pos:25, who:"Rafael Camara (Haas)", pts:0 }
       ] },
       { h:"Constructors", rows:[
-        { pos:1, who:"Mercedes", pts:734 },
+        { pos:1, who:"Mercedes", pts:736 },
         { pos:2, who:"Ferrari", pts:545 },
-        { pos:3, who:"McLaren", pts:486 },
-        { pos:4, who:"Red Bull Racing", pts:485 },
+        { pos:3, who:"Red Bull Racing", pts:485 },
+        { pos:4, who:"McLaren", pts:484 },
         { pos:5, who:"Racing Bulls", pts:116 },
         { pos:6, who:"Alpine", pts:89 },
         { pos:7, who:"Haas", pts:32 },
@@ -307,7 +307,7 @@ const STANDINGS = [
         { pos:11, who:"Cadillac", pts:0 }
       ] }
     ],
-    note:"(automatic update) Source: api.jolpi.ca (Ergast-compatible mirror of the official FIA championship tables), read 2026-12-06. Drivers on the same points share a position only if the table shows it." },
+    note:"(automatic update) Source: api.jolpi.ca (Ergast-compatible mirror of the official FIA championship tables), read 2026-12-07. Drivers on the same points share a position only if the table shows it." },
   { s:"f1academy", asOf:"Final 2026 standings after the Las Vegas Grand Prix (Nov 19-21); the season is complete.",
     classes:[
       { h:"Drivers", rows:[

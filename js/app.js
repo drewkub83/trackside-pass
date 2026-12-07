@@ -984,21 +984,23 @@ const ACCESS_KEY=K.accessRoutes;
 function accessRoutes(){ try{ return localStorage.getItem(ACCESS_KEY)==="1"; }catch(e){ return false; } }
 function setAccessRoutes(v){ try{ localStorage.setItem(ACCESS_KEY,v?"1":"0"); }catch(e){} renderAccessUI(); if(routeDest!==null) computeRoute(); }
 function renderAccessUI(){ const on=accessRoutes(); document.querySelectorAll(".accessSeg").forEach(el=>{ el.innerHTML=[["0","Off"],["1","On"]].map(([k,l])=>`<button class="${(k==="1")===on?"on":""}" onclick="setAccessRoutes(${k==="1"})">${l}</button>`).join(""); }); }
-function dijkstra(sx,sy,tx,ty,goals){
+/* every free square within ~25 m of a square that is blocked (the circuit band, a building), as [grid id, cost of the short hop from the place to it] */
+function nearFree(gx,gy){ const r=cur.route, rows=walkRows(), R=Math.ceil(25/(r.mpu*r.cell)), out=[]; for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++){ const X=gx+i,Y=gy+j; if(X>=0&&Y>=0&&X<r.nx&&Y<r.ny&&rows[Y][X]!=="1"&&Math.hypot(i,j)<=R) out.push([Y*r.nx+X,1.5*Math.hypot(i,j)]); } return out; }
+function dijkstra(sx,sy,tx,ty,goals,starts){
   const r=cur.route, nx=r.nx, ny=r.ny, rows=walkRows(); const N=nx*ny;
   const dist=new Float64Array(N).fill(Infinity), prev=new Int32Array(N).fill(-1), done=new Uint8Array(N);
   const id=(x,y)=>y*nx+x; dist[id(sx,sy)]=0;
-  const heap=[[0,id(sx,sy)]];
+  const heap=[[0,id(sx,sy)]]; if(starts){ dist[id(sx,sy)]=Infinity; heap.length=0; starts.slice().sort((a,b)=>a[1]-b[1]).forEach(([u,o])=>{ if(o<dist[u]){ dist[u]=o; heap.push([o,u]); } }); }
   const push=(it)=>{ heap.push(it); let i=heap.length-1; while(i>0){ const p=(i-1)>>1; if(heap[p][0]<=heap[i][0]) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p; } };
   const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let i=0; for(;;){ const l=2*i+1,rr=l+1; let m=i; if(l<heap.length&&heap[l][0]<heap[m][0]) m=l; if(rr<heap.length&&heap[rr][0]<heap[m][0]) m=rr; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return top; };
-  let target=id(tx,ty);
+  let target=id(tx,ty), bestTot=Infinity; if(goals) target=-1;
   /* accessible routing: bias away from grade, not just off-path ground -- adds cost proportional to the
      elevation change of each step, using the same coarse grid the Directions "climbs/drops" stat reads.
      Cached per cell within this one search; harmless no-op when a track has no elev grid yet. */
   const wantAccess=accessRoutes()&&cur.elev, elevCache=new Map();
   const elevAtCell=(x,y)=>{ const k=y*nx+x; if(elevCache.has(k)) return elevCache.get(k); const v=elevAt(r.x0+(x+0.5)*r.cell,r.y0+(y+0.5)*r.cell); elevCache.set(k,v); return v; };
   while(heap.length){
-    const [d,u]=pop(); if(done[u]) continue; done[u]=1; if(u===target||(goals&&goals.has(u))){ target=u; break; }
+    const [d,u]=pop(); if(done[u]) continue; done[u]=1; if(goals){ if(d>=bestTot) break; if(goals.has(u)){ const tot=d+goals.get(u); if(tot<bestTot){ bestTot=tot; target=u; } } } else if(u===target) break;
     const x=u%nx, y=(u-x)/nx;
     for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){
       if(!dx&&!dy) continue; const X=x+dx,Y=y+dy; if(X<0||X>=nx||Y<0||Y>=ny) continue;
@@ -1012,7 +1014,7 @@ function dijkstra(sx,sy,tx,ty,goals){
       if(nd<dist[v]){ dist[v]=nd; prev[v]=u; push([nd,v]); }
     }
   }
-  if(!isFinite(dist[target])) return null;
+  if(target<0||!isFinite(dist[target])) return null;
   const cells=[]; for(let u=target;u!==-1;u=prev[u]) cells.push([u%nx,(u-(u%nx))/nx]); return cells.reverse();
 }
 /* The search moves square to square on a 10 m grid, so a path running at an angle comes out as a staircase.
@@ -1081,8 +1083,9 @@ function computeRoute(){
   const o=routeOrigins().find(q=>q.v===document.getElementById("dirFrom").value); if(!o) return;
   const r0=cur.route, [sx,sy]=nearestFree(...gridCell(o.x,o.y)), [tx,ty]=nearestFree(...gridCell(dest.x,dest.y));
   /* a place that sits on the circuit's blocked band (pit road patios, a gate in a wall) must not snap to whichever free square is nearest, which can be the far side of the track: any free square within ~25 m will do, and the cheapest one to reach wins */
-  let goals=null; { const rows=walkRows(), [gx,gy]=gridCell(dest.x,dest.y), R=Math.ceil(25/(r0.mpu*r0.cell)); if(rows[gy][gx]==="1"){ goals=new Set(); for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++){ const X=gx+i,Y=gy+j; if(X>=0&&Y>=0&&X<r0.nx&&Y<r0.ny&&rows[Y][X]!=="1"&&Math.hypot(i,j)<=R) goals.add(Y*r0.nx+X); } if(!goals.size) goals=null; } }
-  const cells=dijkstra(sx,sy,tx,ty,goals); const r=cur.route;
+  let goals=null; { const rows=walkRows(), [gx,gy]=gridCell(dest.x,dest.y); if(rows[gy][gx]==="1"){ const g=nearFree(gx,gy); goals=g.length?new Map(g):null; } }
+  let starts=null; { const rows=walkRows(), [ox,oy]=gridCell(o.x,o.y); if(rows[oy][ox]==="1"){ starts=nearFree(ox,oy); } }
+  const cells=dijkstra(sx,sy,tx,ty,goals,starts); const r=cur.route;
   document.getElementById("dirTo").textContent="To "+dest.n;
   const layer=document.getElementById("routeLayer");
   if(!cells){ layer.innerHTML=""; document.getElementById("dirStat").textContent="No route"; document.getElementById("dirNote").textContent=crossPoints().length?"Couldn't find a way there without crossing the track.":"No bridges or tunnels are mapped at this track yet, so a walking route can't cross the circuit."; return; }

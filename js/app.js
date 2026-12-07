@@ -1348,7 +1348,7 @@ const gameLocked=g=>{ const l=gameLock(g); return !!gameResult(g)||(l&&l.start<=
 let gameG=null, gameCls=null;
 function gameCardHtml(g,chev){
   const sc=gameScore(g), pk=picksOf(g), done=g.classes.filter(c=>(pk[c.h]||[]).length===3).length, locked=gameLocked(g), lock=gameLock(g);
-  const line=sc?`You scored <b>${sc.pts}</b> of ${sc.max} possible points.`:locked?(done?"Picks are locked. Your score comes after the race.":"The race has started, so picks are closed."):done?`${g.classes.length>1?`${done} of ${g.classes.length} classes picked`:"Your podium is picked"}${lock?` · locks at the start of the race, ${fmtWhen(lock.start,cur.tz)}`:""}`:(g.classes.length>1?"Call the top three in each class before the race.":"Call the podium before the race.")+" Scored against the real result.";
+  const line=sc&&sc.max>0?`You scored <b>${sc.pts}</b> of ${sc.max} possible points.`:locked?(done?"Picks are locked. Your score comes after the race.":"The race has started, so picks are closed."):done?`${g.classes.length>1?`${done} of ${g.classes.length} classes picked`:"Your podium is picked"}${lock?` · locks at the start of the race, ${fmtWhen(lock.start,cur.tz)}`:""}`:(g.classes.length>1?"Call the top three in each class before the race.":"Call the podium before the race.")+" Scored against the real result.";
   return `<div class="hubCard hubTap" role="button" onclick="openGame()"><div class="hubCardRow"><div><h4>Pick your podium</h4><div class="hubSessionSub">${line}</div></div>${chev}</div></div>`;
 }
 function openGame(){
@@ -2024,7 +2024,7 @@ function hubTimingCard(c){
   else if(live) return "";          /* a series with no timing page we know of is on track: no card, rather than another series' timing */
   else if(timingSr&&timingSr.timing){ timingUrl=timingSr.timing; timingName=timingSr.name; }
   else { const fo=focusAt(cur); const hit=(fo?fo.group:[]).map(e=>TIMING_LINKS.find(x=>x.match.test(e.s||""))).find(Boolean); if(hit){ timingUrl=hit.url; timingName=hit.name; } }
-  const liveTimingHtml=timingUrl?`<div class="hubCard hubTap" role="button" onclick="openLiveTiming('${timingUrl}')"><div class="hubLiveRow">${live?'<span class="hubLiveDot"></span>':""}<h4 style="margin:0">Live timing</h4></div><div class="hubSessionSub" style="margin-top:4px">${esc(timingName)} -- ${live?"live now":"opens in an in-app browser"}</div></div>`:"";
+  const liveTimingHtml=timingUrl?`<div class="hubCard hubTap" role="button" onclick="openLiveTiming('${timingUrl}')"><div class="hubLiveRow">${live?'<span class="hubLiveDot"></span>':""}<h4 style="margin:0">Live timing</h4></div><div class="hubSessionSub" style="margin-top:4px">${esc(timingName)} · ${live?"live now":"opens in an in-app browser"}</div></div>`:"";
   return liveTimingHtml;
 }
 function hubBeforeWeekend(c){

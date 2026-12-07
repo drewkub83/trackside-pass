@@ -1817,3 +1817,25 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 
 /* the Watch button must not push the app name onto two lines: icon only on narrow screens */
 @media (max-width:430px){ .watchBtn span{display:none} .watchBtn{width:46px !important;height:46px;justify-content:center;padding:0 !important} }
+
+/* Classic polish (Dec 7 2026): only the default look (no data-style). One-line masthead, the weekend tile and series cards carry the series colour (--hc), the last row of hub quick buttons fills the grid. */
+:root:not([data-style]) .mastbar h1{font-size:27px;white-space:nowrap;letter-spacing:-.3px}
+:root:not([data-style]) :is(.hero,.scard){--hc:#4E7C94}
+:root:not([data-style]) :is(.hero,.scard)[data-s="imsa"]{--hc:#E8A400}
+:root:not([data-style]) :is(.hero,.scard)[data-s="indycar"]{--hc:#1FAE70}
+:root:not([data-style]) :is(.hero,.scard)[data-s="f1"],:root:not([data-style]) :is(.hero,.scard)[data-s="f2"],:root:not([data-style]) :is(.hero,.scard)[data-s="f3"],:root:not([data-style]) :is(.hero,.scard)[data-s="f1academy"]{--hc:#E8392D}
+:root:not([data-style]) :is(.hero,.scard)[data-s="motogp"],:root:not([data-style]) :is(.hero,.scard)[data-s="moto2"],:root:not([data-style]) :is(.hero,.scard)[data-s="moto3"]{--hc:#F2780C}
+:root:not([data-style]) :is(.hero,.scard)[data-s="nascar"],:root:not([data-style]) :is(.hero,.scard)[data-s="oreilly"],:root:not([data-style]) :is(.hero,.scard)[data-s="trucks"]{--hc:#E0B000}
+:root:not([data-style]) :is(.hero,.scard)[data-s="wec"]{--hc:#3F86E8}
+:root:not([data-style]) :is(.hero,.scard)[data-s="gtwca"],:root:not([data-style]) :is(.hero,.scard)[data-s="gtamerica"]{--hc:#6577E0}
+:root:not([data-style]) :is(.hero,.scard)[data-s="gtwce"],:root:not([data-style]) :is(.hero,.scard)[data-s="igtc"]{--hc:#E84A5A}
+:root:not([data-style]) :is(.hero,.scard)[data-s="gtwcau"]{--hc:#26A898}
+:root:not([data-style]) :is(.hero,.scard)[data-s="gtwcasia"]{--hc:#A45FE6}
+:root:not([data-style]) .hero{background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 38%,var(--hero-a)),color-mix(in srgb,var(--hc) 22%,var(--hero-b)) 55%,color-mix(in srgb,var(--hc) 10%,var(--hero-c)))}
+:root:not([data-style]) .hero .art{opacity:.38}
+:root:not([data-style]) .hero .art path{stroke:color-mix(in srgb,var(--hc) 78%,#000)}
+:root:not([data-style]) .hero .kick{background:color-mix(in srgb,var(--hc) 80%,#fff);color:#0C0C0D;font-weight:600}
+:root:not([data-style]) .scard{border-left-color:var(--hc)}
+:root:not([data-style]) .scard .scTop span{color:var(--hc)}
+:root:not([data-style]) .hubActions button:last-child:nth-child(3n+2){grid-column:span 2}
+:root:not([data-style]) .hubActions button:last-child:nth-child(3n+1){grid-column:span 3}

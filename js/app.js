@@ -2718,8 +2718,8 @@ function panTo(v){ view=clampView(v); fitted=null; if(!panRaf) panRaf=requestAni
 })();
 
 renderHome(); syncHomeTabs("home"); if(isWide()) showScreenWide("home");
-/* launch screen (see #boot in index.html): stays at least 0.8 s from page start so it reads as a screen, not a flash, then fades */
-{ const b=document.getElementById("boot"); if(b){ const wait=Math.max(0,800-performance.now()); setTimeout(()=>{ b.classList.add("off"); setTimeout(()=>b.remove(),600); },wait); } }
+/* launch screen (see #boot in index.html): only on a fresh launch (the app was closed; a reload or coming back from the background keeps the session, so the flag in sessionStorage hides it), held until 1.6 s after page start so the logo can be seen, then fades */
+{ const b=document.getElementById("boot"); if(b){ if(document.documentElement.classList.contains("noboot")){ b.remove(); } else { const wait=Math.max(0,1600-performance.now()); setTimeout(()=>{ b.classList.add("off"); setTimeout(()=>b.remove(),600); },wait); } } }
 checkRaceWeek(); setTimeout(maybeWeekendRecap,1500); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(maybeWeekendRecap,800); });
 
 /* ---- open straight at the track when you are there ----

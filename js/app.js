@@ -135,7 +135,8 @@ function graceEnd(t,e){ const k=t.id+"|"+e.d+"|"+t.tz; return graceCache[k]||(gr
 function eventDone(t,e){
   const last=eventEnd(e), ss=sessionsOf(t).filter(s=>s.d>=e.d&&s.d<=last), now=new Date();
   const over=ss.length ? now>new Date(Math.max(...ss.map(s=>+s.end))) : localToday()>last;
-  return over&&now>=graceEnd(t,e);
+  /* vintage weekends (HSR) have no results or points to look back at, so they come off as soon as the last session ends */
+  return over&&(/vintage|\bHSR\b/i.test(e.s)||now>=graceEnd(t,e));
 }
 /* the event weekend a track is "on" right now: its soonest unfinished event of any kind, plus anything that overlaps it (IMSA + IndyCar share a weekend).
    When that weekend ends it moves on to the next one by itself: no series has to be told about it. */

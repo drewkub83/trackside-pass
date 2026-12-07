@@ -10,7 +10,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const day = (d) => d.toISOString().slice(0, 10);
 const KIND = { idea: "Idea", problem: "Problem", other: "Other" };
 
-function build(rows, stats, weekly, range) {
+const CF_WATCH = 75;   // people on one day at which Cloudflare's free plan (100,000 Worker requests a day) gets close; see CLAUDE.md, Health check
+function build(rows, stats, weekly, range, peak) {
   const lines = [], html = [];
   if (rows.length) {
     lines.push(`${rows.length} new note${rows.length === 1 ? "" : "s"}`, "");
@@ -27,13 +28,17 @@ function build(rows, stats, weekly, range) {
     lines.push(`Usage ${range}`, ...t, "");
     html.push(`<h3 style="margin:18px 0 6px">Usage ${esc(range)}</h3>` + t.map((x) => `<div>${esc(x)}</div>`).join(""));
   }
+  if (peak && peak.max >= CF_WATCH) {
+    const t = `Cloudflare check: ${peak.max} people on ${peak.day}, the busiest day this week. At around ${CF_WATCH}+ people a day on a race weekend the free plan's 100,000 Worker requests a day can run out (live results and streams stop, the app itself keeps working). Consider the Workers Paid plan ($5 a month).`;
+    lines.push(t, ""); html.push(`<p style="margin:18px 0 0;padding:10px 12px;border-radius:10px;background:#fff4e0"><b>${esc(t)}</b></p>`);
+  }
   const subject = rows.length ? `Trackside Pass: ${rows.length} new feedback note${rows.length === 1 ? "" : "s"}` : "Trackside Pass: weekly usage";
   return { subject, text: lines.join("\n"), html: `<div style="font:15px/1.45 -apple-system,Segoe UI,sans-serif;color:#111;max-width:560px">${html.join("")}</div>` };
 }
 
 if (DRY) {
   const m = build([{ kind: "problem", at: "2026-11-19T14:02:00Z", msg: "The map zoom felt off.\nSecond <line>.", contact: "fan@example.com", ctx: { screen: "detail", track: "sepang", plat: "ios" } }, { kind: "idea", at: "2026-11-19T15:30:00Z", msg: "A dark map for night races.", contact: null, ctx: { screen: "settings", plat: "web" } }],
-    { people: 7, opens: 31, new_people: 2, picks: 9, checkins: 1, top_tracks: [["sepang", 4], ["daytona", 2]], top_screens: [["home", 7], ["play", 5]] }, true, "2026-11-12 to 2026-11-18");
+    { people: 7, opens: 31, new_people: 2, picks: 9, checkins: 1, top_tracks: [["sepang", 4], ["daytona", 2]], top_screens: [["home", 7], ["play", 5]] }, true, "2026-11-12 to 2026-11-18", { max: 80, day: "2026-11-15" });
   console.log(m.subject + "\n\n" + m.text); process.exit(0);
 }
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !RESEND_API_KEY || !DIGEST_TO) { console.log("Feedback digest: secrets are not all set (SUPABASE_URL, SUPABASE_SERVICE_KEY, RESEND_API_KEY, DIGEST_TO). Nothing sent."); process.exit(0); }
@@ -48,7 +53,9 @@ if (monday || rows.length) {
   const to = new Date(now - 864e5), from = monday ? new Date(now - 7 * 864e5) : to; range = monday ? `${day(from)} to ${day(to)}` : `on ${day(to)}`;
   try { const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/daily_stats", { method: "POST", headers: H, body: JSON.stringify({ p_from: day(from), p_to: day(to) }) }); if (r.ok) stats = await r.json(); } catch (e) {}
 }
-const m = build(rows, stats, monday, range);
+let peak = null;
+if (monday) { try { for (let i = 1; i <= 7; i++) { const d = day(new Date(now - i * 864e5)); const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/daily_stats", { method: "POST", headers: H, body: JSON.stringify({ p_from: d, p_to: d }) }); if (!r.ok) continue; const x = await r.json(); if (x && x.people != null && (!peak || x.people > peak.max)) peak = { max: x.people, day: d }; } } catch (e) {} }
+const m = build(rows, stats, monday, range, peak);
 const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ from: "Trackside Pass <onboarding@resend.dev>", to: [DIGEST_TO], subject: m.subject, text: m.text, html: m.html }) });
 if (!res.ok) { console.error("Resend refused the email: HTTP " + res.status); process.exit(1); }
 if (rows.length) {

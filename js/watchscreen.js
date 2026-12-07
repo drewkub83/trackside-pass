@@ -7,7 +7,7 @@
    Dec 4 2026). app = the app's own scheme where there is no such address (undocumented; the web address is the fallback). */
 const TV={apple:{n:"Apple TV",u:"https://tv.apple.com/",app:"videos://"},peacock:{n:"Peacock",u:"https://www.peacocktv.com/watch/home"},fox:{n:"FOX",u:"https://www.foxsports.com/live/"},
   nascar:{n:"FOX, Prime, TNT or USA",u:"https://www.nascar.com/tv-schedule/"},cw:{n:"The CW",u:"https://www.cwtv.com/"},foxs:{n:"FOX Sports",u:"https://www.foxsports.com/live/"},
-  espn:{n:"ESPN",u:"https://www.espn.com/watch/",app:"sportscenter://"},max:{n:"HBO Max",u:"https://www.hbomax.com/sports"},f1tv:{n:"F1 TV",u:"https://f1tv.formula1.com/page/395/home"},f1tva:{n:"F1 TV (with Apple TV)",u:"https://f1tv.formula1.com/page/395/home"}};
+  espn:{n:"ESPN",u:"https://www.espn.com/watch/",app:"sportscenter://"},max:{n:"HBO Max",u:"https://www.hbomax.com/sports"},f1tv:{n:"F1 TV",u:"https://f1tv.formula1.com/page/395/home"},f1tva:{n:"F1 TV",u:"https://f1tv.formula1.com/page/395/home"}};
 /* series -> [broadcaster, the kinds of session it carries]. Races only unless more has been published. IMSA support series: races only (owner). */
 const WATCH_TV={f1:["apple","pqr"],f1academy:["apple","pqr"],f2:["f1tva","qr"],f3:["f1tva","qr"],supercup:["f1tv","pqr"],weathertech:["peacock","qr"],pilot:["peacock","r"],vp:["peacock","r"],mx5:["peacock","r"],
   indycar:["fox","r"],nascar:["nascar","r"],oreilly:["cw","r"],trucks:["foxs","r"],motogp:["espn","r"],wec:["max","qr"]};

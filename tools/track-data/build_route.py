@@ -6,7 +6,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 ROOT=os.path.join(REPO,"data")+"/"
 # A track is two files: data/<id>.js (light: schedule, facts, badges, outline -- always loaded) and
 # data/maps/<id>.js (heavy: base map, walking grid, elevation -- fetched when the track is opened).
-HEAVY=("base","route","elev")
+HEAVY=("base","route","elev","bar")
 MAPS=os.path.join(REPO,"data","maps")+"/"
 def _parse(path,pat):
     m=re.match(pat,open(path,encoding="utf-8").read(),re.S)

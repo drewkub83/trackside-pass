@@ -979,6 +979,13 @@ function walkRows(){
       let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; P.forEach(q=>{ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; });
       const i0=Math.max(0,Math.floor((x0-r.x0)/cell)), i1=Math.min(r.nx-1,Math.floor((x1-r.x0)/cell)), j0=Math.max(0,Math.floor((y0-r.y0)/cell)), j1=Math.min(r.ny-1,Math.floor((y1-r.y0)/cell));
       for(let j=j0;j<=j1;j++){ const row=rows[j]; for(let i=i0;i<=i1;i++) if(row[i]==="0"&&inside(r.x0+(i+.5)*cell,r.y0+(j+.5)*cell)) row[i]="3"; } }); }
+  /* fences, walls and private areas from OpenStreetMap (cur.bar, never drawn): "4" squares cost 40x to cross, so a route goes round them or through a gate; a marked path ("2") through one is left alone (a mapped path means there is a way through); gates open the fence squares round them */
+  if(cur.bar){ const B=cur.bar, fence=(x,y,rad)=>paint(x,y,rad,(i,j)=>{ const c=rows[j][i]; if(c==="0"||c==="3") rows[j][i]="4"; });
+    (B.f||[]).forEach(f=>{ for(let k=0;k+3<f.length;k+=2){ const ax=f[k],ay=f[k+1],bx=f[k+2],by=f[k+3], n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/(cell/2))); for(let t=0;t<=n;t++) fence(ax+(bx-ax)*t/n,ay+(by-ay)*t/n,cell*.9); } });
+    (B.a||[]).forEach(a=>{ const P=[]; for(let i=0;i+1<a.length;i+=2) P.push([a[i],a[i+1]]); if(P.length<3) return; let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9; P.forEach(q=>{ y0=Math.min(y0,q[1]); y1=Math.max(y1,q[1]); x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); });
+      for(let j=Math.max(0,Math.floor((y0-r.y0)/cell));j<=Math.min(r.ny-1,Math.floor((y1-r.y0)/cell));j++) for(let i=Math.max(0,Math.floor((x0-r.x0)/cell));i<=Math.min(r.nx-1,Math.floor((x1-r.x0)/cell));i++){ const x=r.x0+(i+.5)*cell, y=r.y0+(j+.5)*cell; let c=false; for(let u=0,v=P.length-1;u<P.length;v=u++){ if((P[u][1]>y)!==(P[v][1]>y)&&x<(P[v][0]-P[u][0])*(y-P[u][1])/(P[v][1]-P[u][1])+P[u][0]) c=!c; } if(c&&(rows[j][i]==="0"||rows[j][i]==="3")) rows[j][i]="4"; } });
+    (B.g||[]).forEach(([x,y])=>paint(x,y,6/mpu,(i,j)=>{ if(rows[j][i]==="4") rows[j][i]="0"; }));
+    gs.forEach(g=>paint(g.x,g.y,14/mpu,(i,j)=>{ if(rows[j][i]==="4") rows[j][i]="0"; })); }
   if(pe){ const L=pe.getTotalLength(), step=Math.max(1,cell/2); for(let s=0;s<=L;s+=step){ const p=pe.getPointAtLength(s); samples.push([p.x,p.y]); paint(p.x,p.y,7.5/mpu,(i,j)=>{ rows[j][i]="1"; band[j*r.nx+i]=1; }); } }
   cs.forEach(p=>{
     paint(p.x,p.y,14/mpu,open);
@@ -1021,7 +1028,7 @@ function dijkstra(sx,sy,tx,ty,goals,starts){
       /* strong preference for marked paths (0.5x) over unclassified open ground (1.5x, a 3x gap) --
          keeps a route from cutting straight through a hillside/treeline just because it's shorter,
          while still allowing short necessary stretches (leaving a stand, reaching a POI's door). */
-      let w=(dx&&dy?1.4142:1)*(rows[Y][X]==="2"?0.5:rows[Y][X]==="3"?15:1.5);
+      let w=(dx&&dy?1.4142:1)*(rows[Y][X]==="2"?0.5:rows[Y][X]==="3"?15:rows[Y][X]==="4"?60:1.5);
       if(wantAccess){ const e1=elevAtCell(x,y), e2=elevAtCell(X,Y); if(e1!=null&&e2!=null) w+=Math.abs(e2-e1)*3; }
       const v=id(X,Y); const nd=d+w;
       if(nd<dist[v]){ dist[v]=nd; prev[v]=u; push([nd,v]); }
@@ -2311,7 +2318,7 @@ function distField(sx,sy){
   const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let i=0; for(;;){ const l=2*i+1,rr=l+1; let m=i; if(l<heap.length&&heap[l][0]<heap[m][0]) m=l; if(rr<heap.length&&heap[rr][0]<heap[m][0]) m=rr; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return top; };
   while(heap.length){ const [d,u]=pop(); if(done[u]) continue; done[u]=1; const x=u%nx, y=(u-x)/nx;
     for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){ if(!dx&&!dy) continue; const X=x+dx,Y=y+dy; if(X<0||X>=nx||Y<0||Y>=ny) continue; if(rows[Y][X]==="1") continue; if(dx&&dy&&(rows[y][X]==="1"||rows[Y][x]==="1")) continue;
-      const step=(dx&&dy?1.4142:1); const w=step*(rows[Y][X]==="2"?0.65:rows[Y][X]==="3"?8:1); const v=id(X,Y); const nd=d+w; if(nd<dist[v]){ dist[v]=nd; real[v]=real[u]+step; push([nd,v]); } } }
+      const step=(dx&&dy?1.4142:1); const w=step*(rows[Y][X]==="2"?0.65:rows[Y][X]==="3"?8:rows[Y][X]==="4"?30:1); const v=id(X,Y); const nd=d+w; if(nd<dist[v]){ dist[v]=nd; real[v]=real[u]+step; push([nd,v]); } } }
   return real;
 }
 let fieldCache=null;

@@ -55,7 +55,7 @@ textarea{min-height:64px;resize:vertical}
 
   <h2>1 · Go to</h2>
   <div class="row">
-    <select id="jump" style="flex:1"><option value="">Quick places…</option><option value="33.7645,-118.1895,16">Long Beach</option><option value="42.3303,-83.0394,16">Detroit</option><option value="44.0485,-78.6770,15">Mosport</option><option value="34.0522,-118.2437,15">Los Angeles</option></select>
+    <select id="jump" style="flex:1"><option value="">Quick places…</option><option value="33.7645,-118.1895,16">Long Beach</option><option value="39.781375,116.571665,16">Beijing E-Town</option><option value="42.3303,-83.0394,16">Detroit</option><option value="44.0485,-78.6770,15">Mosport</option><option value="34.0522,-118.2437,15">Los Angeles</option></select>
     <input id="q" type="text" placeholder="Search a place or lat,lon" style="flex:2"><button id="go">Go</button>
   </div>
 
@@ -354,6 +354,7 @@ Object.keys(KINDS).forEach(k => { const o = document.createElement("option"); o.
 $("kind").onchange = () => { $("showerrow").style.display = $("kind").value === "rest" ? "" : "none"; };
 
 /* ---------------- go to ---------------- */
+{ const h=(location.hash||"").slice(1).split(",").map(Number); if(h.length>=2&&h.every(isFinite)) map.setView([h[0],h[1]],h[2]||16); }
 $("jump").onchange = () => { const v = $("jump").value; if (v) { const [a,b,z] = v.split(",").map(Number); map.setView([a,b], z); } };
 $("go").onclick = async () => {
   const q = $("q").value.trim(); if (!q) return; const m = q.match(/^\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*$/);

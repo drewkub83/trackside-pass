@@ -971,6 +971,14 @@ function walkRows(){
   const paint=(x,y,rad,fn)=>{ const i0=Math.max(0,Math.floor((x-rad-r.x0)/cell)), i1=Math.min(r.nx-1,Math.floor((x+rad-r.x0)/cell)), j0=Math.max(0,Math.floor((y-rad-r.y0)/cell)), j1=Math.min(r.ny-1,Math.floor((y+rad-r.y0)/cell));
     for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++) if(Math.hypot(r.x0+(i+.5)*cell-x,r.y0+(j+.5)*cell-y)<=rad) fn(i,j); };
   const open=(i,j)=>{ if(rows[j][i]==="1") rows[j][i]="2"; }, band=new Uint8Array(r.nx*r.ny);
+  /* forest ("3") is treated as off limits: crossing it costs 10x, so a route uses paths and open ground and only goes through trees when nothing else reaches the place (a hard wall stranded whole car parks at Imola and the Nurburgring). Marked paths through it stay "2". A forest with a badge inside it (a campsite in the trees) is left open, like a building with a badge. */
+  { const pois=(cur.pois||[]).filter(q=>q.k!=="cross"&&!q.del), re=/-?\d+\.?\d*/g;
+    ((cur.base&&cur.base.polys)||[]).forEach(pl=>{ if(pl.k!=="wood") return; const n=(pl.d.match(re)||[]).map(Number), P=[]; for(let i=0;i+1<n.length;i+=2) P.push([n[i],n[i+1]]); if(P.length<3) return;
+      const inside=(x,y)=>{ let c=false; for(let a=0,b=P.length-1;a<P.length;b=a++){ if((P[a][1]>y)!==(P[b][1]>y)&&x<(P[b][0]-P[a][0])*(y-P[a][1])/(P[b][1]-P[a][1])+P[a][0]) c=!c; } return c; };
+      if(pois.some(q=>inside(q.x,q.y))) return;
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; P.forEach(q=>{ if(q[0]<x0)x0=q[0]; if(q[0]>x1)x1=q[0]; if(q[1]<y0)y0=q[1]; if(q[1]>y1)y1=q[1]; });
+      const i0=Math.max(0,Math.floor((x0-r.x0)/cell)), i1=Math.min(r.nx-1,Math.floor((x1-r.x0)/cell)), j0=Math.max(0,Math.floor((y0-r.y0)/cell)), j1=Math.min(r.ny-1,Math.floor((y1-r.y0)/cell));
+      for(let j=j0;j<=j1;j++){ const row=rows[j]; for(let i=i0;i<=i1;i++) if(row[i]==="0"&&inside(r.x0+(i+.5)*cell,r.y0+(j+.5)*cell)) row[i]="3"; } }); }
   if(pe){ const L=pe.getTotalLength(), step=Math.max(1,cell/2); for(let s=0;s<=L;s+=step){ const p=pe.getPointAtLength(s); samples.push([p.x,p.y]); paint(p.x,p.y,7.5/mpu,(i,j)=>{ rows[j][i]="1"; band[j*r.nx+i]=1; }); } }
   cs.forEach(p=>{
     paint(p.x,p.y,14/mpu,open);
@@ -1013,7 +1021,7 @@ function dijkstra(sx,sy,tx,ty,goals,starts){
       /* strong preference for marked paths (0.5x) over unclassified open ground (1.5x, a 3x gap) --
          keeps a route from cutting straight through a hillside/treeline just because it's shorter,
          while still allowing short necessary stretches (leaving a stand, reaching a POI's door). */
-      let w=(dx&&dy?1.4142:1)*(rows[Y][X]==="2"?0.5:1.5);
+      let w=(dx&&dy?1.4142:1)*(rows[Y][X]==="2"?0.5:rows[Y][X]==="3"?15:1.5);
       if(wantAccess){ const e1=elevAtCell(x,y), e2=elevAtCell(X,Y); if(e1!=null&&e2!=null) w+=Math.abs(e2-e1)*3; }
       const v=id(X,Y); const nd=d+w;
       if(nd<dist[v]){ dist[v]=nd; prev[v]=u; push([nd,v]); }
@@ -2303,7 +2311,7 @@ function distField(sx,sy){
   const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let i=0; for(;;){ const l=2*i+1,rr=l+1; let m=i; if(l<heap.length&&heap[l][0]<heap[m][0]) m=l; if(rr<heap.length&&heap[rr][0]<heap[m][0]) m=rr; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return top; };
   while(heap.length){ const [d,u]=pop(); if(done[u]) continue; done[u]=1; const x=u%nx, y=(u-x)/nx;
     for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){ if(!dx&&!dy) continue; const X=x+dx,Y=y+dy; if(X<0||X>=nx||Y<0||Y>=ny) continue; if(rows[Y][X]==="1") continue; if(dx&&dy&&(rows[y][X]==="1"||rows[Y][x]==="1")) continue;
-      const step=(dx&&dy?1.4142:1); const w=step*(rows[Y][X]==="2"?0.65:1); const v=id(X,Y); const nd=d+w; if(nd<dist[v]){ dist[v]=nd; real[v]=real[u]+step; push([nd,v]); } } }
+      const step=(dx&&dy?1.4142:1); const w=step*(rows[Y][X]==="2"?0.65:rows[Y][X]==="3"?8:1); const v=id(X,Y); const nd=d+w; if(nd<dist[v]){ dist[v]=nd; real[v]=real[u]+step; push([nd,v]); } } }
   return real;
 }
 let fieldCache=null;
@@ -2710,6 +2718,8 @@ function panTo(v){ view=clampView(v); fitted=null; if(!panRaf) panRaf=requestAni
 })();
 
 renderHome(); syncHomeTabs("home"); if(isWide()) showScreenWide("home");
+/* launch screen (see #boot in index.html): stays at least 0.8 s from page start so it reads as a screen, not a flash, then fades */
+{ const b=document.getElementById("boot"); if(b){ const wait=Math.max(0,800-performance.now()); setTimeout(()=>{ b.classList.add("off"); setTimeout(()=>b.remove(),600); },wait); } }
 checkRaceWeek(); setTimeout(maybeWeekendRecap,1500); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(maybeWeekendRecap,800); });
 
 /* ---- open straight at the track when you are there ----

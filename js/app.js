@@ -984,21 +984,21 @@ const ACCESS_KEY=K.accessRoutes;
 function accessRoutes(){ try{ return localStorage.getItem(ACCESS_KEY)==="1"; }catch(e){ return false; } }
 function setAccessRoutes(v){ try{ localStorage.setItem(ACCESS_KEY,v?"1":"0"); }catch(e){} renderAccessUI(); if(routeDest!==null) computeRoute(); }
 function renderAccessUI(){ const on=accessRoutes(); document.querySelectorAll(".accessSeg").forEach(el=>{ el.innerHTML=[["0","Off"],["1","On"]].map(([k,l])=>`<button class="${(k==="1")===on?"on":""}" onclick="setAccessRoutes(${k==="1"})">${l}</button>`).join(""); }); }
-function dijkstra(sx,sy,tx,ty){
+function dijkstra(sx,sy,tx,ty,goals){
   const r=cur.route, nx=r.nx, ny=r.ny, rows=walkRows(); const N=nx*ny;
   const dist=new Float64Array(N).fill(Infinity), prev=new Int32Array(N).fill(-1), done=new Uint8Array(N);
   const id=(x,y)=>y*nx+x; dist[id(sx,sy)]=0;
   const heap=[[0,id(sx,sy)]];
   const push=(it)=>{ heap.push(it); let i=heap.length-1; while(i>0){ const p=(i-1)>>1; if(heap[p][0]<=heap[i][0]) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p; } };
   const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let i=0; for(;;){ const l=2*i+1,rr=l+1; let m=i; if(l<heap.length&&heap[l][0]<heap[m][0]) m=l; if(rr<heap.length&&heap[rr][0]<heap[m][0]) m=rr; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m; } } return top; };
-  const target=id(tx,ty);
+  let target=id(tx,ty);
   /* accessible routing: bias away from grade, not just off-path ground -- adds cost proportional to the
      elevation change of each step, using the same coarse grid the Directions "climbs/drops" stat reads.
      Cached per cell within this one search; harmless no-op when a track has no elev grid yet. */
   const wantAccess=accessRoutes()&&cur.elev, elevCache=new Map();
   const elevAtCell=(x,y)=>{ const k=y*nx+x; if(elevCache.has(k)) return elevCache.get(k); const v=elevAt(r.x0+(x+0.5)*r.cell,r.y0+(y+0.5)*r.cell); elevCache.set(k,v); return v; };
   while(heap.length){
-    const [d,u]=pop(); if(done[u]) continue; done[u]=1; if(u===target) break;
+    const [d,u]=pop(); if(done[u]) continue; done[u]=1; if(u===target||(goals&&goals.has(u))){ target=u; break; }
     const x=u%nx, y=(u-x)/nx;
     for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){
       if(!dx&&!dy) continue; const X=x+dx,Y=y+dy; if(X<0||X>=nx||Y<0||Y>=ny) continue;
@@ -1079,8 +1079,10 @@ function computeRoute(){
   if(routeDest===null||!cur.route) return;
   const ov=layoutOverrides(); const all=cur.pois.map(p=>applyOv(p,ov[pid(p)])).concat(userStands().map(s=>({k:"food",n:s.n,x:s.x,y:s.y}))); const dest=routeDest==="spot"?(()=>{ const s=getSpot(); return s?{n:"My spot",x:s.x,y:s.y}:null; })():all[routeDest]; if(!dest) return;
   const o=routeOrigins().find(q=>q.v===document.getElementById("dirFrom").value); if(!o) return;
-  const [sx,sy]=nearestFree(...gridCell(o.x,o.y)), [tx,ty]=nearestFree(...gridCell(dest.x,dest.y));
-  const cells=dijkstra(sx,sy,tx,ty); const r=cur.route;
+  const r0=cur.route, [sx,sy]=nearestFree(...gridCell(o.x,o.y)), [tx,ty]=nearestFree(...gridCell(dest.x,dest.y));
+  /* a place that sits on the circuit's blocked band (pit road patios, a gate in a wall) must not snap to whichever free square is nearest, which can be the far side of the track: any free square within ~25 m will do, and the cheapest one to reach wins */
+  let goals=null; { const rows=walkRows(), [gx,gy]=gridCell(dest.x,dest.y), R=Math.ceil(25/(r0.mpu*r0.cell)); if(rows[gy][gx]==="1"){ goals=new Set(); for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++){ const X=gx+i,Y=gy+j; if(X>=0&&Y>=0&&X<r0.nx&&Y<r0.ny&&rows[Y][X]!=="1"&&Math.hypot(i,j)<=R) goals.add(Y*r0.nx+X); } if(!goals.size) goals=null; } }
+  const cells=dijkstra(sx,sy,tx,ty,goals); const r=cur.route;
   document.getElementById("dirTo").textContent="To "+dest.n;
   const layer=document.getElementById("routeLayer");
   if(!cells){ layer.innerHTML=""; document.getElementById("dirStat").textContent="No route"; document.getElementById("dirNote").textContent=crossPoints().length?"Couldn't find a way there without crossing the track.":"No bridges or tunnels are mapped at this track yet, so a walking route can't cross the circuit."; return; }

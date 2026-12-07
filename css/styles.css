@@ -252,8 +252,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .map-wrap svg .l-raceway{stroke:var(--asphalt-2);stroke-width:calc(5px*var(--rz,1));fill:none;opacity:.5;stroke-linecap:round}
 .map-wrap svg .rl{font-size:10px;fill:var(--ink-2);font-weight:400}
 .map-wrap svg text{font-family:var(--font);font-weight:500}
-.map-wrap svg .route-c{stroke:#fff;stroke-width:7;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.95;filter:drop-shadow(0 1px 2px rgba(20,40,50,.28))}
-.map-wrap svg .route{stroke:#2E86B3;stroke-width:4.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.map-wrap svg .route-c{stroke:#fff;stroke-width:4.2px;vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.95;filter:drop-shadow(0 1px 2px rgba(20,40,50,.28))}
+.map-wrap svg .route{stroke:#2E86B3;stroke-width:2.4px;vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
 .map-wrap svg .plabel{display:none;font-size:calc(10px*var(--lf,1))}
 .map-wrap svg .plabel.on{display:block}

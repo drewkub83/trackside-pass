@@ -1087,7 +1087,7 @@ function computeRoute(){
   const sm=[[o.x,o.y]].concat(straighten(cells).map(([x,y])=>[r.x0+(x+0.5)*r.cell, r.y0+(y+0.5)*r.cell]),[[dest.x,dest.y]]);
   routePts=sm; let metres=0; for(let i=1;i<sm.length;i++) metres+=Math.hypot(sm[i][0]-sm[i-1][0],sm[i][1]-sm[i-1][1])*r.mpu;
   const d="M"+sm.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
-  layer.innerHTML=`<path class="route-c" d="${d}"/><path class="route" d="${d}"/><circle cx="${o.x}" cy="${o.y}" r="5" fill="#fff" stroke="var(--gate)" stroke-width="2.5"/>`;
+  layer.innerHTML=`<path class="route-c" d="${d}"/><path class="route" d="${d}"/><circle cx="${o.x}" cy="${o.y}" r="5" fill="#fff" stroke="var(--accent)" stroke-width="2.5"/><circle cx="${dest.x}" cy="${dest.y}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`;
   const mins=Math.max(1,Math.round(metres/80)), elev=routeElevation(sm);
   document.getElementById("dirStat").innerHTML=`<span class="stD">${distLabel(metres)}<span class="stSep"> · </span></span><span class="stA">about </span><span class="stMin">${mins}</span><span class="stT"> min walk</span>`;
   document.getElementById("dirNote").textContent=metres>0?[hillNote(elev),"Follows roads where possible and crosses the track only at the bridges and tunnel."].filter(Boolean).join(" "):"";

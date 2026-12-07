@@ -1130,4 +1130,10 @@ const HEADLINES = [
     "Mercedes told both drivers to stop racing each other early on; Antonelli later offered to hand the win to Russell, but the team said the gap had grown too big.",
     "Oscar Piastri held off Max Verstappen to take third for McLaren."
   ], "Formula1.com, Motorsport.com"],
+  ["yas-marina|2026-12-04|f1|", [
+    "Verstappen slipped to sixth during a troubled medium-tyre stint, then switched to softs and passed four rivals to retake the lead on the penultimate lap.",
+    "He beat Oscar Piastri to the line by 1.672 seconds, after McLaren had told Piastri to retake the lead from teammate Lando Norris.",
+    "Norris was given a five-second penalty for gaining an advantage by leaving the track while defending from George Russell, dropping him from fourth to fifth.",
+    "The penalty cost McLaren third place in the constructors' championship to Red Bull, a call the team said it disagreed with."
+  ], "Formula1.com"],
 ];

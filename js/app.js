@@ -963,19 +963,24 @@ let routeDest=null, routePath=null, routePts=null;
    the strip is re-closed and an opening is cut at each crossing badge, so directions always use the crossings as they are drawn. */
 let walkCache=null;
 function crossPoints(){ const ov=layoutOverrides(); return cur.pois.map(p=>applyOv(p,ov[pid(p)])).filter(p=>p.k==="cross"&&!p.del); }
+function gatePoints(){ const ov=layoutOverrides(); return cur.pois.map(p=>applyOv(p,ov[pid(p)])).filter(p=>p.k==="gate"&&!p.del); }
 function walkRows(){
-  const r=cur.route, cs=crossPoints(), key=cur.id+"|"+cs.map(p=>Math.round(p.x)+","+Math.round(p.y)).join(";");
+  const r=cur.route, cs=crossPoints(), gs=gatePoints(), key=cur.id+"|"+cs.map(p=>Math.round(p.x)+","+Math.round(p.y)).join(";")+"|"+gs.map(p=>Math.round(p.x)+","+Math.round(p.y)).join(";");
   if(walkCache&&walkCache.key===key) return walkCache.rows;
   const rows=r.rows.map(s=>(r.rle?s.replace(/([012])x(\d+);/g,(m,c,n)=>c.repeat(+n)):s).split("")), cell=r.cell, mpu=r.mpu, pe=document.getElementById("trackPath"), samples=[];
   const paint=(x,y,rad,fn)=>{ const i0=Math.max(0,Math.floor((x-rad-r.x0)/cell)), i1=Math.min(r.nx-1,Math.floor((x+rad-r.x0)/cell)), j0=Math.max(0,Math.floor((y-rad-r.y0)/cell)), j1=Math.min(r.ny-1,Math.floor((y+rad-r.y0)/cell));
     for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++) if(Math.hypot(r.x0+(i+.5)*cell-x,r.y0+(j+.5)*cell-y)<=rad) fn(i,j); };
-  const open=(i,j)=>{ if(rows[j][i]==="1") rows[j][i]="2"; };
-  if(pe){ const L=pe.getTotalLength(), step=Math.max(1,cell/2); for(let s=0;s<=L;s+=step){ const p=pe.getPointAtLength(s); samples.push([p.x,p.y]); paint(p.x,p.y,7.5/mpu,(i,j)=>{ rows[j][i]="1"; }); } }
+  const open=(i,j)=>{ if(rows[j][i]==="1") rows[j][i]="2"; }, band=new Uint8Array(r.nx*r.ny);
+  if(pe){ const L=pe.getTotalLength(), step=Math.max(1,cell/2); for(let s=0;s<=L;s+=step){ const p=pe.getPointAtLength(s); samples.push([p.x,p.y]); paint(p.x,p.y,7.5/mpu,(i,j)=>{ rows[j][i]="1"; band[j*r.nx+i]=1; }); } }
   cs.forEach(p=>{
     paint(p.x,p.y,14/mpu,open);
     let q=null, best=60/mpu; samples.forEach(s=>{ const d=Math.hypot(s[0]-p.x,s[1]-p.y); if(d<best){ best=d; q=s; } });
     if(q){ paint(q[0],q[1],14/mpu,open); const n=Math.ceil(Math.hypot(q[0]-p.x,q[1]-p.y)/(cell/2)); for(let k=1;k<n;k++) paint(p.x+(q[0]-p.x)*k/n,p.y+(q[1]-p.y)*k/n,6/mpu,open); }
   });
+  /* a gate is an entrance: open the fence or wall squares round it (never the circuit band itself), so a venue ringed by a boundary line can be walked into (Buriram's whole site was sealed off) */
+  gs.forEach(g=>{ const cells=[]; paint(g.x,g.y,18/mpu,(i,j)=>{ if(rows[j][i]==="1"&&!band[j*r.nx+i]) cells.push([i,j]); });
+    const touches=cells.some(([i,j])=>{ for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X=i+a,Y=j+b; if(X>=0&&Y>=0&&X<r.nx&&Y<r.ny&&rows[Y][X]!=="1") return true; } return false; });
+    if(touches) cells.forEach(([i,j])=>open(i,j)); });   /* only where the blocked squares are a thin wall with open ground against it: a gate inside a big blocked area would become an island */
   walkCache={key,rows}; fieldCache=null; return rows;
 }
 function gridCell(x,y){ const r=cur.route; return [Math.min(r.nx-1,Math.max(0,Math.floor((x-r.x0)/r.cell))), Math.min(r.ny-1,Math.max(0,Math.floor((y-r.y0)/r.cell)))]; }

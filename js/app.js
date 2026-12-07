@@ -132,6 +132,8 @@ function sessionsBuild(t){ return (t.sessions||[]).map(s=>{ const start=localToD
    still there when you look back that evening, instead of the app having moved on to the next race */
 const WEEKEND_GRACE_HOUR=6, graceCache={};
 function graceEnd(t,e){ const k=t.id+"|"+e.d+"|"+t.tz; return graceCache[k]||(graceCache[k]=+localToDate(addDays(eventEnd(e),1),String(WEEKEND_GRACE_HOUR).padStart(2,"0")+":00",t.tz)); }
+/* the next event of the same series anywhere (after a given day), e.g. after HSR at Sebring: HSR at Daytona */
+function nextOfSeries(e,afterDay){ const sid=(seriesFor(e.s)||{}).id; if(!sid) return null; let best=null; TRACKS.forEach(t=>(t.events||[]).forEach(x=>{ if(x.d>afterDay&&(sid==='hsr'?/\bHSR\b/i.test(x.e+' '+x.s):(seriesFor(x.s)||{}).id===sid)&&!eventDone(t,x)&&(!best||x.d<best.e.d)) best={t,e:x}; })); return best; }
 function eventDone(t,e){
   const last=eventEnd(e), ss=sessionsOf(t).filter(s=>s.d>=e.d&&s.d<=last), now=new Date();
   const over=ss.length ? now>new Date(Math.max(...ss.map(s=>+s.end))) : localToday()>last;
@@ -1751,8 +1753,8 @@ function hubSessionCard(c){
        what an off-season visit sees), or "no more sessions today" in the middle of an event weekend */
     const fo=focusAt(cur), away=fo?daysBetween(localToday(),fo.d):0;
     if(fo&&away<=0&&ss.length&&ss.every(x=>x.end<=now)){   /* the weekend is over but still the one on screen (until the next morning): say so, and what comes next */
-      const after=(cur.events||[]).filter(e=>e.d>fo.end).sort((a,b)=>a.d.localeCompare(b.d))[0];
-      return `<div class="hubCard hubTap" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>Weekend complete</h4><div class="hubSessionName">${esc([...new Set(fo.group.map(e=>e.e))].join(" · "))}</div><div class="hubSessionSub">${after?`Next here: ${esc(after.e)} · ${esc(fmtRange(after))}`:"Results and your points are below."}</div></div>${chev}</div></div>`;
+      const sn=nextOfSeries(fo.first,fo.end), after=sn?null:(cur.events||[]).filter(e=>e.d>fo.end).sort((a,b)=>a.d.localeCompare(b.d))[0], sName=(seriesFor(fo.first.s)||{}).name||"";
+      return `<div class="hubCard hubTap" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>Weekend complete</h4><div class="hubSessionName">${esc([...new Set(fo.group.map(e=>e.e))].join(" · "))}</div><div class="hubSessionSub">${sn?`Next ${esc(sName)} event: ${esc(sn.e.e)} at ${esc(sn.t.short)} · ${esc(fmtRange(sn.e))}`:after?`Next here: ${esc(after.e)} · ${esc(fmtRange(after))}`:"Results and your points are below."}</div></div>${chev}</div></div>`;
     }
     const sub=!fo?"No upcoming event listed":away>0?`${esc(fmtRange(fo.first))} · ${away===1?"tomorrow":"in "+away+" days"}`:"No more sessions today";
     sessionHtml=`<div class="hubCard hubTap" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>${fo&&away>0?"Next event":esc(cur.eventName||"This weekend")}</h4>${fo&&away>0?`<div class="hubSessionName">${esc(fo.first.e)}</div>`:""}<div class="hubSessionSub">${sub}</div></div>${chev}</div></div>`;
@@ -2127,7 +2129,7 @@ function hubPostHtml(c,post){
   });
   const standings=hubStandingsCard(c), friends=hubFriendsCard(), wk=hubRecapCard({...c}), actions=hubActionTiles(), {lastHereHtml}=hubBeforeWeekend(c);
   const nx=(cur.events||[]).filter(e=>e.d>localToday()).sort((a,b)=>a.d.localeCompare(b.d))[0];
-  const next=nx?`<div class="hubCard"><h4>Next here</h4><div class="hubSeries">${esc(nx.e)}</div><div class="postEvent">${esc(fmtRange(nx))}</div></div>`:"";
+  const next=nx?`<div class="hubCard"><h4>Next at this track</h4><div class="hubSeries">${esc(nx.e)}</div><div class="postEvent">${esc(fmtRange(nx))}</div></div>`:"";
   return videos+recaps+standings+wk+friends+next+actions+`<div class="hubCard postEnd"><button class="btn quiet" onclick="hubFullFor=cur.id;renderHub()">Show the full weekend hub</button></div>`;
 }
 function renderHub(){

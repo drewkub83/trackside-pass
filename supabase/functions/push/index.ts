@@ -129,7 +129,7 @@ export function rainSoon(minutely: any, currentMm: number, nowLocalMs: number): 
 }
 const localNow = (tz: string) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value])); return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`); };
 const trackShort = async (id: string) => { try { return (/"short":"([^"]+)"/.exec(await (await fetch(`https://tracksidepass.com/data/${encodeURIComponent(id)}.js`)).text()) || [])[1] || id; } catch (_) { return id; } };
-const text = (n: any, track = "") => n.type === "friend_request" ? ["Friend request", `${n.data?.name || "Someone"} wants to be friends`] : n.type === "friend_accepted" ? ["Friend request accepted", `${n.data?.name || "Someone"} accepted your friend request`] : n.type === "friend_checkin" ? [`${n.data?.name || "A friend"} checked in`, `${n.data?.name || "A friend"} is at ${track || "the track"}`] : ["Trackside Pass", "You have a new notification"];
+const text = (n: any, track = "") => n.type === "league_joined" ? ["New league member", `${n.data?.name || "Someone"} joined ${n.data?.league || "your league"}`] : n.type === "friend_request" ? ["Friend request", `${n.data?.name || "Someone"} wants to be friends`] : n.type === "friend_accepted" ? ["Friend request accepted", `${n.data?.name || "Someone"} accepted your friend request`] : n.type === "friend_checkin" ? [`${n.data?.name || "A friend"} checked in`, `${n.data?.name || "A friend"} is at ${track || "the track"}`] : ["Trackside Pass", "You have a new notification"];
 
 Deno.serve(async (req) => {
   if (!Deno.env.get("PUSH_SECRET") || req.headers.get("x-push-secret") !== Deno.env.get("PUSH_SECRET")) return new Response("no", { status: 401 });
@@ -216,6 +216,18 @@ Deno.serve(async (req) => {
       if (res === "ok") ok++; if (res === "dead") { dead++; await rest(`push_tokens?token=eq.${encodeURIComponent(w.token)}`, { method: "DELETE" }); }
     }
     return new Response(JSON.stringify({ picks: { targets: rows.length, sent: ok, dead } }), { headers: { "Content-Type": "application/json" } });
+  }
+  if (input.leagues) {   // "you are 2nd in <league>" after a race is scored (pg_cron, see supabase/leagues.sql): the database says who and what, and marks them told
+    const r = await rest("rpc/league_push_targets", { method: "POST", body: "{}" });
+    const rows: { token: string; platform: string; game_key: string; title: string; body: string }[] = r.ok ? await r.json() : [];
+    let ok = 0, dead = 0;
+    for (const w of rows) {
+      const data = { type: "league_result", game: w.game_key };
+      let res = "retry";
+      try { res = w.platform === "ios" ? await sendApns(w.token, w.title, w.body, data) : await sendFcm(w.token, w.title, w.body, data); } catch (e) { console.log("send failed", w.platform, String(e)); }
+      if (res === "ok") ok++; if (res === "dead") { dead++; await rest(`push_tokens?token=eq.${encodeURIComponent(w.token)}`, { method: "DELETE" }); }
+    }
+    return new Response(JSON.stringify({ leagues: { targets: rows.length, sent: ok, dead } }), { headers: { "Content-Type": "application/json" } });
   }
   const { id } = input;
   if (!Number.isInteger(id)) return new Response("bad request", { status: 400 });

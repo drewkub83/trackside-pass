@@ -85,3 +85,15 @@ function lgNewCode() { if (confirm("Make a new join code? The old code and link 
 function lgDelete() { if (confirm("Delete this league for everyone?")) lgDo("delete_league", { p_league: lg.id }, async () => lgBack()); }
 function lgLeave() { if (confirm("Leave this league?")) lgDo("leave_league", { p_league: lg.id }, async () => lgBack()); }
 
+
+/* tapped a league notification */
+async function lgFromPush() { await openBoard(); await lgRefresh(); if (lg.enabled) boardScope("leagues"); }
+/* Settings: the off switch for the results and "someone joined" notifications (only shown to people who have Leagues) */
+async function lgSettingsRender() {
+  const box = document.getElementById("setLeaguePush"); if (!box) return;
+  box.hidden = true; if (!sbOn() || !sbSession()) return;
+  await lgRefresh(); if (!lg.enabled) return;
+  try { const on = await sbRpc("league_push_on");
+    box.innerHTML = `<div><b>League notifications</b><small>Where you stand after each race you picked, and when someone joins your league.</small></div><label class="acCheck"><input type="checkbox" ${on ? "checked" : ""} onchange="lgPushSet(this.checked)"> ${on ? "On" : "Off"}</label>`; box.hidden = false; } catch (e) {}
+}
+async function lgPushSet(on) { try { await sbRpc("set_league_push", { p_on: on }); } catch (e) { toast(e.message); } lgSettingsRender(); }

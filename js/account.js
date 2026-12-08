@@ -97,13 +97,14 @@ const acctOn = id => { const e = document.getElementById(id); return !!(e && e.c
 function acctScreen(id, html) { try { closeInfo(); } catch (e) {} (id === "account" ? acBox() : lbBox()).innerHTML = html; if (!acctOn(id)) showScreen(id); }
 function acctModal(html) { document.getElementById("infoBody").innerHTML = html; const m = document.getElementById("infoModal"); m.hidden = false; document.body.style.overflow = "hidden"; m.querySelector(".mcard").scrollTop = 0; }
 const acctWrap = h => h;
+const acctNews = n => n.type === "friend_accepted" || n.type === "league_joined";   // one-time notices on the Account tab
 const acctBtn = (label, on, cls) => `<button class="btn ${cls || "primary"} acBtn" onclick="${on}">${label}</button>`;
 function acctMsg() { return acct.msg ? `<p class="plRules acMsg">${sbEsc(acct.msg)}</p>` : ""; }
 async function openAccount() {
   if (!sbOn()) return;
   acct.msg = ""; acctScreen("account", `<h3 class="acH">Account</h3><p class="plRules">Loading…</p>`);
   await acctLoad(); acct.push = await pushState(); acctRender(); if (typeof sgAccountLoad === "function") sgAccountLoad();
-  if (acct.req && acct.req.notifications.some(n => !n.read && n.type === "friend_accepted")) sbRpc("mark_notifications_read").then(() => { acct.req.notifications.forEach(n => { if (n.type === "friend_accepted") n.read = true; }); acctBadge(); }).catch(() => {});   // shown once, then cleared
+  if (acct.req && acct.req.notifications.some(n => !n.read && acctNews(n))) sbRpc("mark_notifications_read").then(() => { acct.req.notifications.forEach(n => { if (acctNews(n)) n.read = true; }); acctBadge(); }).catch(() => {});   // shown once, then cleared
 }
 /* the You hub at the top of the Account tab: your podium points, passport, friends and the races you are going to, all on this one page. Works signed out too (podium, passport and going live on this phone). */
 function acctHubHtml(signed) {
@@ -143,9 +144,9 @@ function acctRender() {
   } else {
     const p = acct.profile, fr = acct.friends || [];
     const rq = acct.req || { incoming: [], outgoing: [], notifications: [] };
-    const news = rq.notifications.filter(n => n.type === "friend_accepted" && !n.read);
+    const news = rq.notifications.filter(n => acctNews(n) && !n.read);
     h = `<div class="acHead"><button class="avBtn" aria-label="Change your picture" onclick="openAvatarPicker()">${avatarHtml("me", p.display_name, 64)}<small>Change</small></button><div><h3 class="acH">${sbEsc(p.display_name)}</h3><p class="plRules">Signed in as ${sbEsc(s.email || "")}</p></div></div>${acctMsg()}
-         ${news.map(n => `<div class="acNote">${sbEsc(n.name)} accepted your friend request.</div>`).join("")}
+         ${news.map(n => `<div class="acNote">${sbEsc(n.name)} ${n.type === "league_joined" ? "joined your league" : "accepted your friend request"}.</div>`).join("")}
          ${acctHubHtml(true)}
          ${rq.incoming.length ? `<h4 class="ptH">Friend requests (${rq.incoming.length})</h4>${rq.incoming.map(r => `<div class="acFriend"><span><b>${sbEsc(r.name)}</b> wants to be friends</span><span><button class="btn primary acMini" onclick="acctRespond('${r.id}',true)">Accept</button><button class="acX" onclick="acctRespond('${r.id}',false)">Decline</button></span></div>`).join("")}` : ""}
          ${recapState() ? acctBtn("Your " + recapState().year + (recapState().done ? " recap" : " so far"), "openRecap()") : ""}
@@ -231,7 +232,7 @@ async function acctRequests() {
   const r = await sbRpc("my_requests"); acct.req = r; acctBadge(); return r;
 }
 function acctBadge() {
-  const n = (acct.req && (acct.req.incoming.length + acct.req.notifications.filter(x => x.type === "friend_accepted" && !x.read).length)) || 0;
+  const n = (acct.req && (acct.req.incoming.length + acct.req.notifications.filter(x => acctNews(x) && !x.read).length)) || 0;
   const tab = document.getElementById("acctTab"); if (tab) tab.classList.toggle("dot", n > 0);
 }
 let acctPolling = null;
@@ -242,7 +243,7 @@ async function acctPoll(announce) {
   const fresh = r.notifications.filter(n => n.id > seen && !n.read).sort((a, b) => a.id - b.id);
   if (fresh.length) {
     try { localStorage.setItem(K.notifSeen, String(fresh[fresh.length - 1].id)); } catch (e) {}
-    if (announce !== false && typeof toast === "function") fresh.forEach(n => toast(n.type === "friend_request" ? `${n.name} sent you a friend request` : n.type === "friend_checkin" ? `${n.name} checked in at ${(TRACKS.find(t => t.id === n.track) || {}).short || "a track"}` : `${n.name} accepted your friend request`));
+    if (announce !== false && typeof toast === "function") fresh.forEach(n => toast(n.type === "league_joined" ? `${n.name} joined your league` : n.type === "friend_request" ? `${n.name} sent you a friend request` : n.type === "friend_checkin" ? `${n.name} checked in at ${(TRACKS.find(t => t.id === n.track) || {}).short || "a track"}` : `${n.name} accepted your friend request`));
   }
   if (acctOn("account")) { const f = document.getElementById("acFind"); if (!(f && f.value)) { acct.friends = await sbRpc("my_friends").catch(() => acct.friends); acctRender(); } }   // new requests show up without leaving the page (not while you are typing a search)
 }
@@ -271,7 +272,7 @@ function pushWire(P) {
   P.addListener("registration", async t => { try { await sbRpc("register_push_token", { p_token: t.value, p_platform: window.Capacitor.getPlatform() }); localStorage.setItem(K.pushToken, t.value); } catch (e) {} });
   P.addListener("registrationError", e => console.log("push registration failed", e && e.error));
   P.addListener("pushNotificationReceived", () => acctPoll(false));                                   // the app is open: refresh the inbox and the red dot
-  P.addListener("pushNotificationActionPerformed", a => { const d = (a && a.notification && a.notification.data) || {}; if (d.type === "pick_reminder" && typeof homeTab === "function") homeTab("play"); else if ((d.type === "rain_alert" || d.type === "friend_checkin") && d.track && typeof openTrack === "function") openTrack(d.track, "home"); else { acctPoll(false); openAccount(); } });   // tapped from the lock screen: the picks, or the requests
+  P.addListener("pushNotificationActionPerformed", a => { const d = (a && a.notification && a.notification.data) || {}; if (d.type === "pick_reminder" && typeof homeTab === "function") homeTab("play"); else if ((d.type === "league_result" || d.type === "league_joined") && typeof lgFromPush === "function") lgFromPush(); else if ((d.type === "rain_alert" || d.type === "friend_checkin") && d.track && typeof openTrack === "function") openTrack(d.track, "home"); else { acctPoll(false); openAccount(); } });   // tapped from the lock screen: the picks, or the requests
 }
 /* returns "on" | "off" (not asked yet or switched off) | "denied" (blocked in the phone's settings) | "unavailable" (web, or not signed in) */
 async function pushOn(ask) {
@@ -508,6 +509,7 @@ function acctHomeRefresh() {
   t.setAttribute("aria-label", show ? `Account: ${nm}` : "Account");
 }
 async function acctSettingsRender() {
+  if (typeof lgSettingsRender === "function") lgSettingsRender();
   const del = document.getElementById("setDelete");
   if (del) { const on = sbOn() && !!sbSession(); del.hidden = !on; if (on) del.innerHTML = `<b>Delete my account</b><small style="margin:0 0 10px">Removes your profile, picks, friendships and passport copy from the server for good. Your stamps and picks on this phone stay.</small><button class="btn quiet acDanger" onclick="acctDelete()">Delete my account</button>`; }
   const box = document.getElementById("setPush"); if (!box) return;

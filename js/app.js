@@ -14,6 +14,7 @@
    Every localStorage key the app uses, in one place (all of it stays on this phone). A key ending in ":" is per track: append the track id.
    tools/validate.js fails the build if a key string of that form appears anywhere else, so a new key has to be added here and described. */
 const K={
+  leagueJoin:"paddock:leagueJoin",     /* a league join code from an invite link, kept until the person is signed in (js/leagues.js) */
   theme:"paddock:theme",         /* light / dark / auto */
   style:"paddock:style",         /* Classic or Race Control look (also read by the inline script in index.html before first paint) */
   times:"paddock:times",         /* track time or my time */

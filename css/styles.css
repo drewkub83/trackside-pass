@@ -1859,3 +1859,10 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 :root:not([data-style="board"]):not([data-style="editorial"]) .hubQuick{gap:var(--tile);margin:0 0 var(--tile)}
 :root[data-style="board"] #home .wkRecapCard{border:0;padding:0}
 #passport .rlAdd{margin:0 0 var(--tile)}
+
+/* leagues (js/leagues.js) */
+.lgRow{display:block;width:100%;text-align:left;margin:0 0 var(--tile);padding:14px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--shadow);color:var(--ink);font:inherit}
+.lgRow b{display:block;font-size:17px;font-weight:600}.lgRow small{display:block;margin-top:3px;font-size:13px;color:var(--ink-2)}
+.lgPicks{padding:10px 0;border-bottom:1px solid var(--line)}.lgPicks b{display:block;font-weight:600;margin-bottom:4px}
+.lgPicks div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink-2);padding:2px 0}
+.lgTools{margin-top:18px}

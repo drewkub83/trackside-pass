@@ -43,7 +43,7 @@ function hintSet(p) { try { if (p) localStorage.setItem(K.acctHint, JSON.stringi
 async function acctLoad() {
   if (!sbOn() || !sbSession()) { acct.profile = null; acct.friends = []; acct.loaded = true; return; }
   acct.profile = hintGet(); acct.loaded = true;
-  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; if (acct.profile) await acctRequests(); }
+  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; if (acct.profile) await acctRequests(); if (acct.profile && typeof lgTryJoin === "function") setTimeout(lgTryJoin, 0); }
   catch (e) { acct.msg = e.status ? e.message : "Offline: showing what was saved on this phone."; }
 }
 
@@ -433,8 +433,10 @@ async function openBoard() {
   if (!sbOn()) return; acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Loading…</p>`); await acctLoad();
   if (!sbSession() || !acct.profile) { acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Sign in and choose a name to join the leaderboards.</p>${acctBtn("Sign in", "openAccount()")}`); return; }
   lb.rows = null; lb.err = ""; boardRender(); boardLoad();
+  if (typeof lgRefresh === "function") lgRefresh().then(() => { if (!lg.enabled && lb.scope === "leagues") { lb.scope = "friends"; boardLoad(); } boardRender(); });   // adds the Leagues segment only if the server says so
 }
 async function boardLoad() {
+  if (lb.scope === "leagues") return;
   try { lb.rows = await sbRpc("leaderboard", { p_scope: lb.scope, p_year: new Date().getFullYear(), p_series: lb.series || null, p_game: lb.game || null }); lb.err = ""; }
   catch (e) { lb.rows = null; lb.err = e.status ? e.message : "Offline: the leaderboard needs a signal."; }
   boardRender();
@@ -449,16 +451,18 @@ function boardRender() {
   const shown = lb.all || !more ? all : all.slice(0, LB_TOP);
   const pinned = !lb.all && more && me && me.rank > LB_TOP ? `<div class="lbGap">· · ·</div>${rowHtml(me)}` : "";
   const toggle = more ? `<button class="lbMore" onclick="boardAll(${lb.all ? "false" : "true"})">${lb.all ? "Show the top " + LB_TOP : "Show everyone (" + all.length + ")"}</button>` : "";
+  const scopes = [["friends", "Friends"], ["global", "Everyone"]].concat(typeof lg !== "undefined" && lg.enabled ? [["leagues", "Leagues"]] : []);
+  if (lb.scope === "leagues") { lgRender(`<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>${seg(scopes, lb.scope, "boardScope")}`); return; }
   const rows = lb.rows ? (lb.rows.length ? shown.map(rowHtml).join("") + pinned + toggle : `<p class="plRules">${lb.scope === "friends" ? "No scores yet. Add friends from your account, then make picks." : "Nobody has scored yet this season."}</p>`) : `<p class="plRules">${sbEsc(lb.err || "Loading…")}</p>`;
   lbBox().innerHTML = acctWrap(`<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>
-    ${seg([["friends", "Friends"], ["global", "Everyone"]], lb.scope, "boardScope")}
+    ${seg(scopes, lb.scope, "boardScope")}
     <div class="acRow"><select class="acIn acSel" onchange="boardSeries(this.value)"><option value="">All series</option>${ser.map(([v, l]) => `<option value="${sbEsc(v)}"${v === lb.series ? " selected" : ""}>${sbEsc(l)}</option>`).join("")}</select>
     <select class="acIn acSel" onchange="boardGame(this.value)"><option value="">Whole season</option>${(() => { const g = {}; gm.forEach(x => (g[x.s] = g[x.s] || []).push(x)); return Object.keys(g).map(s => `<optgroup label="${sbEsc(typeof watchSeriesName === "function" ? watchSeriesName({ s }) : s)}">${g[s].map(x => { const tk = TRACKS.find(y => y.id === x.t); return `<option value="${sbEsc(gameKey(x))}"${gameKey(x) === lb.game ? " selected" : ""}>${sbEsc(tk ? tk.short : x.t)}</option>`; }).join("")}</optgroup>`).join(""); })()}</select></div>
     <div class="lbList">${rows}</div>
     <p class="plRules fine">Points are scored on the server from the official results. <a href="#" onclick="openPoints();return false">How points work</a></p>`);
 }
 function boardAll(v) { lb.all = v; boardRender(); }
-function boardScope(v) { lb.scope = v; lb.all = false; lb.rows = null; boardRender(); boardLoad(); }
+function boardScope(v) { lb.scope = v; lb.all = false; lb.rows = null; if (typeof lg !== "undefined") lg.id = null; boardRender(); boardLoad(); }
 function boardSeries(v) { lb.series = v; lb.all = false; lb.rows = null; boardRender(); boardLoad(); }
 function boardGame(v) { lb.game = v; lb.all = false; lb.rows = null; boardRender(); boardLoad(); }
 

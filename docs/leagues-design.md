@@ -1,4 +1,4 @@
-# Leagues: design (Dec 7 2026, not built yet)
+# Leagues: design (Dec 7 2026; core built hidden Dec 8 2026: see CLAUDE.md. Decided: 30 members, 5 leagues, private only, push on every scored race with an off switch, champion stamp marked with the year)
 
 Goal: give people a reason to come back every race weekend, and solve the cold start (every social feature today needs a friend who already has the app). A **league** is a small private group (a group chat, a race club, a family) with its own Pick your podium table, a push when a race is scored, and picks revealed to each other when the race locks.
 

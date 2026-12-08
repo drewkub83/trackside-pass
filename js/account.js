@@ -432,7 +432,7 @@ function fpReactions(id, d) {
   const host = document.getElementById("fpPassport"); if (!host || typeof sgRxHtml !== "function") return;
   let box = document.getElementById("fpRx"); if (!box) { box = document.createElement("div"); box.id = "fpRx"; host.prepend(box); }
   const seen = new Set(), recent = ((d && d.stamps) || []).filter(s => s.t && s.ev).sort((a, b) => b.ev.localeCompare(a.ev)).filter(s => { const k = s.t + "|" + s.ev; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
-  box.innerHTML = !sbSession() || id === sbSession().uid || !recent.length ? "" : `<h4 class="ptH">Recent weekends</h4>${recent.map(s => `<div class="lgPicks"><b>${recapWeekend(s.t, s.ev)}</b>${sgRxHtml(id, "stamp", s.t + "|" + s.ev)}</div>`).join("")}`;
+  box.innerHTML = !sbSession() || id === sbSession().uid || !recent.length ? "" : `<div class="sect">Recent weekends</div>${recent.map(s => `<div class="lgPicks"><b>${recapWeekend(s.t, s.ev)}</b>${sgRxHtml(id, "stamp", s.t + "|" + s.ev)}</div>`).join("")}`;
   if (box.innerHTML) recent.forEach(s => sgRxLoad("stamp", s.t + "|" + s.ev));
 }
 

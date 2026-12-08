@@ -217,7 +217,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .map-wrap.editing .poi{cursor:grab}
 .map-wrap.editing .poi .sc>circle:nth-child(2),.map-wrap.editing .poi .sc>.pillbg{stroke:var(--yellow);stroke-width:2.5}
 .map-wrap.placing,.map-wrap.adding{cursor:crosshair}
-.bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 14px 8px}
+.bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:12px;padding:max(14px,calc(env(safe-area-inset-top) + 10px)) 14px 8px}
 .bar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-16px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--paper) 50%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
 .bar .ptitle2{font-size:24px;font-weight:400}
 .map-note{padding:10px 24px 0;color:var(--ink-2);font-size:13px}
@@ -1876,3 +1876,10 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 button.rxChip.empty{opacity:.55}
 .hero .sub.goers{margin-top:6px;font-weight:600}
 .lgPicks .rxRow{justify-content:flex-start;padding:0}
+
+/* the header's soft edge reaches 16px past it: the first series tile starts clear of it */
+#seriesList>#champList{padding-top:var(--tile)}
+/* a friend's recent weekends line up with the "Stamps earned" heading instead of touching the screen edges */
+#fpRx .lgPicks{margin:0 26px}
+:root[data-style="board"] #fpRx .lgPicks{margin:0 20px}
+:root[data-style="editorial"] #fpRx .lgPicks{margin:0 14px}

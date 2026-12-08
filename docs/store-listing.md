@@ -1,11 +1,11 @@
 # Store listing text (App Store and Google Play; rewritten Dec 7 2026 for the public launch)
 
-Both stores: **Name** Trackside Pass. **Category** Sports. **Support / marketing site** https://tracksidepass.com/welcome/  **Privacy policy** https://tracksidepass.com/privacy.html  **Support email** privacy@tracksidepass.com (a Cloudflare Email Routing address; test it).
+Both stores: **Name** Trackside Pass. **Category** Sports. **Support URL** https://tracksidepass.com/support/ (no beta or Android wording: App Review reads it)  **Marketing site** leave empty until /welcome/ drops its beta buttons  **Privacy policy** https://tracksidepass.com/privacy.html  **Support email** privacy@tracksidepass.com (a Cloudflare Email Routing address; test it).
 
 ## App Store (Apple)
 - **Subtitle (30):** Race day maps and live card
 - **Promotional text (170, editable any time):** Your race weekend in your pocket: maps and walking directions for 100+ tracks, every session in your time, a live lock screen card, and Pick your podium.
-- **Keywords (100, comma separated, no spaces):** race,racing,motorsport,F1,IndyCar,IMSA,MotoGP,NASCAR,WEC,track map,schedule,paddock,grandstand,circuit
+- **Keywords (100, comma separated, no spaces; no series names: Apple rejects other owners' trademarks here):** race,racing,motorsport,track map,schedule,paddock,grandstand,circuit,raceway,speedway,podium
 - **What's new (first release):** First public release. Maps and walking directions for 100+ tracks, a Race Day hub, the Watch screen, Pick your podium, your Passport and Race Log, and a lock screen card that appears by itself at the track.
 - **App Review notes:** "Trackside Pass is a race-weekend companion. No login is needed to review it. 'Always' location is used only to notice arrival at a race track (a circle round each track, checked by iOS on the phone) and show the session Live Activity on the lock screen; the phone's position is not sent to our server, only the name of the track and a push token. The app shows our website in a native shell and adds native features: Live Activities and push updates, geofenced arrival, the native photo/video picker and video export for the Race Log cards, notifications, share sheet and the broadcaster-app launcher."
 - **Age rating:** answer the questionnaire honestly: no objectionable content, no gambling (Pick your podium is free, no prizes, no money). **Price:** free.

@@ -27,13 +27,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a profile photo. It is shared only with your friends.</string>
+	<string>Take a photo for your profile (shared only with your friends) or your Race Log.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Choose Always so the live session card can appear on your lock screen when you arrive at a track, without opening the app. Your location is checked on your phone and is not sent to us; only the name of the track is, so the card can reach you.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Trackside Pass uses your location to show where you are on the track map and give walking directions to seats, food and restrooms.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a profile photo. It is shared only with your friends.</string>
+	<string>Choose a profile photo (shared only with your friends), or a photo or video for your Race Log (kept on your phone).</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the race cards and videos you make to your photo library.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

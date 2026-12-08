@@ -13,7 +13,7 @@ if [ -z "$SKIP_VALIDATE" ] && command -v node >/dev/null 2>&1; then
 fi
 rm -rf dist && mkdir dist
 cp -R index.html sw.js manifest.webmanifest css js data icons dist/
-cp -R invite .well-known dist/   # invite links (/invite/?join= or ?friend=) and the file that lets the iPhone app open them
+cp -R invite support .well-known dist/   # invite links (/invite/?join= or ?friend=) and the file that lets the iPhone app open them
 cp -R welcome dist/   # the landing page at /welcome/ (screenshots in welcome/img)
 cp _headers privacy.html dist/   # headers for the Android installer and the service worker (Cloudflare Pages and Netlify both read it)
 [ -d downloads ] && cp -R downloads dist/   # the sideloadable Android app (see CLAUDE.md, Android wrapper)

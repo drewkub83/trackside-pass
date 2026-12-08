@@ -41,6 +41,9 @@ RLS: a member reads their leagues, their members and the board; nothing is writt
 - **Picks lock soon** (peer pressure, opt-in): "3 of 8 in <League> have picked. Picks lock in 2 hours." Only to members who have not picked.
 - "Sam joined <League>" to the owner (the existing `notifications` table type `league_joined`).
 
+## Later (owner asked to keep on the list, Dec 8 2026)
+- **Weekly head-to-head inside a league:** each race weekend pair members off (rotating schedule), the higher score wins the matchup, and the league keeps a win-loss record next to the points table.
+
 ## v3
 - Universal links and app links so the invite opens the phone app (needs `apple-app-site-association`, an Android assetlinks file and a native build).
 - Series-filtered leagues (an IMSA-only league), league season recap in the year recap, and a **league champion stamp** (one of the owner's stamp-art items) awarded at year end to the winner of any league with 3+ members (this is also the "finish first among friends" stamp idea).

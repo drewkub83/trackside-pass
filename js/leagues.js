@@ -1,7 +1,7 @@
 /* ---- Leagues (Dec 8 2026; docs/leagues-design.md, supabase/leagues.sql) ----
    Private Pick your podium leagues, shown on the Leaders tab. HIDDEN until launch: the server's my_leagues() says whether to show anything
    (testers, and people who joined with a tester's code). If the SQL is not in the database the call fails and nothing changes.
-   Invite link: https://tracksidepass.com/?join=CODE. Loaded after js/account.js and shares its globals. */
+   Invite link: https://tracksidepass.com/invite/?join=CODE (links are taken in by js/social.js). Loaded after js/account.js and shares its globals. */
 const lg = { enabled: false, canCreate: false, list: null, id: null, view: null, picks: null, game: "", err: "", manage: false, joining: false };
 const lgYear = () => new Date().getFullYear();
 
@@ -21,14 +21,6 @@ async function lgTryJoin() {
   catch (e) { if (e.status) { lgForget(); toast(e.message); } }
   lg.joining = false;
 }
-function lgStartLink() {
-  let code = ""; try { code = (new URLSearchParams(location.search).get("join") || "").toUpperCase(); } catch (e) {}
-  if (/^[0-9A-F]{8}$/.test(code)) { try { localStorage.setItem(K.leagueJoin, code); history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
-  if (!lgPending() || !sbOn()) return;
-  if (!sbSession()) { setTimeout(() => { toast("Sign in to join the league"); openAccount(); }, 1900); return; }
-  setTimeout(() => acctLoad().then(lgTryJoin), 1900);
-}
-
 /* ---- screens (drawn into the Leaders tab) ---- */
 function lgRender(head) {
   const box = lbBox(); if (!acctOn("board")) return;
@@ -56,7 +48,7 @@ async function lgLoad() {
   const id = lg.id, gk = lgShownGame();
   try {
     const [v, p] = await Promise.all([sbRpc("league_view", { p_league: id, p_year: lgYear(), p_game: lg.game || null }), gk ? sbRpc("league_picks", { p_league: id, p_game: gk }) : Promise.resolve([])]);
-    if (lg.id !== id) return; lg.view = v; lg.picks = p; lg.err = "";
+    if (lg.id !== id) return; lg.view = v; lg.picks = p; lg.err = ""; if (gk && typeof sgRxLoad === "function") sgRxLoad("picks", gk);
   } catch (e) { if (lg.id !== id) return; lg.view = null; lg.err = e.status ? e.message : "Offline: leagues need a signal."; }
   boardRender();
 }
@@ -68,7 +60,7 @@ function lgPicksHtml() {
   const who = (cls, n) => { const c = g.classes.find(x => x.h === cls), r = c && c.cars.find(x => String(x[0]) === String(n)); return `#${sbEsc(n)}${r ? " " + sbEsc(typeof entryWho === "function" ? entryWho(r, g.s).driver : r[1]) : ""}`; };
   const by = {}; (lg.picks || []).forEach(r => { (by[r.display_name] = by[r.display_name] || []).push(r); });
   const names = Object.keys(by);
-  return `<h4 class="ptH">Picks · ${sbEsc(lgGameName(g))}</h4>${names.length ? names.map(n => `<div class="lgPicks"><b>${sbEsc(n)}</b>${by[n].map(r => `<div><span>${g.classes.length > 1 ? sbEsc(r.cls) + " " : ""}${r.slot}</span><span>${who(r.cls, r.car)}</span></div>`).join("")}</div>`).join("") : `<p class="plRules fine">Nobody in this league picked that race.</p>`}`;
+  return `<h4 class="ptH">Picks · ${sbEsc(lgGameName(g))}</h4>${names.length ? names.map(n => `<div class="lgPicks"><b>${sbEsc(n)}</b>${by[n].map(r => `<div><span>${g.classes.length > 1 ? sbEsc(r.cls) + " " : ""}${r.slot}</span><span>${who(r.cls, r.car)}</span></div>`).join("")}${typeof sgRxHtml === "function" ? sgRxHtml(by[n][0].user_id, "picks", gk) : ""}</div>`).join("") : `<p class="plRules fine">Nobody in this league picked that race.</p>`}`;
 }
 function lgOneHtml() {
   const v = lg.view, back = `<button class="lbMore" onclick="lgBack()">‹ All leagues</button>`;
@@ -82,7 +74,7 @@ function lgOneHtml() {
     <div class="lgTools">${v.owner ? `${acctBtn(lg.manage ? "Done" : "Remove people", "lgManage()", "quiet")}${acctBtn("Rename", "lgRename()", "quiet")}${acctBtn("New join code", "lgNewCode()", "quiet")}${acctBtn("Delete league", "lgDelete()", "quiet acDanger")}` : ""}${acctBtn("Leave league", "lgLeave()", "quiet")}</div>`;
 }
 function lgInvite() {
-  const v = lg.view; if (!v) return; const text = `Join my Trackside Pass league "${v.name}": https://tracksidepass.com/?join=${v.code} (code ${v.code})`;
+  const v = lg.view; if (!v) return; const text = `Join my Trackside Pass league "${v.name}": https://tracksidepass.com/invite/?join=${v.code} (code ${v.code})`;
   if (navigator.share) navigator.share({ title: "Trackside Pass league", text }).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast("Copied. Paste it into a message.")).catch(() => {});
 }
@@ -93,4 +85,3 @@ function lgNewCode() { if (confirm("Make a new join code? The old code and link 
 function lgDelete() { if (confirm("Delete this league for everyone?")) lgDo("delete_league", { p_league: lg.id }, async () => lgBack()); }
 function lgLeave() { if (confirm("Leave this league?")) lgDo("leave_league", { p_league: lg.id }, async () => lgBack()); }
 
-lgStartLink();

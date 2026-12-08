@@ -14,6 +14,8 @@
    Every localStorage key the app uses, in one place (all of it stays on this phone). A key ending in ":" is per track: append the track id.
    tools/validate.js fails the build if a key string of that form appears anywhere else, so a new key has to be added here and described. */
 const K={
+  friendInvite:"paddock:friendInvite",  /* a friend code from an invite link, kept until signed in (js/social.js) */
+  friendsGoing:"paddock:friendsGoing",  /* the last "friends going" answer, for offline (js/social.js) */
   leagueJoin:"paddock:leagueJoin",     /* a league join code from an invite link, kept until the person is signed in (js/leagues.js) */
   theme:"paddock:theme",         /* light / dark / auto */
   style:"paddock:style",         /* Classic or Race Control look (also read by the inline script in index.html before first paint) */
@@ -155,7 +157,7 @@ const GO_KEY=K.going;
 function goingList(){ try{ return JSON.parse(localStorage.getItem(GO_KEY)||"[]"); }catch(e){ return []; } }
 const goKey=(t,e)=>t.id+"|"+e.d+"|"+e.e;
 function isGoing(t,e){ return goingList().includes(goKey(t,e)); }
-function setGoing(t,e,on){ if(on&&typeof uTrack==="function") uTrack("going",t.id); let l=goingList().filter(k=>k!==goKey(t,e)); if(on) l.push(goKey(t,e)); try{ localStorage.setItem(GO_KEY,JSON.stringify(l)); }catch(x){} setTimeout(()=>{ scheduleGoingReminders(on); scheduleRecapPush(false); if(on) offlineEnsure("going",t); liveAutoSetup(); },0); if(on) setTimeout(()=>offerLocation(t),700); }
+function setGoing(t,e,on){ if(on&&typeof uTrack==="function") uTrack("going",t.id); let l=goingList().filter(k=>k!==goKey(t,e)); if(on) l.push(goKey(t,e)); try{ localStorage.setItem(GO_KEY,JSON.stringify(l)); }catch(x){} setTimeout(()=>{ scheduleGoingReminders(on); scheduleRecapPush(false); if(on) offlineEnsure("going",t); liveAutoSetup(); if(typeof sgChanged==="function") sgChanged(); },0); if(on) setTimeout(()=>offerLocation(t),700); }
 /* Starred sessions: tap the star on a session to get an alert 10 minutes before it (works anywhere, not just at the track,
    because you picked that session yourself). The star list is on this phone; alerts are the iPhone app's own notifications. */
 const STAR_KEY=K.stars, STAR_ID_BASE=2000, PICK_ID_BASE=3000;   /* notification ids: sessions 1-60, going 1000+, stars 2000-2999, pick reminders 3000-3099 */
@@ -299,7 +301,7 @@ function renderHero(){
     <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
-    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div></button>`+(wkr.length?recapTilesHtml(wkr):"");
+    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}</button>`+(wkr.length?recapTilesHtml(wkr):"");
 }
 /* "Your series, next up": a card for each followed series whose next race is within SEASON_CARD_DAYS (or on now): the race,
    a season opener/finale tag, and -- only while the NEXT race is in the same season as the last result -- who won last
@@ -1876,6 +1878,8 @@ function hubWatchCard(c){
   return watchHtml;
 }
 /* friends who checked in at this track today (their passports, synced): shown only when there are some */
+/* friends who marked this weekend "I'm going" (js/social.js) */
+function hubGoing(){ return typeof sgHubCard!=="function"?"":sgHubCard(cur,cur.events.filter(e=>!eventDone(cur,e)).sort((a,b)=>a.d.localeCompare(b.d))); }
 function hubFriendsCard(){
   const rows=typeof acctFriendsHere==="function"?acctFriendsHere():[]; if(!rows.length) return "";
   const tm=ms=>{ try{ return new Date(Number(ms)).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:cur.tz}); }catch(e){ return ""; } };
@@ -2183,7 +2187,7 @@ function renderHub(){
   const {quickHtml,dayHtml,lastHereHtml}=hubBeforeWeekend(ctx);
   const gm=gameNow(), gameHtml=gm?gameCardHtml(gm,chev):"", lv=liveSrc(), liveHtml=lv?liveCardHtml(lv,chev):""; if(lv) liveStart();
   { const o=body.querySelector(".hubStrip"); stripPos=o?o.scrollLeft:null; }
-  body.innerHTML=hubCompose([["session",sessionHtml],["recap",recapHtml2],["friends",hubFriendsCard()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["timing",liveTimingHtml],["actions",actionsHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
+  body.innerHTML=hubCompose([["session",sessionHtml],["recap",recapHtml2],["friends",hubFriendsCard()+hubGoing()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["timing",liveTimingHtml],["actions",actionsHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
   sessEnsure();
   /* keep the Today strip pinned to the live/next session instead of wherever it happens to scroll to --
      body.innerHTML just replaced it, so it's back at scrollLeft 0 (the day's first, likely-past session)

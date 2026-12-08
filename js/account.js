@@ -43,7 +43,7 @@ function hintSet(p) { try { if (p) localStorage.setItem(K.acctHint, JSON.stringi
 async function acctLoad() {
   if (!sbOn() || !sbSession()) { acct.profile = null; acct.friends = []; acct.loaded = true; return; }
   acct.profile = hintGet(); acct.loaded = true;
-  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; if (acct.profile) await acctRequests(); if (acct.profile && typeof lgTryJoin === "function") setTimeout(lgTryJoin, 0); }
+  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; if (acct.profile) await acctRequests(); if (acct.profile && typeof lgTryJoin === "function") setTimeout(lgTryJoin, 0); if (acct.profile && typeof sgTryFriend === "function") setTimeout(sgTryFriend, 0); }
   catch (e) { acct.msg = e.status ? e.message : "Offline: showing what was saved on this phone."; }
 }
 
@@ -102,7 +102,7 @@ function acctMsg() { return acct.msg ? `<p class="plRules acMsg">${sbEsc(acct.ms
 async function openAccount() {
   if (!sbOn()) return;
   acct.msg = ""; acctScreen("account", `<h3 class="acH">Account</h3><p class="plRules">Loading…</p>`);
-  await acctLoad(); acct.push = await pushState(); acctRender();
+  await acctLoad(); acct.push = await pushState(); acctRender(); if (typeof sgAccountLoad === "function") sgAccountLoad();
   if (acct.req && acct.req.notifications.some(n => !n.read && n.type === "friend_accepted")) sbRpc("mark_notifications_read").then(() => { acct.req.notifications.forEach(n => { if (n.type === "friend_accepted") n.read = true; }); acctBadge(); }).catch(() => {});   // shown once, then cleared
 }
 /* the You hub at the top of the Account tab: your podium points, passport, friends and the races you are going to, all on this one page. Works signed out too (podium, passport and going live on this phone). */
@@ -149,6 +149,7 @@ function acctRender() {
          ${acctHubHtml(true)}
          ${rq.incoming.length ? `<h4 class="ptH">Friend requests (${rq.incoming.length})</h4>${rq.incoming.map(r => `<div class="acFriend"><span><b>${sbEsc(r.name)}</b> wants to be friends</span><span><button class="btn primary acMini" onclick="acctRespond('${r.id}',true)">Accept</button><button class="acX" onclick="acctRespond('${r.id}',false)">Decline</button></span></div>`).join("")}` : ""}
          ${recapState() ? acctBtn("Your " + recapState().year + (recapState().done ? " recap" : " so far"), "openRecap()") : ""}
+         ${typeof sgAccountHtml === "function" ? sgAccountHtml() : ""}
          <h4 class="ptH">Add a friend</h4>
          <input class="acIn" id="acFind" autocomplete="off" autocapitalize="none" placeholder="Search by name" oninput="acctFind(this.value)">
          <div id="acResults" class="acResults"></div>
@@ -421,10 +422,18 @@ async function openPassportOf(id, name) {
   const on = document.querySelector(".screen.on"); if (on && on.id !== "friendPass") fpBack = on.id;
   fpUser = { id, name }; fpTab("picks");
   try {
-    renderPassportFor(await sbRpc("passport_of", { p_user: id }));
+    const d = await sbRpc("passport_of", { p_user: id }); renderPassportFor(d); fpReactions(id, d);
   } catch (e) { if (typeof toast === "function") toast(e.status ? e.message : "Offline: a passport needs a signal."); }
 }
 function fpClose() { showScreen(fpBack || "board"); }
+/* a friend's latest weekends, each with a reaction row (js/social.js) */
+function fpReactions(id, d) {
+  const host = document.getElementById("fpPassport"); if (!host || typeof sgRxHtml !== "function") return;
+  let box = document.getElementById("fpRx"); if (!box) { box = document.createElement("div"); box.id = "fpRx"; host.prepend(box); }
+  const seen = new Set(), recent = ((d && d.stamps) || []).filter(s => s.t && s.ev).sort((a, b) => b.ev.localeCompare(a.ev)).filter(s => { const k = s.t + "|" + s.ev; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
+  box.innerHTML = !sbSession() || id === sbSession().uid || !recent.length ? "" : `<h4 class="ptH">Recent weekends</h4>${recent.map(s => `<div class="lgPicks"><b>${recapWeekend(s.t, s.ev)}</b>${sgRxHtml(id, "stamp", s.t + "|" + s.ev)}</div>`).join("")}`;
+  if (box.innerHTML) recent.forEach(s => sgRxLoad("stamp", s.t + "|" + s.ev));
+}
 
 /* ---- leaderboard ---- */
 let lb = { scope: "friends", series: "", game: "", rows: null, err: "", all: false };
@@ -474,11 +483,11 @@ async function acctReport(id) {
 /* a friend's picks for a weekend that has started (the Game sheet's "Friends' picks" button) */
 async function openFriendPicks(gk) {
   try {
-    const rows = await sbRpc("friend_picks", { p_game: gk }); const by = {};
+    const rows = await sbRpc("friend_picks", { p_game: gk }); const by = {}; if (typeof sgRxLoad === "function") setTimeout(() => sgRxLoad("picks", gk), 0);
     rows.forEach(r => { (by[r.display_name] = by[r.display_name] || []).push(r); });
     const g = (typeof ENTRIES === "undefined" ? [] : ENTRIES).find(x => gameKey(x) === gk);
     const car = (cls, n) => { const c = g && g.classes.find(x => x.h === cls), r = c && c.cars.find(x => String(x[0]) === String(n)); return `#${sbEsc(n)}${r ? " " + sbEsc(r[1]) : ""}`; };
-    acctModal(`<div class="mkick">Friends</div><h3 id="infoTitle">Friends' picks</h3>${Object.keys(by).length ? Object.entries(by).map(([n, rs]) => `<h4 class="ptH">${sbEsc(n)}</h4>${rs.map(r => `<div class="acFriend"><span>${sbEsc(r.cls)} · ${r.slot}</span><span>${car(r.cls, r.car)}</span></div>`).join("")}`).join("") : `<p class="plRules">No friend has picks here, or the race has not started yet.</p>`}`);
+    acctModal(`<div class="mkick">Friends</div><h3 id="infoTitle">Friends' picks</h3>${Object.keys(by).length ? Object.entries(by).map(([n, rs]) => `<h4 class="ptH">${sbEsc(n)}</h4>${typeof sgRxHtml === "function" ? sgRxHtml(rs[0].user_id, "picks", gk) : ""}${rs.map(r => `<div class="acFriend"><span>${sbEsc(r.cls)} · ${r.slot}</span><span>${car(r.cls, r.car)}</span></div>`).join("")}`).join("") : `<p class="plRules">No friend has picks here, or the race has not started yet.</p>`}`);
   } catch (e) { if (typeof toast === "function") toast(e.message); }
 }
 

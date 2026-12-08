@@ -1866,3 +1866,13 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 .lgPicks{padding:10px 0;border-bottom:1px solid var(--line)}.lgPicks b{display:block;font-weight:600;margin-bottom:4px}
 .lgPicks div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink-2);padding:2px 0}
 .lgTools{margin-top:18px}
+
+/* reactions (js/social.js) */
+.rxRow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.rxRow:empty{display:none}
+.lgPicks .rxRow div,.rxRow .rxChip{display:inline-flex}
+.rxChip{align-items:center;gap:4px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px}
+.rxChip.on{border-color:var(--accent);background:var(--card)}
+button.rxChip.empty{opacity:.55}
+.hero .sub.goers{margin-top:6px;font-weight:600}
+.lgPicks .rxRow{justify-content:flex-start;padding:0}

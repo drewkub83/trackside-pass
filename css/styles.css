@@ -974,7 +974,9 @@ img,svg{-webkit-user-drag:none}
 .hometabs .acIni{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.2);font:600 13px/1 var(--font);color:inherit}
 .hometabs button.on .acIni{background:var(--tint);color:var(--nav)}
 .hometabs button.dot::after{content:"";position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--kerb);border:2px solid var(--nav)}
-body.hastabs .screen.on{padding-bottom:104px}
+/* every scrolling screen ends clear of the phone's home bar (the last stamp row on the passport sat right on it); with the tab bar, clear of that too. #detail (the map and hub) manages its own bottom with --tabh. */
+.screen.on:not(#detail){padding-bottom:calc(env(safe-area-inset-bottom) + 44px)}
+body.hastabs .screen.on:not(#detail){padding-bottom:calc(env(safe-area-inset-bottom) + 108px)}
 .plCard{display:block;width:100%;text-align:left;margin:10px 0 0;padding:14px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--shadow);color:var(--ink);font:inherit}
 .plCard b{display:block;font-size:17px;font-weight:600}.plCard small{display:block;margin-top:3px;font-size:13px;color:var(--ink-2)}
 .plCard .plGo{float:right;font-size:13px;color:var(--accent);font-weight:600}
@@ -1839,3 +1841,21 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 :root:not([data-style]) .scard .scTop span{color:var(--hc)}
 :root:not([data-style]) .hubActions button:last-child:nth-child(3n+2){grid-column:span 2}
 :root:not([data-style]) .hubActions button:last-child:nth-child(3n+1){grid-column:span 3}
+
+/* one space between stacked tiles everywhere (Dec 8 2026): --tile. Home's cards used to sit 0 to 16 px apart with different side insets. Pit Board's and Editorial's flat rows are separated by hairlines, not gaps, so they keep their own. */
+:root{--tile:12px}
+#home .hero{margin-bottom:0}
+#home>:is(#storylines,#wkRecap,#season,#recapCard):not(:empty){margin-top:var(--tile);margin-bottom:0}
+:root:not([data-style="editorial"]) #home>:is(#wkRecap,#recapCard):not(:empty){padding-left:14px;padding-right:14px}
+#home .heroRecap{margin-top:var(--tile)}
+#recapCard .rcBanner{margin-top:0}
+:root:not([data-style="board"]):not([data-style="editorial"]) .hubCard{margin-bottom:var(--tile)}
+:root:not([data-style="board"]):not([data-style="editorial"]) .hubActions{gap:var(--tile);margin-bottom:var(--tile)}
+:root:not([data-style="board"]):not([data-style="editorial"]) .sgrp{margin-top:var(--tile)}
+:root:not([data-style="board"]):not([data-style="editorial"]) .track-row{margin-bottom:var(--tile)}
+:root[data-style="race"] #champList .track-row{margin-bottom:0}
+#passport .ppsum{margin-top:var(--tile);margin-bottom:var(--tile)}
+#passport .ppNextBox{margin-bottom:var(--tile)}
+:root:not([data-style="board"]):not([data-style="editorial"]) .hubQuick{gap:var(--tile);margin:0 0 var(--tile)}
+:root[data-style="board"] #home .wkRecapCard{border:0;padding:0}
+#passport .rlAdd{margin:0 0 var(--tile)}

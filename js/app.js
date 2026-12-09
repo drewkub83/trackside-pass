@@ -2445,7 +2445,10 @@ let devTaps=0, devTimer=null;
 function isDev(){ try{ return localStorage.getItem(K.dev)==="1"||location.hash==="#dev"; }catch(e){ return location.hash==="#dev"; } }
 function applyDev(){ const on=isDev(); const b=document.getElementById("editBtn"); if(b) b.hidden=!on; if(!on&&editing) toggleEdit(); const hb=document.getElementById("hubPreviewBtn"); if(hb) hb.hidden=!on; const db=document.getElementById("devBox"); if(db) db.hidden=!on; }
 function devTap(){ devTaps++; clearTimeout(devTimer); devTimer=setTimeout(()=>devTaps=0,1500);
-  if(devTaps>=7){ devTaps=0; const on=!isDev(); try{ localStorage.setItem(K.dev,on?"1":"0"); }catch(e){} applyDev(); toast(on?"Developer tools unlocked.":"Developer tools hidden."); } }
+  if(devTaps>=7){ devTaps=0; devToggle(); } }
+/* in the phone apps only a tester account can switch them on (App Store: no hidden features for the public); the website is as before */
+async function devToggle(){ const on=!isDev(); if(on&&window.Capacitor&&Capacitor.isNativePlatform()){ let ok=false; try{ ok=!!(await sbRpc("is_tester")); }catch(e){} if(!ok) return; }
+  try{ localStorage.setItem(K.dev,on?"1":"0"); }catch(e){} applyDev(); toast(on?"Developer tools unlocked.":"Developer tools hidden."); }
 /* edit mode: drag badges */
 let editing=false;
 document.getElementById("peKind").innerHTML=Object.entries(KINDS).filter(([k])=>k!=="shower").map(([k,v])=>`<option value="${k}">Icon: ${v.label}</option>`).join("");

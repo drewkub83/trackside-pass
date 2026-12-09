@@ -148,7 +148,7 @@ function acctRender() {
     h = `<div class="acHead"><button class="avBtn" aria-label="Change your picture" onclick="openAvatarPicker()">${avatarHtml("me", p.display_name, 64)}<small>Change</small></button><div><h3 class="acH">${sbEsc(p.display_name)}</h3><p class="plRules">Signed in as ${sbEsc(s.email || "")}</p></div></div>${acctMsg()}
          ${news.map(n => `<div class="acNote">${sbEsc(n.name)} ${n.type === "league_joined" ? "joined your league" : "accepted your friend request"}.</div>`).join("")}
          ${acctHubHtml(true)}
-         ${rq.incoming.length ? `<h4 class="ptH">Friend requests (${rq.incoming.length})</h4>${rq.incoming.map(r => `<div class="acFriend"><span><b>${sbEsc(r.name)}</b> wants to be friends</span><span><button class="btn primary acMini" onclick="acctRespond('${r.id}',true)">Accept</button><button class="acX" onclick="acctRespond('${r.id}',false)">Decline</button></span></div>`).join("")}` : ""}
+         ${rq.incoming.length ? `<h4 class="ptH">Friend requests (${rq.incoming.length})</h4>${rq.incoming.map(r => `<div class="acFriend"><span><b>${sbEsc(r.name)}</b> wants to be friends</span><span><button class="btn primary acMini" onclick="acctRespond('${r.id}',true)">Accept</button><button class="acX" onclick="acctRespond('${r.id}',false)">Decline</button><button class="acX" onclick="acctBlock('${r.id}')">Block</button></span></div>`).join("")}` : ""}
          ${recapState() ? acctBtn("Your " + recapState().year + (recapState().done ? " recap" : " so far"), "openRecap()") : ""}
          ${typeof sgAccountHtml === "function" ? sgAccountHtml() : ""}
          <h4 class="ptH">Add a friend</h4>
@@ -163,6 +163,7 @@ function acctRender() {
          ${fr.length ? fr.map(f => `<div class="acFriend"><button class="lbBtn avRow" aria-label="Open ${sbEsc(f.display_name)}'s passport" onclick="openPassportOf('${f.id}','')">${avatarHtml(f.id, f.display_name, 30)}<span>${sbEsc(f.display_name)}</span></button><button class="acX" aria-label="Remove ${sbEsc(f.display_name)}" onclick="acctRemove('${f.id}')">Remove</button></div>`).join("") : `<p class="plRules">No friends yet.</p>`}
          <h4 class="ptH">Friend not on Trackside Pass yet?</h4>
          <div class="acRow">${acctBtn("Send them the app", "acctShare()", "quiet")}</div>
+         <div id="acBlocked"></div>
          <h4 class="ptH">Privacy</h4>
          <label class="acCheck"><input type="checkbox" ${p.show_global ? "checked" : ""} onchange="acctGlobal(this.checked)"> Public account: anyone can find me, see me on the Everyone leaderboard and open my passport</label>
          <label class="acCheck"><input type="checkbox" ${p.allow_tags !== false ? "checked" : ""} onchange="acctAllowTags(this.checked)"> Friends can tag me in their Race Log</label>
@@ -172,7 +173,7 @@ function acctRender() {
          ${acctBtn("Sign out", "acctOut()", "quiet")}
          <p class="plRules fine">To delete your account, go to Settings, Your data. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   }
-  acBox().innerHTML = acctWrap(s && acct.profile ? h : acctHubHtml(false) + h); acctHomeRefresh();
+  acBox().innerHTML = acctWrap(s && acct.profile ? h : acctHubHtml(false) + h); acctHomeRefresh(); acctBlockedLoad();
 }
 async function acctEmail() {
   const v = (document.getElementById("acEmail").value || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { acct.msg = "That does not look like an email address."; return acctRender(); }
@@ -476,6 +477,22 @@ function boardScope(v) { lb.scope = v; lb.all = false; lb.rows = null; if (typeo
 function boardSeries(v) { lb.series = v; lb.all = false; lb.rows = null; boardRender(); boardLoad(); }
 function boardGame(v) { lb.game = v; lb.all = false; lb.rows = null; boardRender(); boardLoad(); }
 
+/* block a player (supabase/blocks.sql): neither of you sees the other; they are not told. Undo on the Account tab. */
+async function acctBlock(id, name) {
+  if (!sbSession() || id === sbSession().uid) return;
+  const who = name || ((acct.req && acct.req.incoming.find(r => r.id === id)) || {}).name || "this player";
+  if (!confirm(`Block ${who}? You will not see each other, and you will no longer be friends. They are not told.`)) return;
+  try { await sbRpc("block_user", { p_user: id }); } catch (e) { if (typeof toast === "function") toast(e.status === 404 ? "Blocking is not set up yet." : e.message); return; }
+  if (typeof toast === "function") toast(`Blocked. You can undo this on the Account tab.`);
+  if (acctOn("friendPass")) fpClose();
+  await acctLoad(); if (acctOn("account")) { acctRender(); if (typeof sgAccountLoad === "function") sgAccountLoad(); } else if (acctOn("board")) openBoard();
+}
+async function acctUnblock(id) { try { await sbRpc("unblock_user", { p_user: id }); } catch (e) { if (typeof toast === "function") toast(e.message); return; } acctBlockedLoad(); }
+async function acctBlockedLoad() {
+  const box = document.getElementById("acBlocked"); if (!box || !sbSession()) return;
+  let rows = []; try { rows = await sbRpc("my_blocks"); } catch (e) { return; }
+  box.innerHTML = rows.length ? `<h4 class="ptH">Blocked players (${rows.length})</h4>${rows.map(r => `<div class="acFriend"><span><b>${sbEsc(r.display_name)}</b></span><span><button class="acX" onclick="acctUnblock('${r.id}')">Unblock</button></span></div>`).join("")}` : "";
+}
 async function acctReport(id) {
   const why = prompt("Why are you reporting this player? (an offensive name, cheating ...)"); if (!why) return;
   try { await sbRpc("report_user", { p_user: id, p_reason: why }); if (typeof toast === "function") toast("Thanks: we will look at it."); } catch (e) { if (typeof toast === "function") toast(e.message); }

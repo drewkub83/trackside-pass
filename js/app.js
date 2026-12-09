@@ -147,10 +147,16 @@ function eventDone(t,e){
 /* the event weekend a track is "on" right now: its soonest unfinished event of any kind, plus anything that overlaps it (IMSA + IndyCar share a weekend).
    When that weekend ends it moves on to the next one by itself: no series has to be told about it. */
 function nextEventAt(t){ return (t.events||[]).filter(e=>!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]||null; }
+/* events that share a weekend: the one of the series you follow and arranged first leads (HSR starts a day before the Rolex 24, but IMSA first means the Rolex leads) */
+function headlineOf(list){ const r=champRank(), rank=e=>Math.min(99999,...CHAMPS.filter(c=>inChamp(c,e)).map(c=>(followed(c)?0:5000)+r(c)));
+  return [...list].sort((a,b)=>rank(a)-rank(b)||a.d.localeCompare(b.d))[0]; }
 function focusAt(t){
-  const f=nextEventAt(t); if(!f) return null; const end=eventEnd(f);
+  let f=nextEventAt(t); if(!f) return null;
+  /* test days (the Roar) take over the track page only when they are close or you are going: until then it shows the race weekend that follows */
+  if(/\btest/i.test(f.s||"")&&daysBetween(localToday(),f.d)>3&&!isGoing(t,f)){ const r=(t.events||[]).filter(e=>e.d>eventEnd(f)&&daysBetween(f.d,e.d)<=10&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; if(r) f=r; }
+  const end=eventEnd(f);
   const group=t.events.filter(e=>!eventDone(t,e)&&e.d<=end&&eventEnd(e)>=f.d).sort((a,b)=>a.d.localeCompare(b.d));
-  return {first:f, group, d:f.d, end:group.reduce((m,e)=>eventEnd(e)>m?eventEnd(e):m,end)};
+  return {first:headlineOf(group), group, d:f.d, end:group.reduce((m,e)=>eventEnd(e)>m?eventEnd(e):m,end)};
 }
 /* races you are going to (saved on this phone). Close to the date the home tile shows your race instead of the soonest one. */
 const GO_KEY=K.going;
@@ -229,8 +235,8 @@ function allOrderOf(c){ return TRACKS.flatMap(t=>t.events.filter(e=>inChamp(c,e)
 function stopsOf(c){ return (c.stops||[]).filter(s=>!TRACKS.some(t=>t.id===s.id)&&localToday()<=eventEnd(s)).sort((a,b)=>a.d.localeCompare(b.d)); }   /* venues without a map yet */
 const imsaOrder=()=>orderOf(champ("imsa")), imsaCurrent=()=>imsaOrder()[0]||null;   /* IMSA: the race on now, or the next one */
 /* the soonest race at each venue across every championship (home hero, passport order, weather, sun times) */
-function anyOrder(skip){ const rk={}; orderedChamps().forEach((x,i)=>{ rk[x.id]=i; }); const rank=c=>c.id in rk?rk[c.id]:99;   /* weekends that start the same day: the series you arranged first leads */
-  const L=TRACKS.map(t=>{ const x=CHAMPS.filter(followed).map(c=>({c,e:nextIn(c,t)})).filter(z=>z.e).sort((a,b)=>a.e.d.localeCompare(b.e.d)||rank(a.c)-rank(b.c))[0]; return x?{t,e:x.e,c:x.c}:null; }).filter(Boolean).filter(x=>!(skip&&skip.has(x.t.id+"|"+x.e.d))).sort((a,b)=>a.e.d.localeCompare(b.e.d)||rank(a.c)-rank(b.c));
+function anyOrder(skip){ const rank=champRank();   /* weekends that start the same day: the series you arranged first leads */
+  const L=TRACKS.map(t=>{ const all=CHAMPS.filter(followed).map(c=>({c,e:nextIn(c,t)})).filter(z=>z.e).sort((a,b)=>a.e.d.localeCompare(b.e.d)); const x=all.filter(z=>daysBetween(all[0].e.d,z.e.d)<=TIE_DAYS).sort((a,b)=>rank(a.c)-rank(b.c)||a.e.d.localeCompare(b.e.d))[0]; return x?{t,e:x.e,c:x.c}:null; }).filter(Boolean).filter(x=>!(skip&&skip.has(x.t.id+"|"+x.e.d))).sort((a,b)=>a.e.d.localeCompare(b.e.d)||rank(a.c)-rank(b.c));
   /* weekends that start within TIE_DAYS of the first one count as the same race week: the series you arranged first in Settings leads (a Thursday start and a Friday start are one week), the rest follow by date */
   if(!L.length) return L; const d0=L[0].e.d, near=L.filter(x=>daysBetween(d0,x.e.d)<=TIE_DAYS).sort((a,b)=>rank(a.c)-rank(b.c)||a.e.d.localeCompare(b.e.d));
   return near.concat(L.filter(x=>!near.includes(x))); }
@@ -295,9 +301,9 @@ function renderHero(){
   const at=atTrackPick(), g=at?null:nextGoing(skip), gnear=!!g&&daysBetween(localToday(),g.e.d)<=goDays(), c=at||(gnear?g:nextAny(skip)), el=document.getElementById("hero");
   if(wkr.length&&!(c&&daysBetween(localToday(),c.e.d)<=3)){ renderRecapTiles(wkr); return; }
   if(!c){ el.innerHTML=""; return; }
-  const {t,e}=c, today=localToday(), on=e.d<=today, n=daysBetween(today,e.d), day=Math.min(e.t||1,daysBetween(e.d,today)+1), who=champsAt(t,e).map(x=>x.name).join(" + ")||e.s;
-  document.documentElement.dataset.wk=(champsAt(t,e)[0]||{}).id||"";   /* the series colour of the weekend on screen (Pit Board style) */
-  el.innerHTML=`<button class="hero" data-s="${(champsAt(t,e)[0]||{}).id||""}" onclick="openTrack('${t.id}','home')">
+  const {t,e}=c, today=localToday(), on=e.d<=today, n=daysBetween(today,e.d), day=Math.min(e.t||1,daysBetween(e.d,today)+1), own=CHAMPS.filter(c=>inChamp(c,e)), cs=own.length&&own.every(c=>c.optIn)?own:champsAt(t,e), who=cs.map(x=>x.name).join(" + ")||e.s;
+  document.documentElement.dataset.wk=(cs[0]||{}).id||"";   /* the series colour of the weekend on screen (Pit Board style) */
+  el.innerHTML=`<button class="hero" data-s="${(cs[0]||{}).id||""}" onclick="openTrack('${t.id}','home')">
     <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
@@ -392,6 +398,9 @@ function champSoonest(c){ const o=orderOf(c)[0], s=stopsOf(c)[0]; return [o&&o.e
    everywhere the series list appears. Any series never manually arranged (new ones, or on first run) sorts
    in after the arranged ones, soonest-first, so the list always has a sensible order even before you touch it. */
 const SERIES_ORDER_KEY=K.seriesOrder;
+/* where a series stands when two share a weekend: your order in Settings; until you arrange them, a main series comes before a support or vintage one (not whichever starts first) */
+function champRank(){ let saved; try{ saved=JSON.parse(LSget(SERIES_ORDER_KEY,"null")); }catch(e){ saved=null; }
+  const ids=seriesOrderIds(); return c=>{ const i=ids.indexOf(c.id); return (saved&&saved.includes(c.id))?i:i<0?9999:(c.optIn?2000:1000)+i; }; }
 function seriesOrderIds(){
   let saved; try{ saved=JSON.parse(LSget(SERIES_ORDER_KEY,"null")); }catch(e){ saved=null; }
   const known=new Set((saved||[]).filter(id=>CHAMPS.some(c=>c.id===id)));
@@ -1789,7 +1798,7 @@ function hubSessionCard(c){
     const rec=(cur.events||[]).filter(e=>eventDone(cur,e)&&daysBetween(eventEnd(e),localToday())<=14).sort((a,b)=>b.d.localeCompare(a.d))[0], sn2=fo&&away>0&&rec?nextOfSeries(rec,eventEnd(rec)):null;
     if(sn2){ const same=sn2.t.id===cur.id, n2=daysBetween(localToday(),sn2.e.d);
       return `<div class="hubCard hubTap" role="button" onclick="${same?"showNowSession()":`openTrack('${sn2.t.id}')`}"><div class="hubCardRow"><div><h4>Next event</h4><div class="hubSessionName">${esc(sn2.e.e)}</div><div class="hubSessionSub">${same?"":esc(sn2.t.short)+" · "}${esc(fmtRange(sn2.e))} · ${n2===1?"tomorrow":"in "+n2+" days"}</div></div>${chev}</div></div>`; }
-    const sub=!fo?"No upcoming event listed":away>0?`${esc(fmtRange(fo.first))} · ${away===1?"tomorrow":"in "+away+" days"}`:"No more sessions today";
+    const sub=!fo?"No upcoming event listed":away>0?`${esc(fmtRange(fo.first))} · ${daysBetween(localToday(),fo.first.d)===1?"tomorrow":"in "+daysBetween(localToday(),fo.first.d)+" days"}`:"No more sessions today";
     sessionHtml=`<div class="hubCard hubTap" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>${fo&&away>0?"Next event":esc(cur.eventName||"This weekend")}</h4>${fo&&away>0?`<div class="hubSessionName">${esc(fo.first.e)}</div>`:""}<div class="hubSessionSub">${sub}</div></div>${chev}</div></div>`;
   }
   return sessionHtml;

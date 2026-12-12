@@ -230,7 +230,7 @@ const PP_SERIES={
   imsa:{champ:"imsa",kind:"tour",band:true,bandInk:"#7A1612",ink:"#4A0E0B",acc:"#EB1B24",top:"IMSA GRAND TOUR",bot:"EVERY VENUE",w:102,g:113,size:9.2,space:1.9},
   sportscar:{kind:"car",art:"gtp",band:true,bandInk:"#B3261E",ink:"#1B1B1F",acc:"#B3261E",top:"SPORTS CAR FAN",bot:"IMSA WEEKEND",size:9.2,space:2.2},
   openwheel:{kind:"art",art:"indy",w:100,g:103,band:true,bandInk:"#7A1612",ink:"#4A0E0B",acc:"#C23B22",top:"OPEN WHEEL",bot:"INDYCAR WEEKEND",size:9.2,space:2.2},
-  gtwca:{kind:"art",art:"gt",w:88,g:96,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD AMERICA",bot:"GT FAN",size:8.8,space:1.6},
+  gtwca:{kind:"art",art:"gt",w:56,g:124,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD AMERICA",bot:"GT FAN",size:8.8,space:1.6},
   nascar:{kind:"art",art:"sign",w:84,g:122,band:true,bandInk:"#2F6F3E",ink:"#1F4A2C",acc:"#C28A00",top:"NASCAR",bot:"STOCK CAR WEEKEND",size:10.5,space:2.6},
   endcup:{kind:"art",art:"stopwatch",w:70,g:115,band:true,bandInk:"#2F6F7A",ink:"#1F4F5A",acc:"#C98400",top:"IMSA ENDURANCE CUP",bot:"6 TO 24 HOURS",size:9.2,space:1.9},
   triple:{kind:"triart",band:true,bandInk:"#C98400",bandText:"#1E2238",ink:"#1E2238",acc:"#C98400",top:"ENDURANCE TRIPLE",bot:"10 TO 24 HOURS",size:9.2,space:1.9},

@@ -291,7 +291,7 @@ const PP_SERIES={
   roadringers:{kind:"sunart",art:"cone",w:62,g:98,dots:["cota-nascar","sonoma-nascar","watkins-glen-nascar"],dy:112,band:true,bandInk:"#2F6F7A",ink:"#1F4F5A",acc:"#C28A00",top:"ROAD COURSE RINGERS",bot:"THREE OF FOUR",size:8.8,space:1.7},
   titlefight:{kind:"art",art:"belt",w:112,g:106,band:true,bandInk:"#8E1F24",ink:"#5C1216",acc:"#C28A00",top:"TITLE FIGHT",bot:"HOMESTEAD-MIAMI",size:10.5,space:2.4},
   igtc:{champ:"igtc",region:"world",word:"igword",ww:92,wg:114,band:true,bandInk:"#1F3A5F",ink:"#14253F",acc:"#C28A00",top:"GT CHALLENGE",bot:"FOUR CONTINENTS",size:10,space:2.2},
-  gtwce:{champ:"gtwce",kind:"art",art:"gte",w:88,g:98,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD EUROPE",bot:"GT FAN",size:9,space:1.8},
+  gtwce:{champ:"gtwce",kind:"art",art:"gte",w:84,g:120,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD EUROPE",bot:"GT FAN",size:9,space:1.8},
   gtwcasia:{champ:"gtwcasia",kind:"art",art:"gtasia",w:82,g:114,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD ASIA",bot:"GT FAN",size:9,space:1.8},
   gtwcau:{champ:"gtwcau",kind:"art",art:"gtau",w:82,g:114,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD AUSTRALIA",bot:"GT FAN",size:8.6,space:1.4},
   carrera:{kind:"art",art:"cup",mode:"ink",w:94,g:95,band:true,bandInk:"#1D1D22",ink:"#1D1D22",acc:"#C28A00",top:"CARRERA CUP",bot:"PORSCHE WEEKEND",size:9.2,space:2.2},

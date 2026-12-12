@@ -295,7 +295,7 @@ const PP_SERIES={
   gtwcasia:{champ:"gtwcasia",kind:"art",art:"gtasia",w:82,g:114,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD ASIA",bot:"GT FAN",size:9,space:1.8},
   gtwcau:{champ:"gtwcau",kind:"art",art:"gtau",w:82,g:114,band:true,bandInk:"#1B2A6B",ink:"#1B2A6B",acc:"#C8202A",top:"GT WORLD AUSTRALIA",bot:"GT FAN",size:8.6,space:1.4},
   carrera:{kind:"art",art:"shifter",w:102,g:131,band:true,bandInk:"#1D1D22",ink:"#1D1D22",acc:"#C28A00",top:"CARRERA CUP",bot:"PORSCHE WEEKEND",size:9.2,space:2.2},
-  supercup:{kind:"art",art:"supercup",mode:"orig",w:96,g:102,band:true,bandInk:"#1D1D22",ink:"#1D1D22",acc:"#8E1B1F",top:"PORSCHE SUPERCUP",bot:"F1 SUPPORT",size:9,space:1.8},
+  supercup:{kind:"art",art:"supercup",mode:"orig",w:94,g:127,band:true,bandInk:"#1D1D22",ink:"#1D1D22",acc:"#8E1B1F",top:"PORSCHE SUPERCUP",bot:"SUPER FAN",size:9,space:1.8},
   feeder:{kind:"art",art:"feeder",mode:"orig",w:37.8,g:124,band:true,bandInk:"#3E90D6",ink:"#3E90D6",acc:"#1D1D22",top:"NEXT GENERATION",bot:"F2 AND F3",size:9,space:1.8},
   legends:{kind:"art",art:"old",w:50,g:122,band:true,bandInk:"#3A3F47",ink:"#1F2328",acc:"#C28A00",top:"HISTORIC RACING",bot:"VINTAGE WEEKEND",size:9,space:1.8},
   euro:{kind:"eustars",band:true,bandInk:"#C28A00",ink:"#6B4A00",acc:"#FFCC00",top:"EUROPEAN TOUR",bot:"3 TRACKS IN EUROPE",size:9.2,space:2},

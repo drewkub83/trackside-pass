@@ -15,7 +15,7 @@ TRACKS.push({
   "labels":[],
   "sf":[684,232],
   "pit":"M733.5,272.2 L728.5,271.3 L726.4,270.4 L722.8,268.0 L692.6,236.3 L655.5,197.9 L641.6,185.8 L640.1,185.2 L638.7,185.2",
-  "pois":[{"k":"camp","n":"PUC Goiás - Campus II","x":30,"y":751,"d":"Camping","id":"puc-goi-s-campus-ii"},{"k":"park","n":"Parking 1","x":89,"y":761,"d":"Parking","c":"#EC407A","id":"parking-1"}],
+  "pois":[{"k":"camp","n":"PUC Goiás - Campus II","x":30,"y":751,"d":"Camping","id":"puc-goi-s-campus-ii"},{"k":"park","n":"Parking 1","x":89,"y":761,"d":"Parking","c":"#EC407A","id":"parking-1"},{"k":"view","n":"Turn 1 grandstand (Sector C)","x":534,"y":33,"d":"Guide tip: Heavy braking at the end of the main straight. Position approximate.","id":"view-turn1"},{"k":"view","n":"Main straight grandstand (Sector B)","x":588,"y":156,"d":"Guide tip: The straight and the braking into Turn 1. Position approximate.","id":"view-main-straight"}],
   "events":[{"d":"2027-04-02","e":"Grand Prix of Brazil","s":"MotoGP World Championship","t":3,"support":["Moto2","Moto3"]}],
   "osm":true,
   "sfArrow":[683.7,231.7,-134],

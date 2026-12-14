@@ -15,7 +15,7 @@ TRACKS.push({
   "labels":[[455,54,"Masarykův okruh"]],
   "sf":[217,318],
   "pit":"M356.4,301.9 L342.8,328.0 L339.0,333.8 L335.0,337.6 L332.2,339.8 L327.1,342.3 L321.8,343.9 L317.9,344.7 L316.0,344.8 L308.7,344.2 L301.5,342.2 L246.1,318.2 L220.7,313.7 L122.9,271.0 L104.9,263.4 L61.8,249.2 L53.5,244.4",
-  "pois":[{"k":"park","n":"Parking 1","x":211,"y":441,"d":"Parking","c":"#EC407A","id":"parking-1"},{"k":"cross","n":"Tunnel under the track","x":231,"y":324,"d":"Walkway under the circuit. Position from OpenStreetMap.","id":"tunnel-under-the-track"}],
+  "pois":[{"k":"park","n":"Parking 1","x":211,"y":441,"d":"Parking","c":"#EC407A","id":"parking-1"},{"k":"cross","n":"Tunnel under the track","x":231,"y":324,"d":"Walkway under the circuit. Position from OpenStreetMap.","id":"tunnel-under-the-track"},{"k":"view","n":"Bank C (the Stadium)","x":603,"y":73,"d":"Fan tip: The favourite: four corners, lots of passing, big screens and a loud crowd. It gets very full, so bring water and food. Position approximate.","id":"view-bank-c"},{"k":"view","n":"Grandstand T1","x":459,"y":113,"d":"Fan tip: Opposite bank C, with the same atmosphere and a big screen. Position approximate.","id":"view-t1"},{"k":"view","n":"Bank G (Horsepower Hill)","x":535,"y":383,"d":"Fan tip: The final climb, with the bottom of the hill a favourite. Position approximate.","id":"view-bank-g"}],
   "events":[{"d":"2027-07-16","e":"Grand Prix of Czechia","s":"MotoGP World Championship","t":3,"support":["Moto2","Moto3"]}],
   "osm":true,
   "sfArrow":[217.1,318.2,-157],

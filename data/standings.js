@@ -166,6 +166,23 @@ const STANDINGS = [
       ] }
     ],
     note:"(no automatic reader) Entrant champion: TOPP Racing (back-to-back). Pro and Masters positions below the champion are named from recent race reports, not an official season points table -- their final order wasn't published in sources found, so these reflect standing entering or finishing at COTA, not confirmed final points. Sources: Porsche Newsroom (\"Maxson secures Porsche Carrera Cup North America title...\"), racing.porsche.com's COTA race report, Sportscar365 and Stuttcars (Oct 24-25, 2026, via web search; direct site fetches were blocked in this environment)." },
+  { s:"lambo", asOf:"Final 2026 standings after the Lamborghini World Finals at Monza (Oct 22-23); the season is complete.",
+    classes:[
+      { h:"Pro", rows:[
+        { pos:1, who:"Elias De La Torre, Dennis Lind (TR3 Racing)", gap:"2026 Pro champion, clinched with a win in Monza Race 1 (Oct 22)." },
+        { pos:2, who:"Will Bamber", gap:"Won Monza Race 2 (Oct 23) but not enough to catch De La Torre for the title; final points gap wasn't published in sources found." }
+      ] },
+      { h:"Pro-Am", rows:[
+        { pos:1, who:"Danny Formal, Graham Doyle (Wayne Taylor Racing)", gap:"2026 Pro-Am champions, clinched before the Monza finale." }
+      ] },
+      { h:"Am", rows:[
+        { pos:1, who:"David Staab (Precision Performance Motorsports)", gap:"2026 Am champion, clinched at the Indianapolis round (Sep 19-20)." }
+      ] },
+      { h:"Lamborghini Cup", rows:[
+        { pos:1, who:"Philippe Touchette (TB Autosports)", gap:"2026 Lamborghini Cup (North America) champion, clinched at Monza after points leader Rocky Bolduc retired from both North America-championship races there." }
+      ] }
+    ],
+    note:"(no automatic reader) Champions only: exact final point totals weren't published in sources found, so none are shown. The North America title is decided across the domestic season plus two North America-championship races held at the Lamborghini World Finals in Monza (Oct 22-23) -- a separate international \"World Finals\" classification (mixing regions) is a DIFFERENT title: Bolduc won that separate LB Cup World Finals crown the same weekend after losing the North America Lamborghini Cup title to Touchette. Sources: IMSA.com race reports from Indianapolis (Sep 19-20) and Monza (Oct 22-23, 2026) and Lamborghini's own newsroom (\"Asian, European and North American titles wrapped up at Monza\"), via web search; direct site fetches were blocked in this environment." },
   { s:"gtwce", asOf:"Current after the final round of the 2026 season (Portimao): the season is complete.",
     classes:[
       { h:"Drivers", rows:[

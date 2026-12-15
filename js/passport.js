@@ -2,7 +2,7 @@
    Everything is kept on this phone (no account yet). A stamp is only earned at a track, on a day inside one of its race weekends. */
 const PP_KEY=K.passport, PP_ON_KEY=K.pp;
 function ppOn(){ try{ return localStorage.getItem(PP_ON_KEY)==="1"; }catch(e){ return false; } }
-function ppLoad(){ try{ const j=JSON.parse(localStorage.getItem(PP_KEY)||"null"); if(j&&Array.isArray(j.stamps)) return {stamps:j.stamps,unlocked:j.unlocked||{}}; }catch(e){} return {stamps:[],unlocked:{}}; }
+function ppLoad(){ try{ const j=JSON.parse(localStorage.getItem(PP_KEY)||"null"); if(j&&Array.isArray(j.stamps)){ const u=j.unlocked||{}; delete u.walklap; return {stamps:j.stamps,unlocked:u}; } }catch(e){} return {stamps:[],unlocked:{}}; }
 function ppSave(p){ try{ localStorage.setItem(PP_KEY,JSON.stringify(p)); }catch(e){} }
 function ppTracks(){ const o=anyOrder().map(x=>x.t); return o.concat(TRACKS.filter(t=>!o.includes(t))); }
 
@@ -35,7 +35,7 @@ function ppStats(p){
     if(/Formula 1/i.test(e.s||"")&&!/Academy/i.test(e.s||"")){ f1v.add(id); try{ const end=eventEnd(e); if((typeof RESULTS!=="undefined"&&RESULTS.some(r=>r.t===id&&/\(Sprint\)/.test(r.event||"")&&r.d>=e.d&&r.d<=end))||(typeof ENTRIES!=="undefined"&&ENTRIES.some(g=>g.t===id&&g.label==="Sprint"&&g.d>=e.d&&g.d<=end))) sprint=true; }catch(x){} }
     if(/NASCAR/i.test(e.s||"")){ nv.add(id); const sup=(e.support||[]).join(" | "); if(/O'Reilly/i.test(sup)&&/Truck/i.test(sup)) threeSun=true;
       if(id==="daytona-oval"?/DAYTONA 500/i.test(e.e||""):id==="charlotte"?/Coca-Cola 600/i.test(e.e||""):(id==="darlington"||id==="indianapolis-oval")) crown.add(id); } }); }); });
-  const imsa=TRACKS.filter(t=>t.events.some(e=>isImsa(e))); return {lap:!(typeof ppView!=="undefined"&&ppView)&&typeof lapDoneAny==="function"&&lapDoneAny(),f1v,nv,crown,sprint,threeSun,h24,b2b,called,perfect,by,visits,full,series,head,bill,marathon,marDays,endu,endLong,cont,eu,zones:zones.size,zoneSet:zones,weekends:Object.values(visits).reduce((a,b)=>a+b,0),tracks:Object.keys(by).length,total:TRACKS.length,imsaTotal:imsa.length,imsaVisited:imsa.filter(t=>visits[t.id]>0).length};
+  const imsa=TRACKS.filter(t=>t.events.some(e=>isImsa(e))); return {f1v,nv,crown,sprint,threeSun,h24,b2b,called,perfect,by,visits,full,series,head,bill,marathon,marDays,endu,endLong,cont,eu,zones:zones.size,zoneSet:zones,weekends:Object.values(visits).reduce((a,b)=>a+b,0),tracks:Object.keys(by).length,total:TRACKS.length,imsaTotal:imsa.length,imsaVisited:imsa.filter(t=>visits[t.id]>0).length};
 }
 const PP_VINTAGE=["hsr","legendsle","gt3revival","masters"];      /* any vintage / historic series earns the Historic Racing stamp */
 const PP_HEAD=["imsa","indycar","gtwca","gtwce","gtwcau","gtwcasia","wec","f1","nascar","motogp"];      /* the headline series: any three of them earn the Series Trifecta */
@@ -126,7 +126,6 @@ const PP_GLOBAL=[
   {id:"roundclock",name:"Round the Clock",desc:"Check in at a 24-hour race: the Rolex 24, Le Mans, Spa or the Nürburgring.",icon:"clock",tier:"s",sty:"roundclock",test:s=>s.h24},
   {id:"b2b",name:"Back to Back",desc:"Check in at the same track in two years in a row.",icon:"cal",tier:"s",sty:"b2b",test:s=>s.b2b},
   {id:"pitcrew",name:"Pit Crew",desc:"Check in at the same race weekend as a friend.",icon:"two",tier:"s",sty:"pitcrew",test:s=>false},
-  {id:"walklap",name:"Walk the Lap",desc:"Stand at every viewing spot of one track on race weekends.",icon:"hop",tier:"s",test:s=>s.lap},
   {id:"called",name:"Called It",desc:"Pick the winner right in Pick your podium.",icon:"cup",tier:"s",sty:"called",test:s=>s.called},
   {id:"perfect",name:"Perfect Podium",desc:"Pick all three podium places right in one class.",icon:"cup",tier:"g",sty:"perfect",test:s=>s.perfect},
   {id:"fullgrid",name:"Full Grid",desc:"Visit every track in the app. The rarest stamp of all.",icon:"grid",tier:"z",test:s=>s.tracks>=s.total}
@@ -791,7 +790,7 @@ const PP_BADGE_GROUPS=[
   ["Abroad and the world",["euro","atlantic","worldtour","cathedrals"]],
   ["Iconic places",["lemans","brickyard","greenhell","monaco","triplecrown"]],
   ["Regions",["italian","risingsun","iberian","desert","downunder","asiarun","tourdefrance","centraleurope","lowcountries","latin"]],
-  ["How you race",["walklap","roundclock","b2b","pitcrew","called","perfect"]],
+  ["How you race",["roundclock","b2b","pitcrew","called","perfect"]],
   ["Places",["street","jungle","endurance","zones","border","sunshine","lonestar","lakes","golden","peach","banks"]],
   ["Milestones",["first","hopper","tripper","grand","weekend","marathon","ten","season","fullgrid"]]];
 /* how close each unearned badge is: [have, need] (only for the ones that are a count of something) */

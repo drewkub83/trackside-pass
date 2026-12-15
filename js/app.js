@@ -67,7 +67,6 @@ const K={
   newsSeen:"paddock:newsSeen",       /* ids of the breaking-news pop-ups (data/news.js) already shown on this phone */
   walk:"paddock:walk",             /* walking at the track: the switch, times at tracks and totals per weekend; never leaves the phone (js/walk.js) */
   favTracks:"paddock:favTracks",   /* favorite tracks, used by the walking recap (js/walk.js) */
-  lap:"paddock:lap",               /* Walk the lap: viewing spots you have stood at, per track (js/walklap.js) */
   photoPlans:"paddock:photoPlans", /* shoots planned in the Photo tab: the light, the spots and when to nudge (js/photo.js); phone only */
   photo:"paddock:photo",           /* "1" = show the Photographer tab on track pages (js/photo.js) */
   locOffer:"paddock:locOffer",       /* the "turn on location" offer after I'm going: 1 once answered, so it is never repeated */
@@ -775,7 +774,6 @@ function startGps(quiet){   /* quiet: keep the current sheet open (used by the R
     const {latitude:lat,longitude:lng,accuracy}=pos.coords; const {x,y}=geoToXY(lat,lng);
     const km = haversine(lat,lng,(cur.geo.n+cur.geo.s)/2,(cur.geo.w+cur.geo.e)/2);
     placeYou(x,y,`You're on site (±${accLabel(accuracy)})`);
-    if(typeof walkLapFix==="function") walkLapFix(x,y,accuracy);
     if(!inMap(x,y)) document.getElementById("gpsText").textContent=`You're about ${distKmLabel(km)} from ${cur.short}.`;
   }, err=>{
     const t=document.getElementById("gpsText");
@@ -2410,7 +2408,7 @@ function setMode(m){
   document.getElementById("restBtn").classList.toggle("on",m==="rest"); document.querySelectorAll(".hubActions button[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   document.getElementById("foodBtn").classList.toggle("on",m==="food");
   /* Merch and Best views have no button on the map (they open from the hub), so while one is on, a small chip says so and clears it */
-  const chip=document.getElementById("modeChip"); if(chip){ const lab={merch:"Merch",view:"Best views"}[m]; chip.hidden=!lab; if(lab){ const n=m==="view"&&typeof lapCount==="function"?lapCount():""; chip.firstElementChild.textContent=n?"Views"+n:lab; } }
+  const chip=document.getElementById("modeChip"); if(chip){ const lab={merch:"Merch",view:"Best views"}[m]; chip.hidden=!lab; if(lab) chip.firstElementChild.textContent=lab; }
 }
 function clearMode(){ setMode(null); closeSheet(); applyView(); }
 function toggleMode(m){
@@ -2605,7 +2603,6 @@ function selectPoi(i){
   document.getElementById("pcMaps").hidden=editing||!cur.geo||!(p.k==="gate"||p.k==="park");
   if(canEdit){ document.getElementById("peName").value=p.n; document.getElementById("peDesc").value=p.d||""; document.getElementById("peKind").value=p.k; document.getElementById("peShower").checked=hasShower(p); syncShowerRow(); }
   document.getElementById("pcFix").hidden=editing||i>=cur.pois.length;   /* your own added stands are yours to fix */
-  if(typeof lapSheet==="function") lapSheet(p);
   if(typeof photoSheet==="function") photoSheet(p,i);
   showSheet("shPoi"); updateHeading();
 }

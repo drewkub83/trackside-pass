@@ -129,7 +129,8 @@ async function photoPlanLead(n){ const o=photoPlanLoad(); o.lead=+n; photoPlanSa
 function photoSheet(p,i){
   const row=document.getElementById("pcPlan"); if(!row) return; const show=photoOn()&&p&&p.k==="view"&&i<cur.pois.length&&cur.geo; row.hidden=!show; if(!show) return;
   const c=photoPlanCtx(), btn=document.getElementById("pcPlanBtn"), inPlan=photoPlanIn(i);
-  btn.textContent=inPlan?`Remove from photo plan`:`Add to photo plan · ${PHOTO_KINDS[c.kind]}, ${photoDayName(c.day)}`; btn.onclick=()=>photoPlanToggle(i);
+  document.getElementById("pcPlanText").textContent=inPlan?`In your photo plan · ${PHOTO_KINDS[c.kind]}, ${photoDayName(c.day)}`:`Photo plan · ${PHOTO_KINDS[c.kind]}, ${photoDayName(c.day)}`;
+  btn.textContent=inPlan?"Remove":"Add"; btn.onclick=()=>photoPlanToggle(i);
 }
 function photoPlanHtml(){
   const o=photoPlanLoad(), mine=o.list.filter(g=>g.t===cur.id&&g.spots.length&&g.start>Date.now()).sort((a,b)=>a.start-b.start); if(!mine.length) return "";
@@ -157,7 +158,7 @@ function renderPhoto(){
     +photoPlanHtml()
     +`<div class="section"><h3>Viewing spots</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
       +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your ${PHOTO_KINDS[photoWhen].toLowerCase()} plan for ${esc(photoDayName(photoDay))}.`}</p>`
-      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small>${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})">${inPlan?"&check;":"+"}</button>`}</div>`; }).join("")
+      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small>${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
       +`<p class="fine">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:`<p class="fine">No viewing spots are mapped here yet.</p>`}</div>`;
 }
 photoApply();

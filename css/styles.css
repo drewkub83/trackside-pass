@@ -1916,8 +1916,10 @@ button.rxChip.empty{opacity:.55}
 .phPlanLbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;opacity:.7;margin:14px 0 6px}
 .phSeg button{line-height:1.25}
 .phHint{margin:4px 0 10px!important}
-.phSpotRow{display:flex;gap:8px;align-items:stretch;margin:0 0 8px}.phSpotRow .phSpot{flex:1;margin:0!important;min-width:0}
-.phAdd{flex:0 0 48px;align-self:flex-start;height:48px;margin-top:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;font:inherit;font-size:24px;line-height:1}.phAdd.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.phSpotRow{position:relative;margin:0 0 10px}.phSpotRow .phSpot{margin:0;padding-right:58px}
+.phAdd{position:absolute;top:12px;right:12px;width:30px;height:30px;padding:0;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink-2);display:grid;place-items:center}
+.phAdd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.phAdd.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .phPlan{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.phPlan small{display:block;opacity:.75;font-size:12px;margin-top:2px}
 .phLight{margin:0 0 4px!important;display:block!important}
 .info .phLight div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}

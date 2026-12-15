@@ -66,6 +66,7 @@ const K={
   raceLog:"paddock:raceLog",         /* the Race Log notes by weekend (js/racelog.js); the photos are in IndexedDB, never uploaded */
   newsSeen:"paddock:newsSeen",       /* ids of the breaking-news pop-ups (data/news.js) already shown on this phone */
   lap:"paddock:lap",               /* Walk the lap: viewing spots you have stood at, per track (js/walklap.js) */
+  photo:"paddock:photo",           /* "1" = show the Photographer tab on track pages (js/photo.js) */
   meet:"paddock:meet",             /* the last "Meet me here" pin a friend sent (js/meet.js) */
   locOffer:"paddock:locOffer",       /* the "turn on location" offer after I'm going: 1 once answered, so it is never repeated */
   followSub:"paddock:followSub",     /* support series you chose to follow */
@@ -518,27 +519,28 @@ function showScreen(id){
 /* the track page on a wide screen: which right-hand view is showing ("events" is the day's schedule, then "map" and "info") */
 function setWideRight(w){
   const d=document.getElementById("detail"); if(!d) return; d.dataset.wr=w; if(!hubMode){ hubDismissed=false; enterHub(); }
-  document.querySelectorAll("#detail .tabs button").forEach(b=>b.classList.toggle("on",(b.dataset.p==="pEvents"&&w==="events")||(b.dataset.p==="pInfo"&&w==="info")||(b.id==="mapTabBtn"&&w==="map")));
-  document.querySelectorAll("#detail .panel:not(#pMap)").forEach(p=>p.classList.toggle("on",(p.id==="pEvents"&&w==="events")||(p.id==="pInfo"&&w==="info")));
+  document.querySelectorAll("#detail .tabs button").forEach(b=>b.classList.toggle("on",(b.dataset.p==="pEvents"&&w==="events")||(b.dataset.p==="pInfo"&&w==="info")||(b.dataset.p==="pPhoto"&&w==="photo")||(b.id==="mapTabBtn"&&w==="map")));
+  document.querySelectorAll("#detail .panel:not(#pMap)").forEach(p=>p.classList.toggle("on",(p.id==="pEvents"&&w==="events")||(p.id==="pInfo"&&w==="info")||(p.id==="pPhoto"&&w==="photo")));
+  if(w==="photo"&&typeof renderPhoto==="function") renderPhoto();
   if(w==="map") requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));      /* the map pane just got its size: refit the track to it */
 }
 /* at the track the right pane opens on the map (the hub on the left already has the sessions); wideTouched stops a late location answer from moving a pane you already chose */
 let wideTouched=false;
-const wideTab=btn=>{ wideTouched=true; setWideRight(btn.id==="mapTabBtn"?"map":btn.dataset.p==="pInfo"?"info":"events"); };
+const wideTab=btn=>{ wideTouched=true; setWideRight(btn.id==="mapTabBtn"?"map":btn.dataset.p==="pInfo"?"info":btn.dataset.p==="pPhoto"?"photo":"events"); };
 /* folding or unfolding while the app is open: what was on the right becomes the screen when you fold, and the right pane fills in when you unfold */
 function onWideChange(){
   if(document.documentElement.classList.contains("wide")===WIDE_MQ.matches) return;
   document.documentElement.classList.toggle("wide",WIDE_MQ.matches);
   const l=document.querySelector(".screen.on"), r=document.querySelector(".screen.on2"), d=document.getElementById("detail");
   if(WIDE_MQ.matches){
-    const pn=d&&d.querySelector(".panel.on"), w=!pn?"events":pn.id==="pEvents"?"events":pn.id==="pInfo"?"info":hubMode?"events":"map";   /* the phone's tab becomes the right-hand view */
+    const pn=d&&d.querySelector(".panel.on"), w=!pn?"events":pn.id==="pEvents"?"events":pn.id==="pInfo"?"info":pn.id==="pPhoto"?"photo":hubMode?"events":"map";   /* the phone's tab becomes the right-hand view */
     showScreenWide(l?l.id:"home"); if(d&&d.classList.contains("on")) setWideRight(w);
   } else {
     const t=r&&WIDE_RIGHT_ONLY.includes(r.id)?r.id:(l?l.id:"home"); document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on2")); showScreen(t);
     if(t==="detail"){        /* folding on a track: the right-hand view becomes the tab you are on */
-      const w=d.dataset.wr||"events", id=w==="info"?"pInfo":w==="events"?"pEvents":"pMap";
+      const w=d.dataset.wr||"events", id=w==="info"?"pInfo":w==="photo"?"pPhoto":w==="events"?"pEvents":"pMap";
       d.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===id)); if(w==="map"&&hubMode) exitHub(); else hubTabs();
-      d.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",(w==="events"&&b.dataset.p==="pEvents")||(w==="info"&&b.dataset.p==="pInfo")||(w==="map"&&b.id==="mapTabBtn")||(w==="events"&&false))); syncMapMode();
+      d.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",(w==="events"&&b.dataset.p==="pEvents")||(w==="info"&&b.dataset.p==="pInfo")||(w==="photo"&&b.dataset.p==="pPhoto")||(w==="map"&&b.id==="mapTabBtn")||(w==="events"&&false))); syncMapMode();
     }
   }
   try{ applyView(); }catch(e){}
@@ -642,6 +644,7 @@ function tab(btn){
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===btn));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===btn.dataset.p));
   window.scrollTo(0,0); syncMapMode();
+  if(btn.dataset.p==="pPhoto"&&typeof renderPhoto==="function") renderPhoto();
 }
 /* Hub and Map share one panel (pMap) but are two tabs: Hub forces the hub view on (even outside its
    usual geo/date window -- it just shows whatever's accurate, same as the old dev-only preview button),
@@ -3134,7 +3137,7 @@ function settingsList(){
 function settingsBack(){ const st=document.getElementById("settings"); if(st&&st.dataset.view!=="list"){ settingsList(); return; } showScreen(lastTab); }
 function openSettings(){
  settingsList(); applyDev(); { const h=document.getElementById("hapRow"); if(h) h.hidden=!("vibrate" in navigator); }
- renderAutoSw(); renderRemSw(); renderPickSw(); renderRainSw(); renderCheckinSw(); renderStyleUI(); renderThemeUI(); renderUnitsUI(); renderAccessUI(); renderAlertSw(); renderSettingsMore(); renderMyRaces(); renderAbout(); if(typeof acctSettingsRender==="function") acctSettingsRender(); showScreen("settings"); }
+ renderAutoSw(); renderRemSw(); renderPickSw(); renderRainSw(); renderCheckinSw(); renderStyleUI(); renderThemeUI(); renderUnitsUI(); renderAccessUI(); renderAlertSw(); renderSettingsMore(); if(typeof renderPhotoSw==="function") renderPhotoSw(); renderMyRaces(); renderAbout(); if(typeof acctSettingsRender==="function") acctSettingsRender(); showScreen("settings"); }
 
 /* ---- day and night: Auto follows sunrise and sunset, or match the phone, or force Day / Night ----
    Sun times are worked out on the phone (no signal needed). At a track in the phone's own time zone it uses the

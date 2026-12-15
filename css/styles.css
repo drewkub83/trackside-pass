@@ -1079,11 +1079,11 @@ html.wide #detail .fl-bl{left:calc(var(--hubw) + 12px)}
 html.wide #detail .fl-bc{left:calc(var(--hubw) + 78px)}
 html.wide #detail .sheet{left:calc(var(--hubw) + 10px)}
 html.wide #detail .sheetBackdrop{left:var(--hubw)}
-html.wide #detail #pEvents,html.wide #detail #pInfo{position:absolute;left:var(--hubw);right:0;top:0;bottom:0;overflow-y:auto;overflow-x:hidden;z-index:4;background:var(--paper)}
+html.wide #detail #pEvents,html.wide #detail #pInfo,html.wide #detail #pPhoto{position:absolute;left:var(--hubw);right:0;top:0;bottom:0;overflow-y:auto;overflow-x:hidden;z-index:4;background:var(--paper)}
 html.wide #detail .tabs{left:calc((100vw - var(--appw))/2 + var(--hubw) + (var(--appw) - var(--hubw))/2)}
 html.wide #detail .tabs #hubTabBtn{display:none}
 html.wide #detail .tabs button[data-p="pEvents"]{order:-1}
-html.wide #detail #pEvents>.bar,html.wide #detail #pInfo>.bar{display:none}
+html.wide #detail #pEvents>.bar,html.wide #detail #pInfo>.bar,html.wide #detail #pPhoto>.bar{display:none}
 
 /* Race Day hub: Edit mode (move and hide cards) */
 .hubView .bar::after{display:none}
@@ -1891,3 +1891,25 @@ button.rxChip.empty{opacity:.55}
 #pcFix,#pcMeet{display:block}
 #pcFix[hidden]{display:none}
 .lapRow .btn{flex:0 0 auto;width:auto;padding:8px 16px}
+
+/* Photographer tab */
+.tabs button[hidden]{display:none}
+.phSeg{margin:4px 14px 12px}
+.section .phSeg{margin:0 0 12px}
+.phLight{margin:0 0 4px!important;display:block!important}
+.info .phLight div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.info .phLight div:last-child{border-bottom:0}
+.info .phLight dt{text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--ink-2);margin:0;text-align:left}
+.info .phLight dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.info .phLight dd+dt{border-top:0;margin:0;padding:0}
+.phRow{display:grid;grid-template-columns:auto 1fr;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.phRow b{white-space:nowrap}
+.phRow i{grid-column:2;font-style:normal;font-size:12.5px;color:var(--accent);font-weight:600}
+.phSpot{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin:0 0 10px;color:var(--ink)}
+.phSpot b{display:block;font-size:15.5px}
+.phSpot small{display:block;margin-top:4px;color:var(--ink-2);font-size:12.5px;line-height:1.4}
+.phFall{display:inline-block;margin-top:5px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--tint-2)}
+.phFall.behind{background:#2F9E5B;color:#fff}
+.phFall.eyes{background:#C8641E;color:#fff}
+.phFall.dark{background:#2B3150;color:#fff}
+.info p.fine{font-size:13px;line-height:1.45;padding:0 8px 8px}

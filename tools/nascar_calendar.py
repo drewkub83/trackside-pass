@@ -10,8 +10,8 @@ import build_route as B
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DRY = "--dry-run" in sys.argv
 # id: (short, place, kind)
-V = {"daytona-oval": ("Daytona", "Daytona Beach, Florida", "Oval"), "atlanta": ("Atlanta", "Hampton, Georgia", "Oval"), "cota-nascar": ("COTA (NASCAR)", "Austin, Texas", "Road course"),
-     "phoenix": ("Phoenix", "Avondale, Arizona", "Oval"), "las-vegas-motor-speedway": ("Las Vegas", "Las Vegas, Nevada", "Oval"), "darlington": ("Darlington", "Darlington, South Carolina", "Oval"),
+V = {"daytona-oval": ("Daytona (NASCAR)", "Daytona Beach, Florida", "Oval"), "atlanta": ("Atlanta", "Hampton, Georgia", "Oval"), "cota-nascar": ("COTA (NASCAR)", "Austin, Texas", "Road course"),
+     "phoenix": ("Phoenix", "Avondale, Arizona", "Oval"), "las-vegas-motor-speedway": ("Las Vegas (NASCAR)", "Las Vegas, Nevada", "Oval"), "darlington": ("Darlington", "Darlington, South Carolina", "Oval"),
      "bristol": ("Bristol", "Bristol, Tennessee", "Oval"), "martinsville": ("Martinsville", "Ridgeway, Virginia", "Oval"), "talladega": ("Talladega", "Talladega, Alabama", "Oval"),
      "texas-motor-speedway": ("Texas", "Fort Worth, Texas", "Oval"), "kansas": ("Kansas", "Kansas City, Kansas", "Oval"), "dover": ("Dover", "Dover, Delaware", "Oval"),
      "north-wilkesboro": ("North Wilkesboro", "North Wilkesboro, North Carolina", "Oval"), "charlotte": ("Charlotte", "Concord, North Carolina", "Oval"),

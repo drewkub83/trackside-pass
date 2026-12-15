@@ -1,5 +1,5 @@
 {
-  id: "las-vegas-motor-speedway", name: "Las Vegas Motor Speedway", short: "Las Vegas", place: "Las Vegas, Nevada", tz: "America/Los_Angeles",
+  id: "las-vegas-motor-speedway", name: "Las Vegas Motor Speedway", short: "Las Vegas (NASCAR)", place: "Las Vegas, Nevada", tz: "America/Los_Angeles",
   center: [36.2715, -115.0107], circuit: [27545411, 1548033196, 1548033195], pit: 1548033197,
   official_mi: "2.414 km", length: "2.414 km (1.5 mi)", opened: 1996, nturns: 4,
   corner_labels: [],

@@ -1,5 +1,5 @@
 {
-  id: "daytona-oval", name: "Daytona International Speedway", short: "Daytona", place: "Daytona Beach, Florida", tz: "America/New_York",
+  id: "daytona-oval", name: "Daytona International Speedway", short: "Daytona (NASCAR)", place: "Daytona Beach, Florida", tz: "America/New_York",
   center: [29.1852, -81.0705], circuit: [-11371365, -352070316, -352070309, -352070311, -352067004], pit: 352067003,
   official_mi: "4.023 km", length: "4.023 km (2.5 mi)", opened: 1959, nturns: 4,
   corner_labels: [],

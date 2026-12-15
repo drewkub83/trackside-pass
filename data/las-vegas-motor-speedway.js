@@ -1,7 +1,7 @@
 TRACKS.push({
   "id":"las-vegas-motor-speedway",
   "name":"Las Vegas Motor Speedway",
-  "short":"Las Vegas",
+  "short":"Las Vegas (NASCAR)",
   "place":"Las Vegas, Nevada",
   "length":"2.414 km (1.5 mi)",
   "opened":1996,

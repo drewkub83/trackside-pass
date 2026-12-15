@@ -1,7 +1,7 @@
 TRACKS.push({
   "id":"daytona-oval",
   "name":"Daytona International Speedway",
-  "short":"Daytona",
+  "short":"Daytona (NASCAR)",
   "place":"Daytona Beach, Florida",
   "length":"4.023 km (2.5 mi)",
   "opened":1959,

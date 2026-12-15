@@ -1,5 +1,5 @@
 {
-  id: "las-vegas", name: "Las Vegas Strip Circuit", short: "Las Vegas", place: "Las Vegas, Nevada", tz: "America/Los_Angeles",
+  id: "las-vegas", name: "Las Vegas Strip Circuit", short: "Las Vegas Strip", place: "Las Vegas, Nevada", tz: "America/Los_Angeles",
   center: [36.1147, -115.17], circuit: [9000001], pit: [1223479152],
   official_mi: "6.201 km", length: "6.201 km (3.853 mi)", opened: 2023, nturns: 17,
   corner_labels: [],

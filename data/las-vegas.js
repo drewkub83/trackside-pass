@@ -1,7 +1,7 @@
 TRACKS.push({
   "id":"las-vegas",
   "name":"Las Vegas Strip Circuit",
-  "short":"Las Vegas",
+  "short":"Las Vegas Strip",
   "place":"Las Vegas, Nevada",
   "length":"6.201 km (3.853 mi)",
   "opened":2023,

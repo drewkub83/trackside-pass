@@ -1883,3 +1883,11 @@ button.rxChip.empty{opacity:.55}
 #fpRx .lgPicks{margin:0 26px}
 :root[data-style="board"] #fpRx .lgPicks{margin:0 20px}
 :root[data-style="editorial"] #fpRx .lgPicks{margin:0 14px}
+
+/* Walk the lap row on a viewing spot's sheet */
+.lapRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
+.lapRow[hidden]{display:none}
+.lapRow span{font-size:13px;font-weight:600}
+#pcFix,#pcMeet{display:block}
+#pcFix[hidden]{display:none}
+.lapRow .btn{flex:0 0 auto;width:auto;padding:8px 16px}

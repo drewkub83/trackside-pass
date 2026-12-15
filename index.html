@@ -283,7 +283,9 @@ html.noboot #boot{display:none}
         <div class="ptitle"><span class="dot" id="pcDot"></span><strong id="pcName"></strong></div>
         <small id="pcDesc"></small>
         <div class="pmeta" id="pcMeta"></div>
+        <div class="lapRow" id="pcLap" hidden><span id="lapText"></span><button class="btn quiet" id="lapBtn" onclick="walkLapHere()">I'm here</button></div>
         <button class="srcLink" id="pcFix" onclick="openCorrection(true)">Something wrong here?</button>
+        <button class="srcLink" id="pcMeet" onclick="popPoi&&meetShare(popPoi.x,popPoi.y)">Send to a friend: meet me here</button>
         <div class="pgo" id="pcGo"><button class="btn primary" onclick="startDirections()">Directions</button></div>
         <div class="pgo two" id="pcMaps" hidden><button class="btn quiet" onclick="openPoiInMaps('apple')">Apple Maps</button><button class="btn quiet" onclick="openPoiInMaps('google')">Google Maps</button></div>
         <div class="pedit" id="pcEdit" hidden><input id="peName" maxlength="48" placeholder="Name"><select id="peKind" aria-label="Icon" onchange="syncShowerRow()"></select><label class="pechk" id="peShowerRow" hidden><input type="checkbox" id="peShower"> Has showers</label><textarea id="peDesc" maxlength="240" rows="3" placeholder="Description"></textarea><div class="peactions"><button class="btn primary" onclick="savePoiEdit()">Save</button><button class="btn quiet" onclick="revertPoiEdit()">Revert</button><button class="btn danger" onclick="deletePoi()">Delete badge</button></div></div>
@@ -299,6 +301,13 @@ html.noboot #boot{display:none}
         <div class="ptitle"><span class="dot" style="--c:var(--accent)"></span><strong>My spot</strong></div>
         <small id="spotText"></small>
         <div class="pgo two"><button class="btn primary" onclick="routeToSpot()">Take me back</button><button class="btn quiet" onclick="forgetSpot()">Forget</button></div>
+        <button class="srcLink" onclick="(s=>s&&meetShare(s.x,s.y))(getSpot())">Send to a friend: meet me here</button>
+      </div>
+      <div class="sv" id="shMeet" hidden>
+        <div class="ptitle"><span class="dot" style="--c:var(--gate)"></span><strong id="meetTitle">Meet me here</strong></div>
+        <small id="meetText"></small>
+        <div class="pgo two" id="meetSendRow"><button class="btn primary" onclick="meetSend()">Send to a friend</button><button class="btn quiet" onclick="meetClose()">Cancel</button></div>
+        <div class="pgo two" id="meetGoRow" hidden><button class="btn primary" onclick="meetGo()">Directions</button><button class="btn quiet" onclick="meetRemove()">Remove</button></div>
       </div>
       <div class="sv" id="shMode" hidden>
         <div class="ptitle"><span class="dot" id="modeDot"></span><strong id="modeTitle"></strong></div>
@@ -558,6 +567,8 @@ html.noboot #boot{display:none}
 <script src="js/passport.js"></script>
 <script src="js/racelog.js"></script>
 <script src="js/watchscreen.js"></script>
+<script src="js/walklap.js"></script>
+<script src="js/meet.js"></script>
 <script src="js/onboard.js"></script>
 </body>
 </html>

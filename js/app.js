@@ -65,6 +65,8 @@ const K={
   rlShape:"paddock:rlShape",         /* Race Log share card size: feed (1080x1350) or story (1080x1920) */
   raceLog:"paddock:raceLog",         /* the Race Log notes by weekend (js/racelog.js); the photos are in IndexedDB, never uploaded */
   newsSeen:"paddock:newsSeen",       /* ids of the breaking-news pop-ups (data/news.js) already shown on this phone */
+  walk:"paddock:walk",             /* walking at the track: the switch, times at tracks and totals per weekend; never leaves the phone (js/walk.js) */
+  favTracks:"paddock:favTracks",   /* favorite tracks, used by the walking recap (js/walk.js) */
   lap:"paddock:lap",               /* Walk the lap: viewing spots you have stood at, per track (js/walklap.js) */
   photo:"paddock:photo",           /* "1" = show the Photographer tab on track pages (js/photo.js) */
   locOffer:"paddock:locOffer",       /* the "turn on location" offer after I'm going: 1 once answered, so it is never repeated */
@@ -970,6 +972,7 @@ function renderInfo(){
   const rest = Object.entries(facts).filter(([k])=>!skip.has(k));
   document.getElementById("iFacts").innerHTML = rest.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
   document.querySelector(".moreSect").classList.toggle("hideSect", rest.length===0);
+  if(typeof walkStar==="function") walkStar();
 }
 
 /* track GPS position for stand placement */

@@ -6,5 +6,6 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(LiveSessionPlugin())
         bridge?.registerPluginInstance(VideoCardPlugin())
+        bridge?.registerPluginInstance(WalkPlugin())
     }
 }

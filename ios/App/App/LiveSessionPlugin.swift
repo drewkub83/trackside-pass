@@ -305,6 +305,7 @@ final class LiveArrival: NSObject, CLLocationManagerDelegate {
     }
 
     private func watchNow() {
+        defer { WalkLog.shared.watch() }
         for r in manager.monitoredRegions where r.identifier.hasPrefix("live.") { manager.stopMonitoring(for: r) }
         manager.stopMonitoringSignificantLocationChanges()
         guard on, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }

@@ -10,6 +10,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Lock screen card: follow the push-to-start token and every card (also one Apple starts while the app is closed, Dec 5 2026)
         LiveStartWatcher.shared.begin()
         LiveArrival.shared.begin()   // also when iOS launches the app because the phone arrived at a track
+        WalkLog.shared.begin()       // walking at the track: arrivals and departures
         return true
     }
 

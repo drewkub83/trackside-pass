@@ -18,7 +18,7 @@ const rlKey=(t,e)=>t.id+"|"+e.d;
 function rlEntries(){
   const today=localToday(), stamps=(typeof ppLoad==="function"?ppLoad().stamps:[]), out=[], log=rlLoad();
   TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(/test/i.test(e.s||"")||e.d>today) return;
-    const key=rlKey(t,e), added=!!(log[key]&&log[key].added), was=stamps.some(s=>s.t===t.id&&s.ev===e.d)||added, going=isGoing(t,e); if(was||going) out.push({t,e,key,was,added}); }));
+    const key=rlKey(t,e), added=!!(log[key]&&log[key].added), was=stamps.some(s=>s.t===t.id&&s.ev===e.d)||added||(typeof walkHas==="function"&&walkHas(key)), going=isGoing(t,e); if(was||going) out.push({t,e,key,was,added}); }));
   return out.sort((a,b)=>b.e.d.localeCompare(a.e.d));
 }
 /* TEMPORARY (Dec 1 2026): while true, the Passport shows "Preview my <year> season cards" outside the Dec 24 to Jan 10 window so the cards can be tried. To go back to the Dec 24 timing set it to false (or delete it and the `py` bits in rlRender). */
@@ -28,11 +28,11 @@ async function rlRender(){
   const el=document.getElementById("ppRaces"); if(!el) return; if(typeof ppView!=="undefined"&&ppView){ el.innerHTML=""; return; }
   rlUrls.forEach(u=>URL.revokeObjectURL(u)); rlUrls=[]; const rows=rlEntries(), log=rlLoad();
   const sy=rlSeasonYear(), py=RL_SEASON_PREVIEW&&!sy?+localToday().slice(0,4):0, yy=sy||py, season=yy&&(py||rlEntries().some(r=>r.was&&r.e.d.slice(0,4)===String(yy)))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen(${yy})">${py?"Preview my":"My"} ${yy} season cards</button>`:"";
-  const add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
-  if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div><p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${add}`; return; }
+  const walk=typeof walkCardHtml==="function"?walkCardHtml():"", add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
+  if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>${walk}<p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${add}`; return; }
   const html=[]; for(const r of rows){ const ph=await rlGetPhoto(r.key); let img=""; if(ph){ const u=URL.createObjectURL(ph); rlUrls.push(u); img=`<img src="${u}" alt="">`; }
     html.push(`<button class="rlRow" onclick="rlOpen('${r.key}')"><span class="rlThumb">${img||"<i></i>"}</span><span class="rlTxt"><b>${esc(r.e.e)}</b><small>${esc(r.t.short)} · ${esc(fmtRange(r.e))}</small><small>${r.was?"I was there":"Marked going"}${log[r.key]&&log[r.key].note?" · note":""}</small></span><i aria-hidden="true">&rsaquo;</i></button>`); }
-  el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>`+html.join("")+add;
+  el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>`+walk+html.join("")+add;
 }
 let rlCur=null, rlCurUrl=null, rlCurVid=null;
 async function rlOpen(key){
@@ -47,6 +47,7 @@ async function rlOpen(key){
     <input type="file" id="rlFile" accept="image/*,video/*" hidden onchange="rlPickMedia(this)">
     <label class="f" for="rlNote">Your note</label><textarea id="rlNote" class="rlNote" rows="3" maxlength="500" placeholder="Where you sat, what you remember" onblur="rlSaveNote()">${esc(log.note||"")}</textarea>
     <label class="f">Who went with you</label><div id="rlWith">${rlWithHtml(log.with||[])}</div>
+    ${typeof walkWeekendHtml==="function"?walkWeekendHtml(r):""}
     ${top.length?`<div class="rcpStory"><h5>${esc(watchSeriesName(it.r)||it.r.event)}</h5>${top.map((l,i)=>`<p>${esc(String(l).replace(/^Winner:\s*/,"Winner: "))}</p>`).join("")}${games.length?`<p class="rcpAsOf">Your picks scored ${pts} of ${mx}.</p>`:""}</div>`:""}
     <div class="rlSeg" id="rlSeg">${rlSegHtml()}</div>${vd?`<div class="rlSeg" id="rlLen">${rlLenHtml()}</div>`:""}
     <div class="rcpBtns"><button class="btn primary" onclick="${vd?"rlMakeVideo()":ph?"rlShare()":"toast('Add a photo or video first')"}">${vd?"Share video card":"Share photo card"}</button></div>
@@ -325,7 +326,7 @@ function rlSeasonData(Y){
   /* the fun facts for the "year in numbers" card */
   const count=(arr)=>{ const m=new Map(); arr.filter(Boolean).forEach(k=>m.set(k,(m.get(k)||0)+1)); let best=null; m.forEach((n,k)=>{ if(!best||n>best.n) best={k,n}; }); return best; };
   const fav=count(rows.map(r=>{ const c=champsAt(r.t,r.e)[0]||CHAMPS.find(x=>!x.optIn&&inChamp(x,r.e)); return c?c.name:null; })), top=count(rows.map(r=>r.t.short)), mon=count(rows.map(r=>new Date(r.e.d+"T12:00:00").toLocaleString("en-US",{month:"long"})));
-  return {Y,rows,tracks,gs,stampsAll,badgesAll,earned:[...stampsAll.slice(0,6),...badgesAll].slice(0,12),facts:{days,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
+  return {Y,rows,tracks,gs,walk:typeof walkYear==="function"?walkYear(Y):null,stampsAll,badgesAll,earned:[...stampsAll.slice(0,6),...badgesAll].slice(0,12),facts:{days,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
 }
 async function rlSeasonCardBlob(D,photo,pos,H,overlay){
   try{ await document.fonts.ready; }catch(x){}
@@ -477,7 +478,7 @@ function rlStoryDots(){ const d=document.getElementById("rlDots"); if(!d) return
 async function rlSeasonCardFor(D,cx,id,i,N,W,H,overlay){
   if(id==="cover") return await rlSeasonCardBlob(D,cx.ph&&cx.ph.blob,cx.ph&&cx.ph.pos,H,overlay);
   const B=rlStoryBase(W,H,id==="close"?cx.coverBmp:cx.back(i),id==="close"?.6:.8,overlay);
-  if(id==="tracks") rlCardTracks(B,D,cx.world); else if(id==="stamps") await rlCardStamps(B,D); else if(id==="picks") rlCardPicks(B,D); else if(id==="moments") await rlCardMoments(B,D,cx.photos,cx.bm); else if(id==="numbers") rlCardNumbers(B,D); else await rlCardClose(B,D);
+  if(id==="tracks") rlCardTracks(B,D,cx.world); else if(id==="stamps") await rlCardStamps(B,D); else if(id==="picks") rlCardPicks(B,D); else if(id==="moments") await rlCardMoments(B,D,cx.photos,cx.bm); else if(id==="numbers") rlCardNumbers(B,D); else if(id==="walk") rlCardWalk(B,D); else await rlCardClose(B,D);
   rlStoryFoot(B,i+1,N); return await rlBlob(B.cv);
 }
 async function rlSeasonDraw(){
@@ -486,7 +487,7 @@ async function rlSeasonDraw(){
   let world=null; try{ world=ppArt("world"); for(let i=0;i<10&&!world;i++){ await new Promise(r=>setTimeout(r,250)); world=ppArt("world"); } }catch(e){}
   for(const ph of S.photos){ if(!S.bm[ph.key]) S.bm[ph.key]=await rlBmp(ph.blob).catch(()=>null); } if(!live()) return;
   const ph=S.photos[S.i], back=k=>{ const L=S.photos.filter(p=>S.bm[p.key]); return L.length?S.bm[L[(S.i+1+k)%L.length].key]:null; }, coverBmp=ph&&S.bm[ph.key];
-  const plan=[["cover",null]]; plan.push(["tracks",null]); if(D.stampsAll.length||D.badgesAll.length) plan.push(["stamps",null]); if(D.gs.rows.length) plan.push(["picks",null]); if(S.photos.length>1) plan.push(["moments",null]); plan.push(["numbers",null],["close",null]);
+  const plan=[["cover",null]]; plan.push(["tracks",null]); if(D.stampsAll.length||D.badgesAll.length) plan.push(["stamps",null]); if(D.gs.rows.length) plan.push(["picks",null]); if(S.photos.length>1) plan.push(["moments",null]); if(D.walk&&D.walk.m>0) plan.push(["walk",null]); plan.push(["numbers",null],["close",null]);
   const cx={world,ph,back,coverBmp,photos:S.photos,bm:S.bm}; S.cx=cx; S.plan=plan.map(x=>x[0]);
   for(let i=0;i<plan.length;i++){ const id=plan[i][0]; let blob=null;
     try{ blob=await rlSeasonCardFor(D,cx,id,i,plan.length,W,H,false); }catch(e){ blob=null; }

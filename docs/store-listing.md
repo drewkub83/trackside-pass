@@ -52,3 +52,7 @@ Trackside Pass is an independent fan project. It is not affiliated with or endor
 
 ## Screenshots to take (Pit Board, light mode, real app screens; store sizes)
 1 Home (the weekend tile and storylines). 2 Race Day hub. 3 Map with walking directions. 4 Pick your podium. 5 Watch screen. 6 Passport or Race Log card. 7 The lock screen card (needs a real phone screenshot). Apple needs 6.9-inch (1320x2868) at least; Google 780x1560 or larger.
+
+## Build 15 (walking at the track): extra text for App Store Connect
+Add to the description: "See how far you walk at the track. Turn it on and the app reads your steps, distance and floors from Apple Health (Apple Watch included), only for the time you are at a race track. The numbers stay on your phone."
+Add to the review notes: "Apple Health (read only: steps, walking distance, flights climbed) is used for the optional Walking at the track feature: Profile/Passport > My races > 'Turn on'. It counts only time at a race track, detected with region monitoring, or hours the user types. Nothing is written to Health, and Health data never leaves the device. To try it without being at a track: Passport > My races, turn it on, 'Add a race I went to', open it and enter hours under 'Add or fix hours'."

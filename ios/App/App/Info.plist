@@ -26,10 +26,14 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Trackside Pass reads your steps, walking distance and flights climbed for the time you were at a race track, to show how far you walked. The numbers stay on your phone.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Trackside Pass does not add or change anything in Apple Health.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo for your profile (shared only with your friends) or your Race Log.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Choose Always so the live session card can appear on your lock screen when you arrive at a track, without opening the app. Your location is checked on your phone and is not sent to us; only the name of the track is, so the card can reach you.</string>
+	<string>Choose Always so the live session card can appear on your lock screen when you arrive at a track, without opening the app. Your location is checked on your phone and is not sent to us; only the name of the track is, so the card can reach you. It also lets the app count your walking only while you are at the track.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Trackside Pass uses your location to show where you are on the track map and give walking directions to seats, food and restrooms.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

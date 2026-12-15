@@ -230,7 +230,7 @@ html.noboot #boot{display:none}
     <div class="sgb" id="sgb4">
       <div class="appear"><b onclick="devTap()">Trackside Pass</b><small style="margin:0 0 4px">Version: <span id="abVer">…</span></small><small style="margin:0 0 4px">Saved for no signal: <span id="abOff">…</span></small><small style="margin:0 0 12px">Schedules and watch lists checked: <span id="abData">…</span></small><div class="abAct"><button class="btn quiet" onclick="refreshApp()">Refresh the app</button><small>Downloads the newest version. Your stamps and races stay.</small></div><div class="abAct"><button class="btn quiet" onclick="obOpen()">Replay the walkthrough</button><small>Shows the first-time introduction again.</small></div></div>
       <div id="devBox" hidden>
-      <div class="appear"><b>Developer</b><small style="margin:0 0 4px">Live Activity: <span id="abLive">…</span></small><small style="margin:0 0 8px">By itself: <span id="abAuto">…</span></small><div class="abAct"><button class="btn quiet" onclick="liveTestHere(true)">Test circle here</button><button class="btn quiet" onclick="liveTestHere(false)">Remove test circle</button><button class="btn quiet" onclick="liveStatusShow()">Check again</button><small>A 200 m circle round this spot counts as a track, with the Abu Dhabi timetable, for two days. Close the app, go at least 500 m away, and come back.</small></div></div>
+      <div class="appear"><b>Developer</b><small style="margin:0 0 4px">Live Activity: <span id="abLive">…</span></small><small style="margin:0 0 8px">By itself: <span id="abAuto">…</span></small><small style="margin:0 0 8px">Walking: <span id="abWalk">…</span></small><div class="abAct"><button class="btn quiet" onclick="walkTestHere(true)">Walking test circle here</button><button class="btn quiet" onclick="walkTestShow()">Check walking</button><button class="btn quiet" onclick="walkTestHere(false)">Remove</button></div><div class="abAct"><button class="btn quiet" onclick="liveTestHere(true)">Test circle here</button><button class="btn quiet" onclick="liveTestHere(false)">Remove test circle</button><button class="btn quiet" onclick="liveStatusShow()">Check again</button><small>A 200 m circle round this spot counts as a track, with the Abu Dhabi timetable, for two days. Close the app, go at least 500 m away, and come back.</small></div></div>
           <div class="appear"><b>Pretend I'm at a track</b><small style="margin:0 0 8px">For testing alerts and the Live Activity from home. Opens that track's hub on launch and shows its next session on the lock screen. The Passport still uses your real location.</small><select id="fakeAtSel" class="fakeSel" onchange="setFakeAt(this.value)"></select></div>
           <div class="appear"><b>Screen</b><small class="scrinfo" id="scrInfo" style="margin:0 0 12px;white-space:pre-line;font-variant-numeric:tabular-nums"></small></div>
       </div>
@@ -388,6 +388,7 @@ html.noboot #boot{display:none}
     <div class="section"><h3>About the circuit</h3></div>
     <p id="iBlurb"></p>
     <div class="ivenue"><dl id="iVenue"></dl></div>
+    <button class="btn quiet" id="iFav" hidden></button>
     <div class="section moreSect hideSect"><h3>More</h3></div>
     <dl id="iFacts" class="more"></dl>
     <p style="font-size:13px"><button class="srcLink" onclick="openCorrection(false)">Something wrong or missing on this map? Tell us</button></p>
@@ -566,6 +567,7 @@ html.noboot #boot{display:none}
 <script src="js/social.js"></script>
 <script src="js/passport.js"></script>
 <script src="js/racelog.js"></script>
+<script src="js/walk.js"></script>
 <script src="js/watchscreen.js"></script>
 <script src="js/walklap.js"></script>
 <script src="js/photo.js"></script>

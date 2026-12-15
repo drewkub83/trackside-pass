@@ -1,0 +1,170 @@
+/* ---- Walking at the track (Dec 15 2026): steps, distance and floors from Apple Health, counted only while you were at a track ----
+   iPhone app only (window.Capacitor.Plugins.Walk, ios/App/App/WalkPlugin.swift): everywhere else nothing shows. Times at the track come from the
+   phone's arrivals and departures ("Always" location), or from hours typed on the weekend in My races, which win. Everything here stays on this phone:
+   not in the account, the passport sync or the backup code (the walking stamps are deliberately NOT passport badges, which are synced). */
+const WALK_STAMPS=[
+  {id:"walk_lap1",name:"One Lap",desc:"Walk the length of the circuit in one race weekend.",icon:"hop",tier:"b",laps:1},
+  {id:"walk_lap5",name:"Five Laps",desc:"Walk five times the length of the circuit in one race weekend.",icon:"hop",tier:"s",laps:5},
+  {id:"walk_50",name:"50 km Year",desc:"Walk 50 km (31 miles) at race tracks in one year.",icon:"hop",tier:"s",year:50000},
+  {id:"walk_100",name:"100 km Year",desc:"Walk 100 km (62 miles) at race tracks in one year.",icon:"hop",tier:"g",year:100000}
+];
+function walkPlugin(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.Walk)||null; }
+function walkLoad(){ let o={}; try{ o=JSON.parse(LSget(K.walk,"{}"))||{}; }catch(e){} o.w=o.w||{}; o.visits=o.visits||[]; return o; }
+function walkSave(o){ try{ LSset(K.walk,JSON.stringify(o)); }catch(e){} }
+const walkHas=key=>{ const r=walkLoad().w[key]; return !!(r&&r.m>0); };
+
+/* ---- where the tracks are: a circle round the circuit with room to spare for car parks and camping ---- */
+function walkCircle(t){
+  if(!t.geo||!t.vb||!t.path) return null;
+  const n=(t.path.match(/-?\d+(\.\d+)?/g)||[]).map(Number); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=0;i+1<n.length;i+=2){ x0=Math.min(x0,n[i]); x1=Math.max(x1,n[i]); y0=Math.min(y0,n[i+1]); y1=Math.max(y1,n[i+1]); }
+  const g=t.geo,v=t.vb, ll=(x,y)=>({lat:g.n-(y-v[1])/v[3]*(g.n-g.s), lng:g.w+(x-v[0])/v[2]*(g.e-g.w)}), mid=ll((x0+x1)/2,(y0+y1)/2), a=ll(x0,y0), b=ll(x1,y1);
+  const half=Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*111320*Math.cos(mid.lat*Math.PI/180))/2;
+  return {lat:mid.lat,lng:mid.lng,radius:Math.round(Math.min(9000,Math.max(3000,half+2500)))};
+}
+function walkPlaces(){
+  const today=localToday(), out=[];
+  TRACKS.forEach(t=>{ const windows=(t.events||[]).filter(e=>eventEnd(e)>=addDays(today,-1)&&e.d<=addDays(today,30)).map(e=>[+localToDate(e.d,"00:00",t.tz),+localToDate(addDays(eventEnd(e),1),"00:00",t.tz)]);
+    const c=windows.length&&walkCircle(t); if(c) out.push({id:t.id,...c,windows}); });
+  const test=walkLoad().test; if(test){ const now=Date.now(); return [{id:"yas-marina",lat:test.lat,lng:test.lng,radius:200,windows:[[now-864e5,now+2*864e5]]},...out.filter(p=>p.id!=="yas-marina")]; }
+  return out;
+}
+async function walkSetup(){ const P=walkPlugin(); if(!P) return; const on=!!walkLoad().on; try{ await P.configure({on,places:on?walkPlaces():[]}); }catch(e){} }
+
+/* ---- the times that count, and adding them up ---- */
+const walkDays=e=>{ const out=[]; for(let d=e.d;d<=eventEnd(e)&&d<=localToday();d=addDays(d,1)) out.push(d); return out; };
+function walkMerge(list){ const s=list.filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]), out=[]; s.forEach(x=>{ const l=out[out.length-1]; if(l&&x[0]<=l[1]) l[1]=Math.max(l[1],x[1]); else out.push(x.slice()); }); return out; }
+function walkIntervals(t,e,rec,visits){
+  const now=Date.now(), days=walkDays(e); if(!days.length) return [];
+  if(rec&&rec.hours){ const [from,to]=rec.hours;
+    return walkMerge((rec.days||days).filter(d=>days.includes(d)).map(d=>[+localToDate(d,from,t.tz),Math.min(now,+localToDate(to>from?d:addDays(d,1),to,t.tz))])); }
+  const a0=+localToDate(e.d,"00:00",t.tz), a1=+localToDate(addDays(eventEnd(e),1),"00:00",t.tz);
+  return walkMerge(visits.filter(v=>v.t===t.id&&v.a<a1&&(v.b||now)>a0).map(v=>[Math.max(v.a,a0),Math.min(v.b||now,a1,now)]));
+}
+let walkBusy=null;
+/* reads the arrivals, then works out each weekend that has times: the recent ones again (a watch can hand its steps over late), older ones once */
+function walkRefresh(only){
+  if(walkBusy&&!only) return walkBusy;
+  const run=async()=>{ const P=walkPlugin(); if(!P||!walkLoad().on) return;
+    let visits=null; try{ visits=(await P.visits()).visits||[]; }catch(e){}
+    const st=walkLoad(); if(visits){ st.visits=visits; walkSave(st); }
+    const recent=addDays(localToday(),-21), list=[];
+    TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(e.d>localToday()) return; const key=t.id+"|"+e.d; if(only&&key!==only) return; const rec=st.w[key];
+      const iv=walkIntervals(t,e,rec,st.visits); if(!iv.length){ if(rec&&!rec.hours&&eventEnd(e)>=recent&&visits) list.push({key,iv:null}); return; }
+      if(!only&&rec&&rec.at&&eventEnd(e)<recent) return; list.push({key,iv}); }));
+    for(const x of list){ let r=null; if(x.iv){ try{ r=await P.totals({intervals:x.iv}); }catch(e){ continue; } }
+      const s=walkLoad(), old=s.w[x.key]||{}; if(r) s.w[x.key]=Object.assign({},old,{s:Math.round(r.steps),m:Math.round(r.meters),f:Math.round(r.floors),at:Date.now()}); else delete s.w[x.key]; walkSave(s); }
+  };
+  walkBusy=run().catch(()=>{}).then(()=>{ walkBusy=null; }); return walkBusy;
+}
+
+/* ---- words and numbers ---- */
+function walkDist(m){ return distUnits()==="metric"?`${(m/1000).toFixed(1)} km`:`${(m/1609.344).toFixed(1)} miles`; }
+function walkLapM(t){ const s=String(t&&t.length||""), km=/([\d.]+)\s*km/.exec(s), mi=/([\d.]+)\s*mi/.exec(s); return km?+km[1]*1000:mi?+mi[1]*1609.344:0; }
+function walkLapWords(m,t){ const lap=walkLapM(t); if(!lap||!m) return ""; const n=m/lap, v=n>=9.95?String(Math.round(n)):n.toFixed(1).replace(/\.0$/,""); return n<.05?"":`${v} ${v==="1"?"lap":"laps"} of ${t.short}`; }
+function walkFavs(){ try{ return JSON.parse(LSget(K.favTracks,"[]")).filter(id=>TRACKS.some(t=>t.id===id)); }catch(e){ return []; } }
+function walkToggleFav(id){ const l=walkFavs(), i=l.indexOf(id); if(i<0) l.push(id); else l.splice(i,1); try{ LSset(K.favTracks,JSON.stringify(l)); }catch(e){} }
+/* everything walked at race weekends in one year, and the same distance as laps of your favorite tracks (or the one you walked most at) */
+function walkYear(Y){
+  const st=walkLoad(); let m=0,s=0,f=0,n=0; const per={}; const best=[];
+  const until={};   /* two events sharing days at one track (the Rolex 24 and HSR) saw the same walking: count it once */
+  Object.keys(st.w).sort().forEach(k=>{ const r=st.w[k], [id,d]=k.split("|"); if(String(d).slice(0,4)!==String(Y)||!(r.m>0)) return;
+    const ev=((TRACKS.find(x=>x.id===id)||{}).events||[]).find(e=>e.d===d), shared=until[id]&&d<=until[id]; if(!until[id]||eventEnd(ev||{d})>until[id]) until[id]=eventEnd(ev||{d}); if(shared) return; m+=r.m; s+=r.s||0; f+=r.f||0; n++; per[id]=(per[id]||0)+1; const t=TRACKS.find(x=>x.id===id); if(t&&walkLapM(t)) best.push(r.m/walkLapM(t)); });
+  let ids=walkFavs().slice(0,3); if(!ids.length){ const top=Object.keys(per).sort((a,b)=>per[b]-per[a])[0]; if(top) ids=[top]; }
+  const laps=ids.map(id=>walkLapWords(m,TRACKS.find(t=>t.id===id))).filter(Boolean);
+  return {m,s,f,n,laps,best:best.length?Math.max(...best):0};
+}
+function walkEarned(){
+  const years=[...new Set(Object.keys(walkLoad().w).map(k=>(k.split("|")[1]||"").slice(0,4)))].map(walkYear), best=Math.max(0,...years.map(y=>y.best)), top=Math.max(0,...years.map(y=>y.m));
+  return WALK_STAMPS.filter(d=>d.laps?best>=d.laps:top>=d.year);
+}
+
+/* ---- the card at the top of My races ---- */
+function walkCardHtml(){
+  if(!walkPlugin()) return "";
+  const st=walkLoad();
+  if(!st.on) return `<div class="walkCard"><b>How far do you walk at the track?</b><small>Count your steps and distance from Apple Health, only while you are at a track.</small><button class="btn primary" onclick="walkOffer()">Turn on</button></div>`;
+  const Y=+localToday().slice(0,4), y=walkYear(Y), got=new Set(walkEarned().map(d=>d.id)), favs=walkFavs().map(id=>TRACKS.find(t=>t.id===id).short);
+  const stamps=WALK_STAMPS.map(d=>`<button class="walkStamp" onclick="toast(${esc(JSON.stringify(d.desc))})"><span class="sbox sm">${stampSvg(d,got.has(d.id)?{}:{locked:true,stats:ppStats(ppLoad())})}</span><small>${esc(d.name)}</small></button>`).join("");
+  return `<div class="walkCard"><b>Walking at the track, ${Y}</b>
+    ${y.m?`<div class="walkBig">${esc(walkDist(y.m))}</div><small>${y.s.toLocaleString()} steps · ${y.f} floors${y.laps.length?` · the same as ${esc(y.laps.join(", or "))}`:""}</small>`:`<small>Nothing counted yet this year.</small>`}
+    <div class="walkStamps">${stamps}</div>
+    <small>Favorite tracks: ${favs.length?esc(favs.join(", ")):"none yet"}</small>
+    <div class="rcpBtns"><button class="btn quiet" onclick="walkFavPicker()">Choose favorites</button><button class="btn quiet" onclick="walkOff()">Turn off</button></div></div>`;
+}
+function walkRedraw(){ if(typeof rlRender==="function"&&document.getElementById("passport").classList.contains("on")) rlRender(); }
+async function walkOffer(){
+  setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">Count your walking?</h3>
+    <p>The app reads your <b>steps, walking distance and floors climbed</b> from Apple Health (an Apple Watch is included), and counts only the time you are at or near a track (car parks, camping and the streets right around it). It adds nothing to Health, and the numbers stay on your phone.</p>
+    <p>With location set to <b>Always</b>, your phone notes when you arrive and leave. Without it, you type your hours on each weekend.</p>
+    <div class="rcpBtns"><button class="btn primary" onclick="walkOn()">Turn on</button><button class="btn quiet" onclick="closeInfo()">Not now</button></div>`);
+}
+async function walkOn(){
+  const P=walkPlugin(); closeInfo(); if(!P) return;
+  try{ const r=await P.requestHealth(); if(!r.asked){ toast("Apple Health is not available on this device."); return; } }catch(e){ toast("Could not ask Apple Health."); return; }
+  const st=walkLoad(); st.on=true; walkSave(st); await walkSetup(); try{ await P.requestLocation(); }catch(e){} walkRedraw(); walkRefresh().then(walkRedraw);
+}
+async function walkOff(){ const st=walkLoad(); st.on=false; walkSave(st); await walkSetup(); walkRedraw(); toast("Walking is no longer counted."); }
+function walkFavPicker(q){
+  q=(q||"").trim().toLowerCase(); const favs=walkFavs();
+  const list=TRACKS.filter(t=>walkLapM(t)&&(!q||(t.name+" "+t.short).toLowerCase().includes(q))).sort((a,b)=>(favs.includes(b.id)-favs.includes(a.id))||a.short.localeCompare(b.short));
+  const rows=list.map(t=>`<button class="rlRow" onclick="walkToggleFav('${t.id}');walkFavPicker(document.getElementById('walkQ').value)"><span class="rlTxt"><b>${favs.includes(t.id)?"★":"☆"} ${esc(t.short)}</b></span></button>`).join("");
+  if(document.getElementById("walkList")&&document.getElementById("walkQ")){ document.getElementById("walkList").innerHTML=rows; return; }
+  setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">Favorite tracks</h3><p class="plRules">Your season recap shows your distance as laps of up to three of these.</p>
+    <input id="walkQ" class="rlNote" type="search" placeholder="Search tracks" oninput="walkFavPicker(this.value)"><div id="walkList">${rows}</div>
+    <div class="rcpBtns"><button class="btn primary" onclick="closeInfo();walkRedraw()">Done</button></div>`);
+}
+/* the star on a track's Info tab */
+function walkStar(){
+  const b=document.getElementById("iFav"); if(!b) return; const show=!!(walkPlugin()&&cur&&walkLapM(cur)); b.hidden=!show; if(!show) return;
+  const on=walkFavs().includes(cur.id); b.textContent=on?"★ Favorite track":"☆ Make this a favorite track"; b.onclick=()=>{ walkToggleFav(cur.id); walkStar(); };
+}
+
+/* ---- one weekend, on its page in My races ---- */
+function walkWeekendHtml(r){
+  if(!walkPlugin()||!walkLoad().on) return "";
+  return `<div class="walkCard" id="walkWk">${walkWeekendBody(r)}</div>`;
+}
+function walkWeekendBody(r){
+  const rec=walkLoad().w[r.key]||{}, days=walkDays(r.e), laps=walkLapWords(rec.m,r.t), [from,to]=rec.hours||["09:00","18:00"], sel=rec.days||days;
+  const line=rec.m>0?`<div class="walkBig">${esc(walkDist(rec.m))}</div><small>${(rec.s||0).toLocaleString()} steps · ${rec.f||0} floors${laps?" · "+esc(laps):""}</small><small>${rec.hours?"From the hours you entered.":"Counted while your phone was at the track."}</small>`
+    :`<small>${rec.at?"No walking found for those times. If that looks wrong, check Health &gt; your profile picture &gt; Apps &gt; Trackside Pass.":"Nothing counted. Add the hours you were there."}</small>`;
+  return `<b>Walking at the track</b>${line}
+    <details><summary>${rec.hours?"Change hours":"Add or fix hours"}</summary>
+      <div class="walkDays">${days.map(d=>`<label><input type="checkbox" value="${d}" ${sel.includes(d)?"checked":""}> ${esc(new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}))}</label>`).join("")}</div>
+      <div class="walkTimes"><label>There from <input type="time" id="walkFrom" value="${from}"></label><label>to <input type="time" id="walkTo" value="${to}"></label></div>
+      <div class="rcpBtns"><button class="btn primary" onclick="walkSaveHours('${r.key}')">Save</button>${rec.hours?`<button class="btn quiet" onclick="walkClearHours('${r.key}')">Use automatic</button>`:""}</div>
+    </details>`;
+}
+function walkWeekendDraw(key){ const el=document.getElementById("walkWk"); if(el&&typeof rlCur!=="undefined"&&rlCur&&rlCur.key===key) el.innerHTML=walkWeekendBody(rlCur); }
+async function walkSaveHours(key){
+  const from=document.getElementById("walkFrom").value, to=document.getElementById("walkTo").value, days=[...document.querySelectorAll("#walkWk .walkDays input:checked")].map(x=>x.value);
+  if(!from||!to||from===to){ toast("Enter when you arrived and when you left."); return; } if(!days.length){ toast("Tick at least one day."); return; }
+  const st=walkLoad(); st.w[key]=Object.assign({},st.w[key],{hours:[from,to],days}); walkSave(st); await walkRefresh(key); walkWeekendDraw(key);
+}
+async function walkClearHours(key){ const st=walkLoad(); delete st.w[key]; walkSave(st); await walkRefresh(key); walkWeekendDraw(key); }
+
+/* ---- the season card ---- */
+function rlCardWalk(B,D){
+  const {g,W,P,acc}=B, y=D.walk; let at=rlStoryHead(B,"MY WALKING","ON FOOT");
+  let fs=250; const big=walkDist(y.m).split(" "); g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(big[0]).width>W-140&&fs>100){ fs-=10; g.font=`800 ${fs}px ${P.fontD}`; }
+  g.fillStyle="#fff"; at+=fs*.9; g.fillText(big[0],70,at); at+=66; g.fillStyle=acc; g.font=`700 40px ${P.fontB}`; g.fillText(big[1].toUpperCase()+" AT RACE TRACKS",70,at);
+  at+=76; g.fillStyle="rgba(255,255,255,.85)"; g.font=`500 36px ${P.fontB}`; g.fillText(rlFit(g,`${y.s.toLocaleString()} steps  ·  ${y.f} floors climbed`,W-140),70,at);
+  if(y.laps.length){ at+=110; g.fillStyle="rgba(255,255,255,.7)"; g.font=`700 26px ${P.fontB}`; g.fillText("THAT IS THE SAME AS",70,at);
+    y.laps.forEach(l=>{ if(at+90>B.bot) return; at+=90; let s=72; g.fillStyle="#fff"; g.font=`800 ${s}px ${P.fontD}`; while(g.measureText(l).width>W-140&&s>36){ s-=4; g.font=`800 ${s}px ${P.fontD}`; } g.fillText(l,70,at); }); }
+}
+
+/* ---- developer tools: a small circle where you stand that counts as a track ---- */
+function walkTestHere(on){
+  if(!walkPlugin()){ toast("Needs iPhone build 15 or later."); return; }
+  const set=async test=>{ const st=walkLoad(); if(test){ st.test=test; st.on=true; } else delete st.test; walkSave(st); await walkSetup(); if(test){ try{ await walkPlugin().requestHealth(); await walkPlugin().requestLocation(); }catch(e){} } toast(test?"Walking test circle set here.":"Walking test circle removed."); setTimeout(walkTestShow,1500); };
+  if(!on) return set(null); navigator.geolocation.getCurrentPosition(p=>set({lat:p.coords.latitude,lng:p.coords.longitude}),()=>toast("No location."),{timeout:15000,maximumAge:0});
+}
+async function walkTestShow(){
+  const P=walkPlugin(), el=document.getElementById("abWalk"); if(!el) return; if(!P){ el.textContent="needs iPhone build 15."; return; }
+  try{ const s=await P.status(), v=(await P.visits()).visits.filter(x=>x.t==="yas-marina"), now=Date.now(); let r=null; if(v.length) r=await P.totals({intervals:v.map(x=>[x.a,x.b||now])});
+    el.textContent=`location ${s.location}; visits ${v.length}${v.length?(v[v.length-1].b?" (left)":" (there now)"):""}${r?`; ${Math.round(r.steps)} steps, ${Math.round(r.meters)} m, ${Math.round(r.floors)} floors`:""}`;
+  }catch(e){ el.textContent=String(e&&e.message||e).slice(0,100); }
+}
+setTimeout(()=>{ walkSetup(); walkRefresh(); },3500);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(()=>{ walkSetup(); walkRefresh(); },2000); });

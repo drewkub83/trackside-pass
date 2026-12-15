@@ -6,6 +6,7 @@ function photoOn(){ return LSget(K.photo,"0")==="1"; }
 function renderPhotoSw(){ const b=document.getElementById("photoSw"); if(b){ b.classList.toggle("on",photoOn()); b.setAttribute("aria-checked",photoOn()); } }
 function photoApply(){
   const btn=document.getElementById("photoTabBtn"); if(btn) btn.hidden=!photoOn(); renderPhotoSw();
+  const sb=document.getElementById("lightBtn"); if(sb) sb.hidden=!photoOn(); if(!photoOn()) lightOff();
   if(!photoOn()){ const p=document.getElementById("pPhoto"); if(p&&p.classList.contains("on")){ if(isWide()) setWideRight("events"); else document.getElementById("hubTabBtn").click(); } }
 }
 function togglePhoto(){ LSset(K.photo,photoOn()?"0":"1"); photoApply(); if(photoOn()) toast("Added. Open a track to find the Photo tab."); }
@@ -61,7 +62,7 @@ function photoShow(i){
   const y=window.scrollY, box=document.getElementById("pPhoto"), by=box?box.scrollTop:0;
   if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click();
   photoFrom={y,by};
-  setMode("view"); selectPoi(i);
+  setMode(cur.pois[i]&&cur.pois[i].k==="view"?"view":null); selectPoi(i);
   setTimeout(()=>photoFocus(i),60);      /* once the map has its size */
 }
 function photoFocus(i){
@@ -77,6 +78,7 @@ function photoFocus(i){
   following=false; animateView([cx-w/2,cy-h/2,w,h],420);
 }
 function photoClear(){
+  lightOff();
   if(photoFrom&&mode==="view") setMode(null);
   photoFrom=null;
   const wrap=document.getElementById("mapWrap"); if(wrap) wrap.classList.remove("focusing"); document.getElementById("pMap").classList.remove("phtrip");
@@ -107,7 +109,7 @@ function photoPlanBody(g){
 async function photoPlansSync(ask){
   const LN=nativeNotifier(); if(!LN) return false;
   const pend=await LN.getPending(), old=pend.notifications.filter(n=>n.id>=PHOTO_ID_BASE&&n.id<PHOTO_ID_BASE+100); if(old.length) await LN.cancel({notifications:old.map(n=>({id:n.id}))});
-  const o=photoPlanLoad(), now=Date.now(), list=o.list.filter(g=>g.spots.length&&g.start-o.lead*60000>now).sort((a,b)=>a.start-b.start).slice(0,40); if(!list.length) return true;
+  const o=photoPlanLoad(), now=Date.now(), list=o.list.filter(g=>(g.spots.length||g.moment)&&g.start-o.lead*60000>now).sort((a,b)=>a.start-b.start).slice(0,40); if(!list.length) return true;
   let d=(await LN.checkPermissions()).display; if(d!=="granted"&&ask) d=(await LN.requestPermissions()).display; if(d!=="granted") return false;
   await LN.schedule({notifications:list.map((g,i)=>({id:PHOTO_ID_BASE+i,title:`${g.label} in ${o.lead} min at ${g.short}`,body:g.body,sound:"racecar.caf",schedule:{at:new Date(g.start-o.lead*60000)},extra:{track:g.t,photo:true}}))}); return true;
 }
@@ -119,7 +121,7 @@ async function photoPlanToggle(i){
     if(start-o.lead*60000<=Date.now()){ toast("That light has passed. Pick a later light or day."); return; }
     if(!g){ g={t:cur.id,short:cur.short,day:c.day,kind:c.kind,label:PHOTO_KINDS[c.kind],start,spots:[]}; o.list.push(g); }
     g.spots.push({k:pid(sp.p),n:sp.p.n}); added=true; }
-  o.list=o.list.filter(x=>x.spots.length); if(g.spots.length) g.body=photoPlanBody(g);
+  o.list=o.list.filter(x=>x.spots.length||x.moment); if(g.spots.length) g.body=photoPlanBody(g);
   photoPlanSave(o); const ok=await photoPlansSync(added); renderPhoto(); if(typeof photoSheet==="function"&&popPoi) photoSheet(popPoi,popI);
   if(added) toast(!nativeNotifier()?"Added. Nudges work in the iPhone app.":ok?`Added. I'll nudge you ${o.lead} min before ${g.label.toLowerCase()}.`:"Added, but notifications are off for this app.");
 }
@@ -133,9 +135,9 @@ function photoSheet(p,i){
   btn.textContent=inPlan?"Remove":"Add"; btn.onclick=()=>photoPlanToggle(i);
 }
 function photoPlanHtml(){
-  const o=photoPlanLoad(), mine=o.list.filter(g=>g.t===cur.id&&g.spots.length&&g.start>Date.now()).sort((a,b)=>a.start-b.start); if(!mine.length) return "";
-  return `<div class="section"><h3>Your photo plan</h3>${mine.map(g=>`<div class="phPlan"><div><b>${esc(photoDayName(g.day))} · ${esc(g.label)}</b><small>Light ${esc(fmtTime(new Date(g.start),cur.tz))} · ${esc(g.spots.map(s=>s.n).join(", "))}</small></div><button class="btn quiet" onclick="photoPlanDel('${g.day}','${g.kind}')">Remove</button></div>`).join("")}
-    <div class="phPlanLbl">Nudge me this long before the light</div><div class="seg phSeg">${[15,30,45,60].map(n=>`<button class="${o.lead===n?"on":""}" onclick="photoPlanLead(${n})">${n} min</button>`).join("")}</div></div>`;
+  const o=photoPlanLoad(), mine=o.list.filter(g=>g.t===cur.id&&(g.spots.length||g.moment)&&g.start>Date.now()).sort((a,b)=>a.start-b.start); if(!mine.length) return "";
+  return `<div class="section"><h3>Your photo plan</h3>${mine.map(g=>`<div class="phPlan"><div><b>${esc(photoDayName(g.day))} · ${esc(g.label)}</b><small>${g.moment?"":"Light "}${esc(fmtTime(new Date(g.start),cur.tz))} · ${esc(g.moment?g.name:g.spots.map(s=>s.n).join(", "))}</small></div><button class="btn quiet" onclick="photoPlanDel('${g.day}','${g.kind}')">Remove</button></div>`).join("")}
+    <div class="phPlanLbl">Nudge me this long before</div><div class="seg phSeg">${[15,30,45,60].map(n=>`<button class="${o.lead===n?"on":""}" onclick="photoPlanLead(${n})">${n} min</button>`).join("")}</div></div>`;
 }
 function renderPhoto(){
   const box=document.getElementById("photoBody"); if(!box||!cur||!cur.geo||!photoOn()) return;
@@ -153,12 +155,104 @@ function renderPhoto(){
   const spots=photoSpots().map(c=>({...c,s:photoSpot(c.p)})).filter(c=>c.s);
   box.innerHTML=
     (days.length>1?`<div class="seg phSeg">${segHtml(photoDay,days.map(d=>[d,new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})]),"setPhotoDay")}</div>`:"")
-    +`<div class="section"><h3>Light · ${photoDayName(photoDay)}</h3><dl class="phLight"><div><dt>Sunrise</dt><dd>${at(L.rise)}</dd></div><div><dt>Morning golden hour</dt><dd>${span(L.rise,L.goldAmEnd)}</dd></div><div><dt>Evening golden hour</dt><dd>${span(L.goldPm,L.set)}</dd></div><div><dt>Sunset</dt><dd>${at(L.set)}</dd></div><div><dt>Blue hour</dt><dd>${span(L.set,L.blueEnd)}</dd></div></dl></div>`
+    +`<div class="section"><h3>Light · ${photoDayName(photoDay)}</h3><button class="btn quiet phLightBtn" onclick="photoLightMode()">See the light on the map</button><dl class="phLight"><div><dt>Sunrise</dt><dd>${at(L.rise)}</dd></div><div><dt>Morning golden hour</dt><dd>${span(L.rise,L.goldAmEnd)}</dd></div><div><dt>Evening golden hour</dt><dd>${span(L.goldPm,L.set)}</dd></div><div><dt>Sunset</dt><dd>${at(L.set)}</dd></div><div><dt>Blue hour</dt><dd>${span(L.set,L.blueEnd)}</dd></div></dl></div>`
     +`<div class="section"><h3>On track in that light</h3>${lit.join("")||`<p class="fine">${ss.length?"No session runs in golden light or after dark this day.":"No timetable yet for this day."}</p>`}</div>`
+    +photoMomentsHtml()
     +photoPlanHtml()
     +`<div class="section"><h3>Viewing spots</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
       +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your ${PHOTO_KINDS[photoWhen].toLowerCase()} plan for ${esc(photoDayName(photoDay))}.`}</p>`
       +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small>${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
       +`<p class="fine">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:`<p class="fine">No viewing spots are mapped here yet.</p>`}</div>`;
 }
+/* ---- Moments (Dec 15 2026): race starts, finishes and fireworks or parades from the timetable, each with its own nudge. A place is shown only when the timetable entry names one (`at`: a badge id on the track), never guessed. ---- */
+const photoDayOf=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:cur.tz});
+function photoMoments(){
+  const all=sessionsAllOf(cur), out=[], races=[];
+  all.filter(s=>!s.fan&&!/practi|qualif|warm|test|shakedown|shootout|session|orientation|walk/i.test(s.n)).forEach(s=>{
+    const base=s.n.replace(/\s*[—–-]\s*hours? .*$/i,""), prev=races.find(r=>r.n===base&&Math.abs(s.start-r.end)<=60000);   /* a 24 hour race split at midnight is one race */
+    if(prev){ prev.end=s.end; prev.est=s.est; } else races.push({n:base,start:s.start,end:s.end,est:s.est}); });
+  races.forEach(r=>{ out.push({ms:+r.start,type:"start",label:"Race start",n:r.n}); out.push({ms:+r.end,type:"finish",label:"Finish",n:r.n,about:true}); });
+  all.filter(s=>s.fan&&/firework|parade|grid walk/i.test(s.n)).forEach(s=>out.push({ms:+s.start,type:"fan",label:/firework/i.test(s.n)?"Fireworks":/parade/i.test(s.n)?"Parade":"Grid walk",n:s.n,at:s.at}));
+  return out.filter(m=>photoDayOf(m.ms)===photoDay).sort((a,b)=>a.ms-b.ms);
+}
+const photoSkyName=el=>el<-4?"After dark":el<0?"Twilight":el<6?"Golden light":"Daylight";
+const momentKind=m=>"m-"+m.ms+"-"+m.type+"-"+m.n.replace(/[^a-z0-9]/gi,"").toLowerCase().slice(0,40);
+function photoMomentsHtml(){
+  const list=photoMoments(); if(!list.length) return "";
+  const [lat,lon]=photoGeo(), o=photoPlanLoad(), badge=id=>cur.pois.findIndex(p=>pid(p)===id);
+  return `<div class="section"><h3>Moments</h3>${list.map((m,i)=>{ const on=!!photoPlanGroup(o,photoDay,momentKind(m)), at=m.at?badge(m.at):-1, past=m.ms<Date.now();
+    return `<div class="phMoment"><b>${m.about?"About ":""}${fmtTime(new Date(m.ms),cur.tz)}</b><div><span>${m.label}</span><small>${esc(m.n)} · ${photoSkyName(sunPos(m.ms,lat,lon).el)}</small>${at>=0?`<button class="srcLink" onclick="photoShow(${at})">Show where</button>`:""}</div>${past?"":`<button class="phAdd${on?" on":""}" aria-pressed="${on}" aria-label="${on?"Remove the nudge for":"Nudge me for"} ${m.label.toLowerCase()}" onclick="photoMomentToggle(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${on?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")}
+    <p class="fine">Finish times are the scheduled ones.</p></div>`;
+}
+async function photoMomentToggle(i){
+  const m=photoMoments()[i]; if(!m) return; const o=photoPlanLoad(), kind=momentKind(m); let added=false;
+  if(photoPlanGroup(o,photoDay,kind)) o.list=o.list.filter(g=>!(g.t===cur.id&&g.day===photoDay&&g.kind===kind));
+  else{ if(m.ms-o.lead*60000<=Date.now()){ toast("Too close to nudge you for that one."); return; }
+    o.list.push({t:cur.id,short:cur.short,day:photoDay,kind,label:m.label,name:m.n,start:m.ms,moment:true,spots:[],body:`${m.n}: ${m.about?"about ":""}${fmtTime(new Date(m.ms),cur.tz)} ${timeWord()}. Get to your spot.`}); added=true; }
+  photoPlanSave(o); const ok=await photoPlansSync(added); renderPhoto();
+  if(added) toast(!nativeNotifier()?"Added. Nudges work in the iPhone app.":ok?`Added. I'll nudge you ${o.lead} min before.`:"Added, but notifications are off for this app.");
+}
+/* ---- Light mode (Dec 15 2026): the map under the day's light. A slider moves the time; the sun sits in its compass direction (turning the map turns it too), the map takes the colour of that light and each viewing spot is ringed by how the sun falls on it. ---- */
+let lightState=null;
+const LIGHT_TINTS=[[-8,18,28,80,.6],[-4,55,55,130,.5],[-0.8,190,85,105,.4],[3,255,135,40,.38],[8,255,175,75,.24],[20,255,220,160,.1],[40,255,240,210,0]];
+function lightTint(el){
+  const T=LIGHT_TINTS; if(el<=T[0][0]) return T[0].slice(1); if(el>=T[T.length-1][0]) return T[T.length-1].slice(1);
+  let i=1; while(el>T[i][0]) i++; const a=T[i-1], b=T[i], u=(el-a[0])/(b[0]-a[0]); return [1,2,3,4].map(k=>a[k]+(b[k]-a[k])*u);
+}
+function photoLightMode(){
+  if(!cur||!cur.geo||!photoOn()) return; if(lightState){ photoExitLight(); return; }
+  const fromList=document.getElementById("pPhoto").classList.contains("on"), box=document.getElementById("pPhoto"), back={y:window.scrollY,by:box.scrollTop};
+  if(fromList){ if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click(); }
+  closeSheet(); if(parking) toggleParking(); setMode("view"); applyView();
+  if(fromList) photoFrom=back;
+  const days=photoDays(); if(!days.includes(photoDay)) photoDay=days[0];
+  const pm=document.getElementById("pMap"), mk=(id,cls)=>{ const e=document.createElement("div"); e.id=id; e.className=cls; return e; };
+  const tint=mk("lightTint","lightTint"), sun=mk("lightSun","lightSun"), bar=mk("lightBar","lightBar");
+  document.getElementById("mapWrap").after(tint,sun); pm.appendChild(bar); pm.classList.add("lightmode");
+  sun.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3v7M24 38v7M3 24h7M38 24h7M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5"/><circle cx="24" cy="24" r="10"/></svg>';
+  lightState={t:cur.id,ms:0,key:""}; lightDay(photoDay);
+  /* pull back and lift the circuit so the slider does not cover it */
+  if(!isWide()){ if(!limits) computeLimits(); const v=view||cur.vb, w=v[2]*1.18, h=v[3]*1.18; following=false; animateView([v[0]+v[2]/2-w/2,v[1]+v[3]/2-h/2+h*.1,w,h],350); }
+  const loop=()=>{ const s=lightState; if(!s) return; const w=document.getElementById("mapWrap");
+    if(!w.offsetParent||!cur||cur.id!==s.t){ lightOff(); return; }      /* left the map */
+    const ring=document.querySelector("#mapSvg .phlr"), key=[heading.toFixed(1),w.clientWidth,w.clientHeight,ring?1:0].join(); if(key!==s.key){ s.key=key; lightDraw(); }
+    s.raf=requestAnimationFrame(loop); };
+  loop();
+}
+/* a new day: the slider runs from an hour before sunrise to an hour after sunset, and starts at now (today) or an hour before sunset */
+function lightDay(day){
+  const s=lightState; if(!s) return; photoDay=day; const L=photoLight(day), t0=+localToDate(day,"00:00",cur.tz);
+  s.from=L.rise?L.rise-36e5:t0; s.to=L.set?L.set+36e5:t0+864e5; const now=Date.now();
+  s.ms=day===trackToday(cur)&&now>s.from&&now<s.to?now:L.set?L.set-36e5:L.noon;
+  const days=photoDays(), bar=document.getElementById("lightBar");
+  bar.innerHTML=`<div class="lbHead"><b id="lbTime"></b><span id="lbSky"></span><button class="lbX" aria-label="Close light mode" onclick="photoExitLight()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
+    +(days.length>1?`<div class="seg phSeg">${segHtml(day,days.map(d=>[d,new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})]),"lightDay")}</div>`:"")
+    +`<input type="range" id="lbRange" min="0" max="${Math.round((s.to-s.from)/60000)}" step="5" value="${Math.round((s.ms-s.from)/60000)}" aria-label="Time of day" oninput="lightSlide(this.value)">`
+    +`<div class="lbEnds"><span>Sunrise ${L.rise?fmtTime(new Date(L.rise),cur.tz):"–"}</span><span>Sunset ${L.set?fmtTime(new Date(L.set),cur.tz):"–"}</span></div>`
+    +`<div class="lbKey"><span class="behind">Sun behind you</span><span class="side">From the side</span><span class="eyes">In your eyes</span></div>`;
+  lightDraw();
+}
+function lightSlide(v){ const s=lightState; if(!s) return; s.ms=s.from+v*60000; lightDraw(); }
+function lightDraw(){
+  const s=lightState; if(!s) return; const [lat,lon]=photoGeo(), sun=sunPos(s.ms,lat,lon), [r,g,b,a]=lightTint(sun.el), at=((sun.az-heading)%360+360)%360;
+  const c=(k,al)=>`rgba(${Math.round(Math.min(255,r*k))},${Math.round(Math.min(255,g*k))},${Math.round(Math.min(255,b*k))},${al.toFixed(3)})`;
+  document.getElementById("lightTint").style.background=`linear-gradient(${at.toFixed(1)}deg,rgba(40,50,105,${(a*.85).toFixed(3)}),${c(1,a*.8)} 55%,${c(1.15,Math.min(.75,a*1.35))})`;
+  const w=document.getElementById("mapWrap"), d=document.getElementById("lightSun"), rad=at*Math.PI/180, W=w.clientWidth, bar=document.getElementById("lightBar"), H=bar.offsetHeight?bar.offsetTop:w.clientHeight;
+  d.hidden=sun.el<-0.8; d.style.left=(w.offsetLeft+W/2+Math.sin(rad)*W*.28)+"px"; d.style.top=(H*.53-Math.cos(rad)*H*.36)+"px"; d.classList.toggle("low",sun.el<8);
+  document.getElementById("lbTime").textContent=fmtTime(new Date(s.ms),cur.tz);
+  document.getElementById("lbSky").textContent=sun.el<-0.8?photoSkyName(sun.el):`${photoSkyName(sun.el)} · sun in the ${["north","north-east","east","south-east","south","south-west","west","north-west"][Math.round(sun.az/45)%8]}`;
+  const ov=layoutOverrides();
+  document.querySelectorAll('#mapSvg .poi[data-k="view"]').forEach(el=>{
+    const p=cur.pois[+el.dataset.i], sp=p&&photoSpot(applyOv(p,ov[pid(p)])), disc=el.querySelector("circle"); if(!sp||!disc) return;
+    let ring=el.querySelector(".phlr"); if(!ring){ ring=disc.cloneNode(false); ring.removeAttribute("style"); disc.parentNode.appendChild(ring); }
+    ring.setAttribute("class","phlr "+photoFall(sun,sp.az)[1]);
+  });
+}
+function lightOff(){
+  if(!lightState) return; cancelAnimationFrame(lightState.raf); lightState=null;
+  ["lightTint","lightSun","lightBar"].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
+  document.getElementById("pMap").classList.remove("lightmode"); document.querySelectorAll(".phlr").forEach(e=>e.remove());
+  if(mode==="view") setMode(null);
+}
+function photoExitLight(){ if(photoFrom){ photoBack(); return; } lightOff(); applyView(); }
 photoApply();

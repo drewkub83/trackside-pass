@@ -1206,7 +1206,7 @@ function renderNow(){
 let hubMode=false, hubDismissed=false;
 const HUB_RADIUS_KM=32.2;   /* 20 miles */
 function hubTabs(){ const pm=document.getElementById("pMap"); if(!pm||!pm.classList.contains("on")) return; document.querySelectorAll(".tabs button[data-p=pMap]").forEach(b=>b.classList.toggle("on",hubMode===(b.getAttribute("onclick")||"").startsWith("tabHub"))); }
-function enterHub(){ hubMode=true; hubTabs(); document.getElementById("pMap").classList.add("hub-mode"); document.getElementById("hubView").hidden=false; renderHub(); }
+function enterHub(){ if(typeof lightOff==="function") lightOff(); hubMode=true; hubTabs(); document.getElementById("pMap").classList.add("hub-mode"); document.getElementById("hubView").hidden=false; renderHub(); }
 let hubReturn=false;   /* true while you're on the map because a hub button sent you there: swiping back or the header's back arrow return to the hub. Closing a popup (its own X, or End directions) never does -- that's just dismissing that one popup, not leaving the map, e.g. tapping a POI badge after "Full map" and closing it should leave you on the map, not bounce you back to the hub. */
 function leaveHub(){ if(isWide()){ setWideRight("map"); return; } exitHub(); hubReturn=true; }
 function backToHub(){ if(isWide()) setWideRight("events"); hubReturn=false; clearRoute(); setMode(null); closeSheet(); applyView(); hubDismissed=false; enterHub(); }

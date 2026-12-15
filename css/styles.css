@@ -1946,3 +1946,31 @@ button.rxChip.empty{opacity:.55}
 .map-wrap svg .poi .phring{fill:none;stroke:var(--yellow);stroke-width:2.5;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:phring 1.4s ease-out infinite}
 @keyframes phring{from{transform:scale(1);opacity:1}to{transform:scale(2.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.map-wrap svg .poi .phring{animation:none;transform:scale(1.7);opacity:.8}}
+
+/* Photo: moments, and light mode on the map (js/photo.js) */
+.phLightBtn{width:100%;margin:0 0 10px}
+.phMoment{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.phMoment>b{white-space:nowrap;min-width:76px}.phMoment>div{flex:1;min-width:0}.phMoment span{display:block;font-weight:600}.phMoment small{display:block;font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.phMoment .phAdd{position:static;flex:none}
+.lightTint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
+.lightSun{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;pointer-events:none;color:#FFD54A;filter:drop-shadow(0 0 10px rgba(255,205,70,.95))}
+.lightSun svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round}
+.lightSun svg circle{fill:currentColor;stroke:#fff;stroke-width:2}
+.lightSun.low{color:#FF9A3C;filter:drop-shadow(0 0 12px rgba(255,130,40,.95))}
+.lightBar{position:absolute;left:10px;right:10px;bottom:calc(var(--tabh) + 6px);z-index:6;background:var(--glass-strong);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2);border:1px solid var(--glass-edge);box-shadow:var(--shadow);border-radius:22px;padding:12px 16px}
+.lbHead{display:flex;align-items:baseline;gap:10px}.lbHead b{font-size:22px;white-space:nowrap}.lbHead span{flex:1;font-size:12.5px;color:var(--ink-2)}
+.lbX{flex:none;align-self:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--tint-2);color:var(--ink);display:grid;place-items:center}
+.lbX svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.lightBar .phSeg{margin:8px 0 0}
+.lightBar input[type=range]{width:100%;margin:12px 0 2px;accent-color:var(--accent)}
+.lbEnds{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-2)}
+.lbKey{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.lbKey span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#2F9E5B}
+.lbKey .side::before{background:#F2C230}.lbKey .eyes::before{background:#E4572E}
+.map-wrap svg .poi .phlr{fill:none;stroke-width:4;pointer-events:none}
+.map-wrap svg .poi .phlr.behind{stroke:#2F9E5B}.map-wrap svg .poi .phlr.side{stroke:#F2C230}.map-wrap svg .poi .phlr.eyes{stroke:#E4572E}.map-wrap svg .poi .phlr.dark{stroke:none}
+#pMap.lightmode #nearBar,#pMap.lightmode .fl-bl{display:none}
+#pMap.lightmode .sheet:not([hidden]) ~ .lightBar{display:none}
+html.wide #detail .lightBar{left:calc(var(--hubw) + 10px)}
+html.wide #detail .lightTint{left:var(--hubw)}
+html.wide #detail:not([data-wr="map"]) .lightTint,html.wide #detail:not([data-wr="map"]) .lightSun,html.wide #detail:not([data-wr="map"]) .lightBar{display:none}

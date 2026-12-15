@@ -68,6 +68,7 @@ const K={
   walk:"paddock:walk",             /* walking at the track: the switch, times at tracks and totals per weekend; never leaves the phone (js/walk.js) */
   favTracks:"paddock:favTracks",   /* favorite tracks, used by the walking recap (js/walk.js) */
   lap:"paddock:lap",               /* Walk the lap: viewing spots you have stood at, per track (js/walklap.js) */
+  photoPlans:"paddock:photoPlans", /* shoots planned in the Photo tab: the light, the spots and when to nudge (js/photo.js); phone only */
   photo:"paddock:photo",           /* "1" = show the Photographer tab on track pages (js/photo.js) */
   locOffer:"paddock:locOffer",       /* the "turn on location" offer after I'm going: 1 once answered, so it is never repeated */
   followSub:"paddock:followSub",     /* support series you chose to follow */
@@ -2993,7 +2994,7 @@ async function schedulePickReminders(ask){
   let display=(await LN.checkPermissions()).display; if(display!=="granted"&&ask) display=(await LN.requestPermissions()).display; if(display!=="granted") return;
   await LN.schedule({notifications:out.slice(0,20)});
 }
-(function(){ const LN=nativeNotifier(); if(LN&&LN.addListener) LN.addListener("localNotificationActionPerformed",a=>{ const x=a&&a.notification&&a.notification.extra; if(x&&x.watch&&typeof openWatch==="function"&&!(atTrackNow&&atTrackNow.id===x.track)) openWatch(); else if(x&&x.play) homeTab("play"); else if(x&&x.recap) openWkRecap(x.recap); else if(x&&x.track) openTrack(x.track,"home"); }); })();
+(function(){ const LN=nativeNotifier(); if(LN&&LN.addListener) LN.addListener("localNotificationActionPerformed",a=>{ const x=a&&a.notification&&a.notification.extra; if(x&&x.watch&&typeof openWatch==="function"&&!(atTrackNow&&atTrackNow.id===x.track)) openWatch(); else if(x&&x.play) homeTab("play"); else if(x&&x.recap) openWkRecap(x.recap); else if(x&&x.track){ const pr=openTrack(x.track,"home"); if(x.photo&&pr&&pr.then) pr.then(()=>{ const b=document.getElementById("photoTabBtn"); if(b&&!b.hidden) tab(b); }); } }); })();
 /* ---- Live Activity (iPhone app, Nov 2026): the lock screen and Dynamic Island card for the session at the track you are AT, and only there.
    The native side (ios/App/App/LiveSessionPlugin.swift, ios/App/TracksideLive) draws it; this decides when it exists. It is started and refreshed
    only while the phone's location puts it at a track (whereAmI) and ended when it does not, so at home there is never one. A session is shown from 45

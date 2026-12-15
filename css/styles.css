@@ -1913,6 +1913,12 @@ button.rxChip.empty{opacity:.55}
 .tabs button[hidden]{display:none}
 .phSeg{margin:4px 14px 12px}
 .section .phSeg{margin:0 0 12px}
+.phPlanLbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;opacity:.7;margin:14px 0 6px}
+.phSeg button small{display:block;font-size:11px;font-weight:500;opacity:.75}
+.phTime{display:flex;gap:10px;align-items:center;margin:10px 0 0;font-size:14px}
+.phChips{display:flex;flex-wrap:wrap;gap:8px}.phChip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px}.phChip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.phPlanBtn{width:100%;margin:16px 0 4px}
+.phPlan{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.phPlan small{display:block;opacity:.75;font-size:12px;margin-top:2px}
 .phLight{margin:0 0 4px!important;display:block!important}
 .info .phLight div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .info .phLight div:last-child{border-bottom:0}

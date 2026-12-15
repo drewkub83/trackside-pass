@@ -89,50 +89,52 @@ function photoBack(){
   window.scrollTo(0,at.y); const box=document.getElementById("pPhoto"); if(box) box.scrollTop=at.by;
   return true;
 }
-/* ---- Plan a shoot (Dec 15 2026): choose the light you want and the spots you most want to shoot, and the phone nudges you to head there, a chosen number of minutes before the light starts. Local notifications only (iPhone app); ids 5000-5099. The plan keeps its own words, written when you save it. ---- */
-const PHOTO_ID_BASE=5000;
-let photoPlan={kind:"pm",spots:[],lead:30,custom:"17:00"};
-function photoPlans(){ try{ return (JSON.parse(LSget(K.photoPlans,"[]"))||[]).filter(p=>p.start>Date.now()-864e5); }catch(e){ return []; } }
-function photoPlansSave(l){ try{ LSset(K.photoPlans,JSON.stringify(l)); }catch(e){} }
-function setPlanKind(k){ photoPlan.kind=k; renderPhoto(); }
-function setPlanLead(n){ photoPlan.lead=+n; renderPhoto(); }
-function setPlanCustom(v){ if(v) photoPlan.custom=v; renderPhoto(); }
-function togglePlanSpot(i){ const a=photoPlan.spots, k=a.indexOf(i); if(k<0) a.push(i); else a.splice(k,1); renderPhoto(); }
-function photoPlanWindow(L,day,kind){
-  return kind==="am"?{start:L.rise,end:L.goldAmEnd,label:"Morning golden hour"}:kind==="pm"?{start:L.goldPm,end:L.set,label:"Evening golden hour"}:kind==="blue"?{start:L.set,end:L.blueEnd,label:"Blue hour"}:{start:+localToDate(day,photoPlan.custom,cur.tz),end:null,label:"Your time"};
+/* ---- Photo plan (Dec 15 2026): a spot is added to a plan for one light (morning gold, midday or evening gold) on one day, from the spot's row in the list below or from its sheet on the map. Spots planned for the same light share ONE nudge, a chosen number of minutes before the light starts. Local notifications only (iPhone app), ids 5000-5099; the plan is on this phone only. ---- */
+const PHOTO_ID_BASE=5000, PHOTO_KINDS={am:"Morning gold",noon:"Midday",pm:"Evening gold"};
+function photoPlanLoad(){ let o={}; try{ o=JSON.parse(LSget(K.photoPlans,"{}"))||{}; }catch(e){} if(Array.isArray(o)) o={}; o.list=(o.list||[]).filter(p=>p.start>Date.now()-864e5); o.lead=o.lead||30; return o; }
+function photoPlanSave(o){ try{ LSset(K.photoPlans,JSON.stringify(o)); }catch(e){} }
+/* which light and day a tap on "add" means: the chips chosen in the list (Now counts as evening gold) */
+function photoPlanCtx(){ const days=photoDays(); if(!days.includes(photoDay)) photoDay=days[0]; return {day:photoDay,kind:PHOTO_KINDS[photoWhen]?photoWhen:"pm"}; }
+function photoPlanStart(day,kind){ const L=photoLight(day); return kind==="am"?L.rise:kind==="noon"?L.noon:L.goldPm; }
+function photoPlanGroup(o,day,kind){ return o.list.find(g=>g.t===cur.id&&g.day===day&&g.kind===kind); }
+function photoPlanIn(i){ const c=photoPlanCtx(), g=photoPlanGroup(photoPlanLoad(),c.day,c.kind), sp=photoSpots().find(x=>x.i===i); return !!(g&&sp&&g.spots.some(s=>s.k===pid(sp.p))); }
+/* the nudge's words, written when the plan changes: where the sun falls at each spot as the light starts */
+function photoPlanBody(g){
+  const [lat,lon]=photoGeo(), sun=sunPos(g.start+10*60000,lat,lon), all=photoSpots();
+  const names=g.spots.map(s=>{ const c=all.find(x=>pid(x.p)===s.k), sp=c&&photoSpot(c.p); return sp&&sun.el>=-0.8?`${s.n} (${photoFall(sun,sp.az)[0].replace(/^Low sun · /,"").toLowerCase()})`:s.n; });
+  return `Light starts ${fmtTime(new Date(g.start),cur.tz)} ${timeWord()}. Head to: ${names.join(", ")}. Tap for your spots.`;
 }
 async function photoPlansSync(ask){
   const LN=nativeNotifier(); if(!LN) return false;
   const pend=await LN.getPending(), old=pend.notifications.filter(n=>n.id>=PHOTO_ID_BASE&&n.id<PHOTO_ID_BASE+100); if(old.length) await LN.cancel({notifications:old.map(n=>({id:n.id}))});
-  const now=Date.now(), list=photoPlans().filter(p=>p.start-p.lead*60000>now).sort((a,b)=>a.start-b.start).slice(0,40); if(!list.length) return true;
+  const o=photoPlanLoad(), now=Date.now(), list=o.list.filter(g=>g.spots.length&&g.start-o.lead*60000>now).sort((a,b)=>a.start-b.start).slice(0,40); if(!list.length) return true;
   let d=(await LN.checkPermissions()).display; if(d!=="granted"&&ask) d=(await LN.requestPermissions()).display; if(d!=="granted") return false;
-  await LN.schedule({notifications:list.map((p,i)=>({id:PHOTO_ID_BASE+i,title:p.title,body:p.body,sound:"racecar.caf",schedule:{at:new Date(p.start-p.lead*60000)},extra:{track:p.t,photo:true}}))}); return true;
+  await LN.schedule({notifications:list.map((g,i)=>({id:PHOTO_ID_BASE+i,title:`${g.label} in ${o.lead} min at ${g.short}`,body:g.body,sound:"racecar.caf",schedule:{at:new Date(g.start-o.lead*60000)},extra:{track:g.t,photo:true}}))}); return true;
 }
-async function photoPlanAdd(){
-  const L=photoLight(photoDay), w=photoPlanWindow(L,photoDay,photoPlan.kind), lead=photoPlan.lead;
-  if(!w.start||isNaN(w.start)){ toast("That light does not happen on this day here."); return; }
-  if(w.start-lead*60000<=Date.now()){ toast("That time has passed. Pick a later light or day."); return; }
-  const [lat,lon]=photoGeo(), mid=w.start+10*60000, sun=sunPos(mid,lat,lon), all=photoSpots().map(c=>({...c,s:photoSpot(c.p)})).filter(c=>c.s);
-  const chosen=photoPlan.spots.map(i=>all.find(c=>c.i===i)).filter(Boolean), at=fmtTime(new Date(w.start),cur.tz)+" "+timeWord();
-  const names=chosen.map(c=>sun.el>=-0.8?`${c.p.n} (${photoFall(sun,c.s.az)[0].replace(/^Low sun · /,"").toLowerCase()})`:c.p.n);
-  const plan={id:Date.now(),t:cur.id,short:cur.short,day:photoDay,start:w.start,lead,label:w.label,spots:chosen.map(c=>c.p.n),
-    title:`${w.label} in ${lead} min at ${cur.short}`,body:`Light starts ${at}.${names.length?" Head to: "+names.join(", ")+".":""} Tap for your spots.`};
-  const l=photoPlans(); l.push(plan); photoPlansSave(l); photoPlan.spots=[];
-  const ok=await photoPlansSync(true); renderPhoto();
-  toast(!nativeNotifier()?"Saved. Reminders work in the iPhone app.":ok?`I'll nudge you ${lead} min before.`:"Saved, but notifications are off for this app.");
+/* add the spot to, or take it out of, the plan for the chosen light and day */
+async function photoPlanToggle(i){
+  const sp=photoSpots().find(x=>x.i===i); if(!sp) return; const c=photoPlanCtx(), o=photoPlanLoad(); let g=photoPlanGroup(o,c.day,c.kind), added=false;
+  if(g&&g.spots.some(s=>s.k===pid(sp.p))) g.spots=g.spots.filter(s=>s.k!==pid(sp.p));
+  else{ const start=photoPlanStart(c.day,c.kind); if(!start){ toast("That light does not happen on this day here."); return; }
+    if(start-o.lead*60000<=Date.now()){ toast("That light has passed. Pick a later light or day."); return; }
+    if(!g){ g={t:cur.id,short:cur.short,day:c.day,kind:c.kind,label:PHOTO_KINDS[c.kind],start,spots:[]}; o.list.push(g); }
+    g.spots.push({k:pid(sp.p),n:sp.p.n}); added=true; }
+  o.list=o.list.filter(x=>x.spots.length); if(g.spots.length) g.body=photoPlanBody(g);
+  photoPlanSave(o); const ok=await photoPlansSync(added); renderPhoto(); if(typeof photoSheet==="function"&&popPoi) photoSheet(popPoi,popI);
+  if(added) toast(!nativeNotifier()?"Added. Nudges work in the iPhone app.":ok?`Added. I'll nudge you ${o.lead} min before ${g.label.toLowerCase()}.`:"Added, but notifications are off for this app.");
 }
-async function photoPlanDel(id){ photoPlansSave(photoPlans().filter(p=>p.id!==id)); await photoPlansSync(false); renderPhoto(); }
-function photoPlanHtml(L,all){
-  const kinds=[["am","Morning gold",L.rise],["pm","Evening gold",L.goldPm],["blue","Blue hour",L.set],["custom","Pick a time",null]], at=ms=>ms?fmtTime(new Date(ms),cur.tz):"–";
-  const mine=photoPlans().filter(p=>p.t===cur.id&&p.start>Date.now()).sort((a,b)=>a.start-b.start);
-  const w=photoPlanWindow(L,photoDay,photoPlan.kind);
-  return `<div class="section"><h3>Plan a shoot</h3><p class="fine" style="margin-top:0">Choose the light and the places you most want, and the app nudges you to head there.</p>
-    <div class="phPlanLbl">The light · ${esc(photoDayName(photoDay))}</div><div class="seg phSeg">${kinds.map(([k,n,t])=>`<button class="${photoPlan.kind===k?"on":""}" onclick="setPlanKind('${k}')">${n}${t?`<small>${at(t)}</small>`:""}</button>`).join("")}</div>
-    ${photoPlan.kind==="custom"?`<label class="phTime">Time <input type="time" value="${photoPlan.custom}" onchange="setPlanCustom(this.value)"></label>`:""}
-    ${all.length?`<div class="phPlanLbl">Where (tap the ones you want)</div><div class="phChips">${all.map(c=>`<button class="phChip${photoPlan.spots.includes(c.i)?" on":""}" aria-pressed="${photoPlan.spots.includes(c.i)}" onclick="togglePlanSpot(${c.i})">${esc(c.p.n)}</button>`).join("")}</div>`:""}
-    <div class="phPlanLbl">Nudge me</div><div class="seg phSeg">${[15,30,45,60].map(n=>`<button class="${photoPlan.lead===n?"on":""}" onclick="setPlanLead(${n})">${n} min before</button>`).join("")}</div>
-    <button class="btn primary phPlanBtn" onclick="photoPlanAdd()">Remind me${w.start?" at "+at(w.start-photoPlan.lead*60000):""}</button>
-    ${mine.length?`<div class="phPlanLbl">Your shoots</div>${mine.map(p=>`<div class="phPlan"><div><b>${esc(photoDayName(p.day))} · ${esc(p.label)}</b><small>Light ${esc(fmtTime(new Date(p.start),cur.tz))} · nudge ${p.lead} min before${p.spots.length?" · "+esc(p.spots.join(", ")):""}</small></div><button class="btn quiet" onclick="photoPlanDel(${p.id})">Remove</button></div>`).join("")}`:""}</div>`;
+async function photoPlanDel(day,kind){ const o=photoPlanLoad(); o.list=o.list.filter(g=>!(g.t===cur.id&&g.day===day&&g.kind===kind)); photoPlanSave(o); await photoPlansSync(false); renderPhoto(); if(typeof photoSheet==="function"&&popPoi) photoSheet(popPoi,popI); }
+async function photoPlanLead(n){ const o=photoPlanLoad(); o.lead=+n; photoPlanSave(o); await photoPlansSync(false); renderPhoto(); }
+/* the button on a viewing spot's map sheet */
+function photoSheet(p,i){
+  const row=document.getElementById("pcPlan"); if(!row) return; const show=photoOn()&&p&&p.k==="view"&&i<cur.pois.length&&cur.geo; row.hidden=!show; if(!show) return;
+  const c=photoPlanCtx(), btn=document.getElementById("pcPlanBtn"), inPlan=photoPlanIn(i);
+  btn.textContent=inPlan?`Remove from photo plan`:`Add to photo plan · ${PHOTO_KINDS[c.kind]}, ${photoDayName(c.day)}`; btn.onclick=()=>photoPlanToggle(i);
+}
+function photoPlanHtml(){
+  const o=photoPlanLoad(), mine=o.list.filter(g=>g.t===cur.id&&g.spots.length&&g.start>Date.now()).sort((a,b)=>a.start-b.start); if(!mine.length) return "";
+  return `<div class="section"><h3>Your photo plan</h3>${mine.map(g=>`<div class="phPlan"><div><b>${esc(photoDayName(g.day))} · ${esc(g.label)}</b><small>Light ${esc(fmtTime(new Date(g.start),cur.tz))} · ${esc(g.spots.map(s=>s.n).join(", "))}</small></div><button class="btn quiet" onclick="photoPlanDel('${g.day}','${g.kind}')">Remove</button></div>`).join("")}
+    <div class="phPlanLbl">Nudge me this long before the light</div><div class="seg phSeg">${[15,30,45,60].map(n=>`<button class="${o.lead===n?"on":""}" onclick="photoPlanLead(${n})">${n} min</button>`).join("")}</div></div>`;
 }
 function renderPhoto(){
   const box=document.getElementById("photoBody"); if(!box||!cur||!cur.geo||!photoOn()) return;
@@ -151,10 +153,11 @@ function renderPhoto(){
   box.innerHTML=
     (days.length>1?`<div class="seg phSeg">${segHtml(photoDay,days.map(d=>[d,new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})]),"setPhotoDay")}</div>`:"")
     +`<div class="section"><h3>Light · ${photoDayName(photoDay)}</h3><dl class="phLight"><div><dt>Sunrise</dt><dd>${at(L.rise)}</dd></div><div><dt>Morning golden hour</dt><dd>${span(L.rise,L.goldAmEnd)}</dd></div><div><dt>Evening golden hour</dt><dd>${span(L.goldPm,L.set)}</dd></div><div><dt>Sunset</dt><dd>${at(L.set)}</dd></div><div><dt>Blue hour</dt><dd>${span(L.set,L.blueEnd)}</dd></div></dl></div>`
-    +photoPlanHtml(L,photoSpots().map(c=>({...c,s:photoSpot(c.p)})).filter(c=>c.s))
     +`<div class="section"><h3>On track in that light</h3>${lit.join("")||`<p class="fine">${ss.length?"No session runs in golden light or after dark this day.":"No timetable yet for this day."}</p>`}</div>`
+    +photoPlanHtml()
     +`<div class="section"><h3>Viewing spots</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
-      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az); return `<button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small>${esc(c.p.d)}</small>`:""}</button>`; }).join("")
+      +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your ${PHOTO_KINDS[photoWhen].toLowerCase()} plan for ${esc(photoDayName(photoDay))}.`}</p>`
+      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small>${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})">${inPlan?"&check;":"+"}</button>`}</div>`; }).join("")
       +`<p class="fine">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:`<p class="fine">No viewing spots are mapped here yet.</p>`}</div>`;
 }
 photoApply();

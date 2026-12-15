@@ -207,8 +207,9 @@ function photoLightMode(){
   if(fromList) photoFrom=back;
   const days=photoDays(); if(!days.includes(photoDay)) photoDay=days[0];
   const pm=document.getElementById("pMap"), mk=(id,cls)=>{ const e=document.createElement("div"); e.id=id; e.className=cls; return e; };
-  const tint=mk("lightTint","lightTint"), sun=mk("lightSun","lightSun"), bar=mk("lightBar","lightBar");
-  document.getElementById("mapWrap").after(tint,sun); pm.appendChild(bar); pm.classList.add("lightmode");
+  const tint=mk("lightTint","lightTint"), path=document.createElementNS("http://www.w3.org/2000/svg","svg"), sun=mk("lightSun","lightSun"), bar=mk("lightBar","lightBar");
+  path.id="lightPath"; path.setAttribute("class","lightPath");
+  document.getElementById("mapWrap").after(tint,path,sun); pm.appendChild(bar); pm.classList.add("lightmode");
   sun.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3v7M24 38v7M3 24h7M38 24h7M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5"/><circle cx="24" cy="24" r="10"/></svg>';
   lightState={t:cur.id,ms:0,key:""}; lightDay(photoDay);
   /* pull back and lift the circuit so the slider does not cover it */
@@ -221,7 +222,7 @@ function photoLightMode(){
 }
 /* a new day: the slider runs from an hour before sunrise to an hour after sunset, and starts at now (today) or an hour before sunset */
 function lightDay(day){
-  const s=lightState; if(!s) return; photoDay=day; const L=photoLight(day), t0=+localToDate(day,"00:00",cur.tz);
+  const s=lightState; if(!s) return; photoDay=day; const L=s.light=photoLight(day), t0=+localToDate(day,"00:00",cur.tz);
   s.from=L.rise?L.rise-36e5:t0; s.to=L.set?L.set+36e5:t0+864e5; const now=Date.now();
   s.ms=day===trackToday(cur)&&now>s.from&&now<s.to?now:L.set?L.set-36e5:L.noon;
   const days=photoDays(), bar=document.getElementById("lightBar");
@@ -237,8 +238,15 @@ function lightDraw(){
   const s=lightState; if(!s) return; const [lat,lon]=photoGeo(), sun=sunPos(s.ms,lat,lon), [r,g,b,a]=lightTint(sun.el), at=((sun.az-heading)%360+360)%360;
   const c=(k,al)=>`rgba(${Math.round(Math.min(255,r*k))},${Math.round(Math.min(255,g*k))},${Math.round(Math.min(255,b*k))},${al.toFixed(3)})`;
   document.getElementById("lightTint").style.background=`linear-gradient(${at.toFixed(1)}deg,rgba(40,50,105,${(a*.85).toFixed(3)}),${c(1,a*.8)} 55%,${c(1.15,Math.min(.75,a*1.35))})`;
-  const w=document.getElementById("mapWrap"), d=document.getElementById("lightSun"), rad=at*Math.PI/180, W=w.clientWidth, bar=document.getElementById("lightBar"), H=bar.offsetHeight?bar.offsetTop:w.clientHeight;
-  d.hidden=sun.el<-0.8; d.style.left=(w.offsetLeft+W/2+Math.sin(rad)*W*.28)+"px"; d.style.top=(H*.53-Math.cos(rad)*H*.36)+"px"; d.classList.toggle("low",sun.el<8);
+  /* the sun as on a sky chart laid over the map: at the edge when it is on the horizon, nearer the middle the higher it climbs, so the day reads as one sweep from east to west */
+  const w=document.getElementById("mapWrap"), d=document.getElementById("lightSun"), bar=document.getElementById("lightBar"), path=document.getElementById("lightPath");
+  const W=w.clientWidth, H=bar.offsetHeight?bar.offsetTop:w.clientHeight;
+  const spot=p=>{ const k=1-Math.max(0,p.el)/90, b=(p.az-heading)*Math.PI/180; return [W/2+Math.sin(b)*k*W*.34, H*.5-Math.cos(b)*k*H*.37]; };
+  const [x,y]=spot(sun); d.hidden=sun.el<-0.8; d.style.left=(w.offsetLeft+x)+"px"; d.style.top=y+"px"; d.classList.toggle("low",sun.el<8);
+  const L=s.light; path.style.left=w.offsetLeft+"px"; path.setAttribute("width",W); path.setAttribute("height",w.clientHeight); path.innerHTML="";
+  if(L.rise&&L.set){ const pts=[]; for(let i=0;i<=40;i++) pts.push(spot(sunPos(L.rise+(L.set-L.rise)*i/40,lat,lon)));
+    const end=(p,t)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4"/><text x="${p[0].toFixed(1)}" y="${(p[1]-10).toFixed(1)}">${t}</text>`;
+    path.innerHTML=`<polyline points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}"/>`+end(pts[0],"Rise")+end(pts[40],"Set"); }
   document.getElementById("lbTime").textContent=fmtTime(new Date(s.ms),cur.tz);
   document.getElementById("lbSky").textContent=sun.el<-0.8?photoSkyName(sun.el):`${photoSkyName(sun.el)} · sun in the ${["north","north-east","east","south-east","south","south-west","west","north-west"][Math.round(sun.az/45)%8]}`;
   const ov=layoutOverrides();
@@ -250,7 +258,7 @@ function lightDraw(){
 }
 function lightOff(){
   if(!lightState) return; cancelAnimationFrame(lightState.raf); lightState=null;
-  ["lightTint","lightSun","lightBar"].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
+  ["lightTint","lightPath","lightSun","lightBar"].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
   document.getElementById("pMap").classList.remove("lightmode"); document.querySelectorAll(".phlr").forEach(e=>e.remove());
   if(mode==="view") setMode(null);
 }

@@ -54,7 +54,41 @@ function photoFall(sun,az){
 function setPhotoDay(d){ photoDay=d; renderPhoto(); }
 function setPhotoWhen(w){ photoWhen=w; renderPhoto(); }
 function photoSpots(){ const ov=layoutOverrides(); return cur.pois.map((p,i)=>({p:applyOv(p,ov[pid(p)]),i})).filter(c=>c.p.k==="view"&&!c.p.del); }
-function photoShow(i){ if(isWide()) setWideRight("map"); else { document.getElementById("mapTabBtn").click(); } selectPoi(i); }
+/* A spot tapped in the Photo tab: the map shows only the viewing spots, the chosen one rings and sits above its card, and back returns to
+   the list where you left it. photoFrom is set only while you are on that trip. */
+let photoFrom=null;
+function photoShow(i){
+  const y=window.scrollY, box=document.getElementById("pPhoto"), by=box?box.scrollTop:0;
+  if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click();
+  photoFrom={y,by};
+  setMode("view"); selectPoi(i);
+  setTimeout(()=>photoFocus(i),60);      /* once the map has its size */
+}
+function photoFocus(i){
+  if(!photoFrom) return;
+  const wrap=document.getElementById("mapWrap"), g=document.querySelector(`#mapSvg .poi[data-i="${i}"]`); if(!wrap||!g) return;
+  wrap.classList.add("focusing"); document.getElementById("pMap").classList.add("phtrip"); g.classList.add("phfocus");
+  const c=g.querySelector("circle"); if(c){ const ring=c.cloneNode(false); ring.setAttribute("class","phring"); ring.removeAttribute("style"); g.appendChild(ring); }
+  const p=popPoi, r=wrap.getBoundingClientRect(), sh=document.getElementById("sheet"); if(!p||!r.width) return;
+  if(!limits) computeLimits(); const base=view||cur.vb, w=limits?limits.fw/2.4:base[2]/2, h=w*base[3]/base[2];
+  const free=sh&&!sh.hidden&&!isWide()?sh.getBoundingClientRect().top-r.top:r.height, ty=Math.max(120,free*.55);     /* where on screen the spot should sit */
+  const k=w/HK/r.width, a=heading*Math.PI/180, dy=r.height/2-ty;                                                      /* map units per screen px */
+  const cx=p.x-dy*Math.sin(a)*k, cy=p.y+dy*Math.cos(a)*k;
+  following=false; animateView([cx-w/2,cy-h/2,w,h],420);
+}
+function photoClear(){
+  if(photoFrom&&mode==="view") setMode(null);
+  photoFrom=null;
+  const wrap=document.getElementById("mapWrap"); if(wrap) wrap.classList.remove("focusing"); document.getElementById("pMap").classList.remove("phtrip");
+  document.querySelectorAll(".poi.phfocus").forEach(el=>el.classList.remove("phfocus")); document.querySelectorAll(".phring").forEach(el=>el.remove());
+}
+function photoBack(){
+  const at=photoFrom; if(!at||!photoOn()) return false;
+  photoClear(); clearRoute(); setMode(null); closeSheet(); applyView();
+  if(isWide()) setWideRight("photo"); else tab(document.getElementById("photoTabBtn"));
+  window.scrollTo(0,at.y); const box=document.getElementById("pPhoto"); if(box) box.scrollTop=at.by;
+  return true;
+}
 function renderPhoto(){
   const box=document.getElementById("photoBody"); if(!box||!cur||!cur.geo||!photoOn()) return;
   const days=photoDays(); if(!days.includes(photoDay)) photoDay=days[0];

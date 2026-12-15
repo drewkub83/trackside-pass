@@ -622,7 +622,7 @@ function openTrackNow(id,from){
   window.scrollTo(0,0);
   wx=null; wxToast=null; renderWx(); loadWeather();
   limits=null; view=fitted=clampView(fitView()); applyView(); { const w=document.getElementById("mapWrap"); lastSize=w.clientWidth+"x"+w.clientHeight; }
-  hubFullFor=null; stripUser=false; stripPos=null; stripDown=false; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } wideTouched=false; if(isWide()) setWideRight(homeAtTrack(cur)?"map":"events"); checkRaceWeek();
+  hubFullFor=null; stripUser=false; stripPos=null; stripDown=false; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } if(typeof photoClear==="function") photoClear(); hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } wideTouched=false; if(isWide()) setWideRight(homeAtTrack(cur)?"map":"events"); checkRaceWeek();
   /* resume live GPS automatically if it's already been allowed before, same consent-respecting check the
      hub and race-week banner use -- never asks cold, only picks back up for someone who already said yes.
      A web page can't keep watchPosition running once the OS fully closes the tab/PWA (no background
@@ -636,10 +636,12 @@ function goHome(){
   /* The hub is the root of a track: Map/Events/Info step back to it, and only the hub's own back arrow
      leaves for the track list. (Swiping back does the same.) */
   const sc=document.querySelector(".screen.on"), pn=sc&&sc.id==="detail"&&sc.querySelector(".panel.on");
+  if(pn&&typeof photoBack==="function"&&photoBack()) return;
   if(pn&&!(hubMode&&pn.id==="pMap")){ if(pn.id==="pMap") backToHub(); else document.getElementById("hubTabBtn").click(); return; }
   renderHome(); stopGps(); if(backTo==="play") renderPlay(); showScreen(backTo);
 }
 function tab(btn){
+  if(typeof photoClear==="function") photoClear();   /* choosing a tab yourself ends a trip from the Photo list */
   if(isWide()){ wideTab(btn); return; }
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===btn));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===btn.dataset.p));
@@ -1209,7 +1211,7 @@ let hubReturn=false;   /* true while you're on the map because a hub button sent
 function leaveHub(){ if(isWide()){ setWideRight("map"); return; } exitHub(); hubReturn=true; }
 function backToHub(){ if(isWide()) setWideRight("events"); hubReturn=false; clearRoute(); setMode(null); closeSheet(); applyView(); hubDismissed=false; enterHub(); }
 /* returns true when it took you back to the hub, so callers can skip their normal back step */
-function hubBack(){ if(!hubReturn||hubMode) return false; const sc=document.querySelector(".screen.on"), pn=sc&&sc.querySelector(".panel.on"); if(!sc||sc.id!=="detail"||!pn||pn.id!=="pMap") return false; if(sheetState==="shLayers"||sheetState==="shGps") return false; backToHub(); return true; }
+function hubBack(){ if(typeof photoBack==="function"&&photoFrom&&(isWide()||!hubMode)) return photoBack(); if(!hubReturn||hubMode) return false; const sc=document.querySelector(".screen.on"), pn=sc&&sc.querySelector(".panel.on"); if(!sc||sc.id!=="detail"||!pn||pn.id!=="pMap") return false; if(sheetState==="shLayers"||sheetState==="shGps") return false; backToHub(); return true; }
 function endDirections(){ clearRoute(); }
 function closeSheetBtn(){ closeSheet(); }
 function exitHub(){ hubLive.want=false; if(hubLive.playing) stopHubLive(); hubMode=false; hubDismissed=true; hubTabs(); document.getElementById("pMap").classList.remove("hub-mode"); document.getElementById("hubView").hidden=true; }
@@ -3400,7 +3402,7 @@ function swipeBack(){
 function swipeTarget(){
   if(gameOverOpen()) return null;
   if(document.getElementById("infoModal")&&!document.getElementById("infoModal").hidden) return null;
-  if(document.getElementById("sheet")&&!document.getElementById("sheet").hidden&&!hubReturn) return null;
+  if(document.getElementById("sheet")&&!document.getElementById("sheet").hidden&&!hubReturn&&!(typeof photoFrom!=="undefined"&&photoFrom)) return null;
   const sc=document.querySelector(".screen.on"); if(!sc||sc.id==="home") return null;
   return sc.id==="detail"?(sc.querySelector(".panel.on")||sc):sc;
 }

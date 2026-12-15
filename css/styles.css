@@ -1913,3 +1913,10 @@ button.rxChip.empty{opacity:.55}
 .phFall.eyes{background:#C8641E;color:#fff}
 .phFall.dark{background:#2B3150;color:#fff}
 .info p.fine{font-size:13px;line-height:1.45;padding:0 8px 8px}
+/* the spot picked in the Photo tab */
+#pMap.phtrip>.fl-tl{z-index:8}      /* the back arrow stays tappable with the card open */
+.map-wrap.focusing svg .poi:not(.phfocus){opacity:.35}
+.map-wrap svg .poi.phfocus circle:first-child{stroke:var(--yellow);stroke-width:4}
+.map-wrap svg .poi .phring{fill:none;stroke:var(--yellow);stroke-width:2.5;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:phring 1.4s ease-out infinite}
+@keyframes phring{from{transform:scale(1);opacity:1}to{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.map-wrap svg .poi .phring{animation:none;transform:scale(1.7);opacity:.8}}

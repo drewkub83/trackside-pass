@@ -1974,8 +1974,3 @@ button.rxChip.empty{opacity:.55}
 html.wide #detail .lightBar{left:calc(var(--hubw) + 10px)}
 html.wide #detail .lightTint{left:var(--hubw)}
 html.wide #detail:not([data-wr="map"]) .lightTint,html.wide #detail:not([data-wr="map"]) .lightSun,html.wide #detail:not([data-wr="map"]) .lightBar{display:none}
-.lightPath{position:absolute;z-index:5;top:0;pointer-events:none;overflow:visible}
-.lightPath polyline{fill:none;stroke:#FFF6D5;stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.55))}
-.lightPath circle{fill:#FFC93C;stroke:#fff;stroke-width:1.5}
-.lightPath text{font:700 12px var(--font);text-anchor:middle;fill:#fff;stroke:rgba(0,0,0,.65);stroke-width:3;paint-order:stroke}
-html.wide #detail:not([data-wr="map"]) .lightPath{display:none}

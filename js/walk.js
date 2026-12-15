@@ -2,12 +2,8 @@
    iPhone app only (window.Capacitor.Plugins.Walk, ios/App/App/WalkPlugin.swift): everywhere else nothing shows. Times at the track come from the
    phone's arrivals and departures ("Always" location), or from hours typed on the weekend in My races, which win. Everything here stays on this phone:
    not in the account, the passport sync or the backup code (the walking stamps are deliberately NOT passport badges, which are synced). */
-const WALK_STAMPS=[
-  {id:"walk_lap1",name:"One Lap",desc:"Walk the length of the circuit in one race weekend.",icon:"hop",tier:"b",laps:1},
-  {id:"walk_lap5",name:"Five Laps",desc:"Walk five times the length of the circuit in one race weekend.",icon:"hop",tier:"s",laps:5},
-  {id:"walk_50",name:"50 km Year",desc:"Walk 50 km (31 miles) at race tracks in one year.",icon:"hop",tier:"s",year:50000},
-  {id:"walk_100",name:"100 km Year",desc:"Walk 100 km (62 miles) at race tracks in one year.",icon:"hop",tier:"g",year:100000}
-];
+/* the walking badges live in the Passport (PP_GLOBAL in js/passport.js: walk1, walk5, walk50, walk100) and unlock from walkStats(); only the fact that one was earned syncs with the account, never the numbers. */
+const WALK_GOALS=[["walk1","Walk the Lap","laps",1],["walk5","Five Laps","laps",5],["walk50","50 km Year","m",50000],["walk100","100 km Year","m",100000]];
 function walkPlugin(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.Walk)||null; }
 function walkLoad(){ let o={}; try{ o=JSON.parse(LSget(K.walk,"{}"))||{}; }catch(e){} o.w=o.w||{}; o.visits=o.visits||[]; return o; }
 function walkSave(o){ try{ LSset(K.walk,JSON.stringify(o)); }catch(e){} }
@@ -54,6 +50,7 @@ function walkRefresh(only){
       if(!only&&rec&&rec.at&&eventEnd(e)<recent) return; list.push({key,iv}); }));
     for(const x of list){ let r=null; if(x.iv){ try{ r=await P.totals({intervals:x.iv}); }catch(e){ continue; } }
       const s=walkLoad(), old=s.w[x.key]||{}; if(r) s.w[x.key]=Object.assign({},old,{s:Math.round(r.steps),m:Math.round(r.meters),f:Math.round(r.floors),at:Date.now()}); else delete s.w[x.key]; walkSave(s); }
+    walkBadges();
   };
   walkBusy=run().catch(()=>{}).then(()=>{ walkBusy=null; }); return walkBusy;
 }
@@ -74,21 +71,33 @@ function walkYear(Y){
   const laps=ids.map(id=>walkLapWords(m,TRACKS.find(t=>t.id===id))).filter(Boolean);
   return {m,s,f,n,laps,best:best.length?Math.max(...best):0};
 }
-function walkEarned(){
-  const years=[...new Set(Object.keys(walkLoad().w).map(k=>(k.split("|")[1]||"").slice(0,4)))].map(walkYear), best=Math.max(0,...years.map(y=>y.best)), top=Math.max(0,...years.map(y=>y.m));
-  return WALK_STAMPS.filter(d=>d.laps?best>=d.laps:top>=d.year);
+/* what the badges look at: the most laps of one circuit walked in a single weekend, and the most walked in a calendar year */
+function walkStats(){
+  const st=walkLoad(); let laps=0, year=0; const ys=new Set();
+  Object.keys(st.w).forEach(k=>{ const r=st.w[k], [id,d]=k.split("|"); ys.add(String(d).slice(0,4)); const t=TRACKS.find(x=>x.id===id); if(t&&walkLapM(t)&&r.m>0) laps=Math.max(laps,r.m/walkLapM(t)); });
+  ys.forEach(y=>{ year=Math.max(year,walkYear(y).m); }); return {laps,year};
 }
-
+/* a newly reached goal unlocks its badge (with the stamp animation) and syncs the passport */
+function walkBadges(){
+  if(typeof ppOn!=="function"||!ppOn()||typeof ppEvaluate!=="function") return;
+  const pp=ppLoad(), fresh=ppEvaluate(pp); if(!fresh.length) return; ppSave(pp); renderPassportCard(); setTimeout(()=>ppEnqueue(fresh),900); if(typeof acctPassportSync==="function") acctPassportSync();
+}
+/* the next goal not yet reached, for the card */
+function walkNext(){
+  const s=walkStats(), un=ppLoad().unlocked, g=WALK_GOALS.find(x=>!un[x[0]]); if(!g) return null;
+  const have=g[2]==="laps"?s.laps:s.year; return {name:g[1],pct:Math.min(1,have/g[3]),text:g[2]==="laps"?`${Math.min(have,g[3]).toFixed(1)} of ${g[3]} laps in a weekend`:`${walkDist(Math.min(have,g[3]))} of ${walkDist(g[3])} this year`};
+}
+/* one line under the Passport's totals */
+function walkSummary(){ if(!walkPlugin()||!walkLoad().on) return ""; const y=walkYear(+localToday().slice(0,4)); return y.m?`<div class="ppb">Walked ${esc(walkDist(y.m))} at race tracks in ${localToday().slice(0,4)}</div>`:""; }
 /* ---- the card at the top of My races ---- */
 function walkCardHtml(){
   if(!walkPlugin()) return "";
   const st=walkLoad();
   if(!st.on) return `<div class="walkCard"><b>How far do you walk at the track?</b><small>Count your steps and distance from Apple Health, only while you are at a track.</small><button class="btn primary" onclick="walkOffer()">Turn on</button></div>`;
-  const Y=+localToday().slice(0,4), y=walkYear(Y), got=new Set(walkEarned().map(d=>d.id)), favs=walkFavs().map(id=>TRACKS.find(t=>t.id===id).short);
-  const stamps=WALK_STAMPS.map(d=>`<button class="walkStamp" onclick="toast(${esc(JSON.stringify(d.desc))})"><span class="sbox sm">${stampSvg(d,got.has(d.id)?{}:{locked:true,stats:ppStats(ppLoad())})}</span><small>${esc(d.name)}</small></button>`).join("");
+  const Y=+localToday().slice(0,4), y=walkYear(Y), nx=walkNext(), favs=walkFavs().map(id=>TRACKS.find(t=>t.id===id).short);
   return `<div class="walkCard"><b>Walking at the track, ${Y}</b>
     ${y.m?`<div class="walkBig">${esc(walkDist(y.m))}</div><small>${y.s.toLocaleString()} steps · ${y.f} floors${y.laps.length?` · the same as ${esc(y.laps.join(", or "))}`:""}</small>`:`<small>Nothing counted yet this year.</small>`}
-    <div class="walkStamps">${stamps}</div>
+    ${nx?`<div class="walkNext"><span>Next stamp: <b>${esc(nx.name)}</b></span><i class="walkBar"><i style="width:${Math.round(nx.pct*100)}%"></i></i><small>${esc(nx.text)}</small></div>`:`<small>You have every walking stamp. They are in your Passport.</small>`}
     <small>Favorite tracks: ${favs.length?esc(favs.join(", ")):"none yet"}</small>
     <div class="rcpBtns"><button class="btn quiet" onclick="walkFavPicker()">Choose favorites</button><button class="btn quiet" onclick="walkOff()">Turn off</button></div></div>`;
 }

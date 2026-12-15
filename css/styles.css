@@ -1897,6 +1897,7 @@ button.rxChip.empty{opacity:.55}
 .walkCard{border:1px solid var(--line,rgba(128,128,128,.25));border-radius:16px;padding:14px;margin:0 0 12px;display:flex;flex-direction:column;gap:6px;text-align:left}
 .walkCard small{opacity:.8}
 .walkBig{font-size:34px;font-weight:800;line-height:1.1}
+.walkNext{display:flex;flex-direction:column;gap:5px;margin:6px 0 2px;font-size:14px}.walkBar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.walkBar i{display:block;height:100%;background:var(--accent);border-radius:3px}
 .walkStamps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
 .walkStamp{background:none;border:0;padding:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
 .walkStamp .sbox{width:100%;max-width:64px}

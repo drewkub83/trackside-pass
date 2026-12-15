@@ -1698,9 +1698,17 @@ function maybeNews(){
   setInfo(newsHtml(n,c));
 }
 setTimeout(maybeNews,2500); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(maybeNews,1200); });
+/* Your season: the latest weekends in full, everything older folded by month (a year is a hundred games), and a chip per earlier year */
+let gameRecYear=0;
+function setGameRecYear(y){ gameRecYear=y; renderPlay(); }
 function gameRecordHtml(){
-  const y=new Date().getFullYear(), st=gameSeason(y); if(!st.rows.length) return "";
-  return `<div class="gmRecs"><h4>Your ${y} season</h4>${st.rows.map(r=>`<div class="gmRec"><span>${esc(r.name)}</span><b>${r.sc.pts}/${r.sc.max}</b></div>`).join("")}<div class="gmRec tot"><span>Total · ${st.winners} class winner${st.winners===1?"":"s"} called</span><b>${st.pts}</b></div></div>`;
+  const now=new Date().getFullYear(), years=[...new Set((typeof ENTRIES==="undefined"?[]:ENTRIES).map(g=>+g.d.slice(0,4)).filter(y=>gameSeason(y).rows.length))].sort((a,b)=>b-a);
+  const y=years.includes(gameRecYear)?gameRecYear:(years.includes(now)?now:years[0]); if(!y) return ""; const st=gameSeason(y), KEEP=4;
+  const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  const row=r=>`<div class="gmRec"><span>${esc(r.name)}${r.g.label?" · "+esc(r.g.label):""}<small>${esc(day(r.g.d))}</small></span><b>${r.sc.pts}/${r.sc.max}</b></div>`;
+  const older=st.rows.slice(KEEP), months=[]; older.forEach(r=>{ const k=r.g.d.slice(0,7), m=months[months.length-1]; if(m&&m.k===k) m.rows.push(r); else months.push({k,rows:[r]}); });
+  const fold=months.map(m=>`<details class="gmMonth"><summary><span>${esc(new Date(m.k+"-15T12:00:00").toLocaleDateString("en-US",{month:"long"}))} <small>${m.rows.length} game${m.rows.length===1?"":"s"}</small></span><b>${m.rows.reduce((n,r)=>n+r.sc.pts,0)} pts</b></summary>${m.rows.map(row).join("")}</details>`).join("");
+  return `<div class="gmRecs"><h4>Your ${y} season</h4>${years.length>1?`<div class="gmYears">${years.map(v=>`<button class="gmYear${v===y?" on":""}" onclick="setGameRecYear(${v})">${v}</button>`).join("")}</div>`:""}${st.rows.slice(0,KEEP).map(row).join("")}${fold}<div class="gmRec tot"><span>Total · ${st.rows.length} game${st.rows.length===1?"":"s"} · ${st.winners} class winner${st.winners===1?"":"s"} called</span><b>${st.pts}</b></div></div>`;
 }
 /* Leaderboard / Account buttons (js/account.js): only once the Supabase project is configured there */
 function accountButtons(g){
@@ -1780,7 +1788,7 @@ function renderPlay(){
     <div class="plTotal"><div><b>${st.pts}</b><small>points in ${y}</small></div><div><b>${st.rows.length}</b><small>weekend${st.rows.length===1?"":"s"} played</small></div></div>
     ${typeof sbOn==="function"&&sbOn()&&!signed?`<div class="acRow"><button class="btn primary acBtn" onclick="homeTab('account')">Sign in to play with friends</button></div>`:""}
     <h4 class="ptH">Games</h4>${games.length?games.map(card).join(""):`<p class="plRules">No game is open right now. The next one appears here when a race weekend is on the schedule and its entry list is published.</p>`}
-    ${st.rows.length?gameRecordHtml():""}`;
+    ${gameRecordHtml()}`;
 }
 
 /* ---- Race Day hub: one function per card, composed by renderHub() ----

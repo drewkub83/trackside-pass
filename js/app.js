@@ -67,7 +67,6 @@ const K={
   newsSeen:"paddock:newsSeen",       /* ids of the breaking-news pop-ups (data/news.js) already shown on this phone */
   lap:"paddock:lap",               /* Walk the lap: viewing spots you have stood at, per track (js/walklap.js) */
   photo:"paddock:photo",           /* "1" = show the Photographer tab on track pages (js/photo.js) */
-  meet:"paddock:meet",             /* the last "Meet me here" pin a friend sent (js/meet.js) */
   locOffer:"paddock:locOffer",       /* the "turn on location" offer after I'm going: 1 once answered, so it is never repeated */
   followSub:"paddock:followSub",     /* support series you chose to follow */
   onboarded:"paddock:onboarded",   /* the first-run walkthrough has been shown (js/onboard.js) */
@@ -616,7 +615,7 @@ function openTrack(id,from){
 function openTrackNow(id,from){
   cur = TRACKS.find(t=>t.id===id); if(typeof uTrack==="function") uTrack("track",id); userPos=null; stopGps(); dropStaleEdits(); syncPois(); backTo=(from==="imsa"?"series":from)||"series";
   document.querySelectorAll(".dn").forEach(el=>el.textContent=cur.short);
-  view=null; limits=null; fitted=null; cancelAnim(); schedDay=null; fieldCache=null; parking=false; setMode(null); heading=0; userRot=false; devHeading=null; routePts=null; const _hold=document.getElementById("mapHolder"); if(_hold) _hold.style.transform=""; closeSheet(); setParkingUI(); applyDev(); renderNow(); renderSchedule(); if(editing) toggleEdit(); routeDest=null; renderMap(); renderSpot(); if(typeof renderMeet==="function"){ meetDraft=null; renderMeet(); } document.getElementById("nearBar").hidden=false; applyView(); renderLegend(); renderFood(); renderEvents(); renderInfo();
+  view=null; limits=null; fitted=null; cancelAnim(); schedDay=null; fieldCache=null; parking=false; setMode(null); heading=0; userRot=false; devHeading=null; routePts=null; const _hold=document.getElementById("mapHolder"); if(_hold) _hold.style.transform=""; closeSheet(); setParkingUI(); applyDev(); renderNow(); renderSchedule(); if(editing) toggleEdit(); routeDest=null; renderMap(); renderSpot(); document.getElementById("nearBar").hidden=false; applyView(); renderLegend(); renderFood(); renderEvents(); renderInfo();
   showScreen("detail");
   document.getElementById("mapTabBtn").click();
   window.scrollTo(0,0);
@@ -729,7 +728,6 @@ function renderMap(){ limits=null; lastTwf=1; lastRzf=1; lastLf=null; document.g
     <g id="routeLayer"></g>
     <g id="spotLayer"></g>
     ${all.map(poiEl).join("")}
-    <g id="meetLayer"></g>
     <g id="you" style="display:none"><g class="sc"><circle class="you" r="12" fill="var(--gate)"/><circle r="7" fill="var(--gate)" stroke="#fff" stroke-width="2.5"/><text y="-14" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)" stroke="var(--paper)" stroke-width="3" paint-order="stroke">You</text></g></g>
   </svg>`;
   if(mode) refreshMode(false);
@@ -1120,7 +1118,7 @@ function hillNote(elev){
 function startDirections(){ if(popI===null) return; if(typeof uTrack==="function") uTrack("directions",cur.id); routeDest=popI; following=false; devHeading=null; const sel=document.getElementById("dirFrom"); const os=routeOrigins(); const prevV=sel.value; sel.innerHTML=os.map(o=>`<option value="${o.v}">${o.l}</option>`).join(""); sel.value=os.some(o=>o.v===prevV)?prevV:os[0].v; const w=document.getElementById("dirWalk"); if(w) w.textContent="Start walking"; showSheet("shDir"); computeRoute(); }
 function computeRoute(){
   if(routeDest===null||!cur.route) return;
-  const ov=layoutOverrides(); const all=cur.pois.map(p=>applyOv(p,ov[pid(p)])).concat(userStands().map(s=>({k:"food",n:s.n,x:s.x,y:s.y}))); const dest=routeDest==="meet"?(typeof meetPoint==="function"?meetPoint():null):routeDest==="spot"?(()=>{ const s=getSpot(); return s?{n:"My spot",x:s.x,y:s.y}:null; })():all[routeDest]; if(!dest) return;
+  const ov=layoutOverrides(); const all=cur.pois.map(p=>applyOv(p,ov[pid(p)])).concat(userStands().map(s=>({k:"food",n:s.n,x:s.x,y:s.y}))); const dest=routeDest==="spot"?(()=>{ const s=getSpot(); return s?{n:"My spot",x:s.x,y:s.y}:null; })():all[routeDest]; if(!dest) return;
   const o=routeOrigins().find(q=>q.v===document.getElementById("dirFrom").value); if(!o) return;
   const r0=cur.route, [sx,sy]=nearestFree(...gridCell(o.x,o.y)), [tx,ty]=nearestFree(...gridCell(dest.x,dest.y));
   /* a place that sits on the circuit's blocked band (pit road patios, a gate in a wall) must not snap to whichever free square is nearest, which can be the far side of the track: any free square within ~25 m will do, and the cheapest one to reach wins */
@@ -2730,7 +2728,7 @@ function panTo(v){ view=clampView(v); fitted=null; if(!panRaf) panRaf=requestAni
       if(!drag.moved&&drag.mid){ const lot=cur.lots[drag.mid.lot]; const pts=lotPoints(lot).map(p=>[...p]); const i=drag.mid.i, q=pts[(i+1)%pts.length]; pts.splice(i+1,0,[(pts[i][0]+q[0])/2,(pts[i][1]+q[1])/2]); saveLot(lot.n,pts); redrawLots(); toast("Corner added. Drag it into place."); drag=null; return; }
       if(!drag.moved&&drag.vtx){ const key=drag.vtx.lot+":"+drag.vtx.i; if(lastVtxTap&&lastVtxTap.key===key&&Date.now()-lastVtxTap.t<700){ const lot=cur.lots[drag.vtx.lot]; const pts=lotPoints(lot).map(p=>[...p]); if(pts.length>3){ pts.splice(drag.vtx.i,1); saveLot(lot.n,pts); redrawLots(); toast("Corner removed."); } lastVtxTap=null; } else { lastVtxTap={key,t:Date.now()}; toast("Tap again to remove this corner."); } drag=null; return; }
     }
-    if(drag&&!drag.moved&&!pinch){ if(placing){ const svg=document.getElementById("mapSvg"); const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const m=pt.matrixTransform(svg.getScreenCTM().inverse()); placing=false; setSpot(m.x,m.y); toast("Spot saved."); } else if(addingBadge){ const svg=document.getElementById("mapSvg"); const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const m=pt.matrixTransform(svg.getScreenCTM().inverse()); createBadge(m.x,m.y); } else if(e.target.closest("#spotPin")) showSpot(); else if(e.target.closest("#meetPin")) meetSheet(!meetDraft); else if(drag.poi) selectPoi(+drag.poi.dataset.i); else if(!window.meetHeld){ if(typeof meetDraft!=="undefined"&&meetDraft) meetClose(); else closeSheet(); } }
+    if(drag&&!drag.moved&&!pinch){ if(placing){ const svg=document.getElementById("mapSvg"); const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const m=pt.matrixTransform(svg.getScreenCTM().inverse()); placing=false; setSpot(m.x,m.y); toast("Spot saved."); } else if(addingBadge){ const svg=document.getElementById("mapSvg"); const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const m=pt.matrixTransform(svg.getScreenCTM().inverse()); createBadge(m.x,m.y); } else if(e.target.closest("#spotPin")) showSpot(); else if(drag.poi) selectPoi(+drag.poi.dataset.i); else closeSheet(); }
     else if(drag&&drag.moved&&editing&&drag.poi&&drag.ox!==undefined){ const i=+drag.poi.dataset.i; const p=cur.pois[i]; if(p){ saveOverride(pid(p),+drag.poi.dataset.x,+drag.poi.dataset.y); toast(`Moved: ${p.n}`); } applyView(); }
     drag=null; }); wrap.addEventListener("pointercancel",()=>drag=null);
   const anchorAt=(cx,cy)=>{ const svg=document.getElementById("mapSvg"), m=svg.getScreenCTM(); if(!m) return null; const pt=svg.createSVGPoint(); pt.x=cx; pt.y=cy; const p=pt.matrixTransform(m.inverse()); return [p.x,p.y]; };

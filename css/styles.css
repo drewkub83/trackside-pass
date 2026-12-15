@@ -1888,7 +1888,7 @@ button.rxChip.empty{opacity:.55}
 .lapRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
 .lapRow[hidden]{display:none}
 .lapRow span{font-size:13px;font-weight:600}
-#pcFix,#pcMeet{display:block}
+#pcFix{display:block}
 #pcFix[hidden]{display:none}
 .lapRow .btn{flex:0 0 auto;width:auto;padding:8px 16px}
 

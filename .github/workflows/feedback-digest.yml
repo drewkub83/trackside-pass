@@ -5,6 +5,7 @@ name: Feedback digest
 on:
   schedule:
     - cron: "0 13 * * *"
+    - cron: "0 1 * * *"   # second pass so player reports are seen within half a day (App Review: act within 24 hours)
   workflow_dispatch: {}
 concurrency:
   group: feedback-digest
@@ -26,7 +27,7 @@ jobs:
           DIGEST_TO: ${{ secrets.DIGEST_TO }}
         run: node tools/feedback_digest.mjs
       - name: Health check (timer, updates, site)
-        if: always()
+        if: always() && github.event.schedule != '0 1 * * *'
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           DIGEST_TO: ${{ secrets.DIGEST_TO }}

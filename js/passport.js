@@ -717,7 +717,7 @@ function stampSvg(d,o){
   if(d.sty) return seriesStamp(d,o);
   if(d.tier==="z") return legendStamp(d,o);
   o=o||{}; const locked=!!o.locked, ink=locked?"rgba(110,98,72,.5)":(PP_INK[d.tier]||PP_INK.x), u=++ppUid, isT=!!d.track;
-  const lapAt=!locked&&d.id==="walk5"&&typeof walkFirstTrack==="function"&&!(typeof ppView!=="undefined"&&ppView)?walkFirstTrack(5):null;   /* Five Laps names the track it was walked at */
+  const lapAt=!locked&&(d.id==="walk1"||d.id==="walk5")&&typeof walkFirstTrack==="function"&&!(typeof ppView!=="undefined"&&ppView)?walkFirstTrack(d.id==="walk5"?5:1):null;   /* the lap badges name the track they were walked at */
   const top=(isT?d.track.name:d.name).toUpperCase(), bot=isT?PP_TIERS[+String(d.id).split(":")[2]-1][0].toUpperCase():lapAt?lapAt.short.toUpperCase():"TRACKSIDE PASS";
   const ft=ppFs(top,150), fb=ppFs(bot,168), tier=d.tier, esc2=s=>s.replace(/&/g,"&amp;");
   const centre=isT?`<svg x="38" y="48" width="84" height="64" ${ppOutline(d.track,84,{c:ink,w:2.3})}</svg>`

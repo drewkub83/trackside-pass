@@ -119,7 +119,7 @@ function acctHubHtml(signed) {
   return `<div class="youHub"><div class="youTiles">
       ${tile("playFrom('account')", gs.pts, "Podium points", `${gs.rows.length} weekend${gs.rows.length === 1 ? "" : "s"} played in ${yr}`)}
       ${tile("openPassport()", st.tracks, st.tracks === 1 ? "Track stamped" : "Tracks stamped", `${badges} badge${badges === 1 ? "" : "s"}${st.total ? " · " + st.total + " tracks to collect" : ""}`)}
-      ${tile(signed ? "document.getElementById('acFriends').scrollIntoView({behavior:'smooth',block:'start'})" : "document.getElementById('acBody').scrollTo({top:9999})", signed ? fr : "–", "Friends", signed ? (rq ? rq + " request" + (rq === 1 ? "" : "s") + " waiting" : "see who is playing") : "sign in to add friends")}
+      ${tile(signed ? "document.getElementById('acFriends').scrollIntoView({behavior:'smooth',block:'start'})" : "document.getElementById('acBody').scrollTo({top:0,behavior:'smooth'})", signed ? fr : "–", "Friends", signed ? (rq ? rq + " request" + (rq === 1 ? "" : "s") + " waiting" : "see who is playing") : "sign in to add friends")}
       ${tile("document.getElementById('youGoing').scrollIntoView({behavior:'smooth',block:'start'})", going.length, "Going to", going.length ? "next: " + sbEsc(going[0].t.short) : "mark one with I'm going")}
     </div>
     ${lt ? `<button class="youRow" onclick="openWkRecap('${lt.sun}')"><span><b>Your weekend recap</b><small>Results, your picks and points</small></span><i>&rsaquo;</i></button>` : ""}
@@ -173,7 +173,7 @@ function acctRender() {
          ${acctBtn("Sign out", "acctOut()", "quiet")}
          <p class="plRules fine">To delete your account, go to Settings, Your data. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   }
-  acBox().innerHTML = acctWrap(s && acct.profile ? h : acctHubHtml(false) + h); acctHomeRefresh(); acctBlockedLoad();
+  acBox().innerHTML = acctWrap(s && acct.profile ? h : h + acctHubHtml(false));   // signed out: the sign-in form comes first, not under the hub acctHomeRefresh(); acctBlockedLoad();
 }
 async function acctEmail() {
   const v = (document.getElementById("acEmail").value || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { acct.msg = "That does not look like an email address."; return acctRender(); }

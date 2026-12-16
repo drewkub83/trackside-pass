@@ -126,7 +126,7 @@ const PP_GLOBAL=[
   {id:"roundclock",name:"Round the Clock",desc:"Check in at a 24-hour race: the Rolex 24, Le Mans, Spa or the Nürburgring.",icon:"clock",tier:"s",sty:"roundclock",test:s=>s.h24},
   {id:"b2b",name:"Back to Back",desc:"Check in at the same track in two years in a row.",icon:"cal",tier:"s",sty:"b2b",test:s=>s.b2b},
   {id:"pitcrew",name:"Pit Crew",desc:"Check in at the same race weekend as a friend.",icon:"two",tier:"s",sty:"pitcrew",test:s=>false},
-  {id:"walk1",name:"Walk the Lap",desc:"Walk the length of the circuit in one race weekend, while you are at the track.",icon:"hop",tier:"s",test:s=>s.walkLaps>=1},
+  {id:"walk1",name:"Walk the Lap",desc:"Walk the length of the circuit in one race weekend, while you are at the track.",icon:"walker",tier:"s",test:s=>s.walkLaps>=1},
   {id:"walk5",name:"Five Laps",desc:"Walk five times the length of the circuit in one race weekend.",icon:"hop",tier:"s",test:s=>s.walkLaps>=5},
   {id:"walk50",name:"50 km Year",desc:"Walk 50 km (31 miles) at race tracks in one year.",icon:"hop",tier:"s",test:s=>s.walkM>=50000},
   {id:"walk100",name:"100 km Year",desc:"Walk 100 km (62 miles) at race tracks in one year.",icon:"hop",tier:"g",test:s=>s.walkM>=100000},
@@ -182,6 +182,7 @@ let ppHidden=0; document.addEventListener("visibilitychange",()=>{ if(document.h
 
 /* ---------------- badge art ---------------- */
 const PP_ICON={
+  walker:'<g transform="translate(-.4,.3) scale(1.02)"><circle cx="13.6" cy="3.9" r=".9" stroke-width="3.2"/><circle cx="13.6" cy="3.9" r=".5" stroke-width="1.8"/><path stroke-width="2.9" d="M12.4 8.4 11.4 12.6"/><path stroke-width="2.6" d="M11.4 12.8 14 15.8 14.6 20M11.3 12.8 10.1 16.6 7.3 19.8"/><path stroke-width="1.9" d="M12.4 8.5 14.8 10.9 17.3 11.5M12 8.5 9.4 10.1 8.6 13"/><path stroke-width="1.1" d="M2.5 23.6Q12 21.3 21.5 23.6"/></g>',   /* drawn for the app */
   star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   hop:'<path d="M4.6 20.5s-2.6-2.6-2.6-4.7a2.6 2.6 0 0 1 5.2 0c0 2.1-2.6 4.7-2.6 4.7zM12 20.5s-2.6-2.6-2.6-4.7a2.6 2.6 0 0 1 5.2 0c0 2.1-2.6 4.7-2.6 4.7zM19.4 20.5s-2.6-2.6-2.6-4.7a2.6 2.6 0 0 1 5.2 0c0 2.1-2.6 4.7-2.6 4.7z"/><circle cx="4.6" cy="15.8" r=".7"/><circle cx="12" cy="15.8" r=".7"/><circle cx="19.4" cy="15.8" r=".7"/><path d="M5 11.2C6.5 5.5 10 5.5 11.6 11.2M12.4 11.2C14 5.5 17.5 5.5 19 11.2" stroke-dasharray="1.5 2"/>',
   sign:'<path d="M4 21l6.2-13h3.6L20 21z"/><path d="M12 10.5v2M12 15v2M12 19v1.5"/><circle cx="18" cy="5" r="2.2"/><path d="M3 21h18"/>',

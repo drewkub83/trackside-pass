@@ -925,14 +925,15 @@ let evRows=[];
 function renderEvents(){
   const today=localToday(), all=[...cur.events];
   const up=all.filter(e=>!eventDone(cur,e)).sort((a,b)=>a.d.localeCompare(b.d)), done=all.filter(e=>eventDone(cur,e)).sort((a,b)=>b.d.localeCompare(a.d));
+  const fo=focusAt(cur), lead=fo&&headlineOf(fo.group);
+  if(lead){ const at=up.findIndex(e=>fo.group.includes(e)), i=up.indexOf(lead); if(at>=0&&i>at){ up.splice(i,1); up.splice(at,0,lead); } }
   evRows=up;
-  const first=up[0], firstEnd=first&&eventEnd(first);
   const row=(e,tag,isDone,idx)=>{ const d=new Date(e.d+"T12:00:00"), go=!isDone&&isGoing(cur,e), live=tag==="Happening now";
     return `<div class="item ev${tag?" nextup":""}${live?" live":""}${go?" going":""}" style="opacity:${isDone?.45:1}"><div class="date">${d.toLocaleDateString(undefined,{month:"short"})}<b>${d.getDate()}</b>${d.getFullYear()}</div>
       <div><h4>${esc(e.e)}</h4><p class="series">${esc(String(e.s).replace(/[,;]?\s*[—-]?\s*\d+-day weekend/i,""))}${e.t>1?` — ${e.t}-day weekend`:""}${isDone?" — done":""}</p>
       ${tag||go?`<p class="tags">${tag?`<span class="tag">${tag}</span>`:""}${go?`<span class="tag go">You're going</span>`:""}</p>`:""}</div>
       ${isDone?"":`<button class="gobtn${go?" on":""}" aria-pressed="${go}" aria-label="${go?"Remove from my races":"I'm going to this race"}" onclick="toggleGoingRow(${idx})"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg></button>`}</div>`; };
-  document.getElementById("eventList").innerHTML = up.map((e,i)=>row(e, first&&e.d<=firstEnd&&eventEnd(e)>=first.d?(first.d<=today?"Happening now":"Next up"):"", false, i)).join("")
+  document.getElementById("eventList").innerHTML = up.map((e,i)=>row(e, fo&&fo.group.includes(e)?(fo.d<=today?"Happening now":"Next up"):"", false, i)).join("")
     + (done.length?`<h4 class="past-h">Finished</h4>`+done.map(e=>row(e,"",true,-1)).join(""):"");
 }
 function toggleGoingRow(i){ const e=evRows[i]; if(!e) return; const on=!isGoing(cur,e); setGoing(cur,e,on); renderEvents(); renderHero(); toast(on?"You're going to this one":"Removed from your races"); }
@@ -2236,7 +2237,7 @@ function renderSchedule(){
   const sec=document.getElementById("schedSection"); const ss=sessionsResolved(), fo=focusAt(cur);
   if(!fo){ sec.hidden=true; return; }
   document.getElementById("schedTools").innerHTML="";
-  const names=[...new Set(fo.group.map(e=>e.e))].join(" · ");
+  const lead=headlineOf(fo.group), names=[...new Set([lead,...fo.group].map(e=>e.e))].join(" · ");
   if(!ss.length){       /* the next weekend has no session times yet */
     const on=fo.d<=localToday(), when=fo.group.length>1?fmtRange({d:fo.d,t:daysBetween(fo.d,fo.end)+1}):fmtRange(fo.first);
     sec.hidden=false; document.getElementById("schedTitle").textContent=on?"This weekend":"Next up";

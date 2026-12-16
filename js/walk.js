@@ -77,6 +77,12 @@ function walkStats(){
   Object.keys(st.w).forEach(k=>{ const r=st.w[k], [id,d]=k.split("|"); ys.add(String(d).slice(0,4)); const t=TRACKS.find(x=>x.id===id); if(t&&walkLapM(t)&&r.m>0) laps=Math.max(laps,r.m/walkLapM(t)); });
   ys.forEach(y=>{ year=Math.max(year,walkYear(y).m); }); return {laps,year};
 }
+/* the track of the first weekend that reached this many laps (from this phone's walking data, so another phone or a friend sees "Trackside Pass") */
+function walkFirstTrack(n){
+  const w=walkLoad().w; let best=null;
+  Object.keys(w).forEach(k=>{ const [id,d]=k.split("|"), t=TRACKS.find(x=>x.id===id); if(t&&walkLapM(t)&&w[k].m/walkLapM(t)>=n&&(!best||d<best.d)) best={d,t}; });
+  return best&&best.t;
+}
 /* a newly reached goal unlocks its badge (with the stamp animation) and syncs the passport */
 function walkBadges(){
   if(typeof ppOn!=="function"||!ppOn()||typeof ppEvaluate!=="function") return;

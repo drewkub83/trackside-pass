@@ -842,18 +842,20 @@ function ppMoreHtml(p,st){        /* each continent (or series) with the circuit
     :Object.keys(PP_REGIONS).map(r=>({r,l:TRACKS.filter(t=>ppRegionOf(t)===r)})).filter(x=>x.l.length).map(x=>sec(esc(PP_REGIONS[x.r]),x.l)).join("");
   return html||`<p class="ppNone">You have a stamp from every track. Nothing left to collect.</p>`;
 }
+/* the walking badges can only be earned in an app that reads walking (the Walk plugin), so elsewhere they are listed only once held */
+function ppShown(p){ const can=typeof walkPlugin==="function"&&!!walkPlugin(); return PP_GLOBAL.filter(d=>can||p.unlocked[d.id]||!/^walk\d/.test(d.id)); }
 function ppNextUp(p,st){
-  return PP_GLOBAL.filter(d=>!p.unlocked[d.id]).map((d,i)=>{ const g=ppProg(d,st); return {d,g,i,score:g?g[0]/g[1]:(d.tier==="x"?0.01:0)}; })
+  return ppShown(p).filter(d=>!p.unlocked[d.id]).map((d,i)=>{ const g=ppProg(d,st); return {d,g,i,score:g?g[0]/g[1]:(d.tier==="x"?0.01:0)}; })
     .filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3);
 }
 function ppBadgeParts(p,st){
-  const next=ppView?[]:ppNextUp(p,st), byId=Object.fromEntries(PP_GLOBAL.map(d=>[d.id,d]));
+  const next=ppView?[]:ppNextUp(p,st), byId=Object.fromEntries(ppShown(p).map(d=>[d.id,d]));
   const need=x=>x.g?`<span class="ppbar"><i style="width:${Math.round(x.g[0]/x.g[1]*100)}%"></i></span>`:"";
   const nextHtml=next.length?`<div class="ppNextBox"><h4>Next up</h4>${next.map(x=>`<button class="ppnx" onclick="toast(${esc(JSON.stringify(x.d.desc))})"><span class="sbox sm">${stampSvg(x.d,{locked:true,stats:st})}</span><div><b>${esc(x.d.name)}</b><small>${esc(x.d.desc)}</small>${need(x)}</div>${x.g?`<em>${x.g[0]} of ${x.g[1]}</em>`:""}</button>`).join("")}</div>`:"";
   const big=d=>{ const at=p.unlocked[d.id]; return `<button class="pb${d.tier==="z"?" legend":""}" onclick="${ppView?`toast(${esc(JSON.stringify(d.desc))})`:`ppReplay('${d.id}',${at||0})`}"><span class="sbox mid" style="--r:${ppRot(d.id)}deg">${stampSvg(d,{date:at})}</span><b>${esc(d.name)}</b><small>${new Date(at).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</small></button>`; };
   const small=d=>{ const g=ppProg(d,st), tip=d.desc+(g?(ppView?` ${g[0]} of ${g[1]} so far.`:` You have ${g[0]} of ${g[1]}.`):""); return `<button class="pb lock mini${d.tier==="z"?" legend":""}" onclick="toast(${esc(JSON.stringify(tip))})"><span class="sbox sm">${stampSvg(d,{locked:true,stats:st})}</span><b>${esc(d.name)}</b></button>`; };
   /* the badges you hold, by kind; every badge you do not hold yet sits in one closed block below */
-  const sets=PP_BADGE_GROUPS.map(([title,ids])=>{ const ds=ids.map(i=>byId[i]).filter(Boolean); return {title,ds,got:ds.filter(d=>p.unlocked[d.id]),lock:ds.filter(d=>!p.unlocked[d.id])}; });
+  const sets=PP_BADGE_GROUPS.map(([title,ids])=>{ const ds=ids.map(i=>byId[i]).filter(Boolean); return {title,ds,got:ds.filter(d=>p.unlocked[d.id]),lock:ds.filter(d=>!p.unlocked[d.id])}; }).filter(x=>x.ds.length);
   const earned=sets.filter(x=>x.got.length).map(x=>ppSec(x.title,`${x.got.length} of ${x.ds.length}`,`<div class="bgrid three">${x.got.map(big).join("")}</div>`,true)).join("")||`<p class="ppNone">${ppView?"No badges yet.":"Badges you earn appear here."}</p>`;
   const nLock=sets.reduce((n,x)=>n+x.lock.length,0);
   const locked=nLock?ppSec("Not yet earned",`${nLock} to go`,sets.filter(x=>x.lock.length).map(x=>`<div class="ppSub">${esc(x.title)}</div><div class="bgrid mini">${x.lock.map(small).join("")}</div>`).join(""),false):"";
@@ -862,7 +864,7 @@ function ppBadgeParts(p,st){
 /* the pieces, for the page order: next up, badges earned, and (at the very bottom) badges not yet earned */
 
 function renderPassport(){
-  const p=ppLoad(), st=ppStats(p), total=PP_GLOBAL.length, got=PP_GLOBAL.filter(d=>p.unlocked[d.id]).length, nx=ppNextUp(p,st).find(x=>x.g);
+  const p=ppLoad(), st=ppStats(p), total=ppShown(p).length, got=PP_GLOBAL.filter(d=>p.unlocked[d.id]).length, nx=ppNextUp(p,st).find(x=>x.g);
   document.getElementById("ppSum").innerHTML=`<div class="ppn">${st.tracks}<small>of ${st.total} tracks</small></div><div class="ppbar big"><i style="width:${Math.round(st.tracks/st.total*100)}%"></i></div>
     <div class="ppb">${got} of ${total} badges${nx?` · next: ${esc(nx.d.name)}, ${nx.g[0]} of ${nx.g[1]}`:""}</div>${typeof walkSummary==="function"?walkSummary():""}`;
   const live=TRACKS.some(t=>activeEvent(t)), cb=document.getElementById("ppCheckBtn"); if(cb) cb.className="btn "+(live?"primary":"quiet");
@@ -876,7 +878,7 @@ function renderPassportFor(d){
   ppLastFor=d;
   const p={stamps:d.stamps||[],unlocked:{}}, st=ppStats(p), at=d.unlocked||{}, lastAt=p.stamps.reduce((m,s)=>Math.max(m,s.at||0),0)||Date.now();
   ppEvaluate(p); Object.keys(p.unlocked).forEach(k=>{ p.unlocked[k]=at[k]||lastAt; });
-  const total=PP_GLOBAL.length, got=PP_GLOBAL.filter(x=>p.unlocked[x.id]).length;
+  const total=ppShown(p).length, got=PP_GLOBAL.filter(x=>p.unlocked[x.id]).length;
   ppView=true;
   try{
     document.getElementById("fpTitle").innerHTML=(typeof avatarHtml==="function"?avatarHtml(d.id||"x",d.name,34):"")+"<span>"+esc(d.name)+"</span>";

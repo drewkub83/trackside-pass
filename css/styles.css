@@ -1974,3 +1974,11 @@ button.rxChip.empty{opacity:.55}
 html.wide #detail .lightBar{left:calc(var(--hubw) + 10px)}
 html.wide #detail .lightTint{left:var(--hubw)}
 html.wide #detail:not([data-wr="map"]) .lightTint,html.wide #detail:not([data-wr="map"]) .lightSun,html.wide #detail:not([data-wr="map"]) .lightBar{display:none}
+
+/* Dec 17 2026: numbers keep one width (countdowns, times and standings do not jiggle as they change); headlines break evenly with no lone word on the last line; small tap targets get a 44 px touch area without changing how they look */
+body{font-variant-numeric:tabular-nums}
+h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
+.sstar,.wtRegion,.srcLink,a[onclick*="openPoints"]{position:relative}
+.sstar::after,.wtRegion::after,.srcLink::after,a[onclick*="openPoints"]::after{content:"";position:absolute;inset:-6px}
+.sstar::after{inset:-4px}
+.srcLink::after,a[onclick*="openPoints"]::after{inset:-14px -8px}

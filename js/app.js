@@ -43,6 +43,7 @@ const K={
   sessFeed:"paddock:sessFeed",        /* the last qualifying order / race classification read from a series' results feed (kept so the hub still shows it with no signal) */
   usageId:"paddock:usageId",          /* random anonymous device number for the usage counts (js/usage.js); never linked to an account */
   firstSeen:"paddock:firstSeen",      /* the first day this phone opened the app (YYYY-MM-DD, its own calendar): early users get the first paid year free (Dec 17 2026); also sent to the account (js/account.js, supabase/first_seen.sql) */
+  earlyNudge:"paddock:earlyNudge",   /* when the Home "your first year free, sign in" card was last closed (ms); it comes back after 10 days (js/account.js) */
   firstSeenSent:"paddock:firstSeenSent", /* "<account id>|<date>" last sent to the server, so it is sent once per account and date */
   usageOff:"paddock:usageOff",        /* "1" = do not send anonymous usage counts (Settings > Your data) */
   checkinPush:"paddock:checkinPush",  /* "0" = no push when a friend checks in (the server also keeps the choice: profiles.checkin_push) */

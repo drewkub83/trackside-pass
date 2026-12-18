@@ -1023,7 +1023,7 @@ html.swiping *,html.swiping *::before,html.swiping *::after{-webkit-backdrop-fil
 .fpHead{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.fpHead b{font-size:16px}.fpHead span{font-size:13px;color:var(--ink-2)}
 .fpCls{margin:8px 0 2px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-2)}
 .fpPick{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14.5px}.fpPick .hit{color:var(--accent);font-weight:600}
-#recapCard{padding:0 22px}
+#recapCard,#earlyCard{padding:0 22px}
 .rcBanner{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:10px 0 0;padding:14px 16px;border-radius:22px;border:1px solid var(--glass-edge);box-shadow:var(--shadow);color:var(--ink);font:inherit;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--paper)),var(--glass))}
 .rcYr{flex:none;font-size:30px;font-weight:700;letter-spacing:-.5px;color:var(--accent);line-height:1}
 .rcTx{flex:1;min-width:0;display:block}.rcTx i{display:block;font-style:normal;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-2)}
@@ -1850,8 +1850,8 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 /* one space between stacked tiles everywhere (Dec 8 2026): --tile. Home's cards used to sit 0 to 16 px apart with different side insets. Pit Board's and Editorial's flat rows are separated by hairlines, not gaps, so they keep their own. */
 :root{--tile:12px}
 #home .hero{margin-bottom:0}
-#home>:is(#storylines,#wkRecap,#season,#recapCard):not(:empty){margin-top:var(--tile);margin-bottom:0}
-:root:not([data-style="editorial"]) #home>:is(#wkRecap,#recapCard):not(:empty){padding-left:14px;padding-right:14px}
+#home>:is(#storylines,#wkRecap,#season,#recapCard,#earlyCard):not(:empty){margin-top:var(--tile);margin-bottom:0}
+:root:not([data-style="editorial"]) #home>:is(#wkRecap,#recapCard,#earlyCard):not(:empty){padding-left:14px;padding-right:14px}
 #home .heroRecap{margin-top:var(--tile)}
 #recapCard .rcBanner{margin-top:0}
 :root:not([data-style="board"]):not([data-style="editorial"]) .hubCard{margin-bottom:var(--tile)}
@@ -1982,3 +1982,13 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .sstar::after,.wtRegion::after,.srcLink::after,a[onclick*="openPoints"]::after{content:"";position:absolute;inset:-6px}
 .sstar::after{inset:-4px}
 .srcLink::after,a[onclick*="openPoints"]::after{inset:-14px -8px}
+
+/* the free-year sign-in nudge on Home (js/account.js earlyRender, Dec 17 2026): the "Your year" banner's look, with a close button */
+#earlyCard:empty{display:none}
+.earlyWrap{position:relative}
+.earlyWrap .rcBanner{margin:0;padding-right:48px}
+.earlyIc{display:grid;place-items:center;width:44px;height:44px}
+.earlyIc svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.earlyX{position:absolute;top:4px;right:4px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink-2);border-radius:50%;cursor:pointer}
+.earlyX svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.earlyNote{border-left:3px solid var(--accent);padding-left:10px}

@@ -137,6 +137,7 @@ function acctRender() {
          ${acctMsg()}${acctBtn("Sign in", "acctCode()")}${acctBtn("Use a different email", "acct.step='email';acct.msg='';acctRender()", "quiet")}`
       : `<h3 class="acH">Play against your friends</h3><p class="plRules">An account keeps your picks and points safe, scores them from the official results, and puts you on the leaderboards. No password: we email you a code. Your email is never shown to anyone.</p>
          <input class="acIn" id="acEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${sbEsc(acct.email)}" onkeydown="if(event.key==='Enter')acctEmail()">
+         ${earlyOn() ? `<p class="plRules earlyNote"><b>Early supporters:</b> ${EARLY_LINE}</p>` : ""}
          ${acctMsg()}${acctBtn("Email me a code", "acctEmail()")}<p class="plRules fine">By signing in you accept the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>. The game works without an account too.</p>`;
   } else if (!acct.profile) {
     h = `<h3 class="acH">Choose your name</h3><p class="plRules">This is what friends and the leaderboard show: 3 to 20 letters, numbers, spaces, dots, dashes or underscores. Not your email.</p>
@@ -517,6 +518,7 @@ function acctHomeRefresh() {
     if (rs) { const st = recapStats(ppLoad(), rs.year), n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`; line = st.weekends ? `${n(st.tracks.length, "track")} · ${n(st.weekends, "race weekend")} · ${n(st.badges, "badge")}` : "Check in at a race weekend to start yours."; }
     rc.innerHTML = rs ? `<button class="rcBanner" onclick="openRecap()"><span class="rcYr">${rs.year}</span><span class="rcTx"><i>${rs.done ? "Your year is in" : "Your year so far"}</i><b>${rs.done ? "Your " + rs.year + " recap" : "Your " + rs.year + " at the track"}</b><small>${sbEsc(line)}</small></span><span class="rcGo">${rs.done ? "See it" : "Peek"}</span></button>` : "";
   }
+  earlyRender();
   const signed = sbOn() && !!sbSession(), t = document.getElementById("acctTab");
   if (typeof syncHomeTabs === "function") { const on = document.querySelector(".screen.on"); syncHomeTabs(on ? on.id : "home"); }
   if (!t) return;
@@ -535,6 +537,20 @@ async function acctSettingsRender() {
   box.innerHTML = `<div><b>Friend notifications</b><small>${signed ? "A notification when someone sends you a friend request or accepts yours." : "Sign in from the Account tab to get notifications about friend requests."}${st === "denied" ? " They are blocked: allow notifications for Trackside Pass in your phone's Settings." : ""}</small></div>${signed ? `<button class="sw${st === "on" ? " on" : ""}" role="switch" aria-checked="${st === "on"}" aria-label="Friend notifications" onclick="acctSettingsPush(${st !== "on"})"><i></i></button>` : ""}`;
 }
 async function acctSettingsPush(on) { await acctPushToggle(on); acctSettingsRender(); }
+
+/* ---- the free-year sign-in nudge (Dec 17 2026): until EARLY_UNTIL, a signed-out person sees a Home card and a line on the sign-in form.
+   The app becomes a subscription after the Rolex 24; whoever used it before gets the first year free, and an account is how
+   Android and the website remember that (iPhone also has Apple's record). Closing the card hides it for 10 days. */
+const EARLY_UNTIL = "2027-02-01";
+const earlyOn = () => sbOn() && !sbSession() && new Date().toLocaleDateString("en-CA") < EARLY_UNTIL;
+const EARLY_LINE = "Trackside Pass becomes a subscription after the Rolex 24. Sign in before then and your first year is free.";
+function earlyRender() {
+  const el = document.getElementById("earlyCard"); if (!el) return;
+  let shut = 0; try { shut = +localStorage.getItem(K.earlyNudge) || 0; } catch (e) {}
+  if (!earlyOn() || Date.now() - shut < 10 * 864e5) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="earlyWrap"><button class="rcBanner earlyBtn" onclick="homeTab('account')"><span class="rcYr earlyIc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8.5a2 2 0 0 0 0 7V19h18v-3.5a2 2 0 0 0 0-7V5H3z"/><path d="M14 5v2.5M14 10.8v2.4M14 16.5V19"/></svg></span><span class="rcTx"><i>For early supporters</i><b>Your first year free</b><small>${EARLY_LINE}</small></span></button><button class="earlyX" aria-label="Not now" onclick="earlyClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+}
+function earlyClose() { try { localStorage.setItem(K.earlyNudge, String(Date.now())); } catch (e) {} earlyRender(); }
 
 /* ---- early users (Dec 17 2026): the first day this phone opened the app goes to the account, which keeps the earliest of all the person's phones.
    The server also keeps the date it first heard of it, which a person cannot backdate. Used later to give early users the first paid year free. */

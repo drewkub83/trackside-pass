@@ -7,5 +7,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LiveSessionPlugin())
         bridge?.registerPluginInstance(VideoCardPlugin())
         bridge?.registerPluginInstance(WalkPlugin())
+        bridge?.registerPluginInstance(AppleSignInPlugin())
     }
 }

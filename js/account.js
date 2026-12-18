@@ -139,8 +139,11 @@ function acctRender() {
          <input class="acIn" id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" onkeydown="if(event.key==='Enter')acctCode()">
          ${acctMsg()}${acctBtn("Sign in", "acctCode()")}${acctBtn("Use a different email", "acct.step='email';acct.msg='';acctRender()", "quiet")}`
       : `<h3 class="acH">Play against your friends</h3><p class="plRules">An account keeps your picks and points safe, scores them from the official results, and puts you on the leaderboards. No password: we email you a code. Your email is never shown to anyone.</p>
-         <input class="acIn" id="acEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${sbEsc(acct.email)}" onkeydown="if(event.key==='Enter')acctEmail()">
          ${earlyOn() ? `<p class="plRules earlyNote"><b>Early supporters:</b> ${EARLY_LINE}</p>` : ""}
+         ${asPlugin() ? `<button class="acApple" onclick="acctApple()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.3-.88-2.32-3.5zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z"/></svg>Sign in with Apple</button>
+         <p class="plRules fine acAppleHint">Already have an account with your email? Use your email below to reach it.</p>
+         <p class="acOr"><span>or use your email</span></p>` : ""}
+         <input class="acIn" id="acEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${sbEsc(acct.email)}" onkeydown="if(event.key==='Enter')acctEmail()">
          ${acctMsg()}${acctBtn("Email me a code", "acctEmail()")}<p class="plRules fine">By signing in you accept the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>. The game works without an account too.</p>`;
   } else if (!acct.profile) {
     h = `<h3 class="acH">Choose your name</h3><p class="plRules">This is what friends and the leaderboard show: 3 to 20 letters, numbers, spaces, dots, dashes or underscores. Not your email.</p>
@@ -183,6 +186,15 @@ async function acctEmail() {
   const v = (document.getElementById("acEmail").value || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { acct.msg = "That does not look like an email address."; return acctRender(); }
   acct.email = v; acct.msg = "Sending…"; acctRender();
   try { await sbSendCode(v); acct.step = "code"; acct.msg = ""; } catch (e) { acct.msg = e.status === 429 ? "Too many tries: wait a minute and try again." : e.message; }
+  acctRender();
+}
+const APPLE_FAIL = "Apple sign-in did not work. Try again, or use your email.";
+async function acctApple() {   // the iPhone app's Sign in with Apple: Apple's sheet, then Supabase; afterwards exactly as after an email code
+  const p = asPlugin(); if (!p) return;
+  let r; try { r = await p.signIn(); } catch (e) { acct.msg = e && (e.code === "canceled" || e.message === "canceled") ? "" : APPLE_FAIL; return acctRender(); }
+  acct.msg = "Checking…"; acctRender();
+  try { await sbApple(r.idToken, r.nonce); acct.msg = ""; acct.step = "email"; await acctLoad(); acctPull(); acctPassportSync(); acctStartPolling(); }
+  catch (e) { acct.msg = APPLE_FAIL; }
   acctRender();
 }
 async function acctCode() {

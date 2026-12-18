@@ -1992,3 +1992,12 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .earlyX{position:absolute;top:4px;right:4px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink-2);border-radius:50%;cursor:pointer}
 .earlyX svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .earlyNote{border-left:3px solid var(--accent);padding-left:10px}
+
+/* Sign in with Apple button (iPhone app only; js/account.js acctApple): Apple's look for web buttons, black on light, white on dark */
+.acApple{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:6px 0 0;border:0;border-radius:14px;background:#000;color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.acApple svg{width:20px;height:20px;fill:currentColor;margin-top:-2px}
+:root[data-theme="dark"] .acApple{background:#fff;color:#000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .acApple{background:#fff;color:#000}}
+.acAppleHint{margin:8px 0 0}
+.acOr{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--ink-2);font-size:13px}
+.acOr::before,.acOr::after{content:"";flex:1;border-top:1px solid var(--glass-edge)}

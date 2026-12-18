@@ -13,10 +13,11 @@ const src = fs.readFileSync(path.join(root, "js/account.js"), "utf8");
 function sandbox({ plugin = null, fetchImpl } = {}) {
   const store = new Map();
   const calls = [];
+  const els = { account: { classList: { contains: c => c === "on" } }, acBody: { innerHTML: "" } };
   const ctx = {
     K: new Proxy({}, { get: (_, k) => "paddock:" + String(k) }),
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
-    document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] },
+    document: { addEventListener() {}, getElementById: id => els[id] || null, querySelector: () => null, querySelectorAll: () => [] },
     window: {}, addEventListener() {}, navigator: {}, location: { search: "", hash: "", hostname: "localhost" },
     console,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
@@ -26,7 +27,9 @@ function sandbox({ plugin = null, fetchImpl } = {}) {
   if (plugin) ctx.Capacitor = { Plugins: { AppleSignIn: plugin } };
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: "account.js" });
-  return { ctx, calls, store };
+  // app-wide helpers outside this feature: no-ops here
+  for (const f of ["acctHubHtml", "acctHomeRefresh", "acctBlockedLoad", "acctPull", "acctPassportSync", "acctStartPolling", "acctRequests", "acctFirstSeen"]) vm.runInContext(`${f} = function(){ return ""; }`, ctx);
+  return { ctx, calls, store, html: () => els.acBody.innerHTML };
 }
 const ok = body => ({ ok: true, status: 200, json: async () => body });
 const fail = (status, body = {}) => ({ ok: false, status, json: async () => body });
@@ -59,6 +62,43 @@ await test("asPlugin is null on the website and the plugin in the iPhone app", a
   eq(vm.runInContext(`asPlugin()`, sandbox({ fetchImpl: async () => ok({}) }).ctx), null, "website");
   const p = { signIn: async () => ({}) };
   eq(vm.runInContext(`asPlugin() !== null`, sandbox({ plugin: p, fetchImpl: async () => ok({}) }).ctx), true, "app");
+});
+
+/* ---- Task 3: the button and the sign-in flow ---- */
+const APPLE_OK = { signIn: async () => ({ idToken: "t", code: "c", nonce: "n" }) };
+const route = (map) => async (url) => { for (const [k, v] of Object.entries(map)) if (url.includes(k)) return typeof v === "function" ? v() : v; return ok(null); };
+await test("the Apple button shows above the email field in the iPhone app", async () => {
+  const sb = sandbox({ plugin: APPLE_OK, fetchImpl: route({}) });
+  vm.runInContext(`acctRender()`, sb.ctx);
+  const h = sb.html(), a = h.indexOf("Sign in with Apple"), e = h.indexOf('id="acEmail"');
+  if (a < 0) throw new Error("no Apple button");
+  if (!(a < e)) throw new Error("Apple button is not above the email field");
+  if (!h.includes("or use your email")) throw new Error("no divider text");
+  if (!h.includes("Already have an account with your email? Use your email below to reach it.")) throw new Error("no existing-account hint");
+});
+await test("no Apple button on the website", async () => {
+  const sb = sandbox({ fetchImpl: route({}) });
+  vm.runInContext(`acctRender()`, sb.ctx);
+  if (sb.html().includes("Sign in with Apple")) throw new Error("button shown without the plugin");
+});
+await test("a new Apple user is signed in and asked to choose a name", async () => {
+  const sb = sandbox({ plugin: APPLE_OK, fetchImpl: route({ "/auth/v1/token": ok(SESSION), "my_profile": ok(null) }) });
+  await vm.runInContext(`acctApple()`, sb.ctx);
+  eq(vm.runInContext(`sbSession().uid`, sb.ctx), "u1", "uid");
+  if (!sb.html().includes("Choose your name")) throw new Error("no name step");
+});
+await test("closing Apple's sheet changes nothing and says nothing", async () => {
+  const p = { signIn: async () => { const e = new Error("canceled"); e.code = "canceled"; throw e; } };
+  const sb = sandbox({ plugin: p, fetchImpl: route({}) });
+  await vm.runInContext(`acctApple()`, sb.ctx);
+  eq(vm.runInContext(`sbSession()`, sb.ctx), null, "session");
+  eq(vm.runInContext(`acct.msg`, sb.ctx), "", "message");
+});
+await test("no signal after Apple's sheet: a clear message and no session", async () => {
+  const sb = sandbox({ plugin: APPLE_OK, fetchImpl: route({ "/auth/v1/token": fail(500) }) });
+  await vm.runInContext(`acctApple()`, sb.ctx);
+  eq(vm.runInContext(`sbSession()`, sb.ctx), null, "session");
+  eq(vm.runInContext(`acct.msg`, sb.ctx), "Apple sign-in did not work. Try again, or use your email.", "message");
 });
 
 if (failed) { console.log(`${failed} failed`); process.exit(1); }

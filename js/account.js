@@ -274,9 +274,20 @@ function acctShare() {
   else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { acct.msg = "Copied. Paste it into a message."; acctRender(); }).catch(() => {});
 }
 async function acctOut() { await sbSignOut(); acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "You are signed out. Your picks stay on this phone.", busy: false, step: "email", email: "", loaded: true }; acctBadge(); acctRender(); }
+async function acctAppleRevoke() {   // before deleting an Apple account: Apple's sheet once more, then the server cancels the Apple sign-in (best effort: never blocks the deletion)
+  const p = asPlugin(); if (!p) return;
+  try {
+    const t = await sbToken(); if (!t) return;
+    const u = await sbJson("/auth/v1/user", { headers: { apikey: SB.key, Authorization: "Bearer " + t } });
+    if (!(u && u.identities || []).some(i => i.provider === "apple")) return;
+    const r = await p.authorize();
+    await sbJson("/functions/v1/apple-revoke", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ code: r.code }) });
+  } catch (e) {}
+}
 async function acctDelete() {
   if (!confirm("Delete your account? Your profile, picks and friendships are removed from the server for good. Picks on this phone stay.")) return;
   if (!confirm("This cannot be undone. Delete it?")) return;
+  await acctAppleRevoke();
   await avDeleteMine(); try { await sbRpc("delete_my_account"); } catch (e) { acct.msg = e.message; return acctRender(); }
   await sbSignOut(); acct = { profile: null, friends: [], msg: "Your account was deleted.", busy: false, step: "email", email: "", loaded: true }; acctRender(); acctSettingsRender(); acctHomeRefresh(); if (typeof toast === "function") toast("Your account was deleted.");
 }

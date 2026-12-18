@@ -28,6 +28,8 @@ function sandbox({ plugin = null, fetchImpl } = {}) {
   vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: "account.js" });
   // app-wide helpers outside this feature: no-ops here
+  ctx.confirm = () => true; ctx.toast = () => {}; ctx.acctSettingsRender = () => {};
+  vm.runInContext(`avDeleteMine = async function(){}`, ctx);
   for (const f of ["acctHubHtml", "acctHomeRefresh", "acctBlockedLoad", "acctPull", "acctPassportSync", "acctStartPolling", "acctRequests", "acctFirstSeen"]) vm.runInContext(`${f} = function(){ return ""; }`, ctx);
   return { ctx, calls, store, html: () => els.acBody.innerHTML };
 }
@@ -99,6 +101,35 @@ await test("no signal after Apple's sheet: a clear message and no session", asyn
   await vm.runInContext(`acctApple()`, sb.ctx);
   eq(vm.runInContext(`sbSession()`, sb.ctx), null, "session");
   eq(vm.runInContext(`acct.msg`, sb.ctx), "Apple sign-in did not work. Try again, or use your email.", "message");
+});
+
+/* ---- Task 4: deleting an account cancels Sign in with Apple ---- */
+function deleting({ provider = "apple", authorize = async () => ({ code: "c9" }) } = {}) {
+  const order = [];
+  const p = { signIn: async () => ({}), authorize: async () => { order.push("authorize"); return authorize(); } };
+  const sb = sandbox({ plugin: p, fetchImpl: async (url) => {
+    if (url.endsWith("/auth/v1/user")) return ok({ id: "u1", identities: [{ provider }] });
+    if (url.includes("/functions/v1/apple-revoke")) { order.push("revoke"); return ok({ revoked: true }); }
+    if (url.includes("/rpc/delete_my_account")) { order.push("delete"); return ok(null); }
+    return ok(null);
+  } });
+  sb.store.set("paddock:session", JSON.stringify({ access_token: "a", refresh_token: "r", expires_at: 9999999999, uid: "u1" }));
+  return { sb, order };
+}
+await test("deleting an Apple account asks Apple, revokes, then deletes", async () => {
+  const { sb, order } = deleting();
+  await vm.runInContext(`acctDelete()`, sb.ctx);
+  eq(order, ["authorize", "revoke", "delete"], "order");
+});
+await test("closing the second Apple sheet still deletes the account", async () => {
+  const { sb, order } = deleting({ authorize: async () => { const e = new Error("canceled"); e.code = "canceled"; throw e; } });
+  await vm.runInContext(`acctDelete()`, sb.ctx);
+  eq(order, ["authorize", "delete"], "order");
+});
+await test("an email account is deleted without Apple's sheet", async () => {
+  const { sb, order } = deleting({ provider: "email" });
+  await vm.runInContext(`acctDelete()`, sb.ctx);
+  eq(order, ["delete"], "order");
 });
 
 if (failed) { console.log(`${failed} failed`); process.exit(1); }

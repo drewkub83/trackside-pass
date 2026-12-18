@@ -43,7 +43,7 @@ function hintSet(p) { try { if (p) localStorage.setItem(K.acctHint, JSON.stringi
 async function acctLoad() {
   if (!sbOn() || !sbSession()) { acct.profile = null; acct.friends = []; acct.loaded = true; return; }
   acct.profile = hintGet(); acct.loaded = true;
-  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; if (acct.profile) await acctRequests(); if (acct.profile && typeof lgTryJoin === "function") setTimeout(lgTryJoin, 0); if (acct.profile && typeof sgTryFriend === "function") setTimeout(sgTryFriend, 0); }
+  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; if (acct.profile) await acctRequests(); if (acct.profile) setTimeout(acctFirstSeen, 0); if (acct.profile && typeof lgTryJoin === "function") setTimeout(lgTryJoin, 0); if (acct.profile && typeof sgTryFriend === "function") setTimeout(sgTryFriend, 0); }
   catch (e) { acct.msg = e.status ? e.message : "Offline: showing what was saved on this phone."; }
 }
 
@@ -536,6 +536,20 @@ async function acctSettingsRender() {
 }
 async function acctSettingsPush(on) { await acctPushToggle(on); acctSettingsRender(); }
 
+/* ---- early users (Dec 17 2026): the first day this phone opened the app goes to the account, which keeps the earliest of all the person's phones.
+   The server also keeps the date it first heard of it, which a person cannot backdate. Used later to give early users the first paid year free. */
+async function acctFirstSeen() {
+  if (!sbOn() || !sbSession()) return;
+  let day = ""; try { day = localStorage.getItem(K.firstSeen) || ""; } catch (e) {} if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  const s = sbSession(), uid = (s && s.uid) || "", key = uid + "|" + day;
+  try { if (localStorage.getItem(K.firstSeenSent) === key) return; } catch (e) {}
+  try {
+    const kept = await sbRpc("note_first_seen", { p_day: day });
+    if (typeof kept === "string" && /^\d{4}-\d{2}-\d{2}$/.test(kept) && kept < day) { day = kept; localStorage.setItem(K.firstSeen, kept); }   // an earlier phone of the same person wins
+    localStorage.setItem(K.firstSeenSent, uid + "|" + day);
+  } catch (e) {}   // offline, or the SQL not run yet: tried again at the next start
+}
+
 /* the app calls these from its own screens */
 /* a phone that already said yes to notifications keeps its token fresh at every start */
-document.addEventListener("DOMContentLoaded", () => { acctHomeRefresh(); if (sbOn() && sbSession()) { setTimeout(acctPull, 1500); setTimeout(acctPassportSync, 4500); setTimeout(() => acctPoll(true), 2500); acctStartPolling(); if (!localStorage.getItem(K.pushOff)) setTimeout(() => pushOn(false), 3500); } });
+document.addEventListener("DOMContentLoaded", () => { acctHomeRefresh(); if (sbOn() && sbSession()) { setTimeout(acctFirstSeen, 6000); setTimeout(acctPull, 1500); setTimeout(acctPassportSync, 4500); setTimeout(() => acctPoll(true), 2500); acctStartPolling(); if (!localStorage.getItem(K.pushOff)) setTimeout(() => pushOn(false), 3500); } });

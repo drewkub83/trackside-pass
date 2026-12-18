@@ -42,6 +42,8 @@ const K={
   recapSeen:"paddock:recapSeen",      /* weekend points recaps already shown (game keys), so each pops up once */
   sessFeed:"paddock:sessFeed",        /* the last qualifying order / race classification read from a series' results feed (kept so the hub still shows it with no signal) */
   usageId:"paddock:usageId",          /* random anonymous device number for the usage counts (js/usage.js); never linked to an account */
+  firstSeen:"paddock:firstSeen",      /* the first day this phone opened the app (YYYY-MM-DD, its own calendar): early users get the first paid year free (Dec 17 2026); also sent to the account (js/account.js, supabase/first_seen.sql) */
+  firstSeenSent:"paddock:firstSeenSent", /* "<account id>|<date>" last sent to the server, so it is sent once per account and date */
   usageOff:"paddock:usageOff",        /* "1" = do not send anonymous usage counts (Settings > Your data) */
   checkinPush:"paddock:checkinPush",  /* "0" = no push when a friend checks in (the server also keeps the choice: profiles.checkin_push) */
   pickSeries:"paddock:pickSeries",   /* the followed series last sent to the server for the Thursday pick reminder (with the account id) */
@@ -3367,6 +3369,7 @@ function screenInfo(){
   el.textContent=`Screen ${screen.width}×${screen.height} · Window ${innerWidth}×${innerHeight} · Visual ${vv} · Gap ${gapSize()} px\nMode: ${isApp()?"home-screen app":"browser tab"}\nheight 100vh ${probeH("height:100vh")} · dvh ${probeH("height:100dvh")} · lvh ${probeH("height:100lvh")} · svh ${probeH("height:100svh")}\nSafe area top ${sa("safe-area-inset-top")} · bottom ${sa("safe-area-inset-bottom")}`;
 }
 try{ K_RETIRED.forEach(k=>localStorage.removeItem(k)); }catch(e){}
+try{ if(!/^\d{4}-\d{2}-\d{2}$/.test(localStorage.getItem(K.firstSeen)||"")) localStorage.setItem(K.firstSeen,new Date().toLocaleDateString("en-CA")); }catch(e){}   /* first day the app was opened here (early-user free year) */
 const _openSettings=openSettings; openSettings=function(){ _openSettings(); screenInfo(); };
 
 /* offline support: the service worker (sw.js) saves the app on the phone; needs https or localhost */

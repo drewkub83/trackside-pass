@@ -1,6 +1,7 @@
 // Supabase Edge Function "apple-revoke": cancels a person's Sign in with Apple when they delete their account (Apple requires it).
-// The iPhone app shows Apple's sheet once more (AppleSignIn.authorize), sends the fresh one-time code here, then deletes the account itself.
-// This function checks the caller's own sign-in, swaps the code for Apple's refresh token and revokes it at once: no Apple token is ever stored.
+// {action:"store", code}: right after Sign in with Apple the app sends Apple's one-time code; it is swapped for Apple's refresh token, kept in the
+// locked table private.apple_tokens (supabase/apple_tokens.sql) for this user only. {action:"revoke"}: at account deletion the kept token is taken
+// out and revoked at Apple, so deleting needs no second Apple sheet. Every call checks the caller's own sign-in first.
 // Never blocks a deletion: a failure answers 200 {revoked:false, reason}. Deploy with "Verify JWT" OFF: the function checks the caller itself
 // (/auth/v1/user with the app's own apikey), and the gateway's check would refuse the browser's CORS preflight.
 // Secrets (Edge Functions > Secrets): APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 file's text). SUPABASE_URL is provided (SUPABASE_ANON_KEY is only a fallback).
@@ -35,18 +36,40 @@ export async function handle(req: Request, env: Env, f: Fetch): Promise<Response
   if (!/^Bearer \S+$/.test(auth)) return out(401, { error: "Sign in first" });
   const who = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: req.headers.get("apikey") || env.SUPABASE_ANON_KEY || "", Authorization: auth } }).catch(() => null);
   if (!who || !who.ok) return out(401, { error: "Sign in first" });
-  const input = await req.json().catch(() => ({})) as { code?: unknown };
-  if (typeof input.code !== "string" || !input.code) return out(200, { revoked: false, reason: "no code" });
+  const uid = ((await who.json().catch(() => ({}))) as { id?: string }).id;
+  if (!uid) return out(401, { error: "Sign in first" });
+  const input = await req.json().catch(() => ({})) as { action?: unknown; code?: unknown };
+  // the locked table (supabase/apple_tokens.sql), reached with the service role key that Supabase gives every function
+  const rpc = (name: string, args: Record<string, unknown>) => f(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY || "", Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY || ""}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
   try {
+    if (input.action === "revoke") {   // at account deletion: no Apple sheet, the token kept at sign-in is used and forgotten
+      const t = await rpc("apple_token_take", { p_user: uid });
+      const token = t.ok ? await t.json().catch(() => null) as string | null : null;
+      if (!token) return out(200, { revoked: false, reason: "no token" });
+      const v = await f("https://appleid.apple.com/auth/revoke", form({ token, token_type_hint: "refresh_token", client_id: CLIENT_ID, client_secret: await clientSecret(env) }));
+      if (!v.ok) { console.log("apple revoke", v.status); return out(200, { revoked: false, reason: `revoke ${v.status}` }); }
+      return out(200, { revoked: true });
+    }
+    if (typeof input.code !== "string" || !input.code) return out(200, input.action === "store" ? { stored: false, reason: "no code" } : { revoked: false, reason: "no code" });
     const secret = await clientSecret(env);
     const t = await f("https://appleid.apple.com/auth/token", form({ grant_type: "authorization_code", code: input.code, client_id: CLIENT_ID, client_secret: secret }));
     const tj = await t.json().catch(() => ({})) as { refresh_token?: string; error?: string };
-    if (!t.ok || !tj.refresh_token) { console.log("apple token", t.status, tj.error || ""); return out(200, { revoked: false, reason: tj.error || `token ${t.status}` }); }
+    if (!t.ok || !tj.refresh_token) {
+      console.log("apple token", t.status, tj.error || "");
+      const reason = tj.error || `token ${t.status}`;
+      return out(200, input.action === "store" ? { stored: false, reason } : { revoked: false, reason });
+    }
+    if (input.action === "store") {   // at sign-in: keep Apple's token for this user only
+      const k = await rpc("apple_token_put", { p_user: uid, p_token: tj.refresh_token });
+      if (!k.ok) { console.log("apple store", k.status); return out(200, { stored: false, reason: `store ${k.status}` }); }
+      return out(200, { stored: true });
+    }
+    // older app pages: a fresh code at deletion, swapped and revoked at once
     const v = await f("https://appleid.apple.com/auth/revoke", form({ token: tj.refresh_token, token_type_hint: "refresh_token", client_id: CLIENT_ID, client_secret: secret }));
     if (!v.ok) { console.log("apple revoke", v.status); return out(200, { revoked: false, reason: `revoke ${v.status}` }); }
     return out(200, { revoked: true });
   } catch (e) {
-    console.log("apple-revoke", String(e).slice(0, 200)); return out(200, { revoked: false, reason: "error" });
+    console.log("apple-revoke", String(e).slice(0, 200)); return out(200, input.action === "store" ? { stored: false, reason: "error" } : { revoked: false, reason: "error" });
   }
 }
 

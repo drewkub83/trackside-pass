@@ -193,7 +193,7 @@ async function acctApple() {   // the iPhone app's Sign in with Apple: Apple's s
   const p = asPlugin(); if (!p) return;
   let r; try { r = await p.signIn(); } catch (e) { acct.msg = e && (e.code === "canceled" || e.message === "canceled") ? "" : APPLE_FAIL; return acctRender(); }
   acct.msg = "Checking…"; acctRender();
-  try { await sbApple(r.idToken, r.nonce); acct.msg = ""; acct.step = "email"; await acctLoad(); acctPull(); acctPassportSync(); acctStartPolling(); }
+  try { await sbApple(r.idToken, r.nonce); await acctAppleStore(r.code); acct.msg = ""; acct.step = "email"; await acctLoad(); acctPull(); acctPassportSync(); acctStartPolling(); }
   catch (e) { acct.msg = APPLE_FAIL; }
   acctRender();
 }
@@ -274,14 +274,17 @@ function acctShare() {
   else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { acct.msg = "Copied. Paste it into a message."; acctRender(); }).catch(() => {});
 }
 async function acctOut() { await sbSignOut(); acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "You are signed out. Your picks stay on this phone.", busy: false, step: "email", email: "", loaded: true }; acctBadge(); acctRender(); }
-async function acctAppleRevoke() {   // before deleting an Apple account: Apple's sheet once more, then the server cancels the Apple sign-in (best effort: never blocks the deletion)
-  const p = asPlugin(); if (!p) return;
+/* Apple requires that deleting the account also cancels Sign in with Apple. The Apple step happens once, at sign-in: the edge function apple-revoke
+   swaps Apple's one-time code for Apple's token and keeps it in a locked table (supabase/apple_tokens.sql); at deletion it takes it back out and
+   revokes it, so deleting needs no second Apple sheet. Both are best effort and never block signing in or deleting. */
+const appleFn = (t, body) => sbJson("/functions/v1/apple-revoke", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function acctAppleStore(code) { try { const t = await sbToken(); if (t && code) await appleFn(t, { action: "store", code }); } catch (e) {} }
+async function acctAppleRevoke() {
   try {
     const t = await sbToken(); if (!t) return;
     const u = await sbJson("/auth/v1/user", { headers: { apikey: SB.key, Authorization: "Bearer " + t } });
     if (!(u && u.identities || []).some(i => i.provider === "apple")) return;
-    const r = await p.authorize();
-    await sbJson("/functions/v1/apple-revoke", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ code: r.code }) });
+    await appleFn(t, { action: "revoke" });
   } catch (e) {}
 }
 async function acctDelete() {

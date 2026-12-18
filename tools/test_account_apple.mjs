@@ -103,30 +103,46 @@ await test("no signal after Apple's sheet: a clear message and no session", asyn
   eq(vm.runInContext(`acct.msg`, sb.ctx), "Apple sign-in did not work. Try again, or use your email.", "message");
 });
 
-/* ---- Task 4: deleting an account cancels Sign in with Apple ---- */
-function deleting({ provider = "apple", authorize = async () => ({ code: "c9" }) } = {}) {
+/* ---- the Apple step happens once, at sign-in; deleting needs no second Apple sheet ---- */
+await test("signing in with Apple sends Apple's code to be kept for the account", async () => {
+  const sent = [];
+  const sb = sandbox({ plugin: APPLE_OK, fetchImpl: async (url, o) => {
+    if (url.includes("/auth/v1/token")) return ok(SESSION);
+    if (url.includes("/functions/v1/apple-revoke")) { sent.push({ body: JSON.parse(o.body), auth: o.headers.Authorization }); return ok({ stored: true }); }
+    return ok(null);
+  } });
+  await vm.runInContext(`acctApple()`, sb.ctx);
+  eq(sent.length, 1, "store calls"); eq(sent[0].body, { action: "store", code: "c" }, "body"); eq(sent[0].auth, "Bearer a", "signed in as the new user");
+});
+await test("if keeping the code fails, the sign-in still goes through", async () => {
+  const sb = sandbox({ plugin: APPLE_OK, fetchImpl: async (url) => url.includes("/auth/v1/token") ? ok(SESSION) : url.includes("apple-revoke") ? fail(500) : url.includes("my_profile") ? ok(null) : ok(null) });
+  await vm.runInContext(`acctApple()`, sb.ctx);
+  eq(vm.runInContext(`sbSession().uid`, sb.ctx), "u1", "uid");
+  if (!sb.html().includes("Choose your name")) throw new Error("no name step");
+});
+function deleting({ provider = "apple", revoke = () => ok({ revoked: true }) } = {}) {
   const order = [];
-  const p = { signIn: async () => ({}), authorize: async () => { order.push("authorize"); return authorize(); } };
-  const sb = sandbox({ plugin: p, fetchImpl: async (url) => {
+  const p = { signIn: async () => ({}), authorize: async () => { order.push("authorize"); return { code: "x" }; } };
+  const sb = sandbox({ plugin: p, fetchImpl: async (url, o) => {
     if (url.endsWith("/auth/v1/user")) return ok({ id: "u1", identities: [{ provider }] });
-    if (url.includes("/functions/v1/apple-revoke")) { order.push("revoke"); return ok({ revoked: true }); }
+    if (url.includes("/functions/v1/apple-revoke")) { order.push("revoke:" + JSON.parse(o.body).action); return revoke(); }
     if (url.includes("/rpc/delete_my_account")) { order.push("delete"); return ok(null); }
     return ok(null);
   } });
   sb.store.set("paddock:session", JSON.stringify({ access_token: "a", refresh_token: "r", expires_at: 9999999999, uid: "u1" }));
   return { sb, order };
 }
-await test("deleting an Apple account asks Apple, revokes, then deletes", async () => {
+await test("deleting an Apple account cancels the Apple sign-in, then deletes, with no Apple sheet", async () => {
   const { sb, order } = deleting();
   await vm.runInContext(`acctDelete()`, sb.ctx);
-  eq(order, ["authorize", "revoke", "delete"], "order");
+  eq(order, ["revoke:revoke", "delete"], "order");
 });
-await test("closing the second Apple sheet still deletes the account", async () => {
-  const { sb, order } = deleting({ authorize: async () => { const e = new Error("canceled"); e.code = "canceled"; throw e; } });
+await test("if the cancel fails, the account is still deleted", async () => {
+  const { sb, order } = deleting({ revoke: () => fail(500) });
   await vm.runInContext(`acctDelete()`, sb.ctx);
-  eq(order, ["authorize", "delete"], "order");
+  eq(order, ["revoke:revoke", "delete"], "order");
 });
-await test("an email account is deleted without Apple's sheet", async () => {
+await test("an email account is deleted without any Apple step", async () => {
   const { sb, order } = deleting({ provider: "email" });
   await vm.runInContext(`acctDelete()`, sb.ctx);
   eq(order, ["delete"], "order");

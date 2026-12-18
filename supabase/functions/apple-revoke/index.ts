@@ -14,7 +14,9 @@ const b64u = (b: ArrayBuffer | Uint8Array | string) => {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 const pem = (p: string) => Uint8Array.from(atob(p.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
-const out = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+// the app's page (tracksidepass.com) calls this from the browser, so every answer needs CORS headers and the preflight (OPTIONS) must be answered
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const out = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 async function clientSecret(env: Env): Promise<string> {
   const key = await crypto.subtle.importKey("pkcs8", pem(env.APPLE_PRIVATE_KEY || ""), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
@@ -27,6 +29,7 @@ async function clientSecret(env: Env): Promise<string> {
 const form = (o: Record<string, string>) => ({ method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
 
 export async function handle(req: Request, env: Env, f: Fetch): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: CORS });
   const auth = req.headers.get("Authorization") || "";
   if (!/^Bearer \S+$/.test(auth)) return out(401, { error: "Sign in first" });
   const who = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || "", Authorization: auth } }).catch(() => null);

@@ -64,5 +64,19 @@ await test("no code in the body: 200 with revoked false", async () => {
   eq(r.status, 200, "status"); eq((await r.json()).revoked, false, "revoked");
 });
 
+await test("the browser's preflight (OPTIONS) is answered with CORS headers", async () => {
+  const a = apple(); const r = await handle(new Request("https://fn.test/apple-revoke", { method: "OPTIONS", headers: { Origin: "https://tracksidepass.com" } }), ENV, a.f);
+  eq(r.status, 200, "status");
+  if (!/authorization/i.test(r.headers.get("Access-Control-Allow-Headers") || "")) throw new Error("no Allow-Headers with authorization");
+  if (!r.headers.get("Access-Control-Allow-Origin")) throw new Error("no Allow-Origin");
+  eq(a.seen.length, 0, "no calls");
+});
+await test("every answer carries Access-Control-Allow-Origin", async () => {
+  for (const [rq, f] of [[req({ code: "c1" }), apple().f], [req({ code: "c" }, null), apple().f], [req({ code: "old" }), apple({ token: json(400, { error: "invalid_grant" }) }).f]]) {
+    const r = await handle(rq, ENV, f);
+    if (!r.headers.get("Access-Control-Allow-Origin")) throw new Error(`status ${r.status} has no Allow-Origin`);
+  }
+});
+
 if (failed) { console.log(`${failed} failed`); process.exit(1); }
 console.log("all passed");

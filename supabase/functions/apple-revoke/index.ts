@@ -1,8 +1,9 @@
 // Supabase Edge Function "apple-revoke": cancels a person's Sign in with Apple when they delete their account (Apple requires it).
 // The iPhone app shows Apple's sheet once more (AppleSignIn.authorize), sends the fresh one-time code here, then deletes the account itself.
 // This function checks the caller's own sign-in, swaps the code for Apple's refresh token and revokes it at once: no Apple token is ever stored.
-// Never blocks a deletion: a failure answers 200 {revoked:false, reason}. Deploy with "Verify JWT" ON.
-// Secrets (Edge Functions > Secrets): APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 file's text). SUPABASE_URL and SUPABASE_ANON_KEY are provided.
+// Never blocks a deletion: a failure answers 200 {revoked:false, reason}. Deploy with "Verify JWT" OFF: the function checks the caller itself
+// (/auth/v1/user with the app's own apikey), and the gateway's check would refuse the browser's CORS preflight.
+// Secrets (Edge Functions > Secrets): APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 file's text). SUPABASE_URL is provided (SUPABASE_ANON_KEY is only a fallback).
 // Apple's client secret must be ES256 (P-256): that is Apple's protocol, not a choice. Tests: tools/test_apple_revoke.mjs (Node 24 runs this file directly).
 const CLIENT_ID = "com.tracksidepass.app";
 type Env = Record<string, string | undefined>;
@@ -32,7 +33,7 @@ export async function handle(req: Request, env: Env, f: Fetch): Promise<Response
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: CORS });
   const auth = req.headers.get("Authorization") || "";
   if (!/^Bearer \S+$/.test(auth)) return out(401, { error: "Sign in first" });
-  const who = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_ANON_KEY || "", Authorization: auth } }).catch(() => null);
+  const who = await f(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: req.headers.get("apikey") || env.SUPABASE_ANON_KEY || "", Authorization: auth } }).catch(() => null);
   if (!who || !who.ok) return out(401, { error: "Sign in first" });
   const input = await req.json().catch(() => ({})) as { code?: unknown };
   if (typeof input.code !== "string" || !input.code) return out(200, { revoked: false, reason: "no code" });

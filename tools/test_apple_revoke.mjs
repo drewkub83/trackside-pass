@@ -78,5 +78,11 @@ await test("every answer carries Access-Control-Allow-Origin", async () => {
   }
 });
 
+await test("the sign-in check uses the caller's own apikey", async () => {
+  const a = apple(); const r0 = new Request("https://fn.test/apple-revoke", { method: "POST", headers: { Authorization: "Bearer usertoken", apikey: "sb_publishable_x", "Content-Type": "application/json" }, body: JSON.stringify({ code: "c1" }) });
+  await handle(r0, ENV, a.f);
+  eq(new Headers(a.seen.find(x => x.url.endsWith("/auth/v1/user")).init.headers).get("apikey"), "sb_publishable_x", "apikey");
+});
+
 if (failed) { console.log(`${failed} failed`); process.exit(1); }
 console.log("all passed");

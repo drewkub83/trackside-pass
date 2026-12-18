@@ -33,6 +33,9 @@ async function sbRpc(name, args) {
 }
 const sbSendCode = email => sbJson("/auth/v1/otp", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ email, create_user: true }) });
 async function sbVerify(email, token) { const j = await sbJson("/auth/v1/verify", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ type: "email", email, token }) }); sbStore(sbShape(j)); return j; }
+/* Sign in with Apple (iPhone app only): the AppleSignIn plugin returns Apple's ID token and the raw nonce, Supabase checks both (plan 2026-12-17) */
+const asPlugin = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AppleSignIn) || null;
+async function sbApple(idToken, nonce) { const j = await sbJson("/auth/v1/token?grant_type=id_token", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ provider: "apple", id_token: idToken, nonce }) }); sbStore(sbShape(j)); return j; }
 async function sbSignOut() { const s = sbSession(); try { const t = localStorage.getItem(K.pushToken); if (t && s) await sbRpc("unregister_push_token", { p_token: t }); } catch (e) {}   // this phone stops getting this account's pushes
   sbStore(null); try { localStorage.removeItem(K.acctHint); } catch (e) {} if (s) fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + s.access_token } }).catch(() => {}); }
 

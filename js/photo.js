@@ -165,6 +165,8 @@ function renderPhoto(){
   const ss=sessionsOf(cur).filter(s=>s.d===photoDay), lit=[];
   ss.forEach(s=>{ let gold=false, dark=false; for(let t=+s.start;t<+s.end;t+=600000){ const el=sunPos(t,lat,lon).el; if(el<-4) dark=true; else if(el<6) gold=true; }
     if(gold||dark) lit.push(`<div class="phRow"><b>${fmtTime(s.start,cur.tz)}</b><span>${esc(s.n)}</span><i>${[gold?"Golden light":"",dark?"After dark":""].filter(Boolean).join(" · ")}</i></div>`); });
+  /* Dec 19 2026: mark the light that has a session in it */
+  const busy=(a,b)=>a&&b&&ss.some(x=>+x.start<b&&+x.end>a), tag=(a,b)=>busy(a,b)?` class="phHot"`:"", em=(a,b)=>busy(a,b)?`<em>on track</em>`:"";
   const whens=[["am","Morning gold",L.rise&&L.rise+30*60000],["noon","Midday",L.noon],["pm","Evening gold",L.set&&L.set-30*60000]];
   if(photoDay===today) whens.unshift(["now","Now",Date.now()]);
   if(!whens.some(w=>w[0]===photoWhen)) photoWhen="pm";
@@ -172,12 +174,12 @@ function renderPhoto(){
   const spots=photoSpots().map(c=>({...c,s:photoSpot(c.p)})).filter(c=>c.s);
   box.innerHTML=
     (days.length>1?`<div class="seg phSeg">${segHtml(photoDay,days.map(d=>[d,new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})]),"setPhotoDay")}</div>`:"")
-    +`<div class="section"><h3>Light · ${photoDayName(photoDay)}</h3><button class="btn quiet phLightBtn" onclick="photoLightMode()">See the light on the map</button><dl class="phLight"><div><dt>Sunrise</dt><dd>${at(L.rise)}</dd></div><div><dt>Morning golden hour</dt><dd>${span(L.rise,L.goldAmEnd)}</dd></div><div><dt>Evening golden hour</dt><dd>${span(L.goldPm,L.set)}</dd></div><div><dt>Sunset</dt><dd>${at(L.set)}</dd></div><div><dt>Blue hour</dt><dd>${span(L.set,L.blueEnd)}</dd></div></dl></div>`
+    +`<div class="section"><div class="phHead"><h3>Light · ${photoDayName(photoDay)}</h3><button class="phMapLink" onclick="photoLightMode()">On the map ›</button></div><dl class="phLight"><div><dt>Sunrise</dt><dd>${at(L.rise)}</dd></div><div${tag(L.rise,L.goldAmEnd)}><dt>Morning golden hour${em(L.rise,L.goldAmEnd)}</dt><dd>${span(L.rise,L.goldAmEnd)}</dd></div><div${tag(L.goldPm,L.set)}><dt>Evening golden hour${em(L.goldPm,L.set)}</dt><dd>${span(L.goldPm,L.set)}</dd></div><div><dt>Sunset</dt><dd>${at(L.set)}</dd></div><div${tag(L.set,L.blueEnd)}><dt>Blue hour${em(L.set,L.blueEnd)}</dt><dd>${span(L.set,L.blueEnd)}</dd></div></dl></div>`
     +`<div class="section"><h3>On track in that light</h3>${lit.join("")||`<p class="fine">${ss.length?"No session runs in golden light or after dark this day.":"No timetable yet for this day."}</p>`}</div>`
     +photoMomentsHtml()
     +photoPlanHtml()
-    +`<div class="section"><h3>Viewing spots</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
-      +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your ${PHOTO_KINDS[photoWhen].toLowerCase()} plan for ${esc(photoDayName(photoDay))}.`}</p>`
+    +`<div class="section"><h3>Viewing spots${photoWhen==="now"?" · now":" · "+PHOTO_KINDS[photoWhen].toLowerCase()}</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
+      +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your plan for ${esc(photoDayName(photoDay))}.`}</p>`
       +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small class="phDesc">${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
       +`<p class="fine">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:`<p class="fine">No viewing spots are mapped here yet.</p>`}</div>`;
 }

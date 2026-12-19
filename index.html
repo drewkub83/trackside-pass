@@ -70,7 +70,7 @@ html.noboot #boot{display:none}
   <div class="sect">Your passport</div>
   <ul class="list">
     <li><button class="track-row series" onclick="openPassport()"><span class="tile pp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span>
-      <div><h2>Passport</h2><div class="meta" id="ppMeta">Stamps and badges from race weekends</div></div>
+      <div><h2 id="ppTitle">Passport</h2><div class="meta" id="ppMeta">Stamps and badges from race weekends</div></div>
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>
   </ul>
 </section>
@@ -215,14 +215,18 @@ html.noboot #boot{display:none}
   <section class="sgrp" id="sg6">
     <button class="sgh" aria-controls="sgb6" onclick="openSettingsGroup(6)"><span><b>Photo</b><small>Photo tab and photo nudges</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="sgb" id="sgb6">
-      <div class="auto"><div><b>Photographer tab</b><small>Adds a Photo tab to track pages: golden hour, sessions in good light, and where the sun is at each viewing spot.</small></div>
+      <div class="auto"><div><b>Photographer tab</b><small>Golden hour, sessions in good light, and the sun at each viewing spot.</small></div>
     <button class="sw" id="photoSw" role="switch" aria-checked="false" aria-label="Photographer tab" onclick="togglePhoto()"><i></i></button></div>
       <div id="photoNudgeRows" hidden>
-      <div class="auto"><div><b>Golden hour nudges</b><small>Before the light starts at the viewing spots you add to your photo plan.</small></div>
+      <div class="setHead">Nudges</div>
+      <div class="setGroup">
+      <div class="auto"><div><b>Golden hour</b><small>Before the light starts at spots in your plan.</small></div>
     <button class="sw" id="photoLightSw" role="switch" aria-checked="true" aria-label="Golden hour nudges" onclick="togglePhotoNudge('light')"><i></i></button></div>
-      <div class="auto"><div><b>Moment nudges</b><small>Before a race start, finish, fireworks or parade you ask to be told about.</small></div>
+      <div class="auto"><div><b>Moments</b><small>Race start, finish, fireworks, parade.</small></div>
     <button class="sw" id="photoMomentSw" role="switch" aria-checked="true" aria-label="Moment nudges" onclick="togglePhotoNudge('moment')"><i></i></button></div>
-      <div class="appear" id="photoLeadRow"><b>How early</b><div class="seg" id="photoLeadSeg"></div><small>Photo nudges only come for things you add on a track's Photo tab, and only in the iPhone app.</small></div>
+      <div class="appear" id="photoLeadRow"><b>How early</b><div class="seg" id="photoLeadSeg"></div></div>
+      </div>
+      <p class="setFoot">Only for things you add on a track's Photo tab, and only in the iPhone app.</p>
       </div>
     </div>
   </section>

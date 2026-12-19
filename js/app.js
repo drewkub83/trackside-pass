@@ -198,6 +198,7 @@ async function scheduleStarAlerts(ask){
   await LN.schedule({notifications:out.slice(0,40).map(({t,s},i)=>({id:STAR_ID_BASE+i,...starCopy(t,s,leadMin),sound:"racecar.caf",schedule:{at:new Date(s.start.getTime()-lead)}}))});
 }
 function hubToggleGoing(){ const fo=focusAt(cur); if(!fo) return; const on=!isGoing(cur,fo.first); setGoing(cur,fo.first,on); renderHub(); renderHero(); toast(on?`You're going: ${cur.short}`:"Removed from your races"); }
+function heroToggleGoing(tid,d){ const t=TRACKS.find(x=>x.id===tid), e=t&&t.events.find(x=>x.d===d); if(!e) return; const on=!isGoing(t,e); setGoing(t,e,on); renderHero(); toast(on?`You're going: ${t.short}`:"Removed from your races"); }
 function nextGoing(skip){ const out=[]; TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(isGoing(t,e)&&!eventDone(t,e)&&!(skip&&skip.has(t.id+"|"+e.d))) out.push({t,e}); })); return out.sort((a,b)=>a.e.d.localeCompare(b.e.d))[0]||null; }
 /* race week: a one-time celebration banner, the first time the app is opened during the week of a
    race you've marked "going" -- from 7 days before it starts through its last day. Shown once per
@@ -311,11 +312,12 @@ function renderHero(){
   if(!c){ el.innerHTML=""; return; }
   const {t,e}=c, today=localToday(), on=e.d<=today, n=daysBetween(today,e.d), day=Math.min(e.t||1,daysBetween(e.d,today)+1), own=CHAMPS.filter(c=>inChamp(c,e)), cs=own.length&&own.every(c=>c.optIn)?own:champsAt(t,e), who=cs.map(x=>x.name).join(" + ")||e.s;
   document.documentElement.dataset.wk=(cs[0]||{}).id||"";   /* the series colour of the weekend on screen (Pit Board style) */
-  el.innerHTML=`<button class="hero" data-s="${(cs[0]||{}).id||""}" onclick="openTrack('${t.id}','home')">
+  const goRow=on||at?"":(()=>{ const yes=isGoing(t,e); return `<div class="heroGo"><span>${yes?"You're going to this one.":"Going to this one?"}</span><button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button></div>`; })();
+  el.innerHTML=`<div class="hero" role="button" tabindex="0" data-s="${(cs[0]||{}).id||""}" onclick="openTrack('${t.id}','home')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openTrack('${t.id}','home')}">
     <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
-    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}</button>`+(wkr.length?recapTilesHtml(wkr):"");
+    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}${goRow}</div>`+(wkr.length?recapTilesHtml(wkr):"");
 }
 /* "Your series, next up": a card for each followed series whose next race is within SEASON_CARD_DAYS (or on now): the race,
    a season opener/finale tag, and -- only while the NEXT race is in the same season as the last result -- who won last
@@ -1850,6 +1852,15 @@ function hubWeatherCard(){
   }
   return wxHtml;
 }
+/* the bottom line of the Next on track card: the weather now (tap for the forecast) and, before the weekend, "I'm going" */
+function hubSessionFoot(){
+  let w="";
+  if(wx&&wx.data&&wx.data.current){ const c=wx.data.current, ro=rainOutlook(), wet=ro&&(ro.state==="now"||(ro.state==="soon"&&ro.mins<=60));
+    w=`<button class="hubFootWx${wet?" wet":""}" onclick="event.stopPropagation();openWeather()" aria-label="Weather and forecast">${wxIcon(c.weather_code,c.is_day)}<span>${tv(c.temperature_2m)}° ${esc(wxInfo(c.weather_code)[0].toLowerCase())}${wet&&ro.text?" · ☔ "+esc(ro.text.replace(/\.$/,"")):""}</span></button>`; }
+  const fq=focusAt(cur), aw=fq?daysBetween(localToday(),fq.d):-1;
+  let g=""; if(fq&&aw>0){ const yes=isGoing(cur,fq.first); g=`<button class="hubGoPill${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();hubToggleGoing()">${yes?"Going ✓":"I'm going"}</button>`; }
+  return w||g?`<div class="hubFoot">${w||"<span></span>"}${g}</div>`:"";
+}
 function hubActionTiles(){
   const spot=getSpot();
   const hasKind=k=>cur.pois.some(p=>p.k===k&&!p.del);
@@ -1858,9 +1869,8 @@ function hubActionTiles(){
     <button data-m="rest"${mode==="rest"?' class="on"':""} onclick="leaveHub();toggleMode('rest')"><svg viewBox="0 0 24 24" class="wc"><circle cx="7" cy="4.5" r="2"/><path d="M4.5 8h5v6H8.4v6H5.6v-6H4.5z"/><circle cx="17" cy="4.5" r="2"/><path d="M15 8h4l2 6h-1.7l.3 6h-5.2l.3-6H13z"/><path d="M12 3v18" stroke-width="1"/></svg>Restrooms</button>
     ${tile("leaveHub();toggleMode('food')",'<path d="M4 11h16M5 11a7 7 0 0 1 14 0M3 15h18M6 15v3h12v-3"/>',"Food")}
     ${hasKind("merch")?tile("leaveHub();toggleMode('merch')",'<path d="M8.5 3L3 6l2 4.5 2.5-1V21h9V9.5l2.5 1L21 6l-5.5-3q-1.5 2-3.5 2T8.5 3z"/>',"Merch"):""}
-    ${hasKind("view")?tile("leaveHub();toggleMode('view')",'<path d="M2 12c3.2-6 16.8-6 20 0-3.2 6-16.8 6-20 0z"/><circle cx="12" cy="12" r="3"/>',"Best views"):""}
-    ${tile(spot?"leaveHub();routeToSpot()":"leaveHub();saveSpot()",'<path d="M6 21V4M6 5h11l-2.6 4 2.6 4H6"/>',spot?"My spot":"Save my spot")}
-    ${tile("leaveHub()",'<path d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4m0 13V4m0 0L9 7"/>',"Full map")}
+    ${hasKind("view")?tile("leaveHub();toggleMode('view')",'<path d="M2 12c3.2-6 16.8-6 20 0-3.2 6-16.8 6-20 0z"/><circle cx="12" cy="12" r="3"/>',"Views"):""}
+    ${tile(spot?"leaveHub();routeToSpot()":"leaveHub();saveSpot()",'<path d="M6 21V4M6 5h11l-2.6 4 2.6 4H6"/>',spot?"My spot":"Save spot")}
   </div>`;
   return actionsHtml;
 }
@@ -1922,7 +1932,10 @@ function hubStandingsCard(c){
   let standingsHtml="";
   const std=sid?standingsFor(sid):null;
   if(std){
-    standingsHtml=`<div class="hubCard hubTap" role="button" onclick="openStandings('${std.s}')"><div class="hubCardRow"><h4>Standings</h4>${chev}</div><p class="asof hubAsof">${esc(std.asOf)}</p>${std.classes.map(c=>`<div class="wgroup"><h4>${esc(c.h)}</h4>${c.rows.slice(0,5).map(standingsRowHtml).join("")}</div>`).join("")}</div>`;
+    /* Dec 19 2026: a short table (class or place, name, points or car); the full table and the notes are one tap away */
+    const one=std.classes.length===1, rows=one?std.classes[0].rows.slice(0,3).map(r=>[r.pos+".",r]):std.classes.map(c=>[c.h,(c.rows||[])[0]]).filter(x=>x[1]);
+    const nm=w=>String(w||"").replace(/\s*\(.*\)\s*$/,""), right=r=>r.pts?r.pts+" pts":(String(r.who||"").match(/#\d+/)||[""])[0]||(r.gap&&r.gap.length<=14?r.gap:"");
+    standingsHtml=`<div class="hubCard hubTap" role="button" onclick="openStandings('${std.s}')"><div class="hubCardRow"><h4>Standings</h4><span class="hubOpen">All ›</span></div><p class="asof hubAsof">${esc(std.asOf)}</p><div class="hubStTable">${rows.map(([k,r])=>`<div class="hubStRow"><span>${esc(k)}</span><b>${esc(nm(r.who))}</b><span>${esc(right(r))}</span></div>`).join("")}</div></div>`;
   }
   return standingsHtml;
 }
@@ -2093,7 +2106,7 @@ function hubTimingCard(c){
   else if(live) return "";          /* a series with no timing page we know of is on track: no card, rather than another series' timing */
   else if(timingSr&&timingSr.timing){ timingUrl=timingSr.timing; timingName=timingSr.name; }
   else { const fo=focusAt(cur); const hit=(fo?fo.group:[]).map(e=>TIMING_LINKS.find(x=>x.match.test(e.s||""))).find(Boolean); if(hit){ timingUrl=hit.url; timingName=hit.name; } }
-  const liveTimingHtml=timingUrl?`<div class="hubCard hubTap" role="button" onclick="openLiveTiming('${timingUrl}')"><div class="hubLiveRow">${live?'<span class="hubLiveDot"></span>':""}<h4 style="margin:0">Live timing</h4></div><div class="hubSessionSub" style="margin-top:4px">${esc(timingName)} · ${live?"live now":"opens in an in-app browser"}</div></div>`:"";
+  const liveTimingHtml=timingUrl?`<div class="hubCard hubTap" role="button" onclick="openLiveTiming('${timingUrl}')"><div class="hubLiveRow">${live?'<span class="hubLiveDot"></span>':""}<h4 style="margin:0">Live timing</h4></div><div class="hubCardRow" style="margin-top:4px"><div class="hubSessionSub">${esc(timingName)}${live?" · live now":""}</div><span class="hubOpen">Open ›</span></div></div>`:"";
   return liveTimingHtml;
 }
 function hubBeforeWeekend(c){
@@ -2113,7 +2126,7 @@ function hubBeforeWeekend(c){
 }
 /* ---- the Race Day hub's cards can be moved and hidden: Edit in the hub's top bar. Saved on this phone, the same for every track.
    With no changes and not editing, the cards come out in the default order exactly as before (no wrappers). ---- */
-const HUB_CARDS=[["session","Next on track"],["recap","Weekend recap"],["friends","Friends here"],["quick","I'm going"],["day","Plan your weekend"],["live","Live results"],["results","Results"],["grid","Qualifying order"],["game","Pick your podium"],["strip","Today's sessions"],["wx","Weather"],["timing","Live timing"],["actions","Shortcuts"],["watch","What to watch"],["standings","Standings"],["lastHere","Last time here"],["stream","Watch live"]];
+const HUB_CARDS=[["session","Next on track"],["timing","Live timing"],["actions","Shortcuts"],["recap","Weekend recap"],["friends","Friends here"],["quick","I'm going"],["day","Plan your weekend"],["live","Live results"],["results","Results"],["grid","Qualifying order"],["game","Pick your podium"],["strip","Today's sessions"],["wx","Weather"],["watch","What to watch"],["standings","Standings"],["lastHere","Last time here"],["stream","Watch live"]];
 let hubEditing=false, hubShownIds=[], hubDragging=false;
 function hubLayout(){ try{ const j=JSON.parse(LSget(K.hubLayout,"{}"))||{}; return {order:Array.isArray(j.order)?j.order:[],hidden:Array.isArray(j.hidden)?j.hidden:[]}; }catch(e){ return {order:[],hidden:[]}; } }
 function hubLayoutSave(l){ LSset(K.hubLayout,JSON.stringify(l)); renderHub(); }
@@ -2209,16 +2222,17 @@ function renderHub(){
   const live=currentSession(ss,now), next=ss.find(s=>s.start>now);
   const chev=`<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
   const ctx={ss,now,live,next,chev,liveAll:ss.filter(x=>x.start<=now&&now<x.end&&x.end-now>10*60000)}; sessWant={};
-  const sessionHtml=hubSessionCard(ctx), stripHtml=hubTodayStrip(ctx), wxHtml=hubWeatherCard(), actionsHtml=hubActionTiles();
+  let sessionHtml=hubSessionCard(ctx), wxHtml=hubWeatherCard(); const stripHtml=hubTodayStrip(ctx), actionsHtml=hubActionTiles();
   const fs=hubFocusSeries(ctx); ctx.sid=fs.sid; ctx.fav=fs.fav; document.documentElement.dataset.wk=fs.sid||"";
   const post=hubPostState(ctx); if(post){ updateHubLive(null); body.innerHTML=hubPostHtml(ctx,post); sessEnsure(); return; }
   const watchHtml=hubWatchCard(ctx), standingsHtml=hubStandingsCard(ctx);
   const recapHtml2=hubRecapCard(ctx), resultsHtml=hubResultsCard(ctx); ctx.resultsHtml=resultsHtml; const gridHtml=hubGridCard(ctx);
   const liveStreamHtml=hubLiveStream(ctx), liveTimingHtml=hubTimingCard(ctx);
-  const {quickHtml,dayHtml,lastHereHtml}=hubBeforeWeekend(ctx);
+  let {quickHtml,dayHtml,lastHereHtml}=hubBeforeWeekend(ctx);
+  { const foot=hubSessionFoot(); if(foot&&/<\/div>$/.test(sessionHtml)){ sessionHtml=sessionHtml.replace(/<\/div>$/,foot+"</div>"); wxHtml=""; quickHtml=""; } }   /* Dec 19 2026: weather and "I'm going" ride in the Next on track card */
   const gm=gameNow(), gameHtml=gm?gameCardHtml(gm,chev):"", lv=liveSrc(), liveHtml=lv?liveCardHtml(lv,chev):""; if(lv) liveStart();
   { const o=body.querySelector(".hubStrip"); stripPos=o?o.scrollLeft:null; }
-  body.innerHTML=hubCompose([["session",sessionHtml],["recap",recapHtml2],["friends",hubFriendsCard()+hubGoing()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["timing",liveTimingHtml],["actions",actionsHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
+  body.innerHTML=hubCompose([["session",sessionHtml],["timing",liveTimingHtml],["actions",actionsHtml],["recap",recapHtml2],["friends",hubFriendsCard()+hubGoing()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
   sessEnsure();
   /* keep the Today strip pinned to the live/next session instead of wherever it happens to scroll to --
      body.innerHTML just replaced it, so it's back at scrollLeft 0 (the day's first, likely-past session)

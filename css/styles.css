@@ -1844,8 +1844,6 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 :root:not([data-style]) .hero .kick{background:color-mix(in srgb,var(--hc) 80%,#fff);color:#0C0C0D;font-weight:600}
 :root:not([data-style]) .scard{border-left-color:var(--hc)}
 :root:not([data-style]) .scard .scTop span{color:var(--hc)}
-:root:not([data-style]) .hubActions button:last-child:nth-child(3n+2){grid-column:span 2}
-:root:not([data-style]) .hubActions button:last-child:nth-child(3n+1){grid-column:span 3}
 
 /* one space between stacked tiles everywhere (Dec 8 2026): --tile. Home's cards used to sit 0 to 16 px apart with different side insets. Pit Board's and Editorial's flat rows are separated by hairlines, not gaps, so they keep their own. */
 :root{--tile:12px}
@@ -1948,7 +1946,6 @@ button.rxChip.empty{opacity:.55}
 @media (prefers-reduced-motion:reduce){.map-wrap svg .poi .phring{animation:none;transform:scale(1.7);opacity:.8}}
 
 /* Photo: moments, and light mode on the map (js/photo.js) */
-.phLightBtn{width:100%;margin:0 0 10px}
 .phMoment{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .phMoment>b{white-space:nowrap;min-width:76px}.phMoment>div{flex:1;min-width:0}.phMoment span{display:block;font-weight:600}.phMoment small{display:block;font-size:12.5px;color:var(--ink-2);line-height:1.4}
 .phMoment .phAdd{position:static;flex:none}
@@ -2007,3 +2004,65 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .acAppleHint{margin:8px 0 0}
 .acOr{display:flex;align-items:center;gap:10px;margin:16px 0 4px;color:var(--ink-2);font-size:13px}
 .acOr::before,.acOr::after{content:"";flex:1;border-top:1px solid var(--glass-edge)}
+
+/* ---- Home polish (Dec 19 2026): I'm going on the big tile, a slim sign-in line ---- */
+.heroGo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:14.5px;color:var(--ink-2)}
+.heroGoBtn{flex:none;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:inherit;font-weight:600;font-size:14.5px;cursor:pointer}
+.heroGoBtn.on{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px currentColor}
+:root[data-style="board"] .heroGo{color:rgba(12,12,13,.72);border-color:rgba(12,12,13,.18)}
+:root[data-style="board"] .heroGoBtn{background:#0C0C0D;color:#fff}
+:root[data-style="board"] .heroGoBtn.on{background:transparent;color:#0C0C0D}
+:root[data-style="race"] .heroGoBtn{border-radius:10px;font-family:var(--font-d);text-transform:uppercase;letter-spacing:.04em}
+:root[data-style="editorial"] .heroGoBtn{border-radius:0}
+.earlySlim .rcBanner{padding:10px 48px 10px 14px;gap:12px}
+.earlySlim .earlyIc{width:32px;height:32px}
+.earlySlim .earlyIc svg{width:24px;height:24px}
+.earlyTx{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.earlyTx b{font-weight:600}
+.earlySlim .earlyX{top:50%;transform:translateY(-50%)}
+
+/* ---- Race Day hub polish (Dec 19 2026) ---- */
+.hubActions{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.hubActions button{padding:12px 4px;font-size:12.5px;min-height:72px;justify-content:center}
+.hubFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.hubFootWx{display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:var(--ink-2);text-align:left;cursor:pointer}
+.hubFootWx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hubFootWx svg{flex:none;width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hubFootWx.wet{color:var(--ink);font-weight:600}
+.hubGoPill{flex:none;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--tint-2,rgba(43,51,48,.08));color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.hubGoPill.on{background:var(--accent);color:#fff}
+.hubCard.liveNow .hubFoot{border-color:color-mix(in srgb,currentColor 20%,transparent)}
+.hubCard.liveNow .hubFootWx{color:inherit;opacity:.8}
+.hubOpen{flex:none;font-size:14px;font-weight:600;color:var(--accent)}
+.hubStTable{margin-top:2px}
+.hubStRow{display:grid;grid-template-columns:72px 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.hubStRow:first-child{border-top:0}
+.hubStRow>span:first-child{color:var(--ink-2);font-size:13px}
+.hubStRow b{font-weight:600;min-width:0}
+.hubStRow>span:last-child{color:var(--ink-2);font-variant-numeric:tabular-nums}
+:root[data-style="race"] .hubGoPill{border-radius:10px}
+:root[data-style="editorial"] .hubGoPill{border-radius:0}
+:root[data-style="board"] .hubOpen{color:var(--ink)}
+
+/* ---- Photo tab polish (Dec 19 2026) ---- */
+.phHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phHead h3{flex:1;min-width:0}
+.phMapLink{flex:none;min-height:44px;padding:0 10px;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
+.info .phLight .phHot dt,.info .phLight .phHot dd{color:var(--accent);font-weight:600}
+.phLight em{font-style:normal;margin-left:6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.phAdd{top:8px;right:8px;width:44px;height:44px}
+.phAdd svg{width:18px;height:18px}
+:root[data-style="board"] .phMapLink{color:var(--ink)}
+
+/* ---- Settings: grouped rows, like iPhone Settings (Dec 19 2026; Settings > Photo) ---- */
+.setHead{margin:18px 30px 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.setGroup{margin:0 14px 8px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--glass-edge);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.sgb .setGroup>.auto,.sgb .setGroup>.appear{margin:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+.sgb .setGroup>:first-child{border-top:0}
+.setGroup>.appear b{margin-bottom:8px}
+.setFoot{margin:0 30px 12px;font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+:root[data-style="board"] .setHead{font-family:var(--font-d);font-weight:600;letter-spacing:.22em}
+:root[data-style="board"] .sgb .setGroup>.appear{padding:14px 18px 16px}
+:root[data-style="board"] .setGroup>.appear>b{font-family:inherit;font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink)}
+:root[data-style] .sgb .setGroup>:is(.auto,.appear){border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+:root[data-style] .sgb .setGroup>:first-child{border-top:0}

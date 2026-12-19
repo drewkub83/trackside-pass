@@ -2069,3 +2069,24 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 /* Dec 19 2026: the same 16 px under the header as the hub, on the Photo tab and the Settings sub-pages */
 #photoBody{padding-top:12px}
 #settings:not([data-view="list"]) .sgrp.open .sgb{padding-top:16px}
+
+/* ---- Photos pinned to viewing spots (Dec 19 2026, js/spotphotos.js) ---- */
+.spPh{margin:12px 0 6px}
+.spPh h5,.spFrom h5{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.spStrip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.spStrip::-webkit-scrollbar{display:none}
+.spT{flex:none;width:76px;height:76px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--line);cursor:pointer}
+.spT img{width:100%;height:100%;object-fit:cover;display:block}
+.spAdd{flex:none;width:76px;height:76px;border-radius:12px;border:1.5px dashed var(--line);background:none;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.spAdd b{font-size:20px;font-weight:500;line-height:1}
+.spMeta{margin-top:6px;font-size:12.5px;color:var(--ink-2)}
+.spBig img{width:100%;border-radius:14px;display:block}
+.spBig b{display:block;margin-top:12px;font-size:17px;font-weight:600}
+.spBig small{display:block;margin-top:2px;color:var(--ink-2)}
+.spThumbs{display:flex;gap:4px;margin-top:8px}
+.spThumbs img{width:36px;height:36px;object-fit:cover;border-radius:7px}
+.spFrom{margin:14px 0}
+.spFrom .spT{width:88px;height:88px}
+:root[data-style="race"] .spT,:root[data-style="race"] .spAdd{border-radius:8px}
+:root[data-style="editorial"] .spT,:root[data-style="editorial"] .spAdd,:root[data-style="editorial"] .spThumbs img,:root[data-style="editorial"] .spBig img{border-radius:0}
+:root[data-style="board"] .spAdd{color:var(--ink)}

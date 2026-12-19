@@ -23,7 +23,7 @@ function photoApply(){
   const sb=document.getElementById("lightBtn"); if(sb) sb.hidden=!photoOn(); if(!photoOn()) lightOff();
   if(!photoOn()){ const p=document.getElementById("pPhoto"); if(p&&p.classList.contains("on")){ if(isWide()) setWideRight("events"); else document.getElementById("hubTabBtn").click(); } }
 }
-function togglePhoto(){ LSset(K.photo,photoOn()?"0":"1"); photoApply(); photoPlansSync(false); if(photoOn()) toast("Added. Open a track to find the Photo tab."); }
+function togglePhoto(){ LSset(K.photo,photoOn()?"0":"1"); photoApply(); photoPlansSync(false); if(typeof spMarkMap==="function") spMarkMap(); if(photoOn()) toast("Added. Open a track to find the Photo tab."); }
 /* the sun's height above the horizon and compass bearing (both degrees) */
 function sunPos(ms,lat,lon){
   const r=Math.PI/180, d=ms/864e5+2440587.5-2451545, g=(357.529+0.98560028*d)*r, L=(280.459+0.98564736*d+1.915*Math.sin(g)+0.02*Math.sin(2*g))*r, e=(23.439-0.00000036*d)*r;
@@ -146,6 +146,7 @@ async function photoPlanDel(day,kind){ const o=photoPlanLoad(); o.list=o.list.fi
 async function photoPlanLead(n){ const o=photoPlanLoad(); o.lead=+n; photoPlanSave(o); await photoPlansSync(false); renderPhotoSettings(); renderPhoto(); }
 /* the button on a viewing spot's map sheet */
 function photoSheet(p,i){
+  if(typeof spSheet==="function") spSheet(p,i);
   const row=document.getElementById("pcPlan"); if(!row) return; const show=photoOn()&&p&&p.k==="view"&&i<cur.pois.length&&cur.geo; row.hidden=!show; if(!show) return;
   const c=photoPlanCtx(), btn=document.getElementById("pcPlanBtn"), inPlan=photoPlanIn(i);
   document.getElementById("pcPlanText").textContent=inPlan?`In your photo plan · ${PHOTO_KINDS[c.kind]}, ${photoDayName(c.day)}`:`Photo plan · ${PHOTO_KINDS[c.kind]}, ${photoDayName(c.day)}`;
@@ -180,8 +181,9 @@ function renderPhoto(){
     +photoPlanHtml()
     +`<div class="section"><h3>Viewing spots${photoWhen==="now"?" · now":" · "+PHOTO_KINDS[photoWhen].toLowerCase()}</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
       +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your plan for ${esc(photoDayName(photoDay))}.`}</p>`
-      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small class="phDesc">${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
+      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small class="phDesc">${esc(c.p.d)}</small>`:""}${typeof spHas==="function"&&spHas(cur.id,pid(cur.pois[c.i]))?`<span class="spThumbs" data-i="${c.i}"></span>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
       +`<p class="fine">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:`<p class="fine">No viewing spots are mapped here yet.</p>`}</div>`;
+  if(typeof spFillRows==="function") spFillRows();
 }
 /* ---- Moments (Dec 15 2026): race starts, finishes and fireworks or parades from the timetable, each with its own nudge. A place is shown only when the timetable entry names one (`at`: a badge id on the track), never guessed. ---- */
 const photoDayOf=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:cur.tz});

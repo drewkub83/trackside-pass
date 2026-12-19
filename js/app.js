@@ -71,6 +71,7 @@ const K={
   walk:"paddock:walk",             /* walking at the track: the switch, times at tracks and totals per weekend; never leaves the phone (js/walk.js) */
   favTracks:"paddock:favTracks",   /* favorite tracks, used by the walking recap (js/walk.js) */
   photoPlans:"paddock:photoPlans", /* shoots planned in the Photo tab: the light, the spots and when to nudge (js/photo.js); phone only */
+  spotPhotos:"paddock:spotPhotos", /* {track:{spot key:[{id,taken,added}]}}: photos pinned to viewing spots (js/spotphotos.js); bytes in IndexedDB */
   photoNudge:"paddock:photoNudge", /* {light,moment}: which photo nudges may be sent (Settings > Photo; both on by default) */
   photo:"paddock:photo",           /* "1" = show the Photographer tab on track pages (js/photo.js) */
   locOffer:"paddock:locOffer",       /* the "turn on location" offer after I'm going: 1 once answered, so it is never repeated */
@@ -739,6 +740,7 @@ function renderMap(){ limits=null; lastTwf=1; lastRzf=1; lastLf=null; document.g
     <g id="you" style="display:none"><g class="sc"><circle class="you" r="12" fill="var(--gate)"/><circle r="7" fill="var(--gate)" stroke="#fff" stroke-width="2.5"/><text y="-14" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)" stroke="var(--paper)" stroke-width="3" paint-order="stroke">You</text></g></g>
   </svg>`;
   if(mode) refreshMode(false);
+  if(typeof spMarkMap==="function") spMarkMap();
 }
 /* the "Show on map" sheet: grouped, and only the kinds this track actually has badges for (a kind you are editing
    in, or one that is currently on, always stays so it can be switched off) */

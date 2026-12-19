@@ -304,6 +304,7 @@ html.noboot #boot{display:none}
         <small id="pcDesc"></small>
         <div class="pmeta" id="pcMeta"></div>
         <div class="lapRow" id="pcPlan" hidden><span id="pcPlanText"></span><button class="btn quiet" id="pcPlanBtn"></button></div>
+        <div class="spPh" id="spPh" hidden></div><input type="file" id="spFile" accept="image/*" hidden onchange="spPicked(this)">
         <button class="srcLink" id="pcFix" onclick="openCorrection(true)">Something wrong here?</button>
         <div class="pgo" id="pcGo"><button class="btn primary" onclick="startDirections()">Directions</button></div>
         <div class="pgo two" id="pcMaps" hidden><button class="btn quiet" onclick="openPoiInMaps('apple')">Apple Maps</button><button class="btn quiet" onclick="openPoiInMaps('google')">Google Maps</button></div>
@@ -588,6 +589,7 @@ html.noboot #boot{display:none}
 <script src="js/walk.js"></script>
 <script src="js/watchscreen.js"></script>
 <script src="js/photo.js"></script>
+<script src="js/spotphotos.js"></script>
 <script src="js/onboard.js"></script>
 </body>
 </html>

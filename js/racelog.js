@@ -55,6 +55,8 @@ async function rlOpen(key){
     <div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>
     <p class="fine">Your photos, videos and note stay on this phone. Nothing is uploaded. Friends you tag see the tag in their app.</p>`);
   rlTagState={}; rlRefreshTagState();
+  /* photos pinned to viewing spots at this track during this weekend (js/spotphotos.js) */
+  if(typeof spFromHtml==="function") spFromHtml(r).then(h=>{ if(!h||rlCur!==r) return; const btns=document.querySelector("#infoBody .rlPhoto~.rcpBtns"); if(btns) btns.insertAdjacentHTML("afterend",h); });
 }
 function rlSaveNote(){ if(!rlCur) return; const el=document.getElementById("rlNote"); if(!el) return; const o=rlLoad(), v=el.value.trim(); if(v) o[rlCur.key]=Object.assign({},o[rlCur.key],{note:v}); else if(o[rlCur.key]){ delete o[rlCur.key].note; } rlSave(o); }
 /* shrink to 1600 px on the long side and re-encode as JPEG, so a 12 MB photo becomes a few hundred KB */

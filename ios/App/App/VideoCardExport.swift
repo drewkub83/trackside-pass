@@ -111,6 +111,52 @@ final class ClipFrames {
     func cancel() { reader.cancelReading() }
 }
 
+/// The season video's sound (Dec 18 2026): while a card shows a piece of one of the person's clips, that piece's own sound plays.
+/// Built first as one stereo 44.1 kHz float soundtrack for the whole video (about 8 MB for 25 s), then written next to the frames.
+/// Each piece fades in, and fades out while the next card pushes in; the last one fades out at the end. Cards without a clip are silent.
+enum SlideSound {
+    static let rate = 44100.0
+    /// Interleaved stereo samples for the whole video, or nil when no card's clip has any sound.
+    static func build(clips: [SlideClip?], start: [Double], seconds: [Double], total: Double, transition TR: Double) -> [Float]? {
+        let frames = max(1, Int((total * rate).rounded()))
+        var mix = [Float](repeating: 0, count: frames * 2), any = false
+        for i in 0..<min(clips.count, seconds.count) {
+            guard let c = clips[i] else { continue }
+            let asset = AVURLAsset(url: c.url)
+            guard let track = asset.tracks(withMediaType: .audio).first, let r = try? AVAssetReader(asset: asset) else { continue }
+            let o = AVAssetReaderAudioMixOutput(audioTracks: [track], audioSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2,
+                AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsNonInterleaved: false, AVLinearPCMIsBigEndianKey: false])
+            guard r.canAdd(o) else { continue }
+            r.add(o)
+            let from = max(0, c.start), dur = seconds[i], last = i == seconds.count - 1
+            r.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 600), duration: CMTime(seconds: dur, preferredTimescale: 600))
+            guard r.startReading() else { continue }
+            let base = Int((start[i] * rate).rounded()), len = min(Int((dur * rate).rounded()), frames - base)
+            let fin = (i == 0 ? 0.05 : 0.25) * rate, fout = (last ? 0.8 : max(0.25, TR)) * rate
+            while let sb = o.copyNextSampleBuffer() {
+                autoreleasepool {
+                    guard let bb = CMSampleBufferGetDataBuffer(sb) else { return }
+                    let bytes = CMBlockBufferGetDataLength(bb)
+                    var buf = [Float](repeating: 0, count: bytes / 4)
+                    _ = buf.withUnsafeMutableBytes { CMBlockBufferCopyDataBytes(bb, atOffset: 0, dataLength: bytes, destination: $0.baseAddress!) }
+                    // the buffer's own time says where it lands (the first one can start a little before the piece)
+                    let f0 = Int(((CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sb)) - from) * rate).rounded())
+                    for k in 0..<(buf.count / 2) {
+                        let f = f0 + k; if f < 0 || f >= len { continue }
+                        let g = Float(min(1, Double(f) / fin) * min(1, Double(len - f) / fout))
+                        mix[(base + f) * 2] += buf[k * 2] * g; mix[(base + f) * 2 + 1] += buf[k * 2 + 1] * g
+                        if buf[k * 2] != 0 || buf[k * 2 + 1] != 0 { any = true }
+                    }
+                }
+            }
+            r.cancelReading()
+        }
+        guard any else { return nil }
+        for k in 0..<mix.count { mix[k] = max(-1, min(1, mix[k])) }
+        return mix
+    }
+}
+
 enum SlideshowExport {
     static func export(cards: [CGImage], seconds: [Double], clips: [SlideClip?] = [], transition TR: Double = 0.6, zoom: Double = 0.06, width: Int = 1080, height: Int = 1920, output: URL, progress: ((Double) -> Void)? = nil) throws -> VideoCardExport.Result {
         guard !cards.isEmpty, cards.count == seconds.count else { throw VideoCardExport.Failure.message("no cards to make a video from") }
@@ -122,7 +168,38 @@ enum SlideshowExport {
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings); input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height])
         guard writer.canAdd(input) else { throw VideoCardExport.Failure.message("could not set up the video") }
-        writer.add(input); guard writer.startWriting() else { throw VideoCardExport.Failure.message("could not start writing: \(writer.error?.localizedDescription ?? "")") }
+        writer.add(input)
+        var start: [Double] = [], total = 0.0; for d in seconds { start.append(total); total += d }
+        // the clips' own sound (Dec 18 2026), written as AAC next to the frames; no sound track at all when no clip has sound
+        let sound = clips.isEmpty ? nil : SlideSound.build(clips: clips, start: start, seconds: seconds, total: total, transition: TR)
+        let aFrames = (sound?.count ?? 0) / 2
+        var ain: AVAssetWriterInput?, afmt: CMAudioFormatDescription?
+        if sound != nil {
+            let a = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: SlideSound.rate, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 160_000])
+            a.expectsMediaDataInRealTime = false
+            var asbd = AudioStreamBasicDescription(mSampleRate: SlideSound.rate, mFormatID: kAudioFormatLinearPCM, mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked,
+                mBytesPerPacket: 8, mFramesPerPacket: 1, mBytesPerFrame: 8, mChannelsPerFrame: 2, mBitsPerChannel: 32, mReserved: 0)
+            if writer.canAdd(a), CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &afmt) == noErr {
+                writer.add(a); ain = a
+            }
+        }
+        var aPos = 0
+        // hands the writer sound up to frame `limit`; without `wait` it stops when the writer wants pictures first (it interleaves the two)
+        func pushSound(until limit: Int, wait: Bool) {
+            guard let a = ain, let fmt = afmt, let snd = sound else { return }
+            while aPos < min(limit, aFrames) {
+                if !a.isReadyForMoreMediaData { if wait && writer.status == .writing { Thread.sleep(forTimeInterval: 0.002); continue } else { return } }
+                let cnt = min(4096, aFrames - aPos), len = cnt * 8
+                var block: CMBlockBuffer?, sb: CMSampleBuffer?
+                guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: len, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
+                        offsetToData: 0, dataLength: len, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block) == noErr, let bl = block else { return }
+                snd.withUnsafeBytes { _ = CMBlockBufferReplaceDataBytes(with: $0.baseAddress! + aPos * 8, blockBuffer: bl, offsetIntoDestination: 0, dataLength: len) }
+                guard CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: kCFAllocatorDefault, dataBuffer: bl, formatDescription: fmt, sampleCount: cnt,
+                        presentationTimeStamp: CMTime(value: Int64(aPos), timescale: Int32(SlideSound.rate)), packetDescriptions: nil, sampleBufferOut: &sb) == noErr, let s = sb else { return }
+                a.append(s); aPos += cnt
+            }
+        }
+        guard writer.startWriting() else { throw VideoCardExport.Failure.message("could not start writing: \(writer.error?.localizedDescription ?? "")") }
         writer.startSession(atSourceTime: .zero)
         let ctx = CIContext(options: [.cacheIntermediates: false]), cs = CGColorSpace(name: CGColorSpace.sRGB)!
         // every card is scaled to fill the frame (they are 1080x1920 already; this only guards against a different size)
@@ -131,7 +208,6 @@ enum SlideshowExport {
             return im.transformed(by: CGAffineTransform(translationX: -e.origin.x, y: -e.origin.y).concatenating(CGAffineTransform(scaleX: s, y: s)))
         }
         let black = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
-        var start: [Double] = [], total = 0.0; for d in seconds { start.append(total); total += d }
         // a card with a clip: the clip frame underneath, the card (transparent where the clip should show) on top
         var readers: [Int: ClipFrames] = [:]
         func cardImage(_ i: Int, _ lt: Double) -> CIImage {
@@ -155,7 +231,9 @@ enum SlideshowExport {
         }
         for f in 0..<frames {
           try autoreleasepool {
-            while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.002) }
+            // the writer interleaves sound and pictures and says through isReadyForMoreMediaData which one it wants next: offer sound whenever it will take it
+            pushSound(until: aFrames, wait: false)
+            while !input.isReadyForMoreMediaData { pushSound(until: aFrames, wait: false); Thread.sleep(forTimeInterval: 0.002) }
             if writer.status == .failed { throw VideoCardExport.Failure.message("the video writer failed: \(writer.error?.localizedDescription ?? "")") }
             let t = Double(f) / FPS
             var i = n - 1; for k in 0..<n where t < start[k] + seconds[k] { i = k; break }
@@ -176,6 +254,7 @@ enum SlideshowExport {
           }
         }
         input.markAsFinished()
+        pushSound(until: aFrames, wait: true); ain?.markAsFinished()
         let sem = DispatchSemaphore(value: 0); writer.finishWriting { sem.signal() }; sem.wait()
         guard writer.status == .completed else { throw VideoCardExport.Failure.message("the video could not be finished: \(writer.error?.localizedDescription ?? "")") }
         let bytes = (try? FileManager.default.attributesOfItem(atPath: output.path)[.size] as? Int) ?? 0

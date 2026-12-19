@@ -97,6 +97,9 @@ final class SlideshowExport {
 
             // a card with a clip: one frame of the person's clip is fetched for every output frame, drawn first (filled into the frame), and the card goes over it
             double[] start = new double[n]; double total = 0; for (int i = 0; i < n; i++) { start[i] = total; total += seconds[i]; }
+            // the clips' own sound (Dec 18 2026), mixed and encoded before any picture is drawn; a failure only means a silent video
+            SlideSound.Track sound = null;
+            if (clipPaths != null) { try { float[] mix = SlideSound.build(clipPaths, clipStarts, seconds, total, tr); if (mix != null) sound = SlideSound.encode(mix); } catch (Exception ignored) { sound = null; } }
             final int frames = Math.max(1, (int) Math.round(total * fps));
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo(); int[] track = {-1}; boolean[] started = {false};
             for (int f = 0; f < frames; f++) {
@@ -113,11 +116,12 @@ final class SlideshowExport {
                 if (tp > 0) { float tx1 = (float) ((1 - tp) * 2); clipFrame(i + 1, 0, W, H, clipPaths, clipStarts, rets, ctex, cfit, cready, uX, uY, uS, uTx, uA, 1f, tx1, 1f); draw(tex[i + 1], 1f, tx1, 1f, uS, uTx, uA); }
                 EGLExt.eglPresentationTimeANDROID(dpy, es, (long) (f * 1_000_000_000L / fps));
                 EGL14.eglSwapBuffers(dpy, es);
-                drain(enc, mux, info, track, started, false);
+                drain(enc, mux, info, track, started, false, sound);
                 if (progress != null && f % 15 == 0) progress.on(f / (double) frames);
             }
             enc.signalEndOfInputStream();
-            drain(enc, mux, info, track, started, true);
+            drain(enc, mux, info, track, started, true, sound);
+            if (sound != null && started[0]) sound.writeUntil(mux, Long.MAX_VALUE);
         } finally {
             try { if (texMade) GLES20.glDeleteTextures(n, tex, 0); } catch (Exception ignored) {}
             try { for (int k = 0; k < n; k++) { if (rets[k] != null) rets[k].release(); } } catch (Exception ignored) {}
@@ -159,15 +163,16 @@ final class SlideshowExport {
     }
 
     /** Moves whatever the encoder has finished into the MP4 file; at the end waits for the end-of-stream marker. */
-    private static void drain(MediaCodec enc, MediaMuxer mux, MediaCodec.BufferInfo info, int[] track, boolean[] started, boolean eos) {
+    /** With sound, its track is added before the muxer starts and its packets are written up to half a second ahead of each picture, so the file stays interleaved. */
+    private static void drain(MediaCodec enc, MediaMuxer mux, MediaCodec.BufferInfo info, int[] track, boolean[] started, boolean eos, SlideSound.Track sound) {
         while (true) {
             int idx = enc.dequeueOutputBuffer(info, eos ? 10_000 : 0);
             if (idx == MediaCodec.INFO_TRY_AGAIN_LATER) { if (!eos) return; continue; }
-            if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { track[0] = mux.addTrack(enc.getOutputFormat()); mux.start(); started[0] = true; continue; }
+            if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { track[0] = mux.addTrack(enc.getOutputFormat()); if (sound != null) sound.track = mux.addTrack(sound.format); mux.start(); started[0] = true; continue; }
             if (idx < 0) continue;
             ByteBuffer data = enc.getOutputBuffer(idx);
             if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) info.size = 0;
-            if (info.size > 0 && started[0] && data != null) { data.position(info.offset); data.limit(info.offset + info.size); mux.writeSampleData(track[0], data, info); }
+            if (info.size > 0 && started[0] && data != null) { data.position(info.offset); data.limit(info.offset + info.size); mux.writeSampleData(track[0], data, info); if (sound != null) sound.writeUntil(mux, info.presentationTimeUs + 500_000); }
             enc.releaseOutputBuffer(idx, false);
             if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return;
         }

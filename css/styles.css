@@ -2066,3 +2066,6 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root[data-style="board"] .setGroup>.appear>b{font-family:inherit;font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink)}
 :root[data-style] .sgb .setGroup>:is(.auto,.appear){border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
 :root[data-style] .sgb .setGroup>:first-child{border-top:0}
+/* Dec 19 2026: the same 16 px under the header as the hub, on the Photo tab and the Settings sub-pages */
+#photoBody{padding-top:12px}
+#settings:not([data-view="list"]) .sgrp.open .sgb{padding-top:16px}

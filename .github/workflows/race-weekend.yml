@@ -33,7 +33,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          git commit -m "Race weekend data: automatic update [deploy]"
+          # No [deploy] (Dec 19 2026): it only ever told the old Netlify site to deploy (15 credits each). Cloudflare deploys every push.
+          # A change to the source-check file alone (a series site timing out, then answering) skips the Cloudflare build too: the site never reads it.
+          if [ "$(git diff --cached --name-only)" = "data/automation-status.json" ]; then msg="Race weekend: source check changed [skip ci]"; else msg="Race weekend data: automatic update"; fi
+          git commit -m "$msg"
           git pull --rebase origin main
           git push origin main
       - name: Publish the games to Supabase (picks lock, banking and scoring happen there)

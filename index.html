@@ -205,13 +205,25 @@ html.noboot #boot{display:none}
     <button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Open at the track" onclick="toggleAuto()"><i></i></button></div>
       <div class="auto"><div><b>Passport check-in</b><small>Stamp your passport when you open the app at a track on a race weekend.</small></div>
     <button class="sw" id="ppSw" role="switch" aria-checked="false" aria-label="Passport check-in" onclick="togglePassportAuto()"><i></i></button></div>
-      <div class="auto"><div><b>Photographer tab</b><small>Adds a Photo tab to track pages: golden hour, sessions in good light, and where the sun is at each viewing spot.</small></div>
-    <button class="sw" id="photoSw" role="switch" aria-checked="false" aria-label="Photographer tab" onclick="togglePhoto()"><i></i></button></div>
       <div class="auto"><div><b>Keep the screen on</b><small>Stops the phone dimming while the map is open. Uses more battery.</small></div>
     <button class="sw" id="awakeSw" role="switch" aria-checked="false" aria-label="Keep the screen on" onclick="toggleAwake()"><i></i></button></div>
       <div class="appear"><b>Accessible routes</b><div class="seg accessSeg"></div><small>Favors flatter paths over hills and steps.</small></div>
       <div class="auto" id="hapRow"><div><b>Stamp vibration</b><small>A small buzz when a stamp lands (Android only).</small></div>
     <button class="sw" id="hapSw" role="switch" aria-checked="true" aria-label="Stamp vibration" onclick="toggleHaptics()"><i></i></button></div>
+    </div>
+  </section>
+  <section class="sgrp" id="sg6">
+    <button class="sgh" aria-controls="sgb6" onclick="openSettingsGroup(6)"><span><b>Photo</b><small>Photo tab and photo nudges</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="sgb" id="sgb6">
+      <div class="auto"><div><b>Photographer tab</b><small>Adds a Photo tab to track pages: golden hour, sessions in good light, and where the sun is at each viewing spot.</small></div>
+    <button class="sw" id="photoSw" role="switch" aria-checked="false" aria-label="Photographer tab" onclick="togglePhoto()"><i></i></button></div>
+      <div id="photoNudgeRows" hidden>
+      <div class="auto"><div><b>Golden hour nudges</b><small>Before the light starts at the viewing spots you add to your photo plan.</small></div>
+    <button class="sw" id="photoLightSw" role="switch" aria-checked="true" aria-label="Golden hour nudges" onclick="togglePhotoNudge('light')"><i></i></button></div>
+      <div class="auto"><div><b>Moment nudges</b><small>Before a race start, finish, fireworks or parade you ask to be told about.</small></div>
+    <button class="sw" id="photoMomentSw" role="switch" aria-checked="true" aria-label="Moment nudges" onclick="togglePhotoNudge('moment')"><i></i></button></div>
+      <div class="appear" id="photoLeadRow"><b>How early</b><div class="seg" id="photoLeadSeg"></div><small>Photo nudges only come for things you add on a track's Photo tab, and only in the iPhone app.</small></div>
+      </div>
     </div>
   </section>
   <section class="sgrp" id="sg3">

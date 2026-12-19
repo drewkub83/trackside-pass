@@ -3,13 +3,27 @@
    a spot assumes you look at the nearest bit of track; trees, stands and clouds are not known. */
 let photoDay="", photoWhen="pm";
 function photoOn(){ return LSget(K.photo,"0")==="1"; }
-function renderPhotoSw(){ const b=document.getElementById("photoSw"); if(b){ b.classList.toggle("on",photoOn()); b.setAttribute("aria-checked",photoOn()); } }
+function renderPhotoSw(){ const b=document.getElementById("photoSw"); if(b){ b.classList.toggle("on",photoOn()); b.setAttribute("aria-checked",photoOn()); } renderPhotoSettings(); }
+/* Settings > Photo (Dec 19 2026): the tab itself, and which photo nudges may come. Nudges only ever come for things added on a track's Photo tab. */
+function photoNudgePrefs(){ let o={}; try{ o=JSON.parse(LSget(K.photoNudge,"{}"))||{}; }catch(e){} return {light:o.light!==false,moment:o.moment!==false}; }
+function renderPhotoSettings(){
+  const rows=document.getElementById("photoNudgeRows"); if(!rows) return; rows.hidden=!photoOn();
+  const P=photoNudgePrefs(); [["photoLightSw",P.light],["photoMomentSw",P.moment]].forEach(([id,on])=>{ const b=document.getElementById(id); if(b){ b.classList.toggle("on",on); b.setAttribute("aria-checked",on); } });
+  const seg=document.getElementById("photoLeadSeg"), lead=photoPlanLoad().lead;
+  if(seg) seg.innerHTML=[15,30,45,60].map(n=>`<button class="${lead===n?"on":""}" aria-pressed="${lead===n}" onclick="photoPlanLead(${n})">${n} min</button>`).join("");
+  const lr=document.getElementById("photoLeadRow"); if(lr) lr.hidden=!(P.light||P.moment);
+}
+async function togglePhotoNudge(kind){
+  const P=photoNudgePrefs(); P[kind]=!P[kind]; LSset(K.photoNudge,JSON.stringify(P)); renderPhotoSettings();
+  await photoPlansSync(P[kind]);
+  if(!P[kind]) toast(kind==="light"?"Golden hour nudges off. Your photo plans stay.":"Moment nudges off. Your photo plans stay.");
+}
 function photoApply(){
   const btn=document.getElementById("photoTabBtn"); if(btn) btn.hidden=!photoOn(); renderPhotoSw();
   const sb=document.getElementById("lightBtn"); if(sb) sb.hidden=!photoOn(); if(!photoOn()) lightOff();
   if(!photoOn()){ const p=document.getElementById("pPhoto"); if(p&&p.classList.contains("on")){ if(isWide()) setWideRight("events"); else document.getElementById("hubTabBtn").click(); } }
 }
-function togglePhoto(){ LSset(K.photo,photoOn()?"0":"1"); photoApply(); if(photoOn()) toast("Added. Open a track to find the Photo tab."); }
+function togglePhoto(){ LSset(K.photo,photoOn()?"0":"1"); photoApply(); photoPlansSync(false); if(photoOn()) toast("Added. Open a track to find the Photo tab."); }
 /* the sun's height above the horizon and compass bearing (both degrees) */
 function sunPos(ms,lat,lon){
   const r=Math.PI/180, d=ms/864e5+2440587.5-2451545, g=(357.529+0.98560028*d)*r, L=(280.459+0.98564736*d+1.915*Math.sin(g)+0.02*Math.sin(2*g))*r, e=(23.439-0.00000036*d)*r;
@@ -35,6 +49,8 @@ function photoDays(){
   if(f) for(let d=f.d<today?today:f.d;d<=f.end&&out.length<5;d=addDays(d,1)) out.push(d);
   return out.length?out:[today];
 }
+/* the day the tab opens on: today during the weekend, otherwise the first day with something on track (a weekend can open with a day of nothing) */
+function photoStartDay(days){ const today=trackToday(cur); if(days[0]===today) return today; const ss=sessionsOf(cur); return days.find(d=>ss.some(s=>s.d===d))||days[0]; }
 const photoDayName=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 /* metres to the nearest bit of track, and the compass bearing you would look in to see it */
 function photoSpot(p){
@@ -96,7 +112,7 @@ const PHOTO_ID_BASE=5000, PHOTO_KINDS={am:"Morning gold",noon:"Midday",pm:"Eveni
 function photoPlanLoad(){ let o={}; try{ o=JSON.parse(LSget(K.photoPlans,"{}"))||{}; }catch(e){} if(Array.isArray(o)) o={}; o.list=(o.list||[]).filter(p=>p.start>Date.now()-864e5); o.lead=o.lead||30; return o; }
 function photoPlanSave(o){ try{ LSset(K.photoPlans,JSON.stringify(o)); }catch(e){} }
 /* which light and day a tap on "add" means: the chips chosen in the list (Now counts as evening gold) */
-function photoPlanCtx(){ const days=photoDays(); if(!days.includes(photoDay)) photoDay=days[0]; return {day:photoDay,kind:PHOTO_KINDS[photoWhen]?photoWhen:"pm"}; }
+function photoPlanCtx(){ const days=photoDays(); if(!days.includes(photoDay)) photoDay=photoStartDay(days); return {day:photoDay,kind:PHOTO_KINDS[photoWhen]?photoWhen:"pm"}; }
 function photoPlanStart(day,kind){ const L=photoLight(day); return kind==="am"?L.rise:kind==="noon"?L.noon:L.goldPm; }
 function photoPlanGroup(o,day,kind){ return o.list.find(g=>g.t===cur.id&&g.day===day&&g.kind===kind); }
 function photoPlanIn(i){ const c=photoPlanCtx(), g=photoPlanGroup(photoPlanLoad(),c.day,c.kind), sp=photoSpots().find(x=>x.i===i); return !!(g&&sp&&g.spots.some(s=>s.k===pid(sp.p))); }
@@ -109,7 +125,8 @@ function photoPlanBody(g){
 async function photoPlansSync(ask){
   const LN=nativeNotifier(); if(!LN) return false;
   const pend=await LN.getPending(), old=pend.notifications.filter(n=>n.id>=PHOTO_ID_BASE&&n.id<PHOTO_ID_BASE+100); if(old.length) await LN.cancel({notifications:old.map(n=>({id:n.id}))});
-  const o=photoPlanLoad(), now=Date.now(), list=o.list.filter(g=>(g.spots.length||g.moment)&&g.start-o.lead*60000>now).sort((a,b)=>a.start-b.start).slice(0,40); if(!list.length) return true;
+  if(!photoOn()) return true;   // tab switched off: no photo nudges at all (the plans stay for when it is back on)
+  const P=photoNudgePrefs(), o=photoPlanLoad(), now=Date.now(), list=o.list.filter(g=>(g.moment?P.moment:g.spots.length&&P.light)&&g.start-o.lead*60000>now).sort((a,b)=>a.start-b.start).slice(0,40); if(!list.length) return true;
   let d=(await LN.checkPermissions()).display; if(d!=="granted"&&ask) d=(await LN.requestPermissions()).display; if(d!=="granted") return false;
   await LN.schedule({notifications:list.map((g,i)=>({id:PHOTO_ID_BASE+i,title:`${g.label} in ${o.lead} min at ${g.short}`,body:g.body,sound:"racecar.caf",schedule:{at:new Date(g.start-o.lead*60000)},extra:{track:g.t,photo:true}}))}); return true;
 }
@@ -123,10 +140,10 @@ async function photoPlanToggle(i){
     g.spots.push({k:pid(sp.p),n:sp.p.n}); added=true; }
   o.list=o.list.filter(x=>x.spots.length||x.moment); if(g.spots.length) g.body=photoPlanBody(g);
   photoPlanSave(o); const ok=await photoPlansSync(added); renderPhoto(); if(typeof photoSheet==="function"&&popPoi) photoSheet(popPoi,popI);
-  if(added) toast(!nativeNotifier()?"Added. Nudges work in the iPhone app.":ok?`Added. I'll nudge you ${o.lead} min before ${g.label.toLowerCase()}.`:"Added, but notifications are off for this app.");
+  if(added) toast(!photoNudgePrefs().light?"Added to your plan. Golden hour nudges are off in Settings > Photo.":!nativeNotifier()?"Added. Nudges work in the iPhone app.":ok?`Added. I'll nudge you ${o.lead} min before ${g.label.toLowerCase()}.`:"Added, but notifications are off for this app.");
 }
 async function photoPlanDel(day,kind){ const o=photoPlanLoad(); o.list=o.list.filter(g=>!(g.t===cur.id&&g.day===day&&g.kind===kind)); photoPlanSave(o); await photoPlansSync(false); renderPhoto(); if(typeof photoSheet==="function"&&popPoi) photoSheet(popPoi,popI); }
-async function photoPlanLead(n){ const o=photoPlanLoad(); o.lead=+n; photoPlanSave(o); await photoPlansSync(false); renderPhoto(); }
+async function photoPlanLead(n){ const o=photoPlanLoad(); o.lead=+n; photoPlanSave(o); await photoPlansSync(false); renderPhotoSettings(); renderPhoto(); }
 /* the button on a viewing spot's map sheet */
 function photoSheet(p,i){
   const row=document.getElementById("pcPlan"); if(!row) return; const show=photoOn()&&p&&p.k==="view"&&i<cur.pois.length&&cur.geo; row.hidden=!show; if(!show) return;
@@ -137,11 +154,11 @@ function photoSheet(p,i){
 function photoPlanHtml(){
   const o=photoPlanLoad(), mine=o.list.filter(g=>g.t===cur.id&&(g.spots.length||g.moment)&&g.start>Date.now()).sort((a,b)=>a.start-b.start); if(!mine.length) return "";
   return `<div class="section"><h3>Your photo plan</h3>${mine.map(g=>`<div class="phPlan"><div><b>${esc(photoDayName(g.day))} · ${esc(g.label)}</b><small>${g.moment?"":"Light "}${esc(fmtTime(new Date(g.start),cur.tz))} · ${esc(g.moment?g.name:g.spots.map(s=>s.n).join(", "))}</small></div><button class="btn quiet" onclick="photoPlanDel('${g.day}','${g.kind}')">Remove</button></div>`).join("")}
-    <div class="phPlanLbl">Nudge me this long before</div><div class="seg phSeg">${[15,30,45,60].map(n=>`<button class="${o.lead===n?"on":""}" onclick="photoPlanLead(${n})">${n} min</button>`).join("")}</div></div>`;
+    <p class="fine">${(()=>{ const P=photoNudgePrefs(); return P.light&&P.moment?`Nudges come ${o.lead} min before. Change it in Settings > Photo.`:P.light||P.moment?`${P.light?"Golden hour":"Moment"} nudges come ${o.lead} min before; ${P.light?"moment":"golden hour"} nudges are off. Settings > Photo.`:"Photo nudges are off in Settings > Photo."; })()}</p></div>`;
 }
 function renderPhoto(){
   const box=document.getElementById("photoBody"); if(!box||!cur||!cur.geo||!photoOn()) return;
-  const days=photoDays(); if(!days.includes(photoDay)) photoDay=days[0];
+  const days=photoDays(); if(!days.includes(photoDay)) photoDay=photoStartDay(days);
   const today=trackToday(cur), L=photoLight(photoDay), at=ms=>ms?fmtTime(new Date(ms),cur.tz):"–", span=(a,b)=>a&&b?`${at(a)} – ${at(b)}`:"–";
   const [lat,lon]=photoGeo();
   /* what is on track while the light is good or gone */
@@ -161,7 +178,7 @@ function renderPhoto(){
     +photoPlanHtml()
     +`<div class="section"><h3>Viewing spots</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
       +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your ${PHOTO_KINDS[photoWhen].toLowerCase()} plan for ${esc(photoDayName(photoDay))}.`}</p>`
-      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small>${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
+      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small class="phDesc">${esc(c.p.d)}</small>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
       +`<p class="fine">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:`<p class="fine">No viewing spots are mapped here yet.</p>`}</div>`;
 }
 /* ---- Moments (Dec 15 2026): race starts, finishes and fireworks or parades from the timetable, each with its own nudge. A place is shown only when the timetable entry names one (`at`: a badge id on the track), never guessed. ---- */
@@ -190,7 +207,7 @@ async function photoMomentToggle(i){
   else{ if(m.ms-o.lead*60000<=Date.now()){ toast("Too close to nudge you for that one."); return; }
     o.list.push({t:cur.id,short:cur.short,day:photoDay,kind,label:m.label,name:m.n,start:m.ms,moment:true,spots:[],body:`${m.n}: ${m.about?"about ":""}${fmtTime(new Date(m.ms),cur.tz)} ${timeWord()}. Get to your spot.`}); added=true; }
   photoPlanSave(o); const ok=await photoPlansSync(added); renderPhoto();
-  if(added) toast(!nativeNotifier()?"Added. Nudges work in the iPhone app.":ok?`Added. I'll nudge you ${o.lead} min before.`:"Added, but notifications are off for this app.");
+  if(added) toast(!photoNudgePrefs().moment?"Added to your plan. Moment nudges are off in Settings > Photo.":!nativeNotifier()?"Added. Nudges work in the iPhone app.":ok?`Added. I'll nudge you ${o.lead} min before.`:"Added, but notifications are off for this app.");
 }
 /* ---- Light mode (Dec 15 2026): the map under the day's light. A slider moves the time; the sun sits in its compass direction (turning the map turns it too), the map takes the colour of that light and each viewing spot is ringed by how the sun falls on it. ---- */
 let lightState=null;
@@ -205,7 +222,7 @@ function photoLightMode(){
   if(fromList){ if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click(); }
   closeSheet(); if(parking) toggleParking(); setMode("view"); applyView();
   if(fromList) photoFrom=back;
-  const days=photoDays(); if(!days.includes(photoDay)) photoDay=days[0];
+  const days=photoDays(); if(!days.includes(photoDay)) photoDay=photoStartDay(days);
   const pm=document.getElementById("pMap"), mk=(id,cls)=>{ const e=document.createElement("div"); e.id=id; e.className=cls; return e; };
   const tint=mk("lightTint","lightTint"), sun=mk("lightSun","lightSun"), bar=mk("lightBar","lightBar");
   document.getElementById("mapWrap").after(tint,sun); pm.appendChild(bar); pm.classList.add("lightmode");

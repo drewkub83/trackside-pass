@@ -71,6 +71,7 @@ const K={
   walk:"paddock:walk",             /* walking at the track: the switch, times at tracks and totals per weekend; never leaves the phone (js/walk.js) */
   favTracks:"paddock:favTracks",   /* favorite tracks, used by the walking recap (js/walk.js) */
   photoPlans:"paddock:photoPlans", /* shoots planned in the Photo tab: the light, the spots and when to nudge (js/photo.js); phone only */
+  photoNudge:"paddock:photoNudge", /* {light,moment}: which photo nudges may be sent (Settings > Photo; both on by default) */
   photo:"paddock:photo",           /* "1" = show the Photographer tab on track pages (js/photo.js) */
   locOffer:"paddock:locOffer",       /* the "turn on location" offer after I'm going: 1 once answered, so it is never repeated */
   followSub:"paddock:followSub",     /* support series you chose to follow */

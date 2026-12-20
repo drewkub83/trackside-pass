@@ -49,6 +49,40 @@ Trackside Pass is an independent fan project. It is not affiliated with or endor
 
 ## Google Play extras
 - **Short description (80):** Race-day maps, walking directions, schedules and a Race Day hub for fans.
+- **Full description for Google Play (Dec 20 2026):** the text above without the iPhone-only LOCK SCREEN CARD section, ready to paste:
+
+```
+Trackside Pass is the race-weekend companion for fans who go to the track. Open it at the circuit and see what is on next, find your way around, and keep playing between races.
+
+RACE DAY HUB
+One page for the whole weekend: the session on track now, what is next, the weather and whether rain is on the way, results as they are published, what to watch, and quick buttons to the nearest restroom or food stand. Off the track, the hub counts down to the next event.
+
+MAPS AND WALKING DIRECTIONS
+Maps of more than 100 tracks with gates, grandstands, parking, restrooms, food, first aid and best viewing spots. Ask for directions and the route follows real paths and crosses the circuit only at bridges and tunnels, with a walking time and notes on steep hills.
+
+WORKS WITH POOR SIGNAL
+The app and every track map are saved on your phone, so it keeps working when the network does not.
+
+EVERY SESSION, IN YOUR TIME
+Practice, qualifying and races for each weekend, including the support series, in track time or your own. Star the sessions you care about and get an alert before each one.
+
+WATCH
+Not at the track? The Watch screen lists what you can really watch in the next week: free YouTube streams and, in the US, the TV broadcaster that carries each session.
+
+PICK YOUR PODIUM
+A free prediction game: call the top three before each race and score points against the official result, with more for long shots and for picking early. Add friends and compete on a leaderboard. No prizes, no money.
+
+PASSPORT AND RACE LOG
+Collect a stamp for every track you visit and badges for what you have seen. Keep a log of the races you went to with photos and video, and make a share card for each one. At the end of the year, make a season story card set and a season video.
+
+SERIES
+IMSA, IndyCar, Formula 1, MotoGP, NASCAR, the FIA World Endurance Championship, GT World Challenge in Europe, America, Asia and Australia, and the support series that race alongside them, with more added each season.
+
+PRIVACY
+No account is needed to use the app. An account only adds friends, leaderboards and syncing, and you can delete it in Settings. Your exact position stays on your phone. Anonymous usage counts help improve the app and can be switched off in Settings.
+
+Trackside Pass is an independent fan project. It is not affiliated with or endorsed by any racing series, team or track. Series and track names belong to their owners.
+```
 - **Graphics:** in ~/Downloads/play-store-assets/ (app icon 512, feature graphic 1024x500, phone screenshots 1080x2160). Screenshots re-made Dec 7 2026 from docs/store-screenshots (padded at the sides to Google Play's 2:1 limit; the old set is in play-store-assets/old).
 
 ## Screenshots to take (Pit Board, light mode, real app screens; store sizes)

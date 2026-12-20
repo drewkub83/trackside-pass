@@ -53,6 +53,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     // the Race Log video card: trims, fills a 9:16 frame and lays the card over the clip (VideoCardPlugin.java)
+    implementation "com.google.android.play:review:2.0.2"
     implementation "androidx.media3:media3-transformer:1.6.1"
     implementation "androidx.media3:media3-effect:1.6.1"
     implementation "androidx.media3:media3-common:1.6.1"

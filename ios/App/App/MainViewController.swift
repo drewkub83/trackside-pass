@@ -8,5 +8,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(VideoCardPlugin())
         bridge?.registerPluginInstance(WalkPlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
+        bridge?.registerPluginInstance(RatePlugin())
     }
 }

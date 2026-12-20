@@ -41,3 +41,30 @@
   const atRoot=()=>{ const sc=document.querySelector(".screen.on"); return (!sc||sc.id==="home")&&!open("infoModal")&&!open("sheet"); };
   A.addListener("backButton",()=>{ if(atRoot()) A.exitApp(); else if(typeof swipeBack==="function") swipeBack(); });
 })();
+
+/* ---- Ask for a store rating (Dec 20 2026). Phone apps only (the Rate plugin: ios/App/App/RatePlugin.swift, android .../RatePlugin.java).
+   When: the phone has had the app for 2+ days (K.firstSeen) AND opened it on 2+ different days, then 40 seconds into a visit with no pop-up
+   open. Never again for RATE_GAP_DAYS. Apple and Google decide whether their card really shows (each caps it per person); we never ask
+   "do you like it?" first (Apple's rules). Days used are kept in K.rate = {days:[up to 5 dates], at:"date last asked"}. */
+const RATE_AFTER_DAYS=2, RATE_GAP_DAYS=120;
+const rateDayNum=d=>Date.parse(d+"T12:00:00Z")/864e5;
+function rateNoteDay(st,today){ const days=(st.days||[]).filter(d=>d!==today).concat(today).sort().slice(-5); return Object.assign({},st,{days}); }
+function rateDue(st,today,first){
+  if(!first||rateDayNum(today)-rateDayNum(first)<RATE_AFTER_DAYS) return false;
+  if((st.days||[]).length<2) return false;
+  if(st.at&&rateDayNum(today)-rateDayNum(st.at)<RATE_GAP_DAYS) return false;
+  return true;
+}
+function rateMaybe(){
+  const c=window.Capacitor, P=c&&c.Plugins&&c.Plugins.Rate; if(!(c&&c.isNativePlatform&&c.isNativePlatform()&&P)) return;
+  const load=()=>{ try{ return JSON.parse(localStorage.getItem(K.rate)||"{}")||{}; }catch(e){ return {}; } };
+  const today=new Date().toLocaleDateString("en-CA"), st=rateNoteDay(load(),today);
+  try{ localStorage.setItem(K.rate,JSON.stringify(st)); }catch(e){}
+  setTimeout(()=>{
+    const s=load(), open=document.getElementById("infoModal"); if(document.hidden||(open&&!open.hidden)) return;
+    if(!rateDue(s,today,localStorage.getItem(K.firstSeen))) return;
+    s.at=today; try{ localStorage.setItem(K.rate,JSON.stringify(s)); }catch(e){}
+    P.ask().catch(()=>{});
+  },40000);
+}
+if(typeof document!=="undefined"&&document.addEventListener) document.addEventListener("DOMContentLoaded",()=>{ try{ rateMaybe(); }catch(e){} });

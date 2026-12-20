@@ -123,13 +123,12 @@ async function walkOff(){ const st=walkLoad(); st.on=false; walkSave(st); await 
 function walkFavPicker(q){
   q=(q||"").trim().toLowerCase(); const favs=walkFavs();
   const list=TRACKS.filter(t=>walkLapM(t)&&(!q||(t.name+" "+t.short).toLowerCase().includes(q))).sort((a,b)=>(favs.includes(b.id)-favs.includes(a.id))||a.short.localeCompare(b.short));
-  const row=t=>{ const on=favs.includes(t.id); return `<button class="rlRow${on?" favOn":""}" aria-pressed="${on}" onclick="walkToggleFav('${t.id}');walkFavPicker(document.getElementById('walkQ').value)"><span class="rlTxt"><b>${esc(t.short)}</b><small>${esc(t.place||"")}</small></span><i class="favMark" aria-hidden="true">${on?"★ Favorite":"☆"}</i></button>`; };
+  const row=t=>{ const on=favs.includes(t.id); return `<button class="rlRow${on?" favOn":""}" aria-pressed="${on}" onclick="walkToggleFav('${t.id}');walkFavPicker(document.getElementById('walkQ').value);walkRedraw()"><span class="rlTxt"><b>${esc(t.short)}</b><small>${esc(t.place||"")}</small></span><i class="favMark" aria-hidden="true">${on?"★ Favorite":"☆"}</i></button>`; };
   const mine=list.filter(t=>favs.includes(t.id)), rest=list.filter(t=>!favs.includes(t.id));
   const rows=(mine.length?`<div class="favHead">Your favorites · ${mine.length}</div>`+mine.map(row).join("")+(rest.length?`<div class="favHead">All other tracks</div>`:""):"")+rest.map(row).join("");
   if(document.getElementById("walkList")&&document.getElementById("walkQ")){ document.getElementById("walkList").innerHTML=rows; return; }
-  setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">Favorite tracks</h3><p class="plRules">Your season recap shows your distance as laps of up to three of these.</p>
-    <input id="walkQ" class="rlNote" type="search" placeholder="Search tracks" oninput="walkFavPicker(this.value)"><div id="walkList">${rows}</div>
-    <div class="rcpBtns"><button class="btn primary" onclick="closeInfo();walkRedraw()">Done</button></div>`);
+  setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">Favorite tracks</h3><p class="plRules">Tap as many as you like, then Done. Your season recap shows your distance as laps of up to three of these.</p>
+    <div class="favBar"><input id="walkQ" class="rlNote" type="search" placeholder="Search tracks" oninput="walkFavPicker(this.value)"><button class="btn primary" onclick="closeInfo();walkRedraw()">Done</button></div><div id="walkList">${rows}</div>`);
 }
 /* the star on a track's Info tab */
 function walkStar(){

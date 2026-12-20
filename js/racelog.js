@@ -52,7 +52,6 @@ async function rlOpen(key){
     <div class="rlSeg" id="rlSeg">${rlSegHtml()}</div>${vd?`<div class="rlSeg" id="rlLen">${rlLenHtml()}</div>`:""}
     <div class="rcpBtns"><button class="btn primary" onclick="${vd?"rlMakeVideo()":ph?"rlShare()":"toast('Add a photo or video first')"}">${vd?"Share video card":"Share photo card"}</button></div>
     <div class="rlProg" id="rlProg" hidden></div>
-    <div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>
     <p class="fine">Your photos, videos and note stay on this phone. Nothing is uploaded. Friends you tag see the tag in their app.</p>`);
   rlTagState={}; rlRefreshTagState();
   /* photos pinned to viewing spots at this track during this weekend (js/spotphotos.js) */
@@ -267,7 +266,7 @@ async function rlRemoveMedia(){ if(!rlCur) return; const key=rlCur.key; await rl
 function rlLenHtml(){ const c=+LSget(K.rlLen,"6")||6; return `<span>Video length</span>`+[6,10,15].map(n=>`<button class="${c===n?"on":""}" onclick="rlSetLen(${n})">${n} s</button>`).join(""); }
 function rlSetLen(n){ LSset(K.rlLen,String(n)); const el=document.getElementById("rlLen"); if(el) el.innerHTML=rlLenHtml(); }
 
-let rlNativeOut=null;
+let rlNativeOut=null, rlNativeErr="";
 async function rlMakeNative(r,vid,P,say){
   const len=+LSget(K.rlLen,"6")||6, t0=Date.now(); say("Getting ready…");
   let b64; try{ const ov=await rlOverlay(r,1080,1920); b64=await new Promise(ok=>ov.toBlob(b=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.readAsDataURL(b); },"image/png")); }catch(e){ say("Could not draw the card."); return; }
@@ -470,7 +469,6 @@ async function rlSeasonOpen(Y){
     <div class="rcpBtns" id="rlSeasonPhoto"></div>
     <div class="rlSeg" id="rlSeasonSeg">${rlSegHtml()}</div>
     <div class="rcpBtns" id="rlSeasonAct"></div><div id="rlSeasonVid"></div>
-    <div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>
     <p class="fine">Swipe through your cards. Feed size shares them as photos; Story or Reel size can make them into a video. Made on this phone from your Race Log, Passport and picks. Nothing is uploaded.</p>`);
   rlSeasonDraw();
 }
@@ -542,16 +540,16 @@ async function rlSeasonVideoNative(P,S,say,box){
       if(ov.length===cards.length){ cards=await Promise.all(ov.map(b=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(b); }))); clips=plan; } }
   }catch(e){ try{ console.warn("clip backdrops skipped:",e); }catch(x){} clips=null; }
   try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),clips:clips||undefined,transition:.6,zoom:.06,width:1080,height:1920}); rlNativeOut=res.path;
-    if(box){ box.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, no sound: add music in Instagram. Made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=box.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); }
+    if(box){ box.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, ${clips?"with your clips' own sound":"no sound: add music in Instagram"}. Made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=box.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); }
     return true; }
-  catch(e){ try{ console.warn("native season video failed, using the web recorder:",e); }catch(x){} return false; }   /* any failure (no such function in an older app, a phone whose encoder refuses the settings, ...): the web recorder takes over, so there is always a video */
+  catch(e){ try{ console.warn("native season video failed, using the web recorder:",e); }catch(x){} rlNativeErr=String((e&&(e.message||e.errorMessage))||e).slice(0,240); return false; }   /* any failure (no such function in an older app, a phone whose encoder refuses the settings, ...): the web recorder takes over, so there is always a video */
   finally{ try{ if(h&&h.remove) await h.remove(); }catch(e){} }
 }
 /* the season VIDEO (Dec 1 2026): the Story-size cards one after another, each with a slow zoom, pushed aside by the next, about 3 seconds each, no sound (the person picks music in Instagram). Recorded in real time from a canvas with MediaRecorder, like the web video card (mp4 where the phone can, else webm). Needs the app open for about 25 seconds. */
 async function rlSeasonVideo(){
   const S=rlSeason; if(!S||!S.cards.length) return; const box=document.getElementById("rlSeasonVid"), say=t=>{ if(box) box.innerHTML=`<p class="fine rlProg">${t}</p>`; };
   if(rlShape()<=1500){ say("Switch to Story or Reel size first."); return; }
-  { const NP=rlNative(); if(NP&&typeof NP.makeSlideshow==="function"&&await rlSeasonVideoNative(NP,S,say,box)) return; }
+  rlNativeErr=""; { const NP=rlNative(); if(NP&&typeof NP.makeSlideshow==="function"&&await rlSeasonVideoNative(NP,S,say,box)) return; }
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ say("This phone cannot make a video yet. The cards still share as images."); return; }
   const mime=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
   if(!mime){ say("This phone cannot record video here. The cards still share as images."); return; }
@@ -568,6 +566,6 @@ async function rlSeasonVideo(){
   await done; if(S!==rlSeason||my!==S.seq) return;
   const blob=new Blob(chunks,{type:mime.split(";")[0]}); if(blob.size<20000){ say("The recording came out empty on this phone."); return; }
   const ext=blob.type==="video/mp4"?"mp4":"webm"; rlVid={blob,file:new File([blob],"trackside-pass-season-"+S.Y+"."+ext,{type:blob.type}),title:"My "+S.Y+" season"}; if(rlVidUrl) URL.revokeObjectURL(rlVidUrl); rlVidUrl=URL.createObjectURL(blob);
-  if(box) box.innerHTML=`<video class="rlVidPrev" src="${rlVidUrl}" controls playsinline loop autoplay muted></video><div class="rcpBtns"><button class="btn primary" onclick="rlShareVideo()">Share video</button><button class="btn quiet" onclick="rlSaveVideo()">Save to my phone</button></div><small>${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()}, no sound: add music in Instagram.</small>`;
+  if(box) box.innerHTML=`<video class="rlVidPrev" src="${rlVidUrl}" controls playsinline loop autoplay muted></video><div class="rcpBtns"><button class="btn primary" onclick="rlShareVideo()">Share video</button><button class="btn quiet" onclick="rlSaveVideo()">Save to my phone</button></div><small>${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()}, no sound: add music in Instagram.</small>${rlNativeErr?`<small class="fine">The phone's own video maker stopped (${esc(rlNativeErr)}), so this one was made without your clips.</small>`:""}`;
 }
 function rlSeasonLine(){ const Y=rlSeasonYear(); return Y?`Your ${Y} season cards are ready`:""; }

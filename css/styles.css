@@ -2013,7 +2013,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root[data-style="board"] .heroGoBtn{background:#0C0C0D;color:#fff}
 :root[data-style="board"] .heroGoBtn.on{background:transparent;color:#0C0C0D}
 :root[data-style="race"] .heroGoBtn{border-radius:10px;font-family:var(--font-d);text-transform:uppercase;letter-spacing:.04em}
-:root[data-style="editorial"] .heroGoBtn{border-radius:0}
+:root[data-style="editorial"] .heroGoBtn{border-radius:999px}
 .earlySlim .rcBanner{padding:10px 48px 10px 14px;gap:12px}
 .earlySlim .earlyIc{width:32px;height:32px}
 .earlySlim .earlyIc svg{width:24px;height:24px}
@@ -2041,7 +2041,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .hubStRow b{font-weight:600;min-width:0}
 .hubStRow>span:last-child{color:var(--ink-2);font-variant-numeric:tabular-nums}
 :root[data-style="race"] .hubGoPill{border-radius:10px}
-:root[data-style="editorial"] .hubGoPill{border-radius:0}
+:root[data-style="editorial"] .hubGoPill{border-radius:999px}
 :root[data-style="board"] .hubOpen{color:var(--ink)}
 
 /* ---- Photo tab polish (Dec 19 2026) ---- */
@@ -2090,3 +2090,6 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root[data-style="race"] .spT,:root[data-style="race"] .spAdd{border-radius:8px}
 :root[data-style="editorial"] .spT,:root[data-style="editorial"] .spAdd,:root[data-style="editorial"] .spThumbs img,:root[data-style="editorial"] .spBig img{border-radius:0}
 :root[data-style="board"] .spAdd{color:var(--ink)}
+/* walking favourites picker: search and Done stay in view while the list scrolls (Dec 20 2026) */
+.favBar{position:sticky;top:-1px;z-index:1;display:flex;gap:10px;align-items:center;padding:6px 44px 10px 0;background:var(--paper);box-shadow:0 -30px 0 var(--paper)}
+.favBar .rlNote{flex:1;margin:0}.favBar .btn{flex:none}

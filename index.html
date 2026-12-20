@@ -2,6 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* The app runs only inside the iPhone and Android apps (Dec 19 2026): a browser is sent to the welcome page.
+   The apps inject window.Capacitor before the page's scripts; an Android web view (UA "; wv)") is checked again once the
+   page has parsed, in case the bridge arrives late (an in-app browser like Instagram's has no bridge and is then sent on).
+   localhost stays open for development and the test tools. */
+(function(){
+  var h=location.hostname; if(h==="localhost"||h==="127.0.0.1"||h==="0.0.0.0"||h==="[::1]"||/\.localhost$/.test(h)) return;
+  function nat(){ var c=window.Capacitor; return !!(c&&c.isNativePlatform&&c.isNativePlatform()); }
+  if(nat()) return;
+  var go=function(){ try{ sessionStorage.setItem("tpGate","1"); }catch(e){} location.replace("/welcome/"+location.search+location.hash); };
+  document.documentElement.style.visibility="hidden";
+  if(/; wv\)/.test(navigator.userAgent)) document.addEventListener("DOMContentLoaded",function(){ if(nat()) document.documentElement.style.visibility=""; else go(); });
+  else go();
+})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Trackside Pass — race day companion</title>
 <meta name="description" content="Track maps, walking directions, schedules, weather and a Race Day hub for race weekends.">

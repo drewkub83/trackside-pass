@@ -64,21 +64,24 @@
     .feat,.feat.flip{grid-template-columns:1fr;gap:22px}.feat .phone,.feat.flip .phone{order:0;width:230px;justify-self:center}
     .steps{grid-template-columns:1fr}
   }
+.gateNote{margin:0 0 8px;padding:12px 16px;border-radius:12px;background:var(--ink);color:var(--paper,#fff);font-size:15px;line-height:1.4}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="./"><img src="../icons/pin.svg" alt="" width="22" height="30">Trackside Pass</a>
-    <a class="btn quiet" href="../">Open the app</a>
+    <a class="btn quiet" href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">Get the app</a>
   </header>
+  <p class="gateNote" id="gateNote" hidden>Trackside Pass now lives in the iPhone and Android apps. The browser version has closed: get the app below and sign in to keep your picks and Passport.</p>
+  <script>try{ if(sessionStorage.getItem("tpGate")){ document.getElementById("gateNote").hidden=false; sessionStorage.removeItem("tpGate"); } }catch(e){}</script>
 
   <div class="hero">
     <div>
       <h1>Your race weekend, in your pocket.</h1>
       <p class="lead">Track maps, walking directions, schedules, weather and a live Race Day hub for the tracks you go to. Built for race day, so it keeps working with one bar of signal.</p>
-      <div class="cta"><a class="btn" href="../">Open the app</a><a class="btn quiet" href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">Get it on the App Store</a><a class="btn quiet" href="https://play.google.com/apps/testing/com.tracksidepass.app" rel="noopener">Join the Android beta</a><a class="btn quiet" href="#install">How to install</a></div>
-      <p class="fine" style="margin-top:16px">Free to use. Get the iPhone app, or open it in any browser. No account needed to start.</p>
+      <div class="cta"><a class="btn" href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">Get it on the App Store</a><a class="btn quiet" href="https://play.google.com/apps/testing/com.tracksidepass.app" rel="noopener">Join the Android beta</a><a class="btn quiet" href="#install">How to get it</a></div>
+      <p class="fine" style="margin-top:16px">Free to use. On the App Store for iPhone; Android is in beta on Google Play. No account needed to start.</p>
     </div>
     <div class="phone"><img src="img/home.jpg" width="780" height="1695" alt="The Trackside Pass home screen: the Las Vegas Grand Prix weekend, day 2 of 3, with MotoGP and GT World Australia below"></div>
   </div>
@@ -123,15 +126,15 @@
   </section>
 
   <section id="install">
-    <h2>Add it to your phone in a minute</h2>
-    <p style="color:var(--ink2);margin:0">It is a web app, so there is nothing to download from a store. Open the app first, then add it to your home screen so it opens like any other app.</p>
+    <h2>Get it on your phone</h2>
+    <p style="color:var(--ink2);margin:0">Trackside Pass is an app for iPhone and Android.</p>
     <div class="steps">
       <div class="card"><b>iPhone</b>
-        <ol><li>Tap <a href="../">Open the app</a> in Safari.</li><li>Tap the Share button.</li><li>Choose <i>Add to Home Screen</i>, then Add.</li></ol>
-        <p class="fine" style="margin:12px 0 0">Want race reminders, rain alerts and the lock screen live card? Those need the iPhone app: <a href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">get Trackside Pass on the App Store</a>.</p></div>
+        <ol><li><a href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">Get Trackside Pass on the App Store</a>.</li><li>Open it and pick the series you follow.</li></ol>
+        <p class="fine" style="margin:12px 0 0">Race reminders, rain alerts and the lock screen live card are all in the app.</p></div>
       <div class="card"><b>Android</b>
-        <ol><li>Tap <a href="../">Open the app</a> in Chrome.</li><li>Open the menu (the three dots).</li><li>Choose <i>Install app</i> or <i>Add to Home screen</i>.</li></ol>
-        <p class="fine" style="margin:12px 0 0">Want push alerts and the full app? Join the <a href="https://play.google.com/apps/testing/com.tracksidepass.app" rel="noopener">Android beta on Google Play</a>. It is invite-only while it is tested, so if the link says you cannot join, <a href="mailto:privacy@tracksidepass.com?subject=Android%20beta%20access&body=Please%20add%20this%20Google%20account%20to%20the%20Android%20beta%3A%20(your%20Gmail%20address)">ask for access</a> with your Gmail address and we will add you.</p></div>
+        <ol><li>Join the <a href="https://play.google.com/apps/testing/com.tracksidepass.app" rel="noopener">Android beta on Google Play</a>.</li><li>Install it from the Play Store and open it.</li></ol>
+        <p class="fine" style="margin:12px 0 0">It is invite-only while it is tested, so if the link says you cannot join, <a href="mailto:privacy@tracksidepass.com?subject=Android%20beta%20access&body=Please%20add%20this%20Google%20account%20to%20the%20Android%20beta%3A%20(your%20Gmail%20address)">ask for access</a> with your Gmail address and we will add you.</p></div>
     </div>
   </section>
 
@@ -139,7 +142,7 @@
     <div class="test">
       <h2>Help me test it</h2>
       <p style="color:var(--ink2);margin:0 0 16px;max-width:52ch">I am building this on my own and I want real fans to try it at real events. If something is confusing, broken or missing, tell me: open Settings in the app and tap <b>Send feedback</b>. Every note gets read.</p>
-      <div class="cta"><a class="btn" href="../">Open the app</a><a class="btn quiet" href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">Get it on the App Store</a><a class="btn quiet" href="https://play.google.com/apps/testing/com.tracksidepass.app" rel="noopener">Join the Android beta</a></div>
+      <div class="cta"><a class="btn" href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">Get it on the App Store</a><a class="btn quiet" href="https://play.google.com/apps/testing/com.tracksidepass.app" rel="noopener">Join the Android beta</a></div>
     </div>
   </section>
 

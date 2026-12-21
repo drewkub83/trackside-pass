@@ -47,7 +47,7 @@ async function main() {
 
   // 1. App Store
   if (env.ASC_KEY_ID && env.ASC_ISSUER_ID && env.ASC_PRIVATE_KEY && env.ASC_VENDOR) {
-    let got = 0;
+    let got = 0, skipped = 0;
     try {
       const tok = ascToken(env.ASC_KEY_ID, env.ASC_ISSUER_ID, env.ASC_PRIVATE_KEY.replace(/\\n/g, "\n"));
       for (let i = 1; i <= 10; i++) {
@@ -59,12 +59,16 @@ async function main() {
           if (r.status !== 400) break;
         }
         if (r.status === 404) continue;   // not published yet, or a day with no sales rows at all
-        if (!r.ok) { let why = ""; try { const j = await r.json(); why = (j.errors || []).map((x) => x.detail || x.title).join("; ").slice(0, 200); } catch (e) {} throw new Error("Apple answered " + r.status + (why ? ": " + why : "")); }
+        if (!r.ok) {
+          let why = ""; try { const j = await r.json(); why = (j.errors || []).map((x) => x.detail || x.title).join("; ").slice(0, 200); } catch (e) {}
+          if (got) { skipped++; continue; }   // older days can be refused (before the app's first sale); only a feed that reads nothing is broken
+          throw new Error("Apple answered " + r.status + (why ? ": " + why : ""));
+        }
         const s = parseSales(zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8"));
         if (!DRY) await sb("/rest/v1/app_store_daily?on_conflict=day", { method: "POST", headers: { ...H, Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ day: d, ...s, fetched_at: new Date().toISOString() }) });
         got++;
       }
-      console.log(`App Store: ${got} day(s) read.`);
+      console.log(`App Store: ${got} day(s) read${skipped ? `, ${skipped} older day(s) refused by Apple` : ""}.`);
     } catch (e) { broken.push("The App Store feed failed (" + e.message + "). The key may have been revoked: check Users and Access > Integrations in App Store Connect."); }
   } else console.log("App Store: no ASC secrets yet, skipped.");
 

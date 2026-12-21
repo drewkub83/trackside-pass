@@ -183,12 +183,17 @@ enum SlideshowExport {
                 writer.add(a); ain = a
             }
         }
-        var aPos = 0
-        // hands the writer sound up to frame `limit`; without `wait` it stops when the writer wants pictures first (it interleaves the two)
+        var aPos = 0, aDone = false
+        // hands the writer sound up to frame `limit`; without `wait` it stops when the writer wants pictures first (it interleaves the two).
+        // Once every sample is in, the sound input is marked finished AT ONCE (Dec 20 2026): the writer keeps sound a little ahead of the
+        // pictures, so in the last second it waits for sound that does not exist, and the picture input never became ready again
+        // (the season video hung at 95% on a real iPhone).
         func pushSound(until limit: Int, wait: Bool) {
-            guard let a = ain, let fmt = afmt, let snd = sound else { return }
+            guard let a = ain, let fmt = afmt, let snd = sound, !aDone else { return }
+            defer { if aPos >= aFrames && !aDone { a.markAsFinished(); aDone = true } }
+            let pushStart = Date()
             while aPos < min(limit, aFrames) {
-                if !a.isReadyForMoreMediaData { if wait && writer.status == .writing { Thread.sleep(forTimeInterval: 0.002); continue } else { return } }
+                if !a.isReadyForMoreMediaData { if wait && writer.status == .writing && Date().timeIntervalSince(pushStart) < 15 { Thread.sleep(forTimeInterval: 0.002); continue } else { return } }
                 let cnt = min(4096, aFrames - aPos), len = cnt * 8
                 var block: CMBlockBuffer?, sb: CMSampleBuffer?
                 guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: len, blockAllocator: kCFAllocatorDefault, customBlockSource: nil,
@@ -233,7 +238,12 @@ enum SlideshowExport {
           try autoreleasepool {
             // the writer interleaves sound and pictures and says through isReadyForMoreMediaData which one it wants next: offer sound whenever it will take it
             pushSound(until: aFrames, wait: false)
-            while !input.isReadyForMoreMediaData { pushSound(until: aFrames, wait: false); Thread.sleep(forTimeInterval: 0.002) }
+            let waitStart = Date()
+            while !input.isReadyForMoreMediaData {
+                pushSound(until: aFrames, wait: false); Thread.sleep(forTimeInterval: 0.002)
+                // never hang: a writer that will not take more pictures for 15 s has failed (the app then falls back to the web recorder)
+                if writer.status != .writing || Date().timeIntervalSince(waitStart) > 15 { writer.cancelWriting(); throw VideoCardExport.Failure.message("the video writer stopped at frame \(f) of \(frames) (\(writer.error?.localizedDescription ?? "no more frames accepted"))") }
+            }
             if writer.status == .failed { throw VideoCardExport.Failure.message("the video writer failed: \(writer.error?.localizedDescription ?? "")") }
             let t = Double(f) / FPS
             var i = n - 1; for k in 0..<n where t < start[k] + seconds[k] { i = k; break }
@@ -254,7 +264,7 @@ enum SlideshowExport {
           }
         }
         input.markAsFinished()
-        pushSound(until: aFrames, wait: true); ain?.markAsFinished()
+        pushSound(until: aFrames, wait: true); if !aDone { ain?.markAsFinished(); aDone = true }
         let sem = DispatchSemaphore(value: 0); writer.finishWriting { sem.signal() }; sem.wait()
         guard writer.status == .completed else { throw VideoCardExport.Failure.message("the video could not be finished: \(writer.error?.localizedDescription ?? "")") }
         let bytes = (try? FileManager.default.attributesOfItem(atPath: output.path)[.size] as? Int) ?? 0

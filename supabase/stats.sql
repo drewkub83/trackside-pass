@@ -3,6 +3,11 @@
 --   insert into private.config(key,value) select 'stats_owner', id::text from auth.users where email = '<owner email>' on conflict (key) do update set value = excluded.value;
 -- Ad landing pages (rolex24/) send ev 'lp' through track_events() with arg '<page>:view' or '<page>:tap' (':fb' added when the visit came from a Meta ad).
 -- 'lp' rows are browser visits, not app users, so every people count below (and daily_stats) leaves them out.
+-- usage_exclude lists devices that are not counted (the owner's own phone, Dec 21 2026): track_events drops their new events and the stats ignore their old ones.
+--   Add one:  insert into public.usage_exclude values ('<device id>', 'why') on conflict do nothing;   Undo: delete from public.usage_exclude where did = '<device id>';
+create table if not exists public.usage_exclude (did text primary key, why text);
+alter table public.usage_exclude enable row level security;
+revoke all on public.usage_exclude from anon, authenticated;
 
 create or replace function public.track_events(p_did text, p_plat text, p_ev jsonb)
 returns void language plpgsql security definer set search_path = public as $$
@@ -10,6 +15,7 @@ declare e jsonb;
 begin
   if p_did is null or length(p_did) < 8 or length(p_did) > 64 then return; end if;
   if p_ev is null or jsonb_typeof(p_ev) <> 'array' then return; end if;
+  if exists (select 1 from public.usage_exclude where did = p_did) then return; end if;
   if (select count(*) from public.usage_events where did = p_did and day = ((now() at time zone 'utc')::date)) > 400 then return; end if;
   for e in select value from jsonb_array_elements(p_ev) limit 30 loop
     if (e->>'ev') in ('open', 'screen', 'track', 'pick', 'going', 'directions', 'checkin')
@@ -24,7 +30,7 @@ grant execute on function public.track_events(text, text, jsonb) to anon, authen
 -- the Monday email's totals: app users only
 create or replace function public.daily_stats(p_from date, p_to date)
 returns jsonb language sql security definer set search_path = public as $$
-  with u as (select * from usage_events where ev <> 'lp')
+  with u as (select * from usage_events where ev <> 'lp' and did not in (select did from usage_exclude))
   select jsonb_build_object(
     'people', (select count(distinct did) from u where day between p_from and p_to),
     'opens', (select count(*) from u where ev = 'open' and day between p_from and p_to),
@@ -78,7 +84,7 @@ returns jsonb language plpgsql stable security definer set search_path = public 
 declare r jsonb;
 begin
   if not public.is_stats_owner() then raise exception 'not allowed'; end if;
-  with u as (select * from usage_events where ev <> 'lp'),
+  with u as (select * from usage_events where ev <> 'lp' and did not in (select did from usage_exclude)),
   firsts as (select did, min(day) as first_day, (array_agg(plat order by at))[1] as plat from u group by did),
   rng as (select * from u where day between p_from and p_to)
   select jsonb_build_object(

@@ -1370,7 +1370,9 @@ function savePicks(g,cls,list){ if(list.length&&typeof uTrack==="function") uTra
 const gameNum=str=>{ const m=/#(\d+)/.exec(str||""); return m?m[1]:null; };
 function gameResult(g){
   /* a weekend with two races (Carrera Cup, GT America sprint weekends, IndyCar's Milwaukee doubleheader) scores the race the picks lock at (gameLock): entries that name their race (`race`) are matched to it, older ones are not */
-  const all=typeof RESULTS!=="undefined"?RESULTS.filter(x=>x.t===g.t&&x.d===g.d&&x.s===g.s):[], lk=gameLock(g);
+  const R0=typeof RESULTS!=="undefined"?RESULTS:[], lk=gameLock(g), same=x=>x.t===g.t&&x.s===g.s;
+  let all=R0.filter(x=>same(x)&&x.d===g.d);
+  if(!all.length&&lk) all=R0.filter(x=>same(x)&&x.race===lk.n&&x.d<g.d&&daysBetween(x.d,g.d)<=7);   /* Race 2 games are keyed by the weekend's last day, its result by the first day (Adelaide 2026) */
   const r=all.some(x=>x.race)?(all.find(x=>x.race===(lk&&lk.n))||(all.length===1?all[0]:null)):(all.pop()||null); if(r) return r;   /* a lone entry also counts (an endurance race split into "hours 1-10" and "hours 11-24" is written once) */
   const race=liveRows(g,"main-race"); if(!race) return null;   /* the official classification, read live, until the permanent result is added */
   const by={}; race.forEach(x=>{ (by[x.cls]=by[x.cls]||[]).push(x); });
@@ -2518,7 +2520,7 @@ setTimeout(()=>{ liveAutoSetup(); },2500); setTimeout(()=>{ liveAutoOffer(); },9
 /* developer unlock (prototype stand-in for an editor role) */
 let devTaps=0, devTimer=null;
 function isDev(){ try{ return localStorage.getItem(K.dev)==="1"||location.hash==="#dev"; }catch(e){ return location.hash==="#dev"; } }
-function applyDev(){ const on=isDev(); const b=document.getElementById("editBtn"); if(b) b.hidden=!on; if(!on&&editing) toggleEdit(); const hb=document.getElementById("hubPreviewBtn"); if(hb) hb.hidden=!on; const db=document.getElementById("devBox"); if(db) db.hidden=!on; }
+function applyDev(){ const on=isDev(); const b=document.getElementById("editBtn"); if(b) b.hidden=!on; if(!on&&editing) toggleEdit(); const hb=document.getElementById("hubPreviewBtn"); if(hb) hb.hidden=!on; const db=document.getElementById("devBox"); if(db) db.hidden=!on; if(typeof rlRender==="function") rlRender().catch(()=>{}); }   /* the season-card preview button is developer-only */
 function devTap(){ devTaps++; clearTimeout(devTimer); devTimer=setTimeout(()=>devTaps=0,1500);
   if(devTaps>=7){ devTaps=0; devToggle(); } }
 /* in the phone apps only a tester account can switch them on (App Store: no hidden features for the public); the website is as before */

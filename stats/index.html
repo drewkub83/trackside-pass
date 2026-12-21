@@ -69,7 +69,7 @@ const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
 const iso = d => d.toISOString().slice(0, 10);
 const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const today = () => iso(new Date());
-const NAMES = { home: "Home", play: "Pick your podium", account: "Account", settings: "Settings", passport: "Passport", detail: "Track", watch: "Watch", leaders: "Leaders" };
+const NAMES = { home: "Home", play: "Pick your podium", account: "Account", settings: "Settings", passport: "Passport", detail: "Track", watch: "Watch", leaders: "Leaders", seriesList: "Series list", series: "Series page", board: "Leaderboard", recap: "Year recap", friendPass: "Friend's passport", paneHint: "Wide-screen pane" };
 
 let sess = null; try { sess = JSON.parse(localStorage.getItem(SK)); } catch (e) {}
 let range = 30, data = null, more = null, ads = {}, adsMore = {};

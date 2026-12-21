@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Trackside Pass stats</title>
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg">
+<!-- Owner-only stats (Dec 21 2026). No numbers live in this file: owner_stats() in supabase/stats.sql answers only the account set as
+     'stats_owner' in private.config. Sign-in is the app's own email code (same Supabase project). Days are UTC days. -->
+<style>
+  :root{color-scheme:light dark;--font:"Avenir Next","Segoe UI",system-ui,sans-serif;--paper:#F0EEE8;--card:#fff;--ink:#2B3330;--ink2:#5F6A65;--line:#E2DED5;--acc:#C8562B;--good:#2E7D4F;--bad:#B3262B}
+  @media (prefers-color-scheme:dark){:root{--paper:#151A18;--card:#212825;--ink:#EDF0EC;--ink2:#A3AEA9;--line:#333C38;--acc:#F08A5D;--good:#6CC48F;--bad:#F2777B}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+  main{max-width:1180px;margin:0 auto;padding:28px 28px 60px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  h1{font-size:26px;font-weight:500;letter-spacing:-.4px;margin:0;flex:1}
+  h2{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:0 0 12px}
+  .seg{display:inline-flex;background:var(--card);border-radius:10px;padding:3px;gap:2px}
+  .seg button,.btn{font:inherit;border:0;background:transparent;color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+  .btn{background:var(--card);border:1px solid var(--line)}
+  .btn.pri{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .card{background:var(--card);border-radius:16px;padding:18px 20px;grid-column:span 12;min-width:0}
+  .s6{grid-column:span 6}.s4{grid-column:span 4}.s8{grid-column:span 8}
+  @media (max-width:860px){.s6,.s4,.s8{grid-column:span 12}}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .kpi .v{font-size:30px;font-weight:500;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .kpi .l{color:var(--ink2);font-size:13px}
+  .kpi .v.good{color:var(--good)}.kpi .v.bad{color:var(--bad)}
+  .note{color:var(--ink2);font-size:13px;margin:12px 0 0}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:14px}
+  th{color:var(--ink2);font-weight:500;font-size:12px}
+  td.n,th.n{text-align:right}
+  .bar{height:8px;border-radius:4px;background:var(--acc);min-width:2px}
+  .chart{position:relative}
+  .chart svg{display:block;width:100%;height:170px}
+  .chart rect.b{fill:var(--acc)}
+  .chart rect.b.bg{fill:var(--line)}
+  .chart rect.hit{fill:transparent}
+  .chart rect.hit:hover+rect,.chart g:hover rect.b{opacity:.75}
+  .chart text{fill:var(--ink2);font-size:11px}
+  .chart line{stroke:var(--line)}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:12px;padding:5px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+  .fb{border-bottom:1px solid var(--line);padding:8px 0}
+  .fb .m{white-space:pre-wrap}
+  .fb .w{color:var(--ink2);font-size:12px}
+  form.sign{max-width:360px;margin:12vh auto;background:var(--card);padding:26px;border-radius:18px}
+  input{font:inherit;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);margin:6px 0 12px}
+  .spend input{width:auto;margin:0}
+  .spend td input{width:100%}
+  .err{color:var(--bad)}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const SB = { url: "https://hspehgxhksctfegcfgyv.supabase.co", key: "sb_publishable_wWDezKw6jjcELQ3Mvjz5qQ_9CA5rF_l" };
+const SK = "tp:statsSession";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => n == null || !isFinite(n) ? "–" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 1 });
+const money = n => n == null || !isFinite(n) ? "–" : "$" + Number(n).toFixed(2);
+const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+const iso = d => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const today = () => iso(new Date());
+const NAMES = { home: "Home", play: "Pick your podium", account: "Account", settings: "Settings", passport: "Passport", detail: "Track", watch: "Watch", leaders: "Leaders" };
+
+let sess = null; try { sess = JSON.parse(localStorage.getItem(SK)); } catch (e) {}
+let range = 30, data = null, ads = {};
+
+async function sbJson(path, opt) {
+  const r = await fetch(SB.url + path, opt); const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) throw new Error((j && (j.msg || j.message || j.error_description)) || ("HTTP " + r.status));
+  return j;
+}
+function keep(j) { sess = { access_token: j.access_token, refresh_token: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000 }; localStorage.setItem(SK, JSON.stringify(sess)); }
+async function token() {
+  if (!sess) throw new Error("signed out");
+  if (Date.now() > sess.exp) keep(await sbJson("/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: sess.refresh_token }) }));
+  return sess.access_token;
+}
+async function rpc(fn, args) {
+  return sbJson("/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + await token(), "Content-Type": "application/json" }, body: JSON.stringify(args) });
+}
+
+function signIn(msg) {
+  $("#app").innerHTML = `<form class="sign" id="f"><h1>Trackside Pass stats</h1><p class="note">Sign in with the email of your Trackside Pass account. A code arrives by email.</p>
+    <input id="em" type="email" placeholder="Email" autocomplete="email" required><div id="cw" class="hidden"><input id="code" inputmode="numeric" placeholder="Code from the email" autocomplete="one-time-code"></div>
+    <button class="btn pri" id="go">Send code</button> <span class="err">${esc(msg || "")}</span></form>`;
+  let sent = false;
+  $("#f").onsubmit = async e => {
+    e.preventDefault(); const em = $("#em").value.trim(); $(".err").textContent = "";
+    try {
+      if (!sent) { await sbJson("/auth/v1/otp", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ email: em, create_user: false }) }); sent = true; $("#cw").classList.remove("hidden"); $("#go").textContent = "Sign in"; $("#code").focus(); }
+      else { keep(await sbJson("/auth/v1/verify", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ type: "email", email: em, token: $("#code").value.trim() }) })); load(); }
+    } catch (err) { $(".err").textContent = err.message; }
+  };
+}
+
+async function load() {
+  $("#app").innerHTML = `<p class="note">Loading…</p>`;
+  try {
+    data = await rpc("owner_stats", { p_from: addDays(today(), -(range - 1)), p_to: today() });
+    ads = {};
+    for (const c of data.spend) ads[c.id] = await rpc("owner_stats", { p_from: c.start, p_to: c.end && c.end < today() ? c.end : today() });
+    render();
+  } catch (e) {
+    if (/signed out|JWT|refresh|invalid/i.test(e.message)) { sess = null; localStorage.removeItem(SK); return signIn(); }
+    if (/not allowed/.test(e.message)) { sess = null; localStorage.removeItem(SK); return signIn("This account cannot see the stats."); }
+    $("#app").innerHTML = `<p class="err">Could not load: ${esc(e.message)}</p><button class="btn" onclick="load()">Try again</button>`;
+  }
+}
+
+/* one series per chart, so one colour and no legend; hover shows the day's value */
+function bars(days, key, label) {
+  const W = 1000, H = 170, P = 22, n = days.length, bw = (W - 2 * P) / n, max = Math.max(1, ...days.map(d => d[key]));
+  const g = days.map((d, i) => { const h = (H - 40) * d[key] / max, x = P + i * bw;
+    return `<g data-t="${esc(d.day.slice(5))}: ${d[key]} ${label}"><rect class="hit" x="${x}" y="0" width="${bw}" height="${H - 18}"></rect>` +
+      `<rect class="b" x="${x + 1}" y="${H - 18 - h}" width="${Math.max(1, bw - 2)}" height="${h}" rx="${Math.min(4, bw / 3)}"></rect></g>`; }).join("");
+  const ticks = days.map((d, i) => i % Math.ceil(n / 8) ? "" : `<text x="${P + i * bw + bw / 2}" y="${H - 4}" text-anchor="middle">${d.day.slice(5)}</text>`).join("");
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="${P}" x2="${W - P}" y1="${H - 18}" y2="${H - 18}"></line>` +
+    `<text x="${P}" y="12">${max}</text>${g}${ticks}</svg><div class="tip"></div></div>`;
+}
+function wireTips() {
+  document.querySelectorAll(".chart").forEach(c => { const tip = c.querySelector(".tip");
+    c.querySelectorAll("g[data-t]").forEach(g => { g.onmouseenter = () => { const r = g.getBoundingClientRect(), cr = c.getBoundingClientRect(); tip.textContent = g.dataset.t; tip.style.left = (r.left - cr.left + r.width / 2) + "px"; tip.style.top = "30px"; tip.style.display = "block"; }; g.onmouseleave = () => tip.style.display = "none"; }); });
+}
+const table = (rows, cols) => `<table><tr>${cols.map(c => `<th class="${c.n ? "n" : ""}">${c.h}</th>`).join("")}</tr>${rows.map(r => `<tr>${cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f(r)}</td>`).join("")}</tr>`).join("")}</table>`;
+
+/* the ad's payoff: new iPhone users while it ran, against the 14 days before it (the same app, no ad) */
+function adCard(c) {
+  const s = ads[c.id]; if (!s) return "";
+  const end = c.end && c.end < today() ? c.end : today();
+  const inAd = s.days.filter(d => d.day >= c.start && d.day <= end), before = s.days.filter(d => d.day >= addDays(c.start, -14) && d.day < c.start);
+  const n = inAd.length, sum = (a, k) => a.reduce((t, d) => t + d[k], 0);
+  const newIos = sum(inAd, "new_ios"), base = before.length ? sum(before, "new_ios") / before.length : 0, extra = newIos - base * n;
+  const views = s.lp.filter(x => /:view/.test(x[0])).reduce((t, x) => t + x[1], 0), taps = s.lp.filter(x => /:tap/.test(x[0])).reduce((t, x) => t + x[1], 0);
+  const spent = Number(c.spent);
+  return `<section class="card"><h2>Ad: ${esc(c.campaign)} · ${c.start} to ${c.end || "open"} · day ${n}</h2><div class="kpis">
+    <div class="kpi"><div class="v">${money(spent)}</div><div class="l">spent (you type it, from Ads Manager)</div></div>
+    <div class="kpi"><div class="v">${fmt(views)}</div><div class="l">opened the ad page</div></div>
+    <div class="kpi"><div class="v">${fmt(taps)}</div><div class="l">tapped App Store (${pct(taps, views)})</div></div>
+    <div class="kpi"><div class="v">${fmt(newIos)}</div><div class="l">new iPhone users since it started</div></div>
+    <div class="kpi"><div class="v ${extra > 0.5 ? "good" : ""}">${extra >= 0 ? "+" : ""}${fmt(extra)}</div><div class="l">more than usual (${fmt(base)} a day before the ad)</div></div>
+    <div class="kpi"><div class="v">${extra > 0.5 ? money(spent / extra) : "–"}</div><div class="l">cost per extra new user</div></div>
+    <div class="kpi"><div class="v">${newIos ? money(spent / newIos) : "–"}</div><div class="l">cost per new user (all of them)</div></div>
+  </div>${bars(s.days.filter(d => d.day >= addDays(c.start, -14) && d.day <= end), "new_ios", "new iPhone users")}
+  <p class="note">The bars are new iPhone users per day, the 14 days before the ad and since. A new user counts once they open the app; someone who downloads and never opens it is not seen here (App Store Connect shows downloads). Page counts start Dec 21 2026 in the afternoon.</p></section>`;
+}
+function spendCard() {
+  const rows = data.spend.map(c => `<tr data-id="${c.id}"><td><input value="${esc(c.campaign)}" data-k="campaign"></td><td><input type="date" value="${c.start}" data-k="start"></td><td><input type="date" value="${c.end || ""}" data-k="end"></td><td><input type="number" step="0.01" min="0" value="${c.spent}" data-k="spent"></td><td><button class="btn" data-save>Save</button> <button class="btn" data-del>Delete</button></td></tr>`).join("");
+  return `<section class="card spend"><h2>Ad spend</h2><table><tr><th>Campaign</th><th>Start</th><th>End</th><th>Spent so far ($)</th><th></th></tr>${rows}
+    <tr data-id=""><td><input placeholder="New campaign" data-k="campaign"></td><td><input type="date" data-k="start"></td><td><input type="date" data-k="end"></td><td><input type="number" step="0.01" min="0" placeholder="0" data-k="spent"></td><td><button class="btn" data-save>Add</button></td></tr></table>
+    <p class="note">Update "Spent so far" from Ads Manager's Amount spent when you check it.</p></section>`;
+}
+function wireSpend() {
+  document.querySelectorAll(".spend tr[data-id]").forEach(tr => {
+    const v = k => tr.querySelector(`[data-k=${k}]`).value.trim();
+    const sv = tr.querySelector("[data-save]"), dl = tr.querySelector("[data-del]");
+    sv.onclick = async () => { if (!v("campaign") || !v("start")) return alert("A name and a start day are needed.");
+      try { await rpc("stats_spend_save", { p_id: tr.dataset.id ? Number(tr.dataset.id) : null, p_campaign: v("campaign"), p_start: v("start"), p_end: v("end") || null, p_spent: Number(v("spent") || 0) }); load(); } catch (e) { alert(e.message); } };
+    if (dl) dl.onclick = async () => { if (!confirm("Delete this campaign row?")) return; try { await rpc("stats_spend_delete", { p_id: Number(tr.dataset.id) }); load(); } catch (e) { alert(e.message); } };
+  });
+}
+
+function render() {
+  const d = data, days = d.days.filter(x => x.day >= d.from), f = d.features || {}, pl = d.plat || {};
+  const sum = k => days.reduce((t, x) => t + x[k], 0);
+  $("#app").innerHTML = `<header><h1>Trackside Pass stats</h1>
+    <div class="seg">${[7, 30, 90].map(r => `<button data-r="${r}" class="${r === range ? "on" : ""}">${r} days</button>`).join("")}</div>
+    <button class="btn" id="rl">Refresh</button><button class="btn" id="so">Sign out</button></header>
+  <div class="grid">
+    ${d.spend.map(adCard).join("")}
+    <section class="card"><h2>People · last ${range} days</h2><div class="kpis">
+      <div class="kpi"><div class="v">${fmt(d.people)}</div><div class="l">used the app</div></div>
+      <div class="kpi"><div class="v">${fmt(d.new)}</div><div class="l">new</div></div>
+      <div class="kpi"><div class="v">${fmt(pl.ios || 0)} / ${fmt(pl.android || 0)}</div><div class="l">iPhone / Android</div></div>
+      <div class="kpi"><div class="v">${fmt(sum("opens"))}</div><div class="l">app opens</div></div>
+      <div class="kpi"><div class="v">${fmt(d.all_time)}</div><div class="l">people ever (since Nov 18)</div></div>
+      <div class="kpi"><div class="v">${fmt(d.accounts.total)}</div><div class="l">accounts (+${fmt(d.accounts.new)} in range)</div></div>
+      <div class="kpi"><div class="v">${fmt(d.accounts.early)}</div><div class="l">early users signed in</div></div>
+    </div></section>
+    <section class="card s6"><h2>People per day</h2>${bars(days, "people", "people")}</section>
+    <section class="card s6"><h2>New people per day</h2>${bars(days, "new", "new people")}</section>
+    <section class="card s6"><h2>Do new people come back?</h2>${table(d.cohorts, [
+      { h: "First week", f: r => r.week }, { h: "New", n: 1, f: r => r.n },
+      { h: "Back within 7 days", n: 1, f: r => `${r.back7} (${pct(r.back7, r.n)})` }, { h: "Back 8-30 days later", n: 1, f: r => `${r.back30} (${pct(r.back30, r.n)})` }])}
+      <p class="note">Recent weeks are still filling in: their people have not had 7 or 30 days yet.</p></section>
+    <section class="card s6"><h2>Features · people who used it</h2>${table([["Pick your podium picks", "pick"], ["I'm going", "going"], ["Walking directions", "directions"], ["Passport check-ins", "checkin"]], [
+      { h: "Feature", f: r => r[0] }, { h: "People", n: 1, f: r => fmt((f[r[1]] || [0])[0]) }, { h: "Times", n: 1, f: r => fmt((f[r[1]] || [0, 0])[1]) }, { h: "Share of users", n: 1, f: r => pct((f[r[1]] || [0])[0], d.people) }])}</section>
+    <section class="card s6"><h2>Most used screens</h2>${rank(d.screens, a => NAMES[a] || a)}</section>
+    <section class="card s6"><h2>Most opened tracks</h2>${rank(d.tracks, a => a)}</section>
+    ${spendCard()}
+    <section class="card"><h2>Latest feedback</h2>${d.feedback.length ? d.feedback.map(x => `<div class="fb"><div class="w">${esc(x.at.slice(0, 16).replace("T", " "))} UTC · ${esc(x.kind)} · ${esc(x.plat || "")} ${x.screen ? "· " + esc(x.screen) : ""}</div><div class="m">${esc(x.msg)}</div></div>`).join("") : `<p class="note">None yet.</p>`}</section>
+  </div><p class="note">Counts are anonymous devices (one phone = one person), by UTC day. Developer-tools phones and the preview server are not counted.</p>`;
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { range = Number(b.dataset.r); load(); });
+  $("#rl").onclick = load; $("#so").onclick = () => { sess = null; localStorage.removeItem(SK); signIn(); };
+  wireTips(); wireSpend();
+}
+function rank(rows, name) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return rows.length ? table(rows, [{ h: "", f: r => esc(name(r[0] || "?")) }, { h: "People", n: 1, f: r => r[1] }, { h: "", f: r => `<div class="bar" style="width:${Math.round(100 * r[1] / max)}%"></div>` }, { h: "Times", n: 1, f: r => r[2] }]) : `<p class="note">Nothing yet.</p>`;
+}
+
+sess ? load() : signIn();
+</script>
+</body>
+</html>

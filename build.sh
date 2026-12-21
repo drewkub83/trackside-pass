@@ -14,7 +14,7 @@ fi
 rm -rf dist && mkdir dist
 cp -R index.html sw.js manifest.webmanifest css js data icons dist/
 cp -R invite support .well-known dist/   # invite links (/invite/?join= or ?friend=) and the file that lets the iPhone app open them
-cp -R welcome rolex24 dist/   # the landing page at /welcome/ (screenshots in welcome/img) and the Rolex 24 ad page at /rolex24/ (one big App Store button)
+cp -R welcome rolex24 stats dist/   # the landing page at /welcome/ (screenshots in welcome/img), the Rolex 24 ad page at /rolex24/ (one big App Store button) and the owner-only stats page at /stats/ (supabase/stats.sql)
 cp _headers privacy.html dist/   # headers for the Android installer and the service worker (Cloudflare Pages and Netlify both read it)
 [ -d downloads ] && cp -R downloads dist/   # the sideloadable Android app (see CLAUDE.md, Android wrapper)
 if command -v node >/dev/null 2>&1; then node tools/bundle_tracks.js dist || { echo "bundle_tracks failed: not building" >&2; exit 1; }; fi   # one data/tracks.js instead of ~104 track files (dist only; see the header of tools/bundle_tracks.js)

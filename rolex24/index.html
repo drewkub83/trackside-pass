@@ -56,5 +56,17 @@
   </ul>
   <a class="get" href="https://apps.apple.com/app/trackside-pass/id6824341947" rel="noopener">Get Trackside Pass</a>
 </main>
+<script>
+/* Counts visits and App Store taps for the stats page (ev "lp" in usage_events, supabase/stats.sql): a random number kept in this browser, no cookie, no IP stored. */
+(function(){
+  var h=location.hostname; if(h==="localhost"||h==="127.0.0.1"||h.endsWith(".localhost")) return;
+  var SB={url:"https://hspehgxhksctfegcfgyv.supabase.co",key:"sb_publishable_wWDezKw6jjcELQ3Mvjz5qQ_9CA5rF_l"};
+  var fb=/[?&](fbclid|utm_source=(ig|fb|instagram|facebook))/i.test(location.search)||/instagram|fban|fbav/i.test(navigator.userAgent)?":fb":"";
+  var did; try{ did=localStorage.getItem("tp:lpId"); if(!did){ did=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); localStorage.setItem("tp:lpId",did); } }catch(e){ did=String(Math.random()).slice(2)+Date.now(); }
+  function send(kind){ try{ fetch(SB.url+"/rest/v1/rpc/track_events",{method:"POST",keepalive:true,headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_did:did,p_plat:"web",p_ev:[{ev:"lp",arg:"rolex24:"+kind+fb}]})}).catch(function(){}); }catch(e){} }
+  send("view");
+  var tapped=false; document.querySelectorAll('a[href*="apps.apple.com"]').forEach(function(a){ a.addEventListener("click",function(){ if(!tapped){ tapped=true; send("tap"); } }); });
+})();
+</script>
 </body>
 </html>

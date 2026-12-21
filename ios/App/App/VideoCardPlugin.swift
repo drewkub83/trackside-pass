@@ -71,19 +71,35 @@ public class VideoCardPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControlle
                     var poster = ""
                     if let cg = try? gen.copyCGImage(at: CMTime(seconds: min(0.2, max(0, dur / 2)), preferredTimescale: 600), actualTime: nil), let d = UIImage(cgImage: cg).jpegData(compressionQuality: 0.86) { poster = d.base64EncodedString() }
                     let bytes = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? Int) ?? 0
-                    call.resolve(["kind": "video", "id": id, "dur": dur, "w": w, "h": h, "bytes": bytes, "poster": poster])
+                    let meta = await MediaMeta.video(dest)   // where and when it was filmed: a Race Log check-in by photo
+                    call.resolve(["kind": "video", "id": id, "dur": dur, "w": w, "h": h, "bytes": bytes, "poster": poster, "meta": meta])
                 }
             }
-        } else if item.canLoadObject(ofClass: UIImage.self) {
-            item.loadObject(ofClass: UIImage.self) { obj, error in
-                guard let img = obj as? UIImage else { call.reject("could not read the photo: \(error?.localizedDescription ?? "")"); return }
-                let s = min(1, 1600 / max(img.size.width, img.size.height))
-                let size = CGSize(width: (img.size.width * s).rounded(), height: (img.size.height * s).rounded())
-                let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = 1
-                let out = UIGraphicsImageRenderer(size: size, format: fmt).jpegData(withCompressionQuality: 0.86) { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
-                call.resolve(["kind": "image", "image": out.base64EncodedString()])
+        } else if item.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+            // the original file first: it carries where and when the photo was taken (a Race Log check-in by photo); the shrunk copy does not
+            item.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, _ in
+                var meta: [String: Any] = [:], img: UIImage? = nil
+                if let url = url { meta = MediaMeta.image(url); if let d = try? Data(contentsOf: url) { img = UIImage(data: d) } }
+                if let img = img { call.resolve(["kind": "image", "image": Self.shrunk(img), "meta": meta]); return }
+                self.loadPlainImage(item, call)
             }
+        } else if item.canLoadObject(ofClass: UIImage.self) { loadPlainImage(item, call)
         } else { call.resolve(["cancelled": true]) }
+    }
+
+    private func loadPlainImage(_ item: NSItemProvider, _ call: CAPPluginCall) {
+        item.loadObject(ofClass: UIImage.self) { obj, error in
+            guard let img = obj as? UIImage else { call.reject("could not read the photo: \(error?.localizedDescription ?? "")"); return }
+            call.resolve(["kind": "image", "image": Self.shrunk(img)])
+        }
+    }
+
+    /// at most 1600 px on the long side, JPEG, base64; drawing applies the photo's orientation
+    private static func shrunk(_ img: UIImage) -> String {
+        let s = min(1, 1600 / max(img.size.width, img.size.height))
+        let size = CGSize(width: (img.size.width * s).rounded(), height: (img.size.height * s).rounded())
+        let fmt = UIGraphicsImageRendererFormat.default(); fmt.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: fmt).jpegData(withCompressionQuality: 0.86) { _ in img.draw(in: CGRect(origin: .zero, size: size)) }.base64EncodedString()
     }
 
     // MARK: the video card

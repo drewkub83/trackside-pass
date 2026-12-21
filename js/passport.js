@@ -152,6 +152,18 @@ function passportStamp(t){       /* {ok, why, fresh, already, ev} */
   if(typeof acctPassportSync==="function") acctPassportSync();
   return {ok:true,fresh,ev};
 }
+/* a check-in proved by a photo or video taken at the track that weekend (Race Log, iPhone app; Dec 21 2026). meta = {lat, lon, taken} read from
+   the file by the native picker. Returns {ok} or {ok:false, why}: "none" (no location or time in it), "far", "date". A stamp marked photo:1. */
+function passportPhotoProof(t,ev,meta){
+  if(!meta||typeof meta.lat!=="number"||typeof meta.lon!=="number"||!meta.taken) return {ok:false,why:"none"};
+  const g=t.geo, km=haversine(meta.lat,meta.lon,(g.n+g.s)/2,(g.w+g.e)/2), r=Math.min(8,Math.max(2,haversine(g.n,g.w,g.s,g.e)/2));   /* the map's own area round the circuit, 2 to 8 km */
+  if(km>r) return {ok:false,why:"far",km};
+  const day=String(meta.taken).slice(0,10); if(day<ev.d||day>eventEnd(ev)) return {ok:false,why:"date",day};
+  const p=ppLoad(); if(!p.stamps.some(s=>s.t===t.id&&s.day===day)){ const at=Date.parse(String(meta.taken).slice(0,19))||Date.now();
+    p.stamps.push({t:t.id,ev:ev.d,day,at,photo:1}); const fresh=ppEvaluate(p); ppSave(p); renderPassportCard(); if(fresh.length) setTimeout(()=>ppEnqueue(fresh),900);
+    if(typeof uTrack==="function") uTrack("checkin",t.id); if(typeof acctPassportSync==="function") acctPassportSync(); }
+  return {ok:true,day};
+}
 let ppBusy=false;
 async function passportLaunch(){       /* on launch and after a long break: one cached location fix, no continuous tracking */
   if(!ppOn()||ppBusy) return; ppBusy=true;

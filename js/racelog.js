@@ -18,7 +18,7 @@ const rlKey=(t,e)=>t.id+"|"+e.d;
 function rlEntries(){
   const today=localToday(), stamps=(typeof ppLoad==="function"?ppLoad().stamps:[]), out=[], log=rlLoad();
   TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(/test/i.test(e.s||"")||e.d>today) return;
-    const key=rlKey(t,e), added=!!(log[key]&&log[key].added), was=stamps.some(s=>s.t===t.id&&s.ev===e.d)||added||(typeof walkHas==="function"&&walkHas(key)), going=isGoing(t,e); if(was||going) out.push({t,e,key,was,added}); }));
+    const key=rlKey(t,e), added=!!(log[key]&&log[key].added), real=stamps.some(s=>s.t===t.id&&s.ev===e.d)||(typeof walkHas==="function"&&walkHas(key)), was=real||added, going=isGoing(t,e); if(was||going) out.push({t,e,key,was,real,added});   /* real = checked in (a photo check-in too) or walked there; added by hand alone = "Added later": no I WAS THERE or stamps on its cards, not in the season cards */ }));
   return out.sort((a,b)=>b.e.d.localeCompare(a.e.d));
 }
 /* While true, DEVELOPER MODE (isDev) shows "Preview my <year> season cards" outside the Dec 24 to Jan 10 window so the cards can be tried; everyone else sees the button only in that window (Dec 21 2026). To go back to the Dec 24 timing set it to false (or delete it and the `py` bits in rlRender). */
@@ -27,20 +27,23 @@ let rlUrls=[];
 async function rlRender(){
   const el=document.getElementById("ppRaces"); if(!el) return; if(typeof ppView!=="undefined"&&ppView){ el.innerHTML=""; return; }
   rlUrls.forEach(u=>URL.revokeObjectURL(u)); rlUrls=[]; const rows=rlEntries(), log=rlLoad();
-  const sy=rlSeasonYear(), py=RL_SEASON_PREVIEW&&!sy&&typeof isDev==="function"&&isDev()?+localToday().slice(0,4):0, yy=sy||py, season=yy&&(py||rlEntries().some(r=>r.was&&r.e.d.slice(0,4)===String(yy)))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen(${yy})">${py?"Preview my":"My"} ${yy} season cards</button>`:"";
+  const sy=rlSeasonYear(), py=RL_SEASON_PREVIEW&&!sy&&typeof isDev==="function"&&isDev()?+localToday().slice(0,4):0, yy=sy||py, season=yy&&(py||rlEntries().some(r=>r.real&&r.e.d.slice(0,4)===String(yy)))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen(${yy})">${py?"Preview my":"My"} ${yy} season cards</button>`:"";
   const add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
   if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div><p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${add}`; return; }
   const html=[]; for(const r of rows){ const ph=await rlGetPhoto(r.key); let img=""; if(ph){ const u=URL.createObjectURL(ph); rlUrls.push(u); img=`<img src="${u}" alt="">`; }
-    html.push(`<button class="rlRow" onclick="rlOpen('${r.key}')"><span class="rlThumb">${img||"<i></i>"}</span><span class="rlTxt"><b>${esc(r.e.e)}</b><small>${esc(r.t.short)} · ${esc(fmtRange(r.e))}</small><small>${r.was?"I was there":"Marked going"}${log[r.key]&&log[r.key].note?" · note":""}</small></span><i aria-hidden="true">&rsaquo;</i></button>`); }
+    html.push(`<button class="rlRow" onclick="rlOpen('${r.key}')"><span class="rlThumb">${img||"<i></i>"}</span><span class="rlTxt"><b>${esc(r.e.e)}</b><small>${esc(r.t.short)} · ${esc(fmtRange(r.e))}</small><small>${rlState(r)}${log[r.key]&&log[r.key].note?" · note":""}</small></span><i aria-hidden="true">&rsaquo;</i></button>`); }
   el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>`+html.join("")+add;
 }
 let rlCur=null, rlCurUrl=null, rlCurVid=null;
+const rlState=r=>r.real?"I was there":r.added?"Added later":"Marked going";
+/* a race you added by hand or only marked going: the iPhone app checks you in from a photo taken there that weekend (its own location and date) */
+const rlProofHint=r=>rlNative()?`<p class="plRules">Took a photo or video there that weekend? Add it below. If its location and date match, you are checked in and get the stamp.</p>`:"";
 async function rlOpen(key){
   const r=rlEntries().find(x=>x.key===key); if(!r) return; rlCur=r; const log=rlLoad()[key]||{}, ph=await rlGetPhoto(key), vdWeb=await rlGetPhoto(key+"#v"), vid=log.vid||null, vd=vdWeb||(vid?{size:vid.bytes||0}:null);
   if(rlCurUrl){ URL.revokeObjectURL(rlCurUrl); rlCurUrl=null; } if(rlCurVid){ URL.revokeObjectURL(rlCurVid); rlCurVid=null; } if(ph) rlCurUrl=URL.createObjectURL(ph); if(vdWeb) rlCurVid=URL.createObjectURL(vdWeb);
   const sun=sunOf(eventEnd(r.e)), items=recapItems(sun,null).filter(i=>i.t.id===r.t.id), it=items[0], top=it?recapTop(it.r.groups[0],3):[];
   const games=it?recapGames(r.t,r.e,it.r.s):[], pts=games.reduce((n,x)=>n+x.sc.pts,0), mx=games.reduce((n,x)=>n+x.sc.max,0);
-  setInfo(`<div class="mkick">${r.was?"I was there":"Marked going"}</div><h3 id="infoTitle">${esc(r.e.e)}</h3><p class="plRules">${esc(r.t.short)} · ${esc(fmtRange(r.e))}</p>
+  setInfo(`<div class="mkick">${rlState(r)}</div><h3 id="infoTitle">${esc(r.e.e)}</h3><p class="plRules">${esc(r.t.short)} · ${esc(fmtRange(r.e))}</p>${r.real?"":rlProofHint(r)}
     <div class="rlPhoto">${vdWeb&&rlCurVid?`<video class="rlMedia" src="${rlCurVid}" controls playsinline muted preload="metadata"></video>`:rlCurUrl?`<img src="${rlCurUrl}" alt="${vid?"First frame of your clip":"Your photo"}">${vid?`<div class="rlClipTag">Video clip${vid.dur?" · "+Math.round(vid.dur)+" s":""}</div>`:""}`:`<div class="rlNo">No photo or video yet</div>`}</div>
     ${ph&&!vd?rlPosHtml(log.pos):""}
     <div class="rcpBtns"><button class="btn quiet" onclick="rlAddMedia()">${ph||vd?"Change photo or video":"Add photo or video"}</button>${ph||vd?`<button class="btn quiet" onclick="rlRemoveMedia()">Remove</button>`:""}</div>
@@ -78,7 +81,7 @@ async function rlShare(){
 /* stamps and badges earned at this weekend: the track stamp (tier by how many weekends there so far) and every badge unlocked between the first day and the day after the last, drawn from the Passport's own SVG on a paper disc */
 function rlEarned(r){
   if(typeof ppLoad!=="function"||typeof stampSvg!=="function") return [];
-  const p=ppLoad(), out=[]; if(!r.was) return out;
+  const p=ppLoad(), out=[]; if(!r.real) return out;
   const evs=new Set(p.stamps.filter(x=>x.t===r.t.id&&x.ev<=r.e.d).map(x=>x.ev)); const n=Math.max(1,evs.size), tier=ppTier(n);
   const tdef=ppTrackDefs().find(d=>d.track===r.t&&d.id.endsWith(":"+tier)); const stamp=p.stamps.filter(x=>x.t===r.t.id&&x.ev===r.e.d).reduce((m,x)=>Math.max(m,x.at||0),0);
   if(tdef) out.push({d:tdef,at:stamp||undefined});
@@ -109,7 +112,7 @@ async function rlOverlay(r,W,H){
   const gt=(story?.5:.38)-(ns?.09:0); gr=g.createLinearGradient(0,H,0,H*gt); gr.addColorStop(0,"rgba(10,10,12,.93)"); gr.addColorStop(.55,"rgba(10,10,12,.78)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,H*gt,W,H*(1-gt));
   const acc="#F6A04D", light="#FFFFFF", fit=(t,wd)=>{ t=String(t); if(g.measureText(t).width<=wd) return t; while(g.measureText(t+"…").width>wd&&t.length>4) t=t.slice(0,-1); return t.trim()+"…"; };
   const sun=sunOf(eventEnd(r.e)), it=recapItems(sun,null).find(i=>i.t.id===r.t.id), log=rlLoad()[r.key]||{};
-  if(r.was){ g.save(); g.translate(W-165,story?340:165); g.rotate(-8*Math.PI/180); g.fillStyle="rgba(10,10,12,.38)"; g.beginPath(); g.arc(0,0,98,0,7); g.fill(); g.strokeStyle=acc; g.lineWidth=8; g.stroke();
+  if(r.real){ g.save(); g.translate(W-165,story?340:165); g.rotate(-8*Math.PI/180); g.fillStyle="rgba(10,10,12,.38)"; g.beginPath(); g.arc(0,0,98,0,7); g.fill(); g.strokeStyle=acc; g.lineWidth=8; g.stroke();
     g.fillStyle=acc; g.textAlign="center"; g.font=`800 33px ${P.fontD}`; g.fillText("I WAS",0,-10); g.fillText("THERE",0,28); g.font=`700 21px ${P.fontB}`; g.fillText(String(r.e.d).slice(0,4),0,62); g.restore(); g.textAlign="left"; }
   let y=ns?sTop-44:H-(story?270:70); g.fillStyle="rgba(255,255,255,.72)"; g.font=`600 26px ${P.fontB}`; g.fillText("TRACKSIDE PASS  ·  TRACKSIDEPASS.COM",70,y); y-=56;
   if(log.note){ g.fillStyle="rgba(255,255,255,.9)"; g.font=`italic 400 32px ${P.fontB}`; const words=log.note.split(/\s+/); let line="", lines=[]; words.forEach(wd=>{ const t=line?line+" "+wd:wd; if(g.measureText(t).width>W-160){ lines.push(line); line=wd; } else line=t; }); if(line) lines.push(line);
@@ -242,8 +245,13 @@ async function rlAddMedia(){
       o[key].vid={id:res.id,dur:res.dur,w:res.w,h:res.h,bytes:res.bytes}; if(res.poster) await rlPutPhoto(key,await rlB64Blob(res.poster,"image/jpeg")); else await rlDelPhoto(key); toast("Clip saved on this phone"); }
     else if(res.kind==="image"){ await rlPutPhoto(key,await rlB64Blob(res.image,"image/jpeg")); await rlDelPhoto(key+"#v"); if(old&&old.id) P.deleteVideo({id:old.id}).catch(()=>{}); delete o[key].vid; delete o[key].pos; toast("Photo saved on this phone"); }
   }catch(e){ toast("Could not save that (is the phone full?)"); return; }
-  rlSave(o); await rlOpen(key); rlRender();
+  rlSave(o); if(!rlCur.real&&typeof passportPhotoProof==="function") rlProofToast(passportPhotoProof(rlCur.t,rlCur.e,res.meta),res.kind);
+  await rlOpen(key); rlRender();
 }
+/* what the photo check-in found, said once after a pick (the photo is kept either way) */
+function rlProofToast(v,kind){ const w=kind==="video"?"video":"photo";
+  toast(v.ok?`Your ${w} was taken here that weekend: checked in and stamped.`:v.why==="far"?`Saved. Your ${w} was taken about ${Math.round(v.km)} km from the track, so it can't check you in.`
+    :v.why==="date"?`Saved. Your ${w} was taken on ${new Date(v.day+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}, not during this weekend, so it can't check you in.`:`Saved. This ${w} has no location or date in it, so it can't check you in.`); }
 async function rlPoster(file){
   const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.preload="auto"; v.src=URL.createObjectURL(file);
   try{ await new Promise((ok,no)=>{ v.onloadeddata=ok; v.onerror=()=>no(new Error("v")); setTimeout(()=>no(new Error("t")),15000); }); v.currentTime=Math.min(0.2,(v.duration||1)/2); await new Promise(ok=>{ v.onseeked=ok; setTimeout(ok,2000); });
@@ -317,7 +325,7 @@ setTimeout(rlFetchTags,5000); setInterval(rlFetchTags,120000); document.addEvent
 /* ---- end-of-season card (Nov 29 2026): one card for a calendar year, built from what is already on the phone: the weekends you were at, the tracks, the passport stamps and badges earned that year, your Pick your podium total, and one of your Race Log photos. Offered in the last week of December through Jan 10 (rlSeasonYear); rlSeasonOpen(year) opens it for any year (used for testing). ---- */
 function rlSeasonYear(){ const d=localToday(), y=+d.slice(0,4), md=d.slice(5); return md>="12-24"?y:md<="01-10"?y-1:0; }
 function rlSeasonData(Y){
-  const rows=rlEntries().filter(r=>r.was&&r.e.d.slice(0,4)===String(Y)).sort((a,b)=>a.e.d.localeCompare(b.e.d)), tracks=[...new Set(rows.map(r=>r.t.id))];
+  const all=rlEntries(), rows=all.filter(r=>r.real&&r.e.d.slice(0,4)===String(Y)).sort((a,b)=>a.e.d.localeCompare(b.e.d)), logged=all.filter(r=>r.was&&!r.real&&r.e.d.slice(0,4)===String(Y)).length, tracks=[...new Set(rows.map(r=>r.t.id))];
   let gs={rows:[],pts:0,max:0,winners:0}; try{ gs=gameSeason(Y); }catch(e){}
   const stampsAll=[], badgesAll=[]; let days=0;
   try{ const p=ppLoad(), mk=l=>({stamps:l,unlocked:{}}), after=ppStats(mk(p.stamps.filter(x=>x.ev<=Y+"-12-31"))), before=ppStats(mk(p.stamps.filter(x=>x.ev<Y+"-01-01"))), order={z:0,g:1,s:2,b:3,x:4};
@@ -327,7 +335,7 @@ function rlSeasonData(Y){
   /* the fun facts for the "year in numbers" card */
   const count=(arr)=>{ const m=new Map(); arr.filter(Boolean).forEach(k=>m.set(k,(m.get(k)||0)+1)); let best=null; m.forEach((n,k)=>{ if(!best||n>best.n) best={k,n}; }); return best; };
   const fav=count(rows.map(r=>{ const c=champsAt(r.t,r.e)[0]||CHAMPS.find(x=>!x.optIn&&inChamp(x,r.e)); return c?c.name:null; })), top=count(rows.map(r=>r.t.short)), mon=count(rows.map(r=>new Date(r.e.d+"T12:00:00").toLocaleString("en-US",{month:"long"})));
-  return {Y,rows,tracks,gs,walk:typeof walkYear==="function"?walkYear(Y):null,stampsAll,badgesAll,earned:[...stampsAll.slice(0,6),...badgesAll].slice(0,12),facts:{days,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
+  return {Y,rows,tracks,gs,walk:typeof walkYear==="function"?walkYear(Y):null,stampsAll,badgesAll,earned:[...stampsAll.slice(0,6),...badgesAll].slice(0,12),facts:{days,logged,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
 }
 async function rlSeasonCardBlob(D,photo,pos,H,overlay){
   try{ await document.fonts.ready; }catch(x){}
@@ -441,6 +449,7 @@ function rlCardNumbers(B,D){
   if(f.month) items.push(["BUSIEST MONTH  ·  "+rlPl(f.month.n,"WEEKEND","WEEKENDS"),f.month.name.toUpperCase()]);
   if(first) items.push([rows.length>1?"FIRST RACE OF THE YEAR":"MY RACE",first.e.e]);
   if(last&&last!==first) items.push(["LAST RACE OF THE YEAR",last.e.e]);
+  if(f.logged) items.push(["ALSO IN MY RACE LOG",rlPl(f.logged,"RACE","RACES")]);
   const room=B.bot-y, rowH=Math.min(210,room/Math.max(1,items.length)); items.slice(0,Math.max(1,Math.floor(room/130))).forEach((it,i)=>{ const yy=y+i*rowH;
     g.fillStyle=acc; g.font=`700 24px ${P.fontB}`; g.fillText(rlFit(g,it[0],W-140),70,yy+24);
     let fs=88; g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(it[1]).width>W-140&&fs>40){ fs-=4; g.font=`800 ${fs}px ${P.fontD}`; } g.fillStyle="#fff"; g.fillText(it[1],70,yy+24+fs*.95+10);

@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import CoreGraphics
 import QuartzCore
+import ImageIO
 
 /// The Race Log's video card export, kept free of UIKit so it can also be run from a small test on a Mac:
 /// the first `seconds` of the clip, filled into a width x height frame, with a transparent overlay image laid over every frame, written as an MP4.
@@ -269,5 +270,48 @@ enum SlideshowExport {
         guard writer.status == .completed else { throw VideoCardExport.Failure.message("the video could not be finished: \(writer.error?.localizedDescription ?? "")") }
         let bytes = (try? FileManager.default.attributesOfItem(atPath: output.path)[.size] as? Int) ?? 0
         return VideoCardExport.Result(url: output, bytes: bytes, seconds: total)
+    }
+}
+
+/// Where and when a photo or video was taken, read from the file itself (Race Log photo check-in, Dec 21 2026). The picker hands over the
+/// original file, so no photo library permission is needed. Returns ["lat", "lon", "taken"] where known: taken is the camera's local time,
+/// "yyyy-MM-ddTHH:mm:ss" (photos: EXIF DateTimeOriginal; videos: the creation date in its own time zone). Empty when the file carries neither.
+enum MediaMeta {
+    static func image(_ url: URL) -> [String: Any] {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] else { return [:] }
+        var out: [String: Any] = [:]
+        if let g = p[kCGImagePropertyGPSDictionary] as? [CFString: Any], let la = g[kCGImagePropertyGPSLatitude] as? Double, let lo = g[kCGImagePropertyGPSLongitude] as? Double {
+            out["lat"] = (g[kCGImagePropertyGPSLatitudeRef] as? String) == "S" ? -la : la
+            out["lon"] = (g[kCGImagePropertyGPSLongitudeRef] as? String) == "W" ? -lo : lo
+        }
+        if let e = p[kCGImagePropertyExifDictionary] as? [CFString: Any], let d = e[kCGImagePropertyExifDateTimeOriginal] as? String, d.count >= 19 {
+            let c = Array(d)   // "2026:11:27 14:05:33"
+            out["taken"] = String(c[0..<4]) + "-" + String(c[5..<7]) + "-" + String(c[8..<10]) + "T" + String(c[11..<19])
+        }
+        return out
+    }
+
+    static func video(_ url: URL) async -> [String: Any] {
+        let asset = AVURLAsset(url: url)
+        var out: [String: Any] = [:]
+        let items = ((try? await asset.load(.metadata)) ?? []) + ((try? await asset.loadMetadata(for: .quickTimeMetadata)) ?? [])
+        for it in items where it.identifier == .quickTimeMetadataLocationISO6709 || it.commonKey == .commonKeyLocation {
+            if let s = try? await it.load(.stringValue), let (la, lo) = iso6709(s) { out["lat"] = la; out["lon"] = lo; break }
+        }
+        for it in items where it.identifier == .quickTimeMetadataCreationDate || it.commonKey == .commonKeyCreationDate {
+            if let s = try? await it.load(.stringValue), s.count >= 19 { out["taken"] = String(s.prefix(19)); break }   // "2026-11-27T14:05:33+0100": the local time comes first
+        }
+        return out
+    }
+
+    /// "+37.7858-122.4064+010.000/" -> (37.7858, -122.4064)
+    static func iso6709(_ s: String) -> (Double, Double)? {
+        var nums: [Double] = [], cur = ""
+        for ch in s + "/" {
+            if (ch == "+" || ch == "-" || ch == "/") && !cur.isEmpty { if let v = Double(cur) { nums.append(v) }; cur = "" }
+            if ch == "+" || ch == "-" || ch == "." || ch.isNumber { cur.append(ch) }
+        }
+        return nums.count >= 2 ? (nums[0], nums[1]) : nil
     }
 }

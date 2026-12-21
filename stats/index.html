@@ -69,6 +69,8 @@ const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
 const iso = d => d.toISOString().slice(0, 10);
 const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const today = () => iso(new Date());
+let TRACK_NAMES = {};   // filled from tracks.json, written by build.sh from data/<id>.js
+const trackNamesReady = fetch("tracks.json").then(r => r.ok ? r.json() : {}).then(m => { TRACK_NAMES = m; }).catch(() => {});
 const NAMES = { home: "Home", play: "Pick your podium", account: "Account", settings: "Settings", passport: "Passport", detail: "Track", watch: "Watch", leaders: "Leaders", seriesList: "Series list", series: "Series page", board: "Leaderboard", recap: "Year recap", friendPass: "Friend's passport", paneHint: "Wide-screen pane" };
 
 let sess = null; try { sess = JSON.parse(localStorage.getItem(SK)); } catch (e) {}
@@ -104,6 +106,7 @@ function signIn(msg) {
 }
 
 async function load() {
+  await trackNamesReady;
   $("#app").innerHTML = `<p class="note">Loading…</p>`;
   try {
     const f = addDays(today(), -(range - 1));
@@ -212,7 +215,7 @@ function render() {
     <section class="card s6"><h2>App Store downloads</h2>${more.appstore_last ? `<div class="kpis"><div class="kpi"><div class="v">${fmt(more.appstore.filter(x => x.day >= d.from).reduce((t, x) => t + x.downloads, 0))}</div><div class="l">first downloads in range (up to ${more.appstore_last})</div></div></div>${bars(more.appstore.filter(x => x.day >= d.from), "downloads", "downloads")}` : `<p class="note">Not connected yet: docs/owner-setup.md, part 1.</p>`}</section>
     <section class="card s6"><h2>At the track</h2>${more.attrack.length ? table(more.attrack, [{ h: "Track", f: r => esc(r[0]) }, { h: "People", n: 1, f: r => r[1] }, { h: "Days", n: 1, f: r => r[2] }, { h: "Last", f: r => r[4] }]) : `<p class="note">Nobody yet in this range (counted since Dec 21 2026).</p>`}</section>
     <section class="card s6"><h2>Most used screens</h2>${rank(d.screens, a => NAMES[a] || a)}</section>
-    <section class="card s6"><h2>Most opened tracks</h2>${rank(d.tracks, a => a)}</section>
+    <section class="card s6"><h2>Most opened tracks</h2>${rank(d.tracks, a => TRACK_NAMES[a] || a)}</section>
     ${spendCard()}
     <section class="card"><h2>Latest feedback</h2>${d.feedback.length ? d.feedback.map(x => `<div class="fb"><div class="w">${esc(x.at.slice(0, 16).replace("T", " "))} UTC · ${esc(x.kind)} · ${esc(x.plat || "")} ${x.screen ? "· " + esc(x.screen) : ""}</div><div class="m">${esc(x.msg)}</div></div>`).join("") : `<p class="note">None yet.</p>`}</section>
   </div><p class="note">Counts are anonymous devices (one phone = one person), by UTC day. Developer-tools phones and the preview server are not counted.</p>`;

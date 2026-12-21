@@ -81,18 +81,30 @@ function openAvatarPicker() {
 async function avChoose(val) {
   try { await avSave({ avatar: val || null }); openAvatarPicker(); acctRender(); avBar(); } catch (e) { avErr(e); }
 }
-/* the photo is cropped to a square and shrunk to 192 px (about 15 KB) on the phone before it is sent */
+/* the photo is cropped to a square and shrunk to 512 px on the phone, shown for a yes first ("Choose another" opens the library again:
+   the phone's own picker gives no clear way back once a photo is tapped), then sent */
+let avPending = null;
 async function avPhoto(file) {
-  const msg = document.getElementById("avMsg"); if (!file) return; if (msg) msg.textContent = "Saving your photo…";
+  const msg = document.getElementById("avMsg"); if (!file) return;
   try {
     const bmp = await (window.createImageBitmap ? createImageBitmap(file, { imageOrientation: "from-image" }) : new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }));
     const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, s = Math.min(w, h), cv = document.createElement("canvas"); cv.width = cv.height = 512;
     cv.getContext("2d").drawImage(bmp, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 512, 512);
     const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.85)); if (!blob) throw new Error("That photo could not be read.");
+    if (avPending) URL.revokeObjectURL(avPending.url); avPending = { blob, url: URL.createObjectURL(blob) };
+    const big = document.querySelector(".avBig"); if (big) big.innerHTML = `<span class="av" style="width:88px;height:88px"><img src="${avPending.url}" alt="Your new photo" style="width:100%;height:100%;border-radius:50%;object-fit:cover"></span>`;
+    const row = document.querySelector(".avFile") && document.querySelector(".avFile").parentNode;
+    if (row) row.innerHTML = `<button class="btn primary acBtn" onclick="avUsePhoto()">Use this photo</button><label class="btn quiet acBtn avFile">Choose another<input type="file" accept="image/*" hidden onchange="avPhoto(this.files[0]); this.value=''"></label><button class="btn quiet acBtn" onclick="avPending=null;openAvatarPicker()">Cancel</button>`;
+    if (msg) msg.textContent = "This is how it will look.";
+  } catch (e) { avErr(e); }
+}
+async function avUsePhoto() {
+  const p = avPending, msg = document.getElementById("avMsg"); if (!p) return; if (msg) msg.textContent = "Saving your photo…";
+  try {
     const t = await sbToken(), uid = sbSession().uid;
-    const r = await fetch(`${SB.url}/storage/v1/object/avatars/${uid}.jpg`, { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "3600" }, body: blob });
+    const r = await fetch(`${SB.url}/storage/v1/object/avatars/${uid}.jpg`, { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "3600" }, body: p.blob });
     if (!r.ok) throw new Error(r.status === 413 ? "That photo is too big." : "The photo could not be saved (" + r.status + ").");
-    const v = Date.now(); await avSave({ photo_v: v }); AV.photo[uid + "|" + v] = URL.createObjectURL(blob);
+    const v = Date.now(); await avSave({ photo_v: v }); AV.photo[uid + "|" + v] = p.url; avPending = null;
     openAvatarPicker(); acctRender(); avBar();
   } catch (e) { avErr(e); }
 }

@@ -52,10 +52,14 @@ async function main() {
       const tok = ascToken(env.ASC_KEY_ID, env.ASC_ISSUER_ID, env.ASC_PRIVATE_KEY.replace(/\\n/g, "\n"));
       for (let i = 1; i <= 10; i++) {
         const d = day(new Date(now - i * 864e5));
-        const q = new URLSearchParams({ "filter[frequency]": "DAILY", "filter[reportType]": "SALES", "filter[reportSubType]": "SUMMARY", "filter[vendorNumber]": env.ASC_VENDOR, "filter[reportDate]": d, "filter[version]": "1_1" });
-        const r = await fetch("https://api.appstoreconnect.apple.com/v1/salesReports?" + q, { headers: { Authorization: "Bearer " + tok, Accept: "application/a-gzip" } });
+        let r;
+        for (const ver of ["1_1", "1_0"]) {   // Apple refuses (400) a report version it does not offer for this report; try the older one
+          const q = new URLSearchParams({ "filter[frequency]": "DAILY", "filter[reportType]": "SALES", "filter[reportSubType]": "SUMMARY", "filter[vendorNumber]": env.ASC_VENDOR.trim(), "filter[reportDate]": d, "filter[version]": ver });
+          r = await fetch("https://api.appstoreconnect.apple.com/v1/salesReports?" + q, { headers: { Authorization: "Bearer " + tok, Accept: "application/a-gzip" } });
+          if (r.status !== 400) break;
+        }
         if (r.status === 404) continue;   // not published yet, or a day with no sales rows at all
-        if (!r.ok) throw new Error("Apple answered " + r.status);
+        if (!r.ok) { let why = ""; try { const j = await r.json(); why = (j.errors || []).map((x) => x.detail || x.title).join("; ").slice(0, 200); } catch (e) {} throw new Error("Apple answered " + r.status + (why ? ": " + why : "")); }
         const s = parseSales(zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8"));
         if (!DRY) await sb("/rest/v1/app_store_daily?on_conflict=day", { method: "POST", headers: { ...H, Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ day: d, ...s, fetched_at: new Date().toISOString() }) });
         got++;

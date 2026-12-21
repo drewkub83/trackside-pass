@@ -13,7 +13,7 @@ right now, then reports what changed (the workflow validates, commits and pushes
                                                            standings, lap records, for races of the last 10 days at venues the app has an event for)
 Idempotent: running it again changes nothing. Options: --now 2026-10-17T20:00:00Z (pretend), --dry-run (say what would run).
 Needs node (reads the data files) and python 3.9+."""
-import sys, os, json, re, subprocess, datetime
+import sys, os, json, re, subprocess, datetime, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gtwce_lib as L
 from zoneinfo import ZoneInfo
@@ -90,11 +90,16 @@ for e in entries:
 # changes (so it does not commit every run); GitHub hides run logs from signed-out visitors, this file is how the owner (and Claude) can see it.
 def probe_sources():
     import urllib.request, json as _j
-    def ok(url, must):
+    def once(url, must):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Trackside Pass data tools)"}), timeout=30) as r:
                 return "ok" if must in r.read().decode("utf-8", "replace") else "unexpected page"
         except Exception as e: return "unreachable: " + str(e)[:80]
+    # one retry: MotoGP's API refused GitHub's runners now and then (401), flipping this file and committing it ~60 times a week (Dec 2026)
+    def ok(url, must):
+        r = once(url, must)
+        if r != "ok": time.sleep(5); r = once(url, must)
+        return r
     st = {"indycar": ok("https://www.indycar.com/api/results/SeasonDropDown?id=b856a4f1-e85c-4fac-8c36-fd58d962227a", '"Events"'),
           "gtwca": ok("https://www.gt-world-challenge-america.com/results/%d" % now.year, "/results/"),
           "gtwce": ok("https://www.gt-world-challenge-europe.com/results/%d" % now.year, "/results/"),

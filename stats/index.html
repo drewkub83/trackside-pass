@@ -144,7 +144,7 @@ function adCard(c) {
   const views = s.lp.filter(x => /:view/.test(x[0])).reduce((t, x) => t + x[1], 0), taps = s.lp.filter(x => /:tap/.test(x[0])).reduce((t, x) => t + x[1], 0);
   const spent = Number(c.spent);
   return `<section class="card"><h2>Ad: ${esc(c.campaign)} · ${c.start} to ${c.end || "open"} · day ${n}</h2><div class="kpis">
-    <div class="kpi"><div class="v">${money(spent)}</div><div class="l">spent (you type it, from Ads Manager)</div></div>
+    <div class="kpi"><div class="v">${money(spent)}</div><div class="l">spent (from Meta, updated each morning)</div></div>
     <div class="kpi"><div class="v">${fmt(views)}</div><div class="l">opened the ad page</div></div>
     <div class="kpi"><div class="v">${fmt(taps)}</div><div class="l">tapped App Store (${pct(taps, views)})</div></div>
     <div class="kpi"><div class="v">${fmt(newIos)}</div><div class="l">new iPhone users since it started</div></div>

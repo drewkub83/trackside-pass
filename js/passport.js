@@ -846,6 +846,8 @@ function ppMoreHtml(p,st){        /* each continent (or series) with the circuit
 }
 /* the walking badges can only be earned in an app that reads walking (the Walk plugin), so elsewhere they are listed only once held */
 function ppShown(p){ const can=typeof walkPlugin==="function"&&!!walkPlugin(); return PP_GLOBAL.filter(d=>can||p.unlocked[d.id]||!/^walk\d/.test(d.id)); }
+/* walking sits with Next up (Dec 20 2026): it is stamp progress too. Inside the box when there is one, else on its own; never on a friend's passport */
+function ppWithWalk(next){ const w=!ppView&&typeof walkCardHtml==="function"?walkCardHtml():""; if(!w) return next; return next?next.replace(/<\/div>$/,w+"</div>"):`<div class="ppNextBox"><h4>Next up</h4>${w}</div>`; }
 function ppNextUp(p,st){
   return ppShown(p).filter(d=>!p.unlocked[d.id]).map((d,i)=>{ const g=ppProg(d,st); return {d,g,i,score:g?g[0]/g[1]:(d.tier==="x"?0.01:0)}; })
     .filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3);
@@ -872,7 +874,7 @@ function renderPassport(){
   const live=TRACKS.some(t=>activeEvent(t)), cb=document.getElementById("ppCheckBtn"); if(cb) cb.className="btn "+(live?"primary":"quiet");
   const mode=ppGroupMode(); document.getElementById("ppgRegion").classList.toggle("on",mode==="region"); document.getElementById("ppgSeries").classList.toggle("on",mode==="series");
   document.getElementById("ppTracks").innerHTML=ppEarnedHtml(p,st); document.getElementById("ppMore").innerHTML=ppMoreHtml(p,st);
-  const bp=ppBadgeParts(p,st); if(typeof rlRender==="function") rlRender(); document.getElementById("ppNext").innerHTML=bp.next; document.getElementById("ppBadges").innerHTML=bp.earned; document.getElementById("ppLocked").innerHTML=bp.locked;
+  const bp=ppBadgeParts(p,st); if(typeof rlRender==="function") rlRender(); document.getElementById("ppNext").innerHTML=ppWithWalk(bp.next); document.getElementById("ppBadges").innerHTML=bp.earned; document.getElementById("ppLocked").innerHTML=bp.locked;
 }
 /* another player's passport (from the leaderboard or the friends list): d = {name, stamps, unlocked} from the server. Which badges they hold is worked out here
    from their stamps with today's rules, so a change to the badges needs no change to what was saved; the server only supplies the dates. */

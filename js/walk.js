@@ -112,7 +112,7 @@ function walkOpen(){
     <p class="plRules">Favorite tracks: ${favs.length?esc(favs.join(", ")):"none yet"}</p>
     <div class="rcpBtns"><button class="btn quiet" onclick="walkFavPicker()">Choose favorites</button><button class="btn quiet" onclick="walkOff();closeInfo()">Turn off</button></div>`);
 }
-function walkRedraw(){ if(typeof rlRender==="function"&&document.getElementById("passport").classList.contains("on")) rlRender(); }
+function walkRedraw(){ if(typeof renderPassport==="function"&&document.getElementById("passport").classList.contains("on")) renderPassport(); }
 async function walkOffer(){
   setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">Count your walking?</h3>
     <p>The app reads your <b>steps, walking distance and floors climbed</b> from Apple Health (an Apple Watch is included), and counts only the time you are at or near a track (car parks, camping and the streets right around it). It adds nothing to Health, and the numbers stay on your phone.</p>

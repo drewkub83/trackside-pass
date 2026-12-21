@@ -28,11 +28,11 @@ async function rlRender(){
   const el=document.getElementById("ppRaces"); if(!el) return; if(typeof ppView!=="undefined"&&ppView){ el.innerHTML=""; return; }
   rlUrls.forEach(u=>URL.revokeObjectURL(u)); rlUrls=[]; const rows=rlEntries(), log=rlLoad();
   const sy=rlSeasonYear(), py=RL_SEASON_PREVIEW&&!sy?+localToday().slice(0,4):0, yy=sy||py, season=yy&&(py||rlEntries().some(r=>r.was&&r.e.d.slice(0,4)===String(yy)))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen(${yy})">${py?"Preview my":"My"} ${yy} season cards</button>`:"";
-  const walk=typeof walkCardHtml==="function"?walkCardHtml():"", add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
-  if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div><p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${walk}${add}`; return; }
+  const add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
+  if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div><p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${add}`; return; }
   const html=[]; for(const r of rows){ const ph=await rlGetPhoto(r.key); let img=""; if(ph){ const u=URL.createObjectURL(ph); rlUrls.push(u); img=`<img src="${u}" alt="">`; }
     html.push(`<button class="rlRow" onclick="rlOpen('${r.key}')"><span class="rlThumb">${img||"<i></i>"}</span><span class="rlTxt"><b>${esc(r.e.e)}</b><small>${esc(r.t.short)} · ${esc(fmtRange(r.e))}</small><small>${r.was?"I was there":"Marked going"}${log[r.key]&&log[r.key].note?" · note":""}</small></span><i aria-hidden="true">&rsaquo;</i></button>`); }
-  el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>`+html.join("")+walk+add;
+  el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>`+html.join("")+add;
 }
 let rlCur=null, rlCurUrl=null, rlCurVid=null;
 async function rlOpen(key){

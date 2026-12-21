@@ -76,7 +76,15 @@ async function main() {
   if (env.META_TOKEN && env.META_AD_ACCOUNT) {
     try {
       const q = new URLSearchParams({ level: "campaign", fields: "campaign_name,spend,date_start", time_increment: "1", date_preset: "maximum", limit: "500", access_token: env.META_TOKEN });
-      const r = await fetch(`https://graph.facebook.com/act_${env.META_AD_ACCOUNT.replace(/^act_/, "")}/insights?` + q); const j = await r.json();
+      // Meta retires each API version after about a year (error 2635) and the app's default version is old: try the newest
+      // versions first and use the first one Meta answers; a version that does not exist yet or is retired is skipped.
+      const acct = env.META_AD_ACCOUNT.trim().replace(/^act_/, ""), top = 22 + Math.max(4, new Date().getUTCFullYear() - 2024) * 3;
+      let r, j;
+      for (let v = top; v >= 22; v--) {
+        r = await fetch(`https://graph.facebook.com/v${v}.0/act_${acct}/insights?` + q); j = await r.json();
+        const e = j.error; if (!e) break;
+        if (!(e.code === 2635 || e.code === 2500 || /version|unknown path/i.test(e.message || ""))) break;   // a real error (token, access): report it
+      }
       if (!r.ok || j.error) throw new Error("Meta answered " + (j.error ? `${j.error.code}${j.error.error_subcode ? "/" + j.error.error_subcode : ""}: ${String(j.error.message || "").slice(0, 200)}` : r.status));
       const by = {}; for (const x of j.data || []) { const b = by[x.campaign_name] ||= { spent: 0, start: x.date_start }; b.spent += Number(x.spend) || 0; if (x.date_start < b.start) b.start = x.date_start; }
       const rows = await sb("/rest/v1/ad_spend?select=id,campaign");

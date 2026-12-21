@@ -109,7 +109,7 @@ async function load() {
     const f = addDays(today(), -(range - 1));
     [data, more] = await Promise.all([rpc("owner_stats", { p_from: f, p_to: today() }), rpc("owner_stats_more", { p_from: f, p_to: today() })]);
     ads = {}; adsMore = {};
-    for (const c of data.spend) { const a = { p_from: c.start, p_to: c.end && c.end < today() ? c.end : today() }; [ads[c.id], adsMore[c.id]] = await Promise.all([rpc("owner_stats", a), rpc("owner_stats_more", a)]); }
+    for (const c of data.spend.filter(x => !x.ignored)) { const a = { p_from: c.start, p_to: c.end && c.end < today() ? c.end : today() }; [ads[c.id], adsMore[c.id]] = await Promise.all([rpc("owner_stats", a), rpc("owner_stats_more", a)]); }
     render();
   } catch (e) {
     if (/signed out|JWT|refresh|invalid/i.test(e.message)) { sess = null; localStorage.removeItem(SK); return signIn(); }
@@ -164,10 +164,10 @@ function dlKpi(m, a, b) {
 const cohortKpis = c => !c || !c.n ? "" : `<div class="kpi"><div class="v">${pct(c.day1, c.n)}</div><div class="l">of those new people did something real on day one</div></div>
   <div class="kpi"><div class="v">${c.old7 ? pct(c.back7, c.old7) : "wait"}</div><div class="l">came back within a week${c.old7 < c.n ? ` (${c.old7} of ${c.n} have had a week)` : ""}</div></div>`;
 function spendCard() {
-  const rows = data.spend.map(c => `<tr data-id="${c.id}"><td><input value="${esc(c.campaign)}" data-k="campaign"></td><td><input type="date" value="${c.start}" data-k="start"></td><td><input type="date" value="${c.end || ""}" data-k="end"></td><td><input type="number" step="0.01" min="0" value="${c.spent}" data-k="spent"></td><td><button class="btn" data-save>Save</button> <button class="btn" data-del>Delete</button></td></tr>`).join("");
+  const rows = data.spend.map(c => `<tr data-id="${c.id}"><td><input value="${esc(c.campaign)}" data-k="campaign"></td><td><input type="date" value="${c.start}" data-k="start"></td><td><input type="date" value="${c.end || ""}" data-k="end"></td><td><input type="number" step="0.01" min="0" value="${c.spent}" data-k="spent"></td><td><button class="btn" data-save>Save</button> <button class="btn" data-del>Delete</button> <label class="note"><input type="checkbox" data-ign ${c.ignored ? "checked" : ""}> Not Trackside</label></td></tr>`).join("");
   return `<section class="card spend"><h2>Ad spend</h2><table><tr><th>Campaign</th><th>Start</th><th>End</th><th>Spent so far ($)</th><th></th></tr>${rows}
     <tr data-id=""><td><input placeholder="New campaign" data-k="campaign"></td><td><input type="date" data-k="start"></td><td><input type="date" data-k="end"></td><td><input type="number" step="0.01" min="0" placeholder="0" data-k="spent"></td><td><button class="btn" data-save>Add</button></td></tr></table>
-    <p class="note">Update "Spent so far" from Ads Manager's Amount spent. Once the Meta feed is set up (docs/owner-setup.md) it fills itself in every morning for any campaign whose name here matches the name in Ads Manager.</p></section>`;
+    <p class="note">Update "Spent so far" from Ads Manager's Amount spent. Once the Meta feed is set up (docs/owner-setup.md) it fills itself in every morning for any campaign whose name here matches the name in Ads Manager, and adds new campaigns by itself. Tick "Not Trackside" for a campaign of your other business: it stays out of the ad cards and the Monday email.</p></section>`;
 }
 function wireSpend() {
   document.querySelectorAll(".spend tr[data-id]").forEach(tr => {
@@ -175,6 +175,8 @@ function wireSpend() {
     const sv = tr.querySelector("[data-save]"), dl = tr.querySelector("[data-del]");
     sv.onclick = async () => { if (!v("campaign") || !v("start")) return alert("A name and a start day are needed.");
       try { await rpc("stats_spend_save", { p_id: tr.dataset.id ? Number(tr.dataset.id) : null, p_campaign: v("campaign"), p_start: v("start"), p_end: v("end") || null, p_spent: Number(v("spent") || 0) }); load(); } catch (e) { alert(e.message); } };
+    const ig = tr.querySelector("[data-ign]");
+    if (ig) ig.onchange = async () => { try { await rpc("stats_spend_ignore", { p_id: Number(tr.dataset.id), p_ignored: ig.checked }); load(); } catch (e) { alert(e.message); } };
     if (dl) dl.onclick = async () => { if (!confirm("Delete this campaign row?")) return; try { await rpc("stats_spend_delete", { p_id: Number(tr.dataset.id) }); load(); } catch (e) { alert(e.message); } };
   });
 }
@@ -186,7 +188,7 @@ function render() {
     <div class="seg">${[7, 30, 90].map(r => `<button data-r="${r}" class="${r === range ? "on" : ""}">${r} days</button>`).join("")}</div>
     <button class="btn" id="rl">Refresh</button><button class="btn" id="so">Sign out</button></header>
   <div class="grid">
-    ${d.spend.map(adCard).join("")}
+    ${d.spend.filter(x => !x.ignored).map(adCard).join("")}
     <section class="card"><h2>People · last ${range} days</h2><div class="kpis">
       <div class="kpi"><div class="v">${fmt(d.people)}</div><div class="l">used the app</div></div>
       <div class="kpi"><div class="v">${fmt(d.new)}</div><div class="l">new</div></div>

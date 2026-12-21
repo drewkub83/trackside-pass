@@ -115,7 +115,7 @@ async function main() {
   if (at) lines.push(`Alerts allowed on ${Math.round(100 * al / at)}% of phones`);
   if (more.attrack.length) lines.push("At a track: " + more.attrack.map((x) => `${x[0]} ${x[1]} people`).join(", "));
   const ads = [];
-  for (const s of w.spend) {
+  for (const s of w.spend.filter((x) => !x.ignored)) {   // ignored = another business's campaign in the same ad account
     const end = s.end && s.end < to ? s.end : to; if (s.start > to || (s.end && s.end < pfrom)) continue;
     const a = await rpc("owner_stats", { p_from: s.start, p_to: end }), inAd = a.days.filter((x) => x.day >= s.start && x.day <= end), before = a.days.filter((x) => x.day < s.start && x.day >= day(new Date(Date.parse(s.start) - 14 * 864e5)));
     const n = inAd.reduce((t, x) => t + x.new_ios, 0), base = before.length ? before.reduce((t, x) => t + x.new_ios, 0) / before.length : 0, extra = n - base * inAd.length, spent = Number(s.spent);

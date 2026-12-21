@@ -1755,6 +1755,8 @@ create table if not exists public.ad_spend (
   spent    numeric(10,2) not null check (spent >= 0),
   updated_at timestamptz not null default now()
 );
+-- ignored: a campaign in the same Meta ad account that is not about Trackside Pass (the owner's other business); kept, never shown
+alter table public.ad_spend add column if not exists ignored boolean not null default false;
 alter table public.ad_spend enable row level security;
 revoke all on public.ad_spend from anon, authenticated;
 
@@ -1778,6 +1780,13 @@ begin
   if not public.is_stats_owner() then raise exception 'not allowed'; end if;
   delete from ad_spend where id = p_id;
 end $$;
+create or replace function public.stats_spend_ignore(p_id bigint, p_ignored boolean) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_stats_owner() then raise exception 'not allowed'; end if;
+  update ad_spend set ignored = p_ignored where id = p_id;
+end $$;
+revoke all on function public.stats_spend_ignore(bigint, boolean) from public, anon;
+grant execute on function public.stats_spend_ignore(bigint, boolean) to authenticated;
 revoke all on function public.stats_spend_save(bigint, text, date, date, numeric) from public, anon;
 revoke all on function public.stats_spend_delete(bigint) from public, anon;
 grant execute on function public.stats_spend_save(bigint, text, date, date, numeric) to authenticated;
@@ -1820,7 +1829,7 @@ begin
     'features', coalesce((select jsonb_object_agg(ev, jsonb_build_array(n, t)) from (select ev, count(distinct did) n, count(*) t from rng where ev in ('pick', 'going', 'directions', 'checkin') group by ev) s), '{}'::jsonb),
     'accounts', jsonb_build_object('total', (select count(*) from profiles), 'new', (select count(*) from profiles where (created_at at time zone 'utc')::date between p_from and p_to),
                                    'early', (select count(*) from early_access)),
-    'spend', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'campaign', campaign, 'start', start_day, 'end', end_day, 'spent', spent, 'updated', updated_at) order by start_day desc) from ad_spend), '[]'::jsonb),
+    'spend', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'campaign', campaign, 'start', start_day, 'end', end_day, 'spent', spent, 'ignored', ignored, 'updated', updated_at) order by start_day desc) from ad_spend), '[]'::jsonb),
     'lp', coalesce((select jsonb_agg(jsonb_build_array(arg, n)) from (select arg, count(distinct did) n from usage_events where ev = 'lp' and day between p_from and p_to group by arg order by arg) s), '[]'::jsonb),
     'feedback', coalesce((select jsonb_agg(jsonb_build_object('at', at, 'kind', kind, 'msg', msg, 'screen', ctx->>'screen', 'plat', ctx->>'plat') order by at desc) from (select * from feedback order by at desc limit 15) f), '[]'::jsonb)
   ) into r;

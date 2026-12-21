@@ -2100,3 +2100,15 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .walkRow .walkIco svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .walkRow .walkTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.walkRow .walkTxt b{font-size:15px}.walkRow .walkTxt small{font-size:12.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .walkRow .walkBar{height:4px;margin-top:3px}.walkRow em{font-style:normal;font-weight:600;font-size:14px;color:var(--accent)}.walkRow .chev{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.5}
+
+/* Accessibility settings (Dec 20 2026, Apple design pass): Reduce Transparency or Increase Contrast make the glass solid, so
+   floating panels read cleanly over the map and in sun; Increase Contrast also gives them a clear edge. */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab,.mastbar::before,.bar::before){background:var(--paper)!important}
+  :root[data-style="board"] .tabs{background:var(--nav)!important}
+}
+@media (prefers-contrast:more){ :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab){border:1px solid var(--ink-2)!important} }
+/* Press feedback on every plain button, at once on touch-down. Opacity only: a transform on press stops a sideways scroller
+   inside the element from sliding on iPhone (see .hubTap). :where keeps it weaker than any opacity a button sets itself. */
+:where(button,.btn,[role="button"]):where(:active):where(:not(:disabled,.hero,.track-row,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard)){opacity:.6}   /* the listed ones already shrink on press */

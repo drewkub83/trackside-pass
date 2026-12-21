@@ -2333,7 +2333,20 @@ function showSeriesInfo(id){
   const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0; m.querySelector(".sclose").focus();
 }
 function closeInfo(){ document.querySelectorAll("#infoBody iframe").forEach(f=>{ try{ f.src="about:blank"; }catch(e){} f.remove(); });   /* a recap video keeps playing (audio too) behind a hidden popup unless its player is destroyed */
-  document.getElementById("infoModal").hidden=true; document.body.style.overflow=""; }
+  const m=document.getElementById("infoModal"); if(!m.hidden) slideAway(m,m.querySelector(".mcard")); m.hidden=true; document.body.style.overflow=""; }
+/* A sheet or pop-up leaves the way it came: a throwaway copy slides down from where it is (mid-swipe too) while the real one
+   hides at once, so every open/close/".hidden" check elsewhere keeps working and reopening mid-animation cannot be undone. */
+function slideAway(el,card){
+  if(!el||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const g=el.cloneNode(true); g.removeAttribute("id"); g.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id")); g.querySelectorAll("iframe,video,audio").forEach(n=>n.remove());
+  g.setAttribute("aria-hidden","true"); g.inert=true; g.style.pointerEvents="none"; g.style.animation="none";
+  const gc=card?g.querySelector("."+card.classList[0]):g, from=(card||el).style.transform||"none";
+  el.after(g); if(gc){ gc.style.animation="none"; gc.scrollTop=(card||el).scrollTop; }
+  const ease={duration:240,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"};   /* ease-in: it accelerates away, as a released sheet does */
+  const a=gc&&gc.animate([{transform:from},{transform:"translateY(calc(100% + 90px))",opacity:.6}],ease);
+  if(card) g.animate([{opacity:1},{opacity:0}],ease);
+  const done=()=>g.remove(); if(a) a.finished.then(done,done); setTimeout(done,450);
+}
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeInfo(); });
 
 /* pull down to dismiss any panel that pops up from the bottom of the screen (the POI/GPS/directions/weather
@@ -2341,24 +2354,26 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeInfo(); });
    so it never fights with scrolling long content inside it -- the same convention native bottom sheets use. */
 function enableSwipeDown(panel,onClose){
   if(!panel) return;
-  let sy=0,dy=0,dragging=false,moved=false,ign=false;
+  let sy=0,dy=0,dragging=false,moved=false,ign=false,ly=0,lt=0,v=0;   /* v: finger speed down, px/ms, from the last moves */
   /* the rain radar is a map you pan and pinch inside this sheet: touches there (and any two-finger gesture) are the map's, never the sheet's */
   const reset=()=>{ panel.style.transition=""; panel.style.transform=""; dragging=false; moved=false; dy=0; };
-  panel.addEventListener("touchstart",e=>{ if(panel.hidden) return; ign=e.touches.length>1||!!(e.target.closest&&e.target.closest(".radarWrap")); if(ign){ reset(); return; } sy=e.touches[0].clientY; dy=0; moved=false; dragging=panel.scrollTop<=0; panel.style.transition="none"; },{passive:true});
+  panel.addEventListener("touchstart",e=>{ if(panel.hidden) return; ign=e.touches.length>1||!!(e.target.closest&&e.target.closest(".radarWrap")); if(ign){ reset(); return; } sy=e.touches[0].clientY; dy=0; v=0; lt=0; moved=false; dragging=panel.scrollTop<=0; panel.style.transition="none"; },{passive:true});
   panel.addEventListener("touchmove",e=>{
     if(panel.hidden) return;
     if(e.touches.length>1) ign=true;
     if(ign){ if(moved||dragging) reset(); return; }
     if(!dragging){ if(panel.scrollTop<=0){ dragging=true; sy=e.touches[0].clientY; } else return; }
     dy=e.touches[0].clientY-sy;
+    const y=e.touches[0].clientY, t=e.timeStamp; if(lt&&t>lt) v=.6*((y-ly)/(t-lt))+.4*v; ly=y; lt=t;
     if(dy>4){ moved=true; panel.style.transform=`translateY(${dy}px)`; }
     else if(dy<0){ dragging=false; moved=false; panel.style.transform=""; }
   },{passive:true});
   panel.addEventListener("touchend",e=>{
     if(ign){ reset(); if(!e.touches||e.touches.length===0) ign=false; return; }
+    /* a drag past 70 px closes unless flicked back up; a quick flick closes from 25 px, like swipe-back */
+    if(moved&&((dy>70&&v>-.2)||(dy>25&&v>.5))) onClose();   /* before the reset, so the sheet leaves from where the finger let go */
     panel.style.transition=""; panel.style.transform="";
-    if(moved&&dy>70) onClose();
-    dragging=false; moved=false; dy=0;
+    dragging=false; moved=false; dy=0; v=0; lt=0;
   });
 }
 enableSwipeDown(document.getElementById("sheet"),closeSheet);
@@ -2622,7 +2637,7 @@ const isNearEl=el=>el.classList.contains("near");
 /* bottom sheet */
 let sheetState=null;
 function showSheet(id){ sheetState=id; const s=document.getElementById("sheet"); s.hidden=false; document.getElementById("nearBar").hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=false; s.querySelectorAll(".sv").forEach(v=>v.hidden=(v.id!==id)); s.scrollTop=0; }
-function closeSheet(){ sheetState=null; const wasPoi=popI!==null; const s=document.getElementById("sheet"); if(s) s.hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=true; const nb=document.getElementById("nearBar"); if(nb) nb.hidden=false; popI=null; document.querySelectorAll(".poi.sel").forEach(el=>el.classList.remove("sel")); if(wasPoi) setTimeout(updateHeading,0); const lf=document.getElementById("liveFrame"); if(lf) lf.src=""; closeRadar(); }
+function closeSheet(){ sheetState=null; const wasPoi=popI!==null; const s=document.getElementById("sheet"); if(s&&!s.hidden) slideAway(s); if(s) s.hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=true; const nb=document.getElementById("nearBar"); if(nb) nb.hidden=false; popI=null; document.querySelectorAll(".poi.sel").forEach(el=>el.classList.remove("sel")); if(wasPoi) setTimeout(updateHeading,0); const lf=document.getElementById("liveFrame"); if(lf) lf.src=""; closeRadar(); }
 function openLayers(){ if(sheetState==="shLayers") closeSheet(); else showSheet("shLayers"); }
 let popI=null;
 function selectPoi(i){

@@ -29,10 +29,10 @@ async function rlRender(){
   rlUrls.forEach(u=>URL.revokeObjectURL(u)); rlUrls=[]; const rows=rlEntries(), log=rlLoad();
   const sy=rlSeasonYear(), py=RL_SEASON_PREVIEW&&!sy?+localToday().slice(0,4):0, yy=sy||py, season=yy&&(py||rlEntries().some(r=>r.was&&r.e.d.slice(0,4)===String(yy)))?`<button class="btn primary rlAdd" onclick="rlSeasonOpen(${yy})">${py?"Preview my":"My"} ${yy} season cards</button>`:"";
   const walk=typeof walkCardHtml==="function"?walkCardHtml():"", add=season+`<button class="btn quiet rlAdd" onclick="rlPicker()">Add a race I went to</button>`;
-  if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>${walk}<p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${add}`; return; }
+  if(!rows.length){ el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div><p class="rlEmpty">Races you check in at, or mark "I'm going" to, appear here. Add a photo and a note to each, and turn the best into a share card. A race you went to before: add it yourself.</p>${walk}${add}`; return; }
   const html=[]; for(const r of rows){ const ph=await rlGetPhoto(r.key); let img=""; if(ph){ const u=URL.createObjectURL(ph); rlUrls.push(u); img=`<img src="${u}" alt="">`; }
     html.push(`<button class="rlRow" onclick="rlOpen('${r.key}')"><span class="rlThumb">${img||"<i></i>"}</span><span class="rlTxt"><b>${esc(r.e.e)}</b><small>${esc(r.t.short)} · ${esc(fmtRange(r.e))}</small><small>${r.was?"I was there":"Marked going"}${log[r.key]&&log[r.key].note?" · note":""}</small></span><i aria-hidden="true">&rsaquo;</i></button>`); }
-  el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>`+walk+html.join("")+add;
+  el.innerHTML=`<div id="rlInbox">${rlInboxHtml()}</div>`+html.join("")+walk+add;
 }
 let rlCur=null, rlCurUrl=null, rlCurVid=null;
 async function rlOpen(key){
@@ -395,14 +395,14 @@ function rlDisc(g,im,cx,cy,size){ const L=rlStampLook; g.save(); g.translate(cx,
 function rlCardTracks(B,D,world){
   const {g,W,P,acc}=B, n=D.tracks.length; let y=rlStoryHead(B,"WHERE I WENT",rlPl(n,"TRACK","TRACKS"));
   const x0=70, mw=W-140, nr=Math.min(B.story?7:4,Math.ceil(n/2)), listH=nr*52+(n>nr*2?52:0)+20, mh=Math.max(280,B.bot-y-listH-20);
-  rlRR(g,x0,y,mw,mh,34); g.fillStyle="rgba(255,255,255,.07)"; g.fill();
+  rlRR(g,x0,y,mw,mh,34); g.fillStyle="rgba(8,8,10,.62)"; g.fill();   /* dark glass (Dec 20 2026): the old light panel washed out over a bright clip or photo */
   const pts=D.tracks.map(id=>TRACKS.find(t=>t.id===id)).filter(t=>t&&t.geo).map(t=>({t,lat:(t.geo.n+t.geo.s)/2,lon:(t.geo.e+t.geo.w)/2}));
   if(pts.length){
     const lat0=pts.reduce((a,p)=>a+p.lat,0)/pts.length, k=Math.cos(lat0*Math.PI/180), xs=pts.map(p=>p.lon*k), ys=pts.map(p=>-p.lat);
     const bx0=Math.min(...xs), bx1=Math.max(...xs), by0=Math.min(...ys), by1=Math.max(...ys), cx=(bx0+bx1)/2, cy=(by0+by1)/2, spanX=Math.max((bx1-bx0)*1.4,26*k), spanY=Math.max((by1-by0)*1.4,26), s=Math.min(mw/spanX,mh/spanY);
     const pr=(lon,lat)=>[x0+mw/2+(lon*k-cx)*s, y+mh/2+(-lat-cy)*s];
     g.save(); rlRR(g,x0,y,mw,mh,34); g.clip();
-    if(world){ g.fillStyle="rgba(255,255,255,.17)"; world.forEach(ring=>{ g.beginPath(); ring.forEach(([lo,la],i)=>{ const [px,py]=pr(lo,la); if(i) g.lineTo(px,py); else g.moveTo(px,py); }); g.closePath(); g.fill(); }); }
+    if(world){ g.fillStyle="rgba(255,255,255,.20)"; world.forEach(ring=>{ g.beginPath(); ring.forEach(([lo,la],i)=>{ const [px,py]=pr(lo,la); if(i) g.lineTo(px,py); else g.moveTo(px,py); }); g.closePath(); g.fill(); }); }
     pts.forEach(p=>{ const [px,py]=pr(p.lon,p.lat); g.fillStyle="rgba(246,160,77,.30)"; g.beginPath(); g.arc(px,py,28,0,7); g.fill(); g.fillStyle=acc; g.strokeStyle="#fff"; g.lineWidth=4; g.beginPath(); g.arc(px,py,12,0,7); g.fill(); g.stroke(); });
     g.restore(); }
   const names=D.tracks.map(id=>(TRACKS.find(t=>t.id===id)||{}).short).filter(Boolean), shown=names.slice(0,nr*2), colW=(W-140)/2;

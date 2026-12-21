@@ -98,14 +98,19 @@ function walkSummary(){ if(!walkPlugin()||!walkLoad().on) return ""; const y=wal
 /* ---- the card at the top of My races ---- */
 function walkCardHtml(){
   if(!walkPlugin()) return "";
-  const st=walkLoad();
-  if(!st.on) return `<div class="walkCard"><b>How far do you walk at the track?</b><small>Count your steps and distance from Apple Health, only while you are at a track.</small><button class="btn primary" onclick="walkOffer()">Turn on</button></div>`;
+  const st=walkLoad(), ico=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4a1.6 1.6 0 1 0 0-.01M9.5 21l2-6 2.5 2v4M11.5 15l1-5-3 1.5L8 14M12.5 10l2.5 2.5 2.5.5"/></svg>`;
+  if(!st.on) return `<button class="walkRow" onclick="walkOffer()"><span class="walkIco">${ico}</span><span class="walkTxt"><b>How far do you walk at the track?</b><small>Count it from Apple Health</small></span><em>Turn on</em></button>`;
+  const Y=+localToday().slice(0,4), y=walkYear(Y), nx=walkNext();
+  return `<button class="walkRow" onclick="walkOpen()"><span class="walkIco">${ico}</span><span class="walkTxt"><b>Walking ${Y}: ${y.m?esc(walkDist(y.m)):"nothing yet"}</b><small>${y.m?`${y.s.toLocaleString()} steps`:"Counts while you are at a track"}${nx?` · next stamp ${esc(nx.name)}`:""}</small>${nx?`<i class="walkBar"><i style="width:${Math.round(nx.pct*100)}%"></i></i>`:""}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+}
+/* the details (Dec 20 2026: moved off the Passport into this pop-up, which also holds favorites and the off switch) */
+function walkOpen(){
   const Y=+localToday().slice(0,4), y=walkYear(Y), nx=walkNext(), favs=walkFavs().map(id=>TRACKS.find(t=>t.id===id).short);
-  return `<div class="walkCard"><b>Walking at the track, ${Y}</b>
-    ${y.m?`<div class="walkBig">${esc(walkDist(y.m))}</div><small>${y.s.toLocaleString()} steps · ${y.f} floors${y.laps.length?` · the same as ${esc(y.laps.join(", or "))}`:""}</small>`:`<small>Nothing counted yet this year.</small>`}
-    ${nx?`<div class="walkNext"><span>Next stamp: <b>${esc(nx.name)}</b></span><i class="walkBar"><i style="width:${Math.round(nx.pct*100)}%"></i></i><small>${esc(nx.text)}</small></div>`:`<small>You have every walking stamp. They are in your Passport.</small>`}
-    <small>Favorite tracks: ${favs.length?esc(favs.join(", ")):"none yet"}</small>
-    <div class="rcpBtns"><button class="btn quiet" onclick="walkFavPicker()">Choose favorites</button><button class="btn quiet" onclick="walkOff()">Turn off</button></div></div>`;
+  setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">${Y} so far</h3>
+    ${y.m?`<div class="walkBig">${esc(walkDist(y.m))}</div><p class="plRules">${y.s.toLocaleString()} steps · ${y.f} floors${y.laps.length?` · the same as ${esc(y.laps.join(", or "))}`:""}</p>`:`<p class="plRules">Nothing counted yet this year. It counts while you are at a track.</p>`}
+    ${nx?`<div class="walkNext"><span>Next stamp: <b>${esc(nx.name)}</b></span><i class="walkBar"><i style="width:${Math.round(nx.pct*100)}%"></i></i><small>${esc(nx.text)}</small></div>`:`<p class="plRules">You have every walking stamp. They are in your Passport.</p>`}
+    <p class="plRules">Favorite tracks: ${favs.length?esc(favs.join(", ")):"none yet"}</p>
+    <div class="rcpBtns"><button class="btn quiet" onclick="walkFavPicker()">Choose favorites</button><button class="btn quiet" onclick="walkOff();closeInfo()">Turn off</button></div>`);
 }
 function walkRedraw(){ if(typeof rlRender==="function"&&document.getElementById("passport").classList.contains("on")) rlRender(); }
 async function walkOffer(){
@@ -128,7 +133,7 @@ function walkFavPicker(q){
   const rows=(mine.length?`<div class="favHead">Your favorites · ${mine.length}</div>`+mine.map(row).join("")+(rest.length?`<div class="favHead">All other tracks</div>`:""):"")+rest.map(row).join("");
   const open=document.getElementById("infoModal"); if(open&&!open.hidden&&document.getElementById("walkList")&&document.getElementById("walkQ")){ document.getElementById("walkList").innerHTML=rows; return; }
   setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">Favorite tracks</h3><p class="plRules">Tap as many as you like, then Done. Your season recap shows your distance as laps of up to three of these.</p>
-    <div class="favBar"><input id="walkQ" class="rlNote" type="search" placeholder="Search tracks" oninput="walkFavPicker(this.value)"><button class="btn primary" onclick="closeInfo();walkRedraw()">Done</button></div><div id="walkList">${rows}</div>`);
+    <div class="favBar"><input id="walkQ" class="rlNote" type="search" placeholder="Search tracks" oninput="walkFavPicker(this.value)"><button class="btn primary" onclick="walkRedraw();walkOpen()">Done</button></div><div id="walkList">${rows}</div>`);
 }
 /* the star on a track's Info tab */
 function walkStar(){

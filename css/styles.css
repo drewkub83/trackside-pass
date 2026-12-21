@@ -2094,3 +2094,9 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 #walkList{max-height:56vh;max-height:56svh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
 .favBar{display:flex;gap:10px;align-items:center;padding:4px 0 10px}
 .favBar .rlNote{flex:1;margin:0}.favBar .btn{flex:none}
+/* walking: one slim row in My races, details in a pop-up (Dec 20 2026) */
+.walkRow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;margin:4px 0 10px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.walkRow .walkIco{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--tint-2,rgba(128,128,128,.12))}
+.walkRow .walkIco svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.walkRow .walkTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.walkRow .walkTxt b{font-size:15px}.walkRow .walkTxt small{font-size:12.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.walkRow .walkBar{height:4px;margin-top:3px}.walkRow em{font-style:normal;font-weight:600;font-size:14px;color:var(--accent)}.walkRow .chev{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.5}

@@ -2090,6 +2090,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root[data-style="race"] .spT,:root[data-style="race"] .spAdd{border-radius:8px}
 :root[data-style="editorial"] .spT,:root[data-style="editorial"] .spAdd,:root[data-style="editorial"] .spThumbs img,:root[data-style="editorial"] .spBig img{border-radius:0}
 :root[data-style="board"] .spAdd{color:var(--ink)}
-/* walking favourites picker: search and Done stay in view while the list scrolls (Dec 20 2026) */
-.favBar{position:sticky;top:-1px;z-index:1;display:flex;gap:10px;align-items:center;padding:6px 44px 10px 0;background:var(--paper);box-shadow:0 -30px 0 var(--paper)}
+/* walking favourites picker: search and Done above a list that scrolls on its own, so they never scroll away (Dec 20 2026) */
+#walkList{max-height:56vh;max-height:56svh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+.favBar{display:flex;gap:10px;align-items:center;padding:4px 0 10px}
 .favBar .rlNote{flex:1;margin:0}.favBar .btn{flex:none}

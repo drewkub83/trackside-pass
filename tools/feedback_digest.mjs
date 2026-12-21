@@ -54,7 +54,7 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !RESEND_API_KEY || !DIGEST_TO) { c
 const H = { apikey: SUPABASE_SERVICE_KEY, Authorization: "Bearer " + SUPABASE_SERVICE_KEY, "Content-Type": "application/json" };
 const get = async (p) => { const r = await fetch(SUPABASE_URL + "/rest/v1/" + p, { headers: H }); if (!r.ok) throw new Error("Supabase read failed: " + r.status); return r.json(); };
 const rows = await get("feedback?digested_at=is.null&order=at.asc&limit=100&select=id,at,kind,msg,contact,ctx");
-const now = new Date(), monday = now.getUTCDay() === 1 && now.getUTCHours() >= 12;   // the weekly totals go with the daytime run only
+const now = new Date(), monday = false;   // the weekly totals moved to the Monday check-in (tools/owner_report.mjs, Dec 21 2026)
 // reports from the last day (the run is daily; a little overlap so a late run misses none)
 let reports = [];
 try {

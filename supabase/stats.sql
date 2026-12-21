@@ -19,7 +19,9 @@ begin
   if (select count(*) from public.usage_events where did = p_did and day = ((now() at time zone 'utc')::date)) > 400 then return; end if;
   for e in select value from jsonb_array_elements(p_ev) limit 30 loop
     if (e->>'ev') in ('open', 'screen', 'track', 'pick', 'going', 'directions', 'checkin')
-       or ((e->>'ev') = 'lp' and (e->>'arg') ~ '^[a-z0-9]{1,20}:(view|tap)(:fb)?$') then
+       or ((e->>'ev') = 'lp' and (e->>'arg') ~ '^[a-z0-9]{1,20}:(view|tap)(:fb)?$')
+       or ((e->>'ev') = 'perm' and (e->>'arg') ~ '^(alerts|location):(granted|denied|prompt|none)$')
+       or ((e->>'ev') = 'attrack' and (e->>'arg') ~ '^[a-z0-9-]{1,40}$') then
       insert into public.usage_events (did, plat, ev, arg) values (p_did, left(coalesce(p_plat, ''), 12), e->>'ev', left(e->>'arg', 60));
     end if;
   end loop;
@@ -30,7 +32,7 @@ grant execute on function public.track_events(text, text, jsonb) to anon, authen
 -- the Monday email's totals: app users only
 create or replace function public.daily_stats(p_from date, p_to date)
 returns jsonb language sql security definer set search_path = public as $$
-  with u as (select * from usage_events where ev <> 'lp' and did not in (select did from usage_exclude))
+  with u as (select * from usage_events where ev not in ('lp', 'perm', 'attrack') and did not in (select did from usage_exclude))
   select jsonb_build_object(
     'people', (select count(distinct did) from u where day between p_from and p_to),
     'opens', (select count(*) from u where ev = 'open' and day between p_from and p_to),
@@ -56,8 +58,10 @@ create table if not exists public.ad_spend (
 alter table public.ad_spend enable row level security;
 revoke all on public.ad_spend from anon, authenticated;
 
+-- the owner, or the daily owner report (tools/owner_report.mjs, service-role key)
 create or replace function public.is_stats_owner() returns boolean language sql stable security definer set search_path = public as $$
-  select auth.uid() is not null and exists (select 1 from private.config where key = 'stats_owner' and value = auth.uid()::text)
+  select coalesce(auth.role() = 'service_role', false)
+      or (auth.uid() is not null and exists (select 1 from private.config where key = 'stats_owner' and value = auth.uid()::text))
 $$;
 revoke all on function public.is_stats_owner() from public, anon;
 grant execute on function public.is_stats_owner() to authenticated;
@@ -84,7 +88,7 @@ returns jsonb language plpgsql stable security definer set search_path = public 
 declare r jsonb;
 begin
   if not public.is_stats_owner() then raise exception 'not allowed'; end if;
-  with u as (select * from usage_events where ev <> 'lp' and did not in (select did from usage_exclude)),
+  with u as (select * from usage_events where ev not in ('lp', 'perm', 'attrack') and did not in (select did from usage_exclude)),
   firsts as (select did, min(day) as first_day, (array_agg(plat order by at))[1] as plat from u group by did),
   rng as (select * from u where day between p_from and p_to)
   select jsonb_build_object(
@@ -124,3 +128,52 @@ begin
 end $$;
 revoke all on function public.owner_stats(date, date) from public, anon;
 grant execute on function public.owner_stats(date, date) to authenticated;
+
+-- App Store numbers, one row per day, written by tools/app_store_daily.mjs (GitHub Actions, daily) from Apple's Sales report:
+-- downloads = first-time downloads, redownloads = the same Apple ID again, updates. countries = {code: downloads}.
+create table if not exists public.app_store_daily (
+  day date primary key,
+  downloads int not null default 0,
+  redownloads int not null default 0,
+  updates int not null default 0,
+  countries jsonb not null default '{}'::jsonb,
+  fetched_at timestamptz not null default now()
+);
+alter table public.app_store_daily enable row level security;
+revoke all on public.app_store_daily from anon, authenticated;
+
+-- Of the people first seen between p_from and p_to: how many did something real on their first day (opened a track, a pick,
+-- I'm going, directions or a check-in), and how many opened the app again 1-7 and 8-30 days later.
+create or replace function public._stats_cohort(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = public as $$
+  with u as (select * from usage_events where ev not in ('lp', 'perm', 'attrack') and did not in (select did from usage_exclude)),
+  f as (select did, min(day) as d0 from u group by did having min(day) between p_from and p_to)
+  select jsonb_build_object('n', count(*),
+    'day1', count(*) filter (where exists (select 1 from u where u.did = f.did and u.day = f.d0 and u.ev in ('track', 'pick', 'going', 'directions', 'checkin'))),
+    'back7', count(*) filter (where exists (select 1 from u where u.did = f.did and u.day between f.d0 + 1 and f.d0 + 7)),
+    'back30', count(*) filter (where exists (select 1 from u where u.did = f.did and u.day between f.d0 + 8 and f.d0 + 30)),
+    'old7', count(*) filter (where f.d0 <= current_date - 7), 'old30', count(*) filter (where f.d0 <= current_date - 30))
+  from f
+$$;
+revoke all on function public._stats_cohort(date, date) from public, anon, authenticated;
+
+create or replace function public.owner_stats_more(p_from date, p_to date) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if not public.is_stats_owner() then raise exception 'not allowed'; end if;
+  select jsonb_build_object(
+    'cohort', public._stats_cohort(p_from, p_to),
+    'perms', coalesce((select jsonb_object_agg(arg, n) from (select arg, count(*) n from (select distinct on (did, split_part(arg, ':', 1)) did, arg from usage_events
+               where ev = 'perm' and day between p_from and p_to and did not in (select did from usage_exclude) order by did, split_part(arg, ':', 1), at desc) x group by arg) y), '{}'::jsonb),
+    'attrack', coalesce((select jsonb_agg(jsonb_build_array(arg, n, days, first, last) order by last desc) from (select arg, count(distinct did) n, count(distinct day) days, min(day) first, max(day) last from usage_events
+               where ev = 'attrack' and day between p_from and p_to and did not in (select did from usage_exclude) group by arg) z), '[]'::jsonb),
+    'appstore', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'downloads', downloads, 'redownloads', redownloads, 'updates', updates, 'countries', countries) order by day)
+               from app_store_daily where day between p_from - 28 and p_to), '[]'::jsonb),
+    'appstore_last', (select max(day) from app_store_daily)
+  ) into r;
+  return r;
+end $$;
+revoke all on function public.owner_stats_more(date, date) from public, anon;
+grant execute on function public.owner_stats_more(date, date) to authenticated;
+grant execute on function public.owner_stats(date, date) to service_role;
+grant execute on function public.owner_stats_more(date, date) to service_role;
+grant all on public.app_store_daily, public.ad_spend to service_role;

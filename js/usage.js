@@ -28,11 +28,26 @@ function uFlush(){
   const body=JSON.stringify({p_did:did,p_plat:uPlat(),p_ev:U.q.splice(0,30)});
   try{ fetch(SB.url+"/rest/v1/rpc/track_events",{method:"POST",keepalive:true,headers:{apikey:SB.key,"Content-Type":"application/json"},body}).catch(()=>{}); }catch(e){}
 }
+/* once per UTC day per event+arg: what the phone allows (alerts, location) and which circuit it is at; read by the stats page */
+function uDaily(ev,arg){
+  if(!uOn()) return; const day=new Date().toISOString().slice(0,10), k=ev+"|"+(arg||"");
+  let d=null; try{ d=JSON.parse(localStorage.getItem(K.usageDay)||"null"); }catch(e){}
+  if(!d||d.day!==day) d={day,seen:[]}; if(d.seen.includes(k)) return; d.seen.push(k);
+  try{ localStorage.setItem(K.usageDay,JSON.stringify(d)); }catch(e){} uTrack(ev,arg);
+}
+async function uPerms(){
+  try{
+    const c=window.Capacitor, LN=c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LocalNotifications;
+    const n=LN?(await LN.checkPermissions()).display:(window.Notification?Notification.permission:"none");
+    uDaily("perm","alerts:"+(n==="default"?"prompt":n));
+  }catch(e){}
+  try{ if(navigator.permissions&&navigator.permissions.query){ const g=await navigator.permissions.query({name:"geolocation"}); uDaily("perm","location:"+g.state); } }catch(e){}
+}
 /* one "open" each time the app starts, and again when it comes back to the front after 30 minutes away */
 function uOpen(){ const n=Date.now(); if(n-U.lastOpen<30*60000) return; U.lastOpen=n; uTrack("open"); }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden){ U.hidAt=Date.now(); uFlush(); } else if(U.hidAt&&Date.now()-U.hidAt>30*60000) uOpen(); });
 window.addEventListener("pagehide",uFlush);
-uOpen();
+uOpen(); setTimeout(uPerms,5000);
 
 /* ---- Send feedback (Settings): a note goes to the `feedback` table through send_feedback() in supabase/schema.sql; read it in the SQL editor ---- */
 let fbKindSel="idea";

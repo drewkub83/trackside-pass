@@ -1,0 +1,35 @@
+# The owner's daily job: App Store downloads and Meta ad spend into Supabase, and on Mondays the weekly check-in email (tools/owner_report.mjs).
+# Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, RESEND_API_KEY, DIGEST_TO (already set), plus ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, ASC_VENDOR
+# and, optional, META_TOKEN, META_AD_ACCOUNT (docs/owner-setup.md). A part whose secrets are missing is skipped.
+name: Owner report
+on:
+  schedule:
+    - cron: "30 12 * * *"   # 7:30 am New York in winter; Apple's report for yesterday is usually out by then
+  workflow_dispatch: {}
+concurrency:
+  group: owner-report
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Tests
+        run: node tools/test_owner_report.mjs
+      - name: Run
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_VENDOR: ${{ secrets.ASC_VENDOR }}
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          META_AD_ACCOUNT: ${{ secrets.META_AD_ACCOUNT }}
+        run: node tools/owner_report.mjs

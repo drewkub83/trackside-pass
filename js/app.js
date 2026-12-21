@@ -46,7 +46,8 @@ const K={
   firstSeen:"paddock:firstSeen",      /* the first day this phone opened the app (YYYY-MM-DD, its own calendar): early users get the first paid year free (Dec 17 2026); also sent to the account (js/account.js, supabase/first_seen.sql) */
   earlyNudge:"paddock:earlyNudge",   /* when the Home "your first year free, sign in" card was last closed (ms); it comes back after 10 days (js/account.js) */
   firstSeenSent:"paddock:firstSeenSent", /* "<account id>|<date>" last sent to the server, so it is sent once per account and date */
-  usageOff:"paddock:usageOff",        /* "1" = do not send anonymous usage counts (Settings > Your data) */
+  usageOff:"paddock:usageOff",
+  usageDay:"paddock:usageDay",        /* {day, seen:[...]}: once-a-day usage events already sent today (permission states, at-track) */        /* "1" = do not send anonymous usage counts (Settings > Your data) */
   checkinPush:"paddock:checkinPush",  /* "0" = no push when a friend checks in (the server also keeps the choice: profiles.checkin_push) */
   pickSeries:"paddock:pickSeries",   /* the followed series last sent to the server for the Thursday pick reminder (with the account id) */
   pickRemind:"paddock:pickRemind",    /* Thursday "lock in your picks" reminder on/off (iPhone/Android app) */
@@ -2946,6 +2947,7 @@ async function scheduleSessionAlerts(forcedTrack){
     t=await whereAmIT(10000);
   }
   atTrackNow=t===undefined?atTrackNow:t; liveActivitySync(t);   /* the lock screen card follows the same location check */
+  if(t&&!forcedTrack&&typeof uDaily==="function") uDaily("attrack",t.id);   /* the stats page counts people at a circuit, once a day per track */
   if(!t) return;
   const e=nextEventAt(t);
   if(!e) return;

@@ -1,4 +1,6 @@
-# Android beta on Google Play (Nov 19 2026)
+# Android beta on Google Play: how it was set up (Nov 19 2026)
+
+**Use `docs/android-release.md` for the next build or the public release.** This file is the one-time setup, already done: keep it for the Play Console answers. Current build: 1.9, versionCode 10, on the closed test.
 
 State: `android/` builds a signed release bundle (`app-release.aab`) with the release key in `~/.trackside/` (back that key up: Google's "upload key" is this one). Application id `com.tracksidepass.app`, versionCode 6 / versionName 1.5 (every Play upload needs a higher versionCode than the last: `android/app/build.gradle`). Push works through Firebase (`android/app/google-services.json`, gitignored; the server side `supabase/functions/push` already sends FCM). **This repo sits on the Desktop, which iCloud syncs: Gradle builds inside it fail with 'Duplicate resources' errors because iCloud makes copies named `... 2.xml`.** Build from a copy outside iCloud instead: `rsync -a --exclude build --exclude .gradle --exclude '* 2.*' android node_modules package.json capacitor.config.json www-shell ~/trackside-android-build/`, then run the Gradle command in `~/trackside-android-build/android`. Built Nov 19 2026: `~/Downloads/TracksidePass-1.5-code6.aab` (versionCode 6). Build recipe: `npx cap sync android`, then in `android/`: `JAVA_HOME=~/Library/Java/JavaVirtualMachines/jbr-21.0.11/Contents/Home ./gradlew bundleRelease` (output `android/app/build/outputs/bundle/release/app-release.aab`).
 

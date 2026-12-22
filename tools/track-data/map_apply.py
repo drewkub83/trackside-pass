@@ -6,7 +6,7 @@
 #   - kind "stand" items within rename_r map units of an existing grandstand badge RENAME it to the official name (the OpenStreetMap
 #     position is kept, it is the better one); other items are added unless the same kind already has a badge within dedupe_r.
 #   - every added badge says its position is approximate and where it came from.
-# Does not touch the walking grid: afterwards check walkMetresTo() reach (CLAUDE.md) and nudge any badge the grid cannot reach.
+# Does not touch the walking grid: afterwards check walkMetresTo() reach (docs/new-tracks-and-lap-records.md) and nudge any badge the grid cannot reach.
 import sys, os, re, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_route import load, save

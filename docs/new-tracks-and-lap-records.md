@@ -1,6 +1,26 @@
 # Adding circuits (quick way and full), lap-record rules and tools
 
-(Moved out of CLAUDE.md Nov 2 2026 to keep that file small. Read this file only when working on the topic.)
+# Rules
+**A new track is finished when all of these hold**
+1. The lap length is close to the official one and it is the layout the series races. Separate layouts are separate track ids.
+2. `python3 tools/track-data/extend_cover.py <id>` has run (sets `cov`, the ground the map covers).
+3. `tw = 6.5/s` and `lw = 5.5/(7*s)`, `s` being screen pixels per map unit with the circuit fitted on a 375x812 phone.
+4. Crossings: walking routes cross the circuit only at `cross` badges, each within 60 m of the circuit path. Find real ones with `find_cross.py`, add with `add_cross.py --write`, never `access=private`.
+5. Every badge is reachable: `walkMetresTo()` from a gate, restroom, food and parking badge reaches at least 98%.
+6. Elevation is baked in only where there is relief.
+7. `node tools/track-data/verify_maps.mjs <id>` reports no problems, and `node tools/validate.js` says ok.
+
+**Keep in mind**
+- Place badges from an official or event map fitted to the circuit; check the fit with an overlay. Never guess a facility. Say in the track's `facts` when fan facilities are missing.
+- Do not rebuild a hand-tuned walking grid (Nordschleife, St. Petersburg, VIR): use `connect_islands.py <id> --patch`.
+- Do not raise `rev` for map work.
+- Keep a map file light: a phone froze on one with 30,000 shapes. Prune streets far from the circuit.
+- Map notes from fans arrive in the feedback email. Check each one, then edit the track file.
+
+**Lap records:** the fastest lap ever, in any session, per top series (per class for IMSA and WEC), on the layout the map draws. If it cannot be found, leave it out.
+
+# Details and history
+What was built, why, and what was checked, by topic. Dates are when it was written: where two notes disagree, the later one is true, and the rules above beat both.
 
 ## Lap records (`lapRecord` in `data/<track>.js`)
 A list, one entry per series (per class for IMSA and WEC): the series' **track record on the layout the map draws** -- the fastest lap ever
@@ -40,8 +60,39 @@ a stop disappears by itself once a track with the same id exists.
 
 
 ## Walkability check (Nov 6 2026)
-Every badge on every track should be reachable by the walking grid (CLAUDE.md "Check"). Method: open each track in the preview, set `walkOrigin` to a gate / restroom / food / parking badge, and count the badges for which `walkMetresTo` is not null (try several origins: an infield badge as the origin gives a false low). 90 of 94 tracks were at 100% after this pass.
+Every badge on every track should be reachable by the walking grid (Rules, point 5). Method: open each track in the preview, set `walkOrigin` to a gate / restroom / food / parking badge, and count the badges for which `walkMetresTo` is not null (try several origins: an infield badge as the origin gives a false low). 90 of 94 tracks were at 100% after this pass.
 - Growing a track's frame (`place_items.py`) does NOT grow its grid: rebuild it with `build_route.build(id, rle=True)` afterwards. Only rebuild grids that were generated: some carry hand edits (a rebuild changed 3-8% of St. Petersburg's and VIR's cells), so for those use `connect_islands.py <id> --patch`.
 - `tools/track-data/connect_islands.py <id> [--patch] [--max-m N]` finds badges in a part of the grid that no route can reach and either carves a short walkable `link` (an island closed off by a building or fence; saved as `links` in the track's file and re-applied by `build_route.build`) or, where the gap is the circuit itself, adds a "Crossing (position assumed)" badge on the circuit line. The app re-closes the circuit line at run time and opens it only at `cross` badges, so a link carved across the circuit does nothing.
 - A crossing badge must be within 60 m of the circuit line (the app and the builder ignore it otherwise): snap it onto the line.
 - Still unreachable (far from any walkable ground, probably across water or a fence): St. Petersburg Yacht Parking, Nurburgring D9 / D10 / one restroom, Sepang Parking 5, two Michigan infield restrooms.
+
+## Accuracy rule
+Never invent facts. Race facts (results, standings, points, cars, drivers) must come from published sources (imsa.com, racer.com, sportscar365.com, series sites, Porsche, etc.). Cross-check numbers. Do not use Wikipedia for numbers (its standings were wrong) -- except circuit lap records, where Wikipedia is fine (the user OK'd it). If something cannot be verified, leave it out and say so in the entry's `note`. Do not use IMSA/Alkamel live timing data: it carries an explicit no-redistribution notice. The same goes for Porsche's live timing pages (racing.porsche.com/.../live-timing, Carrera Cup and Supercup): at Formula 1 weekends they carry "© Timing Data Formula One World Championship Limited. All rights reserved" (checked Oct 24 2026), so link out to them (the hub's Live timing card does) but never read results from them; Carrera Cup results come from published race reports (Porsche newsroom, IMSA, sportscar365).
+
+## Track data: walking routes, crossings, elevation (`tools/track-data/`)
+Every track has a walking grid (`route`). Three things make Directions actually work -- check all three for a new track:
+- **Crossings.** A walking route crosses the circuit ONLY at badges of kind `cross`, and each must sit within 60 m of the
+  circuit `path` or the app can't link it (a mis-placed crossing silently strands the infield -- Daytona's were 79 and 161 m
+  off). `python3 tools/track-data/find_cross.py <id>` lists real bridges/tunnels over the circuit from OpenStreetMap;
+  `add_cross.py <id> --write` adds the vetted ones (footway/path, named, or explicitly permissive; never `access=private`).
+- **Walking grid.** `build_route.py <id>` regenerates `route` from the track's own `base` map data. Only use it for tracks
+  with no grid; don't overwrite a hand-tuned one.
+- **Elevation** (hill notes in Directions). `elev_build.py <id>` downloads a ~100 m grid (USGS in the US, Open-Meteo for
+  Canada), `apply_elev.py <id>` bakes it in. Only worth it where the terrain has relief; flat tracks (Daytona, Sebring,
+  Indianapolis road course and oval) are skipped on purpose.
+- **Check:** in the browser console, from a gate / restroom / food / parking badge, `walkMetresTo()` should reach >= 98% of a
+  track's badges. Don't bump a track's `rev` for this: it wipes the user's own badge edits.
+
+**Map corrections (Nov 26 2026):** a badge's sheet has "Something wrong here?" and the Info tab has "Something wrong or missing on this map? Tell us" (`openCorrection`, `sendCorrection` in `js/usage.js`). They send through the same `send_feedback()` as the feedback form (kind `problem`, no schema change; shares its 5 notes a day limit) with `ctx.badge`/`ctx.track`/`ctx.fix`; `tools/feedback_digest.mjs` shows the badge in the daily email. Nothing on the map changes until a person checks the note and edits the track file. Your own added stands have no button.
+
+## Map consistency pass (Nov 29 2026)
+- **Line sizes:** every track's `tw` (track width) and `lw` (road width factor) in `data/<id>.js` are set so that, at the opening zoom on a 375x812 phone, the track line is about 6.5 px and a main road about 5.5 px (`tw = 6.5/s`, `lw = 5.5/(7*s)`, s = screen px per map unit when the circuit is fitted). Dirt tracks and the outlines of buildings and car parks now scale with `lw` (css), and the start/finish marker scales with `tw/7`. A NEW track must get its `tw`/`lw` the same way (formula above; `extend_frame.py` does not set them).
+- **Edge of the map:** the base map is clipped to its rectangle (`mapClip` in `renderMap`), the ground beyond it is a flat neutral tone (`.map-wrap` background), and the screen can never show ground past the streets: `dataExtent()`/`computeLimits()` in `js/app.js` give the screen limit (streets + circuit + badges + 4%, inside `vb`), `clampView()` keeps the visible area inside it and the opening view goes through it; zoom-out stops where the screen would leave it.
+- **Frames that fill a phone:** 45 tracks had a map rectangle smaller than the opening screen (a wide circuit on a tall phone). `python3 tools/track-data/extend_frame.py <id> [...]` grows `vb` and `geo` together until the opening screen is full and fills the new ground with OpenStreetMap streets (via `refresh_streets.py`; no woods or water in the new ground). Overpass rate-limits it to roughly 5-7 minutes a track; it prints nothing until a track finishes. Done so far: see `git log` for "extend map frames". To check a track: open it on a 375 px preview and measure the share of the screen outside `cur.vb` at the opening view (0 is the goal).
+- **Series audit:** `tools/series_audit.js` (run by `tools/validate.js`, strict) fails the build if a MAIN series lacks a guide, blurb, passport entry or Pit Board colour; the checklist is `docs/new-series-checklist.md` (PDF copy `Trackside-Pass-new-series-checklist.pdf` on the owner's Desktop). Every series and guide id has `--wk`/`--rc` Pit Board colours; support series take their parent's.
+
+**Map cover: any zoom, any turn, any screen shape (Dec 1 2026):** every track file carries `cov` (`[x0,y0,x1,y1]` in map units): the ground the map really covers. `tools/track-data/extend_cover.py <id> [...]` makes it: for each screen shape (phone 375x812, foldable inner 844x940, tablet portrait and landscape) it fits the opening view to the circuit like `viewFor()`, scales it by 1.5 (the furthest zoom-out) and takes the disc round it (its diagonal, so any turn angle fits); the union of those discs is the target. `vb` and `geo` grow to hold it, the streets of the NEW ground only are downloaded (thin strips, `refresh_streets.run(boxes=...)`, first mirror `maps.mail.ru`, about 0.5 to 3 minutes a track), and `cov` is saved. If the download fails the old frame is put back, so a track is never left with empty new ground. `dataExtent()` in `js/app.js` uses `cov` as the edge of the map and `computeLimits()` sets the zoom-out limit from the diagonal; the older "zoom in when turned" patch in `clampView` now only matters for a track without `cov`. **A NEW track must get `python3 tools/track-data/extend_cover.py <id>` after its map is built** (and its `tw`/`lw`, see the Map consistency pass above). New ground has streets only (no woods or water), so a rural circuit (Barber) shows plain ground with few roads around the edge; that is the OpenStreetMap data, not a gap. **Checking:** `node tools/track-data/verify_maps.mjs [id,id]` (needs the preview server on :8080, or `APP=<url>`; Chrome at the usual macOS path) runs every track on 4 screen shapes at 0/30/45/60/90 degrees and reports opening view outside the map, turned screen outside the map, zoom lost when turned, line widths (phone: track 6.7-7.0 px, road 5.6-5.9) and zoom-out range (1.25x to 2x the opening view). Dec 1 2026 result: 416 checks (104 tracks x 4 shapes), 0 problems. Foldables: the iOS Simulator's iPhone Duo runs the live site (outer screen: one pane; unfolded: the two-pane layout with the hub left and the map right); a real two-finger twist turned the map with no blank wedges. The Duo needed two resets before it booted (a first boot can show "Data Migration Failed"; boot it once from the Simulator app and leave it). Safari (a browser tab, not the home-screen app) can pinch-zoom the whole page despite `maximum-scale=1`; after rapid taps on the map's zoom buttons the page zoomed once in the Duo and a pinch reset it; the cause was not pinned down. Android foldables were not run (no foldable profile installed); they resize the window like the browser test does.
+
+**Map badges, Nordschleife clutter and stutter (Dec 1 2026):** (1) **Badge size** (`applyView` in `js/app.js`): badges were sized in map units, so the coloured circle came out only 5 to 13 px across at the opening zoom (Le Mans 4.5 px, Daytona 9 px), too small to make out, and grew little when zooming. Now `dv`, the on-screen diameter of the circle, is 20 px at the opening zoom, `20*zr^0.3` when zooming (`zr` = zoom relative to the fitted view, `limits.fw/v[2]`), capped at 32 px and never below 15 px, the same on every track and screen size (`limits.mw` is the map width, `HK` the holder scale). A badge's name is capped at about 12 px (`--lf`, set only when it changes) and the label collision boxes use the real size. (2) **Nordschleife clutter**: `data/maps/nurburgring-nordschleife.js` had 9,813 forest tracks (87,000 points); `prune_nord` (scratchpad) kept only forest tracks within 250 m of the circuit, footpaths within 350 m and service roads within 700 m (primary and residential roads, the raceway and everything else stay), and `.lt` roads (a `lightTracks` map) are drawn at 55% opacity (`.lt .l-primary...`) so the circuit and badges lead. The map's walking grid (`route`) was built earlier and is untouched; do NOT rebuild it with `build_route.py` from the pruned base. Nordschleife opens in about 0.2 s at 4x slower CPU (was 1.0 s). Le Mans (300 badges) still drops frames when zooming at 4x slower CPU; the remaining cost is repainting during the zoom, not script.
+
+**Badge curve retuned (Dec 1 2026):** `dv = clamp(22*zr^0.2, 18, 26)` px (was 20*zr^0.3 within 15 to 32): a bit larger when fully zoomed out (about 19 px) and smaller when fully zoomed in (26 px, was 32).

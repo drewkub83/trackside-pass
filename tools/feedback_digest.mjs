@@ -10,7 +10,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const day = (d) => d.toISOString().slice(0, 10);
 const KIND = { idea: "Idea", problem: "Problem", other: "Other" };
 
-const CF_WATCH = 75;   // people on one day at which Cloudflare's free plan (100,000 Worker requests a day) gets close; see CLAUDE.md, Health check
+const CF_WATCH = 75;   // people on one day at which Cloudflare's free plan (100,000 Worker requests a day) gets close; see docs/hosting-and-performance.md, Rules
 function build(rows, stats, weekly, range, peak, reports = []) {
   const lines = [], html = [];
   if (reports.length) {   // player reports come first: they are meant to be acted on within a day

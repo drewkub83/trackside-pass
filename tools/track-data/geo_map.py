@@ -1,4 +1,4 @@
-# See mtl_geo usage in CLAUDE.md "Fan maps": for STYLISED maps (Montreal, Lime Rock) where no single stretch fits the drawing.
+# See mtl_geo usage in docs/series-and-track-notes.md: for STYLISED maps (Montreal, Lime Rock) where no single stretch fits the drawing.
 # Georeference a STYLISED map: pair anchors (app lap index <-> image point) around the lap, trace the drawn circuit between anchors along the
 # black band (shortest path inside the mask), and map every image point through its nearest traced piece (local frame, arc-length matched).
 import sys,re,json,math,heapq,cv2,numpy as np

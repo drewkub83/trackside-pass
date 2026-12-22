@@ -1,5 +1,15 @@
 # Anonymous usage counts (Nov 18 2026)
 
+# Rules
+- Counts are anonymous: a random device number, no account, name, email, IP address or location. Keep `privacy.html` true when an event is added.
+- The owner's phone is in `usage_exclude`; developer mode and localhost never count.
+- Read numbers through https://tracksidepass.com/stats/ or `owner_stats()` / `owner_stats_more()` as the service role. With few users, show raw counts beside percentages.
+- GitHub logs are public: scripts print counts only, never a note, name or email address.
+- Anything that needs the owner goes in the Monday email's "Needs you" list.
+
+# Details and history
+What was built, why, and what was checked, by topic. Dates are when it was written: where two notes disagree, the later one is true, and the rules above beat both.
+
 Why: to see whether people come back, which screens they use, and what is worth charging for (see the pricing plan).
 
 **What is sent** (`js/usage.js`): a random device number kept on the phone (`paddock:usageId`, not linked to an account, name, email or location), the platform (`ios`, `android`, `pwa`, `web`) and an event: `open` (app start, or back after 30 minutes away), `screen` (home, play, account, settings, passport, detail ...), `track` (a track opened), `pick` (a podium pick saved, with the series), `going`, `directions`, `checkin` (a passport stamp). No IP address is stored in the table. Off in Settings > Your data > Share anonymous usage (`K.usageOff`); never sent from localhost or with developer tools on. `privacy.html` says so.
@@ -27,10 +37,10 @@ Settings > Send feedback opens a form (Idea / Problem / Other, a message up to 1
 ```sql
 select at, kind, msg, contact, ctx->>'screen' as screen, ctx->>'track' as track, ctx->>'plat' as plat from feedback order by at desc;
 ```
-It is not wired to email or push yet; check the table after a race weekend, or ask for a daily summary.
+New notes are emailed twice a day (below).
 
 ## Daily feedback email (Nov 19 2026)
-`.github/workflows/feedback-digest.yml` runs `tools/feedback_digest.mjs` every day at 13:00 UTC (8 am New York in winter, 9 am in summer). It emails the notes not yet sent (`feedback.digested_at is null`), then marks them sent; with no new notes it sends nothing, except on Mondays, when it sends last week's usage totals (`daily_stats()`). The repository is public, so the script prints counts only: never a note, name or email address.
+`.github/workflows/feedback-digest.yml` runs `tools/feedback_digest.mjs` every day at 13:00 and 01:00 UTC. It emails the notes not yet sent (`feedback.digested_at is null`) and new player reports, then marks them sent; with nothing new it sends nothing. The weekly totals moved to the Monday check-in email (`tools/owner_report.mjs`). The repository is public, so the script prints counts only: never a note, name or email address.
 
 One-time setup (the first two steps once):
 1. Re-run `supabase/schema.sql` in the Supabase SQL editor (adds `digested_at` and `daily_stats()`).
@@ -38,3 +48,6 @@ One-time setup (the first two steps once):
 3. GitHub > the repository > Settings > Secrets and variables > Actions: add `RESEND_API_KEY` (the key) and `DIGEST_TO` (your email). `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` already exist for the games sync.
 4. Test: Actions tab > Feedback digest > Run workflow. Send a note from the app first; on a Tuesday to Sunday with no notes it correctly says "nothing new".
 `node tools/feedback_digest.mjs --dry` prints a sample email locally.
+
+## Owner stats page (Dec 21 2026)
+https://tracksidepass.com/stats/ (`stats/index.html`, static, copied by build.sh): signs in with the app's email code; numbers come only from `owner_stats()` / `owner_stats_more()` (`supabase/stats.sql`, copied at the end of schema.sql, applied to the live project), which answer only the account in `private.config` key `stats_owner` (the owner) or the service role (the daily job). Shows the ad payoff first (spend from `ad_spend`, ad-page opens and App Store taps from the `/rolex24/` page's `lp` events, new iPhone users against the 14 days before, App Store downloads, first-day use and comebacks of the ad's new people), then people, comebacks, permissions (`perm` events: alerts and location, once a day per phone, `uPerms` in js/usage.js), people at a track (`attrack`, from `scheduleSessionAlerts`), screens, tracks, feedback. `usage_exclude` lists devices never counted (the owner's phone). The owner wants this to run by itself and to be told only what needs him (the Monday email's Needs-you list).

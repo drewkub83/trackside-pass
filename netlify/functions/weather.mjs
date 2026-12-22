@@ -2,7 +2,7 @@
    at most once every 10 minutes (Cloudflare's cache, or Netlify's CDN), however many people have the app open.
    The answer keeps Open-Meteo's JSON shape, which is what js/app.js reads, so moving to another provider later
    (Open-Meteo's paid plan, Apple WeatherKit) means changing only forecast() below to return the same fields.
-   Apple WeatherKit is used when the Worker has the four WEATHERKIT_* secrets (see CLAUDE.md); otherwise, or if Apple fails, the
+   Apple WeatherKit is used when the Worker has the four WEATHERKIT_* secrets (see docs/accounts-and-push.md); otherwise, or if Apple fails, the
    answer comes from Open-Meteo. `_src` in the answer says which ("apple" or "open-meteo"); Apple's terms require showing it.
    GET /api/weather?lat=36.27&lon=-115.01&tz=America/Los_Angeles */
 const TTL = 600;

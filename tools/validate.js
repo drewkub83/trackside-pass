@@ -23,6 +23,11 @@ catch (e) { err("series audit: " + String(e.stdout || e.message).split("\n").fil
 
 /* 2. data files load */
 const NON_TRACK = ["champs.js", "series.js", "results.js", "standings.js", "watch.js", "entries.js", "news.js"];
+/* every tool that lists the non-track files must list all of them: one that misses a file reads it as a track and crashes */
+for (const f of fs.readdirSync(path.join(ROOT, "tools")).filter((f) => /\.(js|mjs|py)$/.test(f)))
+  for (const [list] of read("tools/" + f).matchAll(/\[\s*["']champs\.js["'][^\]]*\]/g)) {
+    const miss = NON_TRACK.filter((n) => !list.includes(n)); if (miss.length) err(`tools/${f}: its list of non-track files misses ${miss.join(", ")}`);
+  }
 const loadGlobal = (file, name, prelude = "") => {
   try { return new Function(prelude + read(file) + `;return typeof ${name}!=="undefined"?${name}:undefined`)(); }
   catch (e) { err(`${file}: does not load: ${e.message}`); return undefined; }

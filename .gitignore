@@ -9,7 +9,7 @@ tools/street-circuits/osm/
 tools/street-circuits/maps/
 tools/street-circuits/backup/
 
-# Capacitor iOS personal-use wrapper (see CLAUDE.md "Native app wrapper").
+# Capacitor iOS personal-use wrapper (see docs/native-apps.md).
 # ios/ itself IS committed -- it's the actual Xcode project source, not a build
 # artifact -- only npm's and Xcode's own generated/derived files are ignored.
 node_modules/
@@ -40,3 +40,6 @@ Randoms/
 *.p8
 *.p12
 *key-backup*
+
+# output of tools/track-data/fit_map.py
+/mask.png

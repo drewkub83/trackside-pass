@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Lists the race weekends whose session times are missing, 21 days before they start (and every day after, until they are in).
-   Run by the recurring cloud routine "Trackside Pass: Schedule check" (see CLAUDE.md "Session schedules"); prints JSON and exits 0,
+   Run by the recurring cloud routine "Trackside Pass: Schedule check" (see CLAUDE.md "Event schedules"); prints JSON and exits 0,
    with {"due":[]} when nothing is missing.
      node tools/due_schedules.js [--now 2026-10-28T14:00:00Z] [--ahead 21] [--text]
    A due item is one (track, event) of a main series (a CHAMPS entry that is not viaSupport) that starts within --ahead days (or is on

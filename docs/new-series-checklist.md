@@ -1,6 +1,6 @@
-# Adding a new series: checklist (Nov 29 2026)
+# Adding a new series: checklist
 
-Everything that gets built or checked when a series is added. The PDF copy lives on the owner's Desktop (`Trackside-Pass-new-series-checklist.pdf`).
+Work through every box in order. A box is done when it is checked, or marked "does not apply" with the reason. Tell the owner which ones are left. The PDF copy lives on the owner's Desktop (`Trackside-Pass-new-series-checklist.pdf`).
 
 ## 1. Decide and research first (nothing is written until a published source says so)
 - [ ] Main series or support series? Main = its own weekends (`CHAMPS` without `viaSupport`); support = rides along (`viaSupport:true`, `parent`, `optIn:true` so it is off until a fan follows it).
@@ -16,19 +16,19 @@ Everything that gets built or checked when a series is added. The PDF copy lives
 - [ ] `sessions` on every event: practice, qualifying and races, named '<Session> - <Series>' so the name matches the series' `match`; a practice name contains 'Practice', a qualifying name 'Qualifying'. Fan events carry `fan:true`. _(Full schedule rule in CLAUDE.md)_
 - [ ] `streams` on an event for a one-weekend support series that streams free (`m` regex on the session name, `ch` channel, `name`, optional `q` title filter).
 - [ ] `data/standings.js`, `data/results.js` (+ `HEADLINES` rows for main series), `data/watch.js` (What to watch), `data/entries.js` (Pick your podium): empty at first; the readers and routines fill them. Check each shape against the file's header comment.
-- [ ] A NEW file under `data/`? Add it to every NON_TRACK list: `grep -rn "watch.js" tools` shows them all (the news.js incident of Nov 27 2026).
+- [ ] A NEW file under `data/`? Add it to every NON_TRACK list (`node tools/validate.js` names each tool that misses it).
 
 ## 3. Tracks and maps (only for venues the app does not have)
 - [ ] Circuit built with the track builder (`tools/track-data/`); crossings checked (`find_cross.py`), walking grid built (`build_route.py`), elevation if there is relief, lap record added. _(docs/new-tracks-and-lap-records.md)_
-- [ ] Map frame fills a phone screen: `python3 tools/track-data/extend_frame.py <id>`; track and road widths set so the line is about 6.5 px and a main road about 5.5 px at the opening zoom (`tw` and `lw`). _(Nov 29 2026 map pass)_
+- [ ] Map covers every screen shape: `python3 tools/track-data/extend_cover.py <id>`; track and road widths set so the line is about 6.5 px and a main road about 5.5 px at the opening zoom (`tw` and `lw`). _(Nov 29 2026 map pass)_
 - [ ] Venues without a map yet stay in `stops` as 'Map coming soon' with real dates; they disappear on their own once the track exists.
 
 ## 4. Automation (what runs by itself)
 - [ ] If the series has data of its own: one `tools/<series>_update.py` (calendar, sessions, results, standings) plus one line in `tools/auto_update.py` (runs every 30 min Thu-Mon from `race-weekend.yml`).
 - [ ] `<series>_game.py` for Pick your podium ONLY after a backtest; otherwise `gameManual:true` and entries by hand.
-- [ ] No reader? It is covered by the cloud routines: What to watch dispatcher (hourly), Results (hourly Fri-Mon), Sunday standings refresh (its series list in the routine prompt), Schedule check (3 weeks out; also finds free streams). Check each routine's prompt names the series if it lists them. _(claude.ai/code/routines)_
+- [ ] No reader? It is covered by the cloud routines: What to watch dispatcher (hourly), Results (hourly Fri-Mon :57), Sunday standings refresh (its series list in the routine prompt), Schedule check (3 weeks out; also finds free streams). Check each routine's prompt names the series if it lists them. _(claude.ai/code/routines)_
 - [ ] `tools/due_updates.js` / `due_schedules.js` list the new series correctly (run both; no crash, no false 'due' rows).
-- [ ] Add a line to the System map at the top of CLAUDE.md for anything automatic that was added.
+- [ ] Add a row to the "What runs by itself" table in CLAUDE.md for anything automatic that was added.
 
 ## 5. Pick your podium
 - [ ] Entries in `data/entries.js` (one per race; `lockRace` regex when the lock is not the weekend's first race; a second entry per race for doubleheaders). `tools/sync_games.mjs` reads the same fields.
@@ -36,7 +36,7 @@ Everything that gets built or checked when a series is added. The PDF copy lives
 
 ## 6. Passport (stamps and badges)
 - [ ] Series stamp: `PP_GLOBAL` entry, `PP_SERIES` ring (kind, art, colours, top and bottom text), a place in `PP_BADGE_GROUPS`. One check-in earns it (`s.series.has(id)`). _(js/passport.js)_
-- [ ] Art: the owner sends an SVG; convert to `js/<name>.js` (`PP_X={vb,p}`), register in `PP_ART_FILES` and `PP_ART_GET`, add to the syntax list in `tools/validate.js`, render four ring colours, send the picture, push after he picks. _(docs and memory: stamp art workflow)_
+- [ ] Art: the owner sends an SVG; convert to `js/<name>.js` (`PP_X={vb,p}`), register in `PP_ART_FILES` and `PP_ART_GET`, send the picture, push after he picks. _(docs/passport-stamps.md)_
 - [ ] Headline-series lists: `PP_HEAD` (Series Trifecta), `PP_IGTC_SERIES` / `PP_IGTC_NO_HEAD` if it is a GT World series, `NAME` map for the Trifecta labels.
 - [ ] Regions or collections the new venues create (Down Under, Asia Run style): `PP_GLOBAL` + `PP_SERIES` (`kind:"sunart"`, `dots`) + `PP_LISTS` (n of m) + group.
 - [ ] Load the page and check the console: validate.js does not run passport.js.
@@ -55,7 +55,7 @@ Everything that gets built or checked when a series is added. The PDF copy lives
 - [ ] `node tools/due_updates.js` and `node tools/due_schedules.js` run clean.
 - [ ] The service worker: new `js` files in `sw.js` SHELL if the app needs them at start (lazy stamp art is not); unregister the service worker and clear caches when previewing.
 - [ ] Commit (message ends with the Co-Authored-By line), pull --rebase (routines push too), push. Cloudflare builds in about a minute; close and reopen the app to pick it up.
-- [ ] Add the notes to CLAUDE.md and the matching file in `docs/`; leave `ALERTS.md` with no OPEN entries.
+- [ ] Add the notes to the matching file in `docs/` (CLAUDE.md only for a rule every session needs); leave `ALERTS.md` with no OPEN entries.
 
 ## Things that have bitten before
 - [ ] A new file in `data/` crashed the hourly routine (every tool lists track files by scanning `data/`).

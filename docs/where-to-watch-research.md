@@ -1,6 +1,6 @@
 # Where to watch: research (Nov 27 2026)
 
-**Status: NOT BUILDING (owner's decision Nov 27 2026).** Broadcast deals change every year and differ by country, so the app keeps only the existing hub "Watch here" YouTube live stream (`ytlive`, `yt` channels in `data/series.js`) and the Live timing links. This file is kept as research in case it is revisited.
+**Status: background research from Nov 27 2026.** The Watch screen was built on Dec 3 2026 and its US list is `WATCH_TV` in `js/watchscreen.js`: that list is the truth, not this table. Use this file only for the official pages to recheck before each season, and verify every row again before relying on it.
 
 Purpose: data for a "Where to watch" card on the Race Day hub. Everything below comes from web searches on Nov 27 2026 (search summaries; the pages themselves were not all opened). **Nothing here is in the app yet.** Rights change every year and differ by country, so the app should say "as of <date>" and link out to each series' own broadcast page. US only so far; outside the US the series' own page is the safe answer.
 

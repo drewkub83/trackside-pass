@@ -1,5 +1,7 @@
 # Android public release checklist (written Dec 20 2026)
 
+**Upload key reset under way (Dec 22 2026):** hold every Android upload until Google confirms the new key and `~/.trackside/keystore.properties` points at `upload-2026.jks`. Then delete this line.
+
 Today: Android 1.8 (versionCode 9) is on the Google Play **closed test**. The web version closed on Dec 19 2026, so Android people outside the test have no way in until this is done.
 
 ## 1. Production access (owner, Play Console)

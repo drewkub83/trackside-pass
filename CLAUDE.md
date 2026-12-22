@@ -57,7 +57,7 @@ Keep this table current: add or change a row whenever something automatic change
 | GitHub `feedback-digest.yml` | feedback and player reports by email; `tools/health_check.mjs` emails if the timer, the updates or the site stop | 13:00 (with health check) and 01:00 |
 | GitHub `owner-report.yml` | App Store downloads, Meta ad spend, Monday check-in email | 12:30 daily |
 | GitHub `validate.yml` | validate and all `tools/test_*.mjs` | every push |
-| Supabase cron | pick reminders (Thu 16:00), rain alerts (5 min), lock screen cards (1 min), league results (10 min) | |
+| Supabase cron | pick reminders (Thu 16:00), rain alerts (5 min), lock screen cards (1 min), league results (10 min), timer logs older than 7 days deleted (daily 09:40) | |
 | Claude routine "What to watch dispatcher" | previews, IMSA and GT Australia/Asia entry lists, breaking news | hourly :20, Thu-Mon |
 | Claude routine "Results" | results without a reader (IMSA mainly), headlines | hourly :57, Fri-Mon |
 | Claude routine "Schedule check" | missing session times, 3 weeks ahead | Tue 03:00 |

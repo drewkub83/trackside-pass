@@ -1886,3 +1886,9 @@ grant execute on function public.owner_stats_more(date, date) to authenticated;
 grant execute on function public.owner_stats(date, date) to service_role;
 grant execute on function public.owner_stats_more(date, date) to service_role;
 grant all on public.app_store_daily, public.ad_spend to service_role;
+
+-- Timer logs: pg_cron writes a line per run and never deletes any (about 1,700 a day). Keep 7 days.
+do $$ begin
+  perform cron.schedule('timer-log-cleanup', '40 9 * * *', $cron$ delete from cron.job_run_details where start_time < now() - interval '7 days' $cron$);
+exception when others then raise notice 'timer-log-cleanup not scheduled: %', sqlerrm;
+end $$;

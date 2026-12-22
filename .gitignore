@@ -32,3 +32,11 @@ android/gradle/gradle-daemon-jvm.properties
 .wrangler/
 android/app/google-services.json
 stamp-export/
+
+# personal scratch folder: old app builds and the signing-key backup. This repo is public: never commit it.
+Randoms/
+*.jks
+*.keystore
+*.p8
+*.p12
+*key-backup*

@@ -1552,6 +1552,7 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 :root[data-style="board"] .sess.live::before{background:#2FA36B}
 :root[data-style="board"] .scard{background:transparent;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);padding-left:16px}
 :root[data-style="board"] .hubCard{margin-bottom:0;padding-top:20px;padding-bottom:20px}
+:root[data-style="board"] .hubCard + .hubActions{margin-top:16px}   /* the card above ends in a hairline: without a gap the tiles hang from it */
 :root[data-style="board"] .hubCard h4,:root[data-style="board"] .stCard h2{font-family:var(--font-d);font-weight:600;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-2)}
 :root[data-style="board"] .hubSessionName{font-family:var(--font-d);font-weight:600;font-size:58px;line-height:.92;letter-spacing:-.01em;text-transform:uppercase}
 :root[data-style="board"] .hubSessionSub{font-size:16px;color:var(--ink-2)}
@@ -2097,6 +2098,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
   *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab){background:var(--paper)!important}
   .mastbar::before,.bar::before,:root[data-style="board"] .mastbar{background:var(--paper)!important}   /* ::before does not work inside :is() */
+  .mastbar::before,.bar::before{bottom:0!important;-webkit-mask-image:none!important;mask-image:none!important}   /* a clean edge: the faded one let half-hidden text show under the title */
   :root[data-style="board"] .tabs{background:#18181A!important}   /* not --nav: that is cream at night, the same colour as the icons */
   :root[data-style="race"] .mastbar .fab{background:#fff!important}   /* its header is black in both themes, its icons are black */
 }

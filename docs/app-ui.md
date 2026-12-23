@@ -26,7 +26,8 @@
 - Only Home is worded differently in Classic (`isClassic()`), so changing style redraws Home. Classic's CSS is the block before that, scoped to `:root:not([data-style])`. Test the recap hub too: it is drawn by a different function.
 - Text on a series-coloured button, and white on the green card, keeps 4.5:1.
 - Touch targets are at least 44 px. Honour Reduce Motion, Reduce Transparency and Increase Contrast.
-- Check colour changes with Increase Contrast on too, light and dark (Playwright `contrast:'more'`): glass turns solid there. Pit Board's tab bar stays dark in both themes, because its icons are cream; never fill it with `--nav`, which is cream at night.
+- Check colour changes with Increase Contrast on too, light and dark (Playwright `contrast:'more'`): glass turns solid there. Pit Board's tab bar stays dark in both themes, because its icons are cream; never fill it with `--nav`, which is cream at night. Headers there are solid with a clean edge, no fade.
+- Pit Board's flat cards end in a hairline and have no gap of their own: boxed tiles that follow one (`.hubActions`) need their own top margin (16 px).
 - Sheets close through `closeSheet` / `closeInfo`, which animate a copy; opening code just sets `hidden=false`.
 - Parked ideas are listed below; do not start one unasked. Removed on purpose, do not bring back unasked: Walk the lap check-ins, Meet me here, add to calendar, the Ticket Stubs style.
 

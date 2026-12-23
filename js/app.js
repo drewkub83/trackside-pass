@@ -244,7 +244,7 @@ function checkRaceWeek(){
 }
 /* The race-week moment, full screen: green cloth covers the screen, the camera pulls back and two flags fall into a cross (js/flags.js), the words pop up with confetti as they knock, the button comes last (CSS delays).
    Tap anywhere to skip to the words. Reduce Motion: a still picture. */
-const RW_POP=3.1; let rwRaf=0, rwSkip=null, rwFlags=null;
+const RW_POP=5.05; let rwRaf=0, rwSkip=null, rwFlags=null;
 function rwPlay(){
   const box=document.getElementById("raceWeekModal"), W=box.clientWidth, H=box.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), still=matchMedia("(prefers-reduced-motion:reduce)").matches;
   const fresh=id=>{ const o=document.getElementById(id), n=o.cloneNode(false); o.replaceWith(n); return n; }, cv=fresh("rwCanvas"), g=cv.getContext("2d");

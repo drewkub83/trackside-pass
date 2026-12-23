@@ -339,11 +339,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rwFull[hidden]{display:none}
 .rwFull.out{opacity:0;transition:opacity .25s ease-out}
 .rwFull canvas{position:absolute;inset:0;width:100%;height:100%}
-.rwWords{position:absolute;left:20px;right:20px;top:51%;animation:rwpop .6s cubic-bezier(.34,1.56,.64,1) 3.1s both}
+.rwWords{position:absolute;left:20px;right:20px;top:51%;animation:rwpop .6s cubic-bezier(.34,1.56,.64,1) 5.05s both}
 .rwWords h3{margin:0 0 14px;font-size:clamp(44px,14.5vw,72px);font-weight:600;line-height:1;letter-spacing:-.035em;text-wrap:balance}
 .rwWords b{display:block;font-size:20px;font-weight:600;line-height:1.25;text-wrap:balance}
 .rwWords p{margin:4px 0 0;font-size:17px}
-.rwFull .btn.primary{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);max-width:400px;min-height:56px;margin:0 auto;font-size:18px;font-weight:600;animation:rwup .4s ease-out 3.9s both}
+.rwFull .btn.primary{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);max-width:400px;min-height:56px;margin:0 auto;font-size:18px;font-weight:600;animation:rwup .4s ease-out 5.8s both}
 @keyframes rwpop{from{transform:scale(.55);opacity:0}}
 @keyframes rwdim{from{opacity:1}}
 @keyframes rwup{from{transform:translateY(24px);opacity:0;visibility:hidden}}
@@ -692,7 +692,7 @@ body.mapmode{position:fixed;top:0;left:0;right:0;width:100%;height:calc(100% + v
 
 /* phone turned sideways in a browser or an installed web app: use the whole width instead of a 480 px column
    (the native iPhone app is locked to portrait in ios/App/App/Info.plist) */
-@media (orientation:landscape) and (max-height:520px){ .app{max-width:none} .mcard{max-width:480px} .rwFull #rwFlags{opacity:.35;animation:rwdim .5s ease-out 2.7s backwards} .rwWords{top:16%} }
+@media (orientation:landscape) and (max-height:520px){ .app{max-width:none} .mcard{max-width:480px} .rwFull #rwFlags{opacity:.35;animation:rwdim .5s ease-out 4.6s backwards} .rwWords{top:16%} }
 
 .hubLive{margin:16px 0 12px}
 .hubLive:not([hidden])+#hubBody{padding-top:0}

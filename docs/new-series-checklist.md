@@ -11,6 +11,7 @@ Work through every box in order. A box is done when it is checked, or marked "do
 
 ## 2. Data files (all in `data/`)
 - [ ] `data/champs.js`: one CHAMPS entry: id, cat, region, name, tile, full, `match` (regex on the event's series text), `guide`, `viaSupport` / `parent` / `optIn` if support, `stops` (venues with no map yet, with real dates). _(champs.js header explains each field)_
+- [ ] `js/hometile.js`: a row in `TILE_COLORS` (deep, main, light, edge) for a main series, or its parent in `TILE_PARENT` for a support series.
 - [ ] `data/series.js`: the series guide: id, name, tag, blurb, cars, fine print, `match`, `timing` URL, `rq` (title filter for recap videos), `rc` (recap channel) and `yt` (live channel), `autoResults`, `noWatch` for guide-only series, `gameManual:true` if Pick your podium entries are written by hand, `noEmbed` if the channel forbids other sites. _(Fields explained at the top of series.js)_
 - [ ] Events in each track's `data/<track>.js`: the event's series name, `support` list, `t` (days) and `d` (first day). A second series at a weekend is added to that event's `support`.
 - [ ] `sessions` on every event: practice, qualifying and races, named '<Session> - <Series>' so the name matches the series' `match`; a practice name contains 'Practice', a qualifying name 'Qualifying'. Fan events carry `fan:true`. _(Full schedule rule in CLAUDE.md)_

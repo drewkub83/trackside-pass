@@ -331,12 +331,13 @@ function renderHero(){
   const {t,e}=c, today=localToday(), on=e.d<=today, n=daysBetween(today,e.d), day=Math.min(e.t||1,daysBetween(e.d,today)+1), own=CHAMPS.filter(c=>inChamp(c,e)), cs=own.length&&own.every(c=>c.optIn)?own:champsAt(t,e), who=cs.map(x=>x.name).join(" + ")||e.s;
   document.documentElement.dataset.wk=(cs[0]||{}).id||"";   /* the series colour of the weekend on screen (Pit Board style) */
   const goRow=on||at?"":(()=>{ const yes=isGoing(t,e); return `<div class="heroGo"><span>${yes?"You're going to this one.":"Going to this one?"}</span><button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button></div>`; })();
-  /* Classic (Dec 22 2026, approved by the owner): the track on top, then the name, the dates and one row with the countdown and the button */
+  /* Classic (Dec 22 2026, approved by the owner): the track on its colour blend with the countdown in it (js/hometile.js), then the name, the dates and one row with the button */
   const place=t.short.replace(/ \(.*/,""), goers=typeof sgLine==="function"&&sgLine(t,e)||"", yes=isGoing(t,e), days=e.t||1;
-  const classic=`<div class="name">${esc(e.e)}</div><div class="sub">${esc(who)}${e.e.toLowerCase().includes(place.toLowerCase())?"":" at "+esc(place)}, ${longRange(e)}</div>${goers?`<div class="sub goers">${esc(goers)}</div>`:""}<div class="heroGo"><span>${on?"Happening now"+(days>1?`, day ${day} of ${days}`:""):n===1?"Tomorrow":n+" days to go"}</span>${goRow?`<button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button>`:""}</div>`;
-  el.innerHTML=`<div class="hero" role="button" tabindex="0" data-s="${(cs[0]||{}).id||""}" onclick="openTrack('${t.id}','home')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openTrack('${t.id}','home')}">
-    <svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>
-    ${isClassic()?classic:`<span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
+  const classic=`<div class="name">${esc(e.e)}</div><div class="sub">${esc(who)}${e.e.toLowerCase().includes(place.toLowerCase())?"":" at "+esc(place)}, ${longRange(e)}</div>${goers?`<div class="sub goers">${esc(goers)}</div>`:""}<div class="heroGo"><span>${on?"Happening now"+(days>1?`, day ${day} of ${days}`:""):at?(n===1?"Starts tomorrow":""):yes?"You're going":"Going to this one?"}</span>${goRow?`<button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button>`:""}</div>`;
+  const cl=isClassic(), sid=(cs[0]||{}).id||"", hue=tileColors(sid);
+  el.innerHTML=`<div class="hero" role="button" tabindex="0" data-s="${sid}"${cl?` style="--ha:${hue[0]};--hb:${hue[1]}"`:""} onclick="openTrack('${t.id}','home')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openTrack('${t.id}','home')}">
+    ${cl?homeTileArt(t,sid,on?(days>1?day:""):n,on?`of ${days} days`:n===1?"day to go":"days to go"):`<svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
+    ${cl?classic:`<span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
     <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}${goRow}`}</div>`+(wkr.length?recapTilesHtml(wkr):"");
 }
@@ -3286,13 +3287,16 @@ function sunState(){          /* {night, next:{t,k}} for right now */
   ev.sort((a,b)=>a.t-b.t); const past=ev.filter(e=>e.t<=now), last=past[past.length-1], next=ev.find(e=>e.t>now);
   return {night:last?last.k==="set":false,next};
 }
+function isDark(){ const t=document.documentElement.getAttribute("data-theme"); return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches; }
 function applyTheme(){
   const p=themePref(), root=document.documentElement; let t=null;
   if(p==="day") t="light"; else if(p==="night") t="dark"; else if(p==="auto") t=sunState().night?"dark":"light";
   if(t) root.setAttribute("data-theme",t); else root.removeAttribute("data-theme");
-  const dark=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches, m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
+  const dark=isDark(), m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
+  const art=document.querySelector("#hero [data-dark]"); if(art&&art.dataset.dark!==String(dark)) renderHero();   /* Classic's Home tile is a picture, so it is redrawn */
   renderThemeUI(p);
 }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
 function renderThemeUI(p){
   p=p||themePref();
   const hm=ms=>new Date(ms).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(" "," ");

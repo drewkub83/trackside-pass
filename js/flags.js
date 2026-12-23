@@ -4,12 +4,12 @@
    sewn to a stick along one edge and pushed by wind and gravity, then lit as nylon with WebGL: light on the folds, light through the cloth, a sewn hem, a weave.
    Both are worked out blowing to the right; the second is drawn mirrored. Units are screen pixels at the end of the move, z towards the viewer.
    A phone without WebGL gets the words and the confetti only. Seconds: covered by FLAG_IN, the camera pulls back over FLAG_BACK, the last stroke lands over FLAG_LAND. */
-const FLAG_NX=44, FLAG_NY=30, FLAG_EYE=1150, FLAG_STEP=1/120, FLAG_IN=.7, FLAG_BACK=[1.15,2.3], FLAG_LAND=[4.6,5.1], FLAG_LEAN=31, FLAG_WIDE=.85;
+const FLAG_NX=44, FLAG_NY=30, FLAG_EYE=1150, FLAG_STEP=1/120, FLAG_IN=.6, FLAG_BACK=[.85,1.8], FLAG_LAND=[3.3,3.75], FLAG_LEAN=31, FLAG_WIDE=.85;
 const flagEase=u=>{ u=Math.min(1,Math.max(0,u)); return u*u*u*(u*(6*u-15)+10); };
-/* the wave's own clock: it stands still while the screen is covered and is up to speed at 2 s */
-const flagBeat=t=>{ const u=Math.min(1,Math.max(0,t-1)); return u*u*u*(1-u/2)+Math.max(0,t-2); };
+/* the wave's own clock: it stands still while the screen is covered and is up to speed at 1.7 s */
+const flagBeat=t=>{ const u=Math.min(1,Math.max(0,t-.7)); return u*u*u*(1-u/2)+Math.max(0,t-1.7); };
 function flagPose(c,t){
-  const [a,b]=FLAG_LAND, s=c.seed, L=c.L, f=2*Math.PI*(2.75-c.late)*flagBeat(t)/flagBeat(a), u=Math.min(1,Math.max(0,(t-a)/(b-a))), w=1-u*u;   /* 2.75 figure-eights: the last stroke starts from the far side; one arm runs a little behind the other */
+  const [a,b]=FLAG_LAND, s=c.seed, L=c.L, f=2*Math.PI*(1.75-c.late)*flagBeat(t)/flagBeat(a), u=Math.min(1,Math.max(0,(t-a)/(b-a))), w=1-u*u;   /* 1.75 figure-eights (one fewer than at first: the owner found it a little long on his phone): the last stroke starts from the far side; one arm runs a little behind the other */
   const late=Math.max(0,t-b), knock=late?.13*Math.exp(-5.5*late)*Math.abs(Math.sin(9.5*late)):0, still=1-Math.exp(-late), S=Math.sin(f), D=Math.sin(2*f);   /* S: side to side, D: up and down, twice as often */
   return {x:c.foot[0]+w*L*.2*S, y:c.foot[1]-w*L*.24*D, z:c.z+w*L*.1*D, lean:(w*(12+50*S)+(1-w)*FLAG_LEAN*(1-knock)+still*.8*Math.sin(late*1.1+s))*Math.PI/180, tip:.1+w*.6*D+still*.04*Math.sin(late*.9+s)};
 }
@@ -81,7 +81,7 @@ function flagsOn(cv,W,H,dpr,dark){
   return {stop(){ const x=gl.getExtension("WEBGL_lose_context"); if(x) x.loseContext(); },
     draw(t){
       const dt=t-last, from=last; last=t; if(dt>.4) for(let i=0;i<90;i++) step(t);   /* skipped ahead: let the cloth settle there */
-      else { owed=Math.min(owed+dt*(.42+.58*flagEase((t-1)/1)),6*FLAG_STEP); const n=Math.floor(owed/FLAG_STEP); owed-=n*FLAG_STEP; for(let i=1;i<=n;i++) step(from+dt*i/n); }   /* a slow phone drops time, not frames */
+      else { owed=Math.min(owed+dt*(.42+.58*flagEase(t-.7)),6*FLAG_STEP); const n=Math.floor(owed/FLAG_STEP); owed-=n*FLAG_STEP; for(let i=1;i<=n;i++) step(from+dt*i/n); }   /* a slow phone drops time, not frames */
       const f=flags[1], back=flagEase((t-FLAG_BACK[0])/(FLAG_BACK[1]-FLAG_BACK[0])), into=1-Math.pow(1-Math.min(1,t/FLAG_IN),3), near=Math.max(H/(f.h*.56),W/(f.w*.36)); let mx=0, my=0; for(let a=0;a<nx*ny*3;a+=3){ mx+=f.p[a]; my+=f.p[a+1]; } mx/=nx*ny; my/=nx*ny;
       const land=flagEase((t-FLAG_LAND[0]+.2)/1), wide=1-(1-FLAG_WIDE)*back*(1-land);
       gl.uniform4f(uCam,mx+(W/2-mx)*back,my+(H/2-my)*back,Math.exp(Math.log(near)*(1-back))*wide,.3*(1-into)-.1*into*(1-back)); gl.uniform1f(uNear,1-back); gl.uniform1f(uTime,now); gl.uniform2f(uOff,0,-H*1.7*(1-into)+H*.1*back*(1-land));

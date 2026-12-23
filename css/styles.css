@@ -2552,3 +2552,69 @@ html.wide #detail:not([data-wr="map"]) #pMap>.sheet.litS:not([hidden]){backgroun
 :root[data-style] .earlyWrap .rcBanner{background:var(--card);box-shadow:none}
 :root[data-style="editorial"] .earlyWrap .rcBanner{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
 :root[data-style] .earlyIc{display:none}
+
+/* race recaps in Classic (js/recaps.js) */
+:is(.ltHome,.ltPost,.ltYear) h4,#infoBody .ltRace h5{letter-spacing:-.2px;text-transform:none}
+:is(.ltHome,.ltPost,.ltYear) h4{margin:26px 6px 8px;font-size:19px;font-weight:600;line-height:1.25;color:var(--ink)}
+.ltHome{padding:0 14px}
+.ltHome>:is(p,h2),.ltHead>:is(h3,p){margin-left:6px;margin-right:6px}
+.ltHome:not(:has(h2)){margin-top:-10px}
+:is(.ltHome,.ltYear) h2{font-size:46px;line-height:.98;font-weight:600;letter-spacing:-1.8px;overflow-wrap:break-word;text-wrap:balance}
+.ltHome h2{margin-top:4px;margin-bottom:0}
+.ltHome h2.long{font-size:34px;line-height:1.02;letter-spacing:-1px}
+.ltHome p{margin-top:8px;font-size:16px;line-height:1.4;text-wrap:pretty}
+.ltHome .ltKick{margin-top:0}
+.ltHome .ltThen{font-size:17px}
+:is(.ltHome,.ltYear)>.btn{width:100%;min-height:54px;margin-top:18px;border-radius:27px;font-size:17px;font-weight:600;box-shadow:none}
+.lit .litRow>i{flex:none;font-style:normal;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.lit .litRow b{display:block;line-height:1.25}
+.litRow .litMini{flex:none;width:52px;height:52px}
+.lit .litBox .litRow>.ltNo{flex:0 0 32px;font-weight:600;font-variant-numeric:tabular-nums}
+.ltWk{position:relative}
+.ltWk .litRow{padding-right:58px}
+.ltWk .litRow .chev{display:none}
+.ltWk .wkRecapX{right:8px;top:9px;width:44px;height:44px;border:0!important}
+:root:not([data-style]) #home #wkRecap .litBox{margin:0}
+/* the hub after the race */
+.ltHead h3{font-size:33px;line-height:1.04;font-weight:600;letter-spacing:-1px;overflow-wrap:break-word}
+.ltHead p{margin-top:8px;font-size:17px}
+.ltHead .gmTabs{flex-wrap:wrap;gap:0;margin:14px 0 0;padding:4px;border-radius:26px;background:var(--card);border:1px solid var(--rim)}
+.ltHead .gmTab{flex:1 0 auto;min-height:44px;padding:0 8px;border-radius:22px;background:none;font-size:15px;font-weight:500}
+.ltHead .gmTab.on{background:var(--ha);color:var(--hi);font-weight:600}
+.ltSteps{margin:0 -14px;aspect-ratio:375/196}
+.ltTale{margin:0 6px}
+.ltTale p{padding:12px 0;font-size:17px;line-height:1.4;text-wrap:pretty}
+.ltTale p+p{border-top:1px solid var(--line)}
+.ltNote{margin:8px 6px 0;font-size:14px;line-height:1.35;color:var(--ink-2)}
+:root:not([data-style]) #hubBody .ltPost .recapCard{margin:20px 0 0;padding:0;border:0!important;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ltPost .recapCard :is(h4,.hubSeries){display:none}
+.ltPost .recapThumb{margin-top:0;border-radius:22px}
+.ltPost .recapTitle{margin:8px 6px 0;font-size:15px}
+.ltPost .hubFriends{margin:22px 0 0}
+.ltPost .hubActions{margin:22px 0 0}
+/* the weekend's sheet */
+#infoBody .ltSpan{margin:4px 56px 0 0;font-size:16px;font-weight:400;letter-spacing:0}
+.ltPts{display:flex;align-items:flex-end;gap:14px;margin-top:2px}
+.ltPts b{font-size:84px;line-height:.95;font-weight:600;letter-spacing:-4px}
+.ltPts span{padding-bottom:8px;font-size:17px;line-height:1.25}
+.ltRaces{margin-top:14px}
+.ltRace{padding:20px 0 18px}
+.ltRace+.ltRace{border-top:1px solid var(--line)}
+.ltRaceTop{display:flex;gap:14px;align-items:flex-start}
+.ltRaceTop>span{flex:1;min-width:0}
+.ltRace .litMini{flex:none;width:52px;height:52px}
+.litS .ltRace small{display:block;font-size:15px;line-height:1.3;color:var(--ink)}
+#infoBody .ltRace h5{margin:2px 0 0;font-size:25px;font-weight:600;letter-spacing:-.6px;line-height:1.1;color:var(--ink);overflow-wrap:break-word}
+.ltRace p{margin-top:8px;font-size:16px;line-height:1.4;text-wrap:pretty}
+.ltRace p b{font-weight:600}
+.ltTwo{display:flex;gap:10px;margin-top:10px}
+.ltTwo .btn{flex:1;width:auto;min-height:54px;margin:0;padding:0 10px;border-radius:27px;font-size:16px;font-weight:600}
+/* the year */
+#recap.lit .ptitle2{visibility:hidden}
+.ltYear>*{margin-left:6px;margin-right:6px}
+.ltYear>:is(.litBox,.btn){margin-left:0;margin-right:0}
+.ltYear .ltSay{margin-top:14px;font-size:19px;line-height:1.4;text-wrap:pretty}
+.ltBar em{flex:none;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.ltBar u{display:block;height:8px;margin-top:7px;border-radius:4px;background:var(--line);text-decoration:none;overflow:hidden}
+.ltBar u i{display:block;height:100%;border-radius:4px;background:var(--ha);opacity:.45}
+.ltBar.me u i{opacity:1}

@@ -402,7 +402,7 @@ function recapStats(p, y) {
   const top = Object.entries(wk).sort((a, b) => b[1].size - a[1].size)[0];
   const lo = new Date(y, 0, 1).getTime(), hi = new Date(y + 1, 0, 1).getTime();
   return { tracks, weekends: Object.values(wk).reduce((n, s) => n + s.size, 0), days: new Set(mine.map(s => s.t + "|" + s.day)).size,
-    fresh: tracks.filter(t => !before.has(t)).length, badges: Object.entries(p.unlocked).filter(([k, v]) => !k.startsWith("t:") && v >= lo && v < hi).length, top: top ? { t: top[0], n: top[1].size } : null };
+    newT: tracks.filter(t => !before.has(t)), fresh: tracks.filter(t => !before.has(t)).length, badges: Object.entries(p.unlocked).filter(([k, v]) => !k.startsWith("t:") && v >= lo && v < hi).length, top: top ? { t: top[0], n: top[1].size } : null };
 }
 function recapWeekend(t, ev) {
   const tr = TRACKS.find(x => x.id === t), e = tr && tr.events.find(x => x.d === ev), d = new Date(ev + "T12:00:00");
@@ -423,7 +423,7 @@ function rcBack() { showScreen(rcFrom || "account"); }
 async function openRecap(year) {
   if (!sbOn()) return;
   { const on = document.querySelector(".screen.on"); if (on && on.id !== "recap") rcFrom = on.id; } const y = year || (recapState() || {}).year || new Date().getFullYear(), box = document.getElementById("rcBody");
-  box.innerHTML = `<h3 class="acH">${y}</h3><p class="plRules">Loading…</p>`; showScreen("recap");
+  box.innerHTML = `<h3 class="acH">${y}</h3><p class="plRules">Loading…</p>`; if (isClassic()) litPage(document.getElementById("recap"), null, litBase(), { from: 90, to: 430 }); showScreen("recap");
   await acctPassportSync();                                   // so your friends see this weekend's check-ins and you see theirs
   let shared = null, rows = null; try { [shared, rows] = await Promise.all([sbRpc("friends_shared", { p_year: y }), sbRpc("leaderboard", { p_scope: "friends", p_year: y, p_series: null, p_game: null })]); } catch (e) {}
   const st = recapStats(ppLoad(), y), me = (rows || []).find(r => r.is_me), done = !(recapState() && recapState().year === y && !recapState().done);   // "so far" only while the year is still running
@@ -432,7 +432,8 @@ async function openRecap(year) {
   const pals = Object.entries(by).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   const pt = st.top ? TRACKS.find(x => x.id === st.top.t) : null;
   const text = `My ${y} on Trackside Pass: ${st.tracks.length} track${st.tracks.length === 1 ? "" : "s"}, ${st.weekends} race weekend${st.weekends === 1 ? "" : "s"}, ${st.badges} badge${st.badges === 1 ? "" : "s"}${me && Number(me.points) ? `, ${me.points} podium points` : ""}. https://tracksidepass.com`;
-  window.rcText = text;
+  window.rcText = text; if (isClassic()) { litSeason(y, done, st, ppLoad().stamps, shared, rows); return; }
+  litPage(document.getElementById("recap"), null, null);
   box.innerHTML = `<h3 class="acH">${y} ${done ? "recap" : "so far"}</h3><p class="plRules">${done ? "Your season at the track." : "Your season so far. It updates as you check in and make picks."}</p>
     ${st.weekends ? `<div class="rcGrid">${tile(st.tracks.length, "track" + (st.tracks.length === 1 ? "" : "s"))}${tile(st.weekends, "race weekend" + (st.weekends === 1 ? "" : "s"))}${tile(st.days, "day" + (st.days === 1 ? "" : "s") + " checked in")}${tile(st.fresh, "new track" + (st.fresh === 1 ? "" : "s"))}${tile(st.badges, "badge" + (st.badges === 1 ? "" : "s") + " earned")}${me ? tile(me.points, "podium points") : ""}</div>
       ${pt ? `<p class="plRules">Most visited: <b>${sbEsc(pt.short)}</b>, ${st.top.n} weekend${st.top.n === 1 ? "" : "s"}.</p>` : ""}` : `<p class="plRules">No check-ins yet this year. Stamps are earned at a track during a race weekend.</p>${me ? `<div class="rcGrid">${tile(me.points, "podium points")}</div>` : ""}`}
@@ -497,31 +498,54 @@ function fpReactions(id, d) {
 }
 
 /* ---- leaderboard ---- */
-let lb = { scope: "friends", series: "", game: "", rows: null, err: "", all: false };
+let lb = { scope: "friends", series: "", game: "", rows: null, err: "", all: false, runs: {} };
 function boardGames() { return (typeof ENTRIES === "undefined" ? [] : ENTRIES).filter(g => typeof gameResult === "function" && gameResult(g) && g.d.slice(0, 4) === String(new Date().getFullYear())).sort((a, b) => b.d.localeCompare(a.d)); }
 async function openBoard() {
   if (!sbOn()) return; boardLit(false); acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Loading…</p>`); await acctLoad();
   if (!sbSession() || !acct.profile) { acctScreen("board", `<h3 class="acH">${isClassic() ? "Play against your friends" : "Leaderboard"}</h3><p class="plRules">Sign in and choose a name to join the leaderboards.</p>${acctBtn("Sign in", "openAccount()")}`); return; }
-  lb.rows = null; lb.err = ""; boardRender(); boardLoad();
+  lb.rows = null; lb.err = ""; lb.runs = {}; boardRender(); boardLoad();
   if (typeof lgRefresh === "function") lgRefresh().then(() => { if (!lg.enabled && lb.scope === "leagues") { lb.scope = "friends"; boardLoad(); } boardRender(); });   // adds the Leagues segment only if the server says so
 }
 async function boardLoad() {
   if (lb.scope === "leagues") return;
   try { lb.rows = await sbRpc("leaderboard", { p_scope: lb.scope, p_year: new Date().getFullYear(), p_series: lb.series || null, p_game: lb.game || null }); lb.err = ""; }
   catch (e) { lb.rows = null; lb.err = e.status ? e.message : "Offline: the leaderboard needs a signal."; }
+  boardRender(); boardLines();
+}
+/* the season race by race for you and the friends at the top: the server's own scores (friend_season), so each line ends on the points in the list */
+async function boardLines() {
+  const who = lb.scope === "friends" && !lb.game && isClassic() ? boardPeople() : []; if (who.length < 2) return;
+  const need = who.filter(r => !lb.runs[r.user_id]); if (!need.length) return;
+  await Promise.all(need.map(async r => { try { lb.runs[r.user_id] = await sbRpc("friend_season", { p_user: r.user_id, p_year: new Date().getFullYear() }); } catch (e) {} }));   // offline: only your own line, from this phone
   boardRender();
 }
-/* Classic's Leaderboard: your place, large, and your season's points as a line (from the picks on this phone, for the series chosen). Returns where the rest of the page starts */
+const LB_LINES = 5;   /* you and up to four friends: more lines than that cannot be told apart */
+function boardPeople() { const all = lb.rows || [], me = all.filter(r => r.is_me); return me.concat(all.filter(r => !r.is_me && Number(r.points) > 0).slice(0, LB_LINES - me.length)); }
+/* running totals over every race any of them scored in, oldest first: [{row, pts:[0, ...]}] */
+function boardRuns(people, runs, series) {
+  const by = people.map(r => { const g = {}; (runs[r.user_id] || []).forEach(x => { if (x.pts !== null && (!series || x.game_key.split("|")[2] === series)) g[x.game_key] = (g[x.game_key] || 0) + x.pts; }); return g; });
+  const day = k => k.split("|")[1], games = [...new Set(by.flatMap(Object.keys))].sort((a, b) => day(a).localeCompare(day(b)) || a.localeCompare(b));
+  return people.map((row, i) => ({ row, pts: games.reduce((p, k) => p.concat(p[p.length - 1] + (by[i][k] || 0)), [0]) }));
+}
+/* Classic's Leaderboard: your place, large, and the season's points as lines, yours bold, each friend's named at its end. Returns where the rest of the page starts */
 function boardLit(on) {
-  const el = document.getElementById("board"), bar = document.getElementById("homeTabs"), me = on && (lb.rows || []).find(r => r.is_me && r.points > 0), pts = [0];
-  if (on && !lb.game) gameSeason(new Date().getFullYear()).rows.slice().reverse().forEach(r => { if (!lb.series || r.g.s === lb.series) pts.push(pts[pts.length - 1] + r.sc.pts); });
-  const top = pts[pts.length - 1], has = pts.length > 2 && top > 0; if (!me && !has) { litPage(el, bar, litBase(), { from: 90, to: 420 }); return 0; }
-  const n = pts.length - 1, X = i => 24 + i * 326 / n, over = pts.filter((v, i) => X(i) < 215).reduce((m, v) => Math.max(m, v / top), .01), rise = Math.min(176, 76 / over), q = pts.map((v, i) => [X(i), 316 - v / top * rise]);   // the line stays under the words on the left
-  let d = `M${q[0]}`; for (let i = 1; i < q.length; i++) { const a = q[Math.max(0, i - 2)], b = q[i - 1], c = q[i], e = q[Math.min(n, i + 1)]; d += `C${[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, c[0], c[1]].map(v => v.toFixed(1))}`; }
-  const rank = me && `${me.rank}${["th", "st", "nd", "rd"][me.rank % 10 > 3 || [11, 12, 13].includes(me.rank % 100) ? 0 : me.rank % 10]}`;
-  litPage(el, bar, litBase(), { lines: has ? [{ d }] : [], field: "M30 300L345 180", from: has ? 280 : 190, to: 470,
-    text: me ? `<text x="20" y="196" font-size="${rank.length > 4 || el.offsetWidth < 350 ? 60 : 78}" class="artNum">${rank}</text><text x="22" y="222" font-size="16">${lb.scope === "friends" && lb.rows.length > 1 ? `of ${lb.rows.length}, ` : ""}${me.points} point${Number(me.points) === 1 ? "" : "s"}</text>` : "" });
-  return has ? 338 : 244;
+  const el = document.getElementById("board"), bar = document.getElementById("homeTabs"), me = on && (lb.rows || []).find(r => r.is_me && r.points > 0), people = on && !lb.game && lb.scope === "friends" ? boardPeople() : [];
+  let runs = people.length > 1 && people.every(r => lb.runs[r.user_id]) ? boardRuns(people, lb.runs, lb.series) : null;
+  if (!runs) { const pts = [0]; if (on && !lb.game) gameSeason(new Date().getFullYear()).rows.slice().reverse().forEach(r => { if (!lb.series || r.g.s === lb.series) pts.push(pts[pts.length - 1] + r.sc.pts); }); runs = [{ row: { is_me: true }, pts }]; }
+  const n = runs[0].pts.length - 1, top = Math.max(...runs.map(r => r.pts[n])), has = n > 1 && top > 0; if (!me && !has) { litPage(el, bar, litBase(), { from: 90, to: 420 }); return 0; }
+  const many = runs.length > 1, R = many ? 284 : 350, base = 312, X = i => 24 + i * (R - 24) / n, over = Math.max(.01, ...runs.flatMap(r => r.pts.filter((v, i) => X(i) < 215).map(v => v / top))), rise = Math.min(176, 72 / over);   // the lines stay under the words on the left
+  const path = pts => { const q = pts.map((v, i) => [X(i), base - v / top * rise]); let d = `M${q[0]}`;
+    for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i], m = (b[0] - a[0]) / 2; d += `C${[a[0] + m, a[1], b[0] - m, b[1], b[0], b[1]].map(v => v.toFixed(1))}`; } return d; };   // never dips below a total it has reached
+  const dark = isDark(), ink = tileColors(litBase())[0], hues = ["indycar", "gtwce", "wec", "gtwcasia", "motogp"].filter(x => x !== litBase()), hue = i => mixHex(tileColors(hues[i])[1], dark ? "#FFFFFF" : ink, dark ? .25 : .3);
+  let ends = has && many ? runs.map((r, i) => ({ r, c: r.row.is_me ? "" : hue(i - 1), at: base - r.pts[n] / top * rise })).sort((a, b) => a.at - b.at) : [];
+  ends.forEach((e, i) => { e.y = i ? Math.max(e.at, ends[i - 1].y + 19) : e.at; }); { const low = ends.length ? ends[ends.length - 1].y - base - 6 : 0; if (low > 0) for (let i = ends.length - 1, y = base + 6; i >= 0; i--, y -= 19) ends[i].y = Math.min(ends[i].y, y); }   // names never overlap
+  const name = s => s.length > 9 ? s.slice(0, 8).trim() + "…" : s, rank = me && `${me.rank}${["th", "st", "nd", "rd"][me.rank % 10 > 3 || [11, 12, 13].includes(me.rank % 100) ? 0 : me.rank % 10]}`;
+  litPage(el, bar, litBase(), { lines: has ? [{ d: path((runs.find(r => r.row.is_me) || runs[0]).pts) }] : [], field: "M30 300L345 180", from: has ? 290 : 190, to: 480,
+    back: ends.filter(e => e.c).map(e => `<path d="${path(e.r.pts)}" fill="none" stroke="${e.c}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`).join(""),
+    text: (me ? `<text x="20" y="196" font-size="${rank.length > 4 || el.offsetWidth < 350 ? 60 : 78}" class="artNum">${rank}</text><text x="22" y="222" font-size="16">${lb.scope === "friends" && lb.rows.length > 1 ? `of ${lb.rows.length}, ` : ""}${me.points} point${Number(me.points) === 1 ? "" : "s"}</text>` : "")
+      + ends.map(e => `<path d="M${R} ${e.at.toFixed(1)}L${R + 9} ${e.y.toFixed(1)}" fill="none" stroke="${e.c || (dark ? mixHex(tileColors(litBase())[1], "#FFFFFF", .3) : ink)}" stroke-width="${e.c ? 2.6 : 4}" stroke-linecap="round"/><text x="${R + 15}" y="${(e.y + 5).toFixed(1)}" font-size="14"${e.c ? "" : ' font-weight="700"'}>${e.c ? sbEsc(name(e.r.row.display_name)) : "You"}</text>`).join("")
+      + (has ? `<text x="22" y="${base + 26}" font-size="14">${many ? "Points" : "Your points"} this season, race by race</text>` : "") });
+  return has ? 358 : 244;
 }
 function boardRender() {
   if (!acctOn("board")) return; const lit = isClassic(), head = lit ? "" : `<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>`, low = boardLit(lb.scope !== "leagues");

@@ -106,13 +106,13 @@ function litSheet(el,id){
 function litFit(t,x,y,w,h){ const b=trackBox(t), s=Math.min(w/b[2],h/b[3]); return {d:t.path,s,ox:x+(w-b[2]*s)/2-b[0]*s,oy:y+(h-b[3]*s)/2-b[1]*s}; }
 function litPoints({d,s=1,ox=0,oy=0}){ const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); const len=p.getTotalLength(), n=Math.max(24,Math.round(len*s/3)); return Array.from({length:n},(_,i)=>{ const q=p.getPointAtLength(len*i/n); return [q.x*s+ox,q.y*s+oy,len*s/n]; }); }
 /* the colour behind the top of a page (Series, Podium, Leaderboard, Account, Events, Passport), with lines and words drawn on it.
-   lines: drawn, and the colour follows them; without any it follows `field`. text: svg text, coloured by the page. Only Classic; every other style takes it off */
-function litPage(el,bar,id,{lines=[],field="M40 30L230 60",from=60,to=330,glow=.8,w=4.5,text=""}={}){
+   lines: drawn, and the colour follows them; without any it follows `field`. back: svg drawn under the lines. text: svg text, coloured by the page. Only Classic; every other style takes it off */
+function litPage(el,bar,id,{lines=[],field="M40 30L230 60",from=60,to=330,glow=.8,w=4.5,text="",back=""}={}){
   const old=el.querySelector(":scope>.litArt"); if(!isClassic()){ litScreen(el,bar,null); if(old) old.remove(); return; }
-  litScreen(el,bar,id); const dark=isDark(), shape=[from,to,lines.length?lines.map(l=>[l.d,l.ox,l.oy]):field].join("|"), key=[id,dark,w,shape,text].join("|"); if(old&&old.dataset.key===key) return;
+  litScreen(el,bar,id); const dark=isDark(), shape=[from,to,lines.length?lines.map(l=>[l.d,l.ox,l.oy]):field].join("|"), key=[id,dark,w,shape,back,text].join("|"); if(old&&old.dataset.key===key) return;
   const {url,H}=litPaint(shape,id,(lines.length?lines:[{d:field}]).flatMap(litPoints),{reach:220,from,to,glow:lines.length?glow:0}), [a,b]=tileColors(id);
   if(old) old.remove();
-  el.insertAdjacentHTML("afterbegin",`<svg class="litArt" data-dark="${dark}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" aria-hidden="true"><image y="${-LIT_UP}" width="${LIT_W}" height="${H+LIT_UP}" preserveAspectRatio="none" href="${url}"/>${lines.map(({d,s=1,ox=0,oy=0})=>`<path d="${d}" transform="translate(${ox} ${oy}) scale(${s})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${(w*(dark?.8:1)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}<g fill="${dark?"#FFFFFF":a}" class="artTx">${text}</g></svg>`);
+  el.insertAdjacentHTML("afterbegin",`<svg class="litArt" data-dark="${dark}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" aria-hidden="true"><image y="${-LIT_UP}" width="${LIT_W}" height="${H+LIT_UP}" preserveAspectRatio="none" href="${url}"/>${back}${lines.map(({d,s=1,ox=0,oy=0})=>`<path d="${d}" transform="translate(${ox} ${oy}) scale(${s})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${(w*(dark?.8:1)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}<g fill="${dark?"#FFFFFF":a}" class="artTx">${text}</g></svg>`);
   el.firstElementChild.dataset.key=key;
 }
 /* room above the first words of a page, so they start at y (of 375 wide) whatever the screen's width. 68: the header, 28: the page's side margins */

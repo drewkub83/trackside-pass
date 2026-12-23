@@ -242,40 +242,25 @@ function checkRaceWeek(){
     navigator.permissions.query({name:"geolocation"}).then(p=>{ if(p.state==="granted") tryGeo(); }).catch(()=>{});
   }
 }
-/* The race-week moment, full screen: two green flags are waved across, settle crossed above the words, the words pop up with confetti, the button comes last (CSS delays).
-   Tap anywhere to skip to the end. Reduce Motion: a still picture. Both flags follow RW_PATH: [seconds, x, y, lean in degrees, size]; the second one is its mirror image. */
-const RW_PATH=[[0,-.75,1,-55,2.3],[.85,.85,.92,46,2.3],[1.55,.16,.78,-34,1.8],[2.15,.42,.45,24,1]], RW_POP=1.85, RW_GREEN=[[7,92,46],[20,158,78],[92,220,140]];
-let rwRaf=0, rwSkip=null;
-function rwPose(t){
-  const i=RW_PATH.findIndex(k=>k[0]>t); if(i<0) { const [,x,y,d,z]=RW_PATH[RW_PATH.length-1]; return [x,y,d+4*Math.sin((t-RW_PATH[RW_PATH.length-1][0])*2.4),z]; } if(!i) return RW_PATH[0].slice(1);
-  const a=RW_PATH[i-1], b=RW_PATH[i], u=(t-a[0])/(b[0]-a[0]), e=u*u*(3-2*u); return a.slice(1).map((v,k)=>v+(b[k+1]-v)*e);
-}
-function rwFlag(g,W,H,t,f){   /* one flag: a pole, and cloth that trails behind the way it is moving */
-  const [x,y,deg,sc]=rwPose(t), prev=rwPose(t-.03), m=f.mirror?-1:1, unit=Math.min(W,460,H*.7)*sc, th=deg*Math.PI/180, L=unit*.62, cw=unit*.46, ch=unit*.3;
-  const speed=((x-prev[0])*W+(deg-prev[2])*Math.PI/180*L)/.03/W, side=Math.max(-1,Math.min(1,.55-speed*1.4)); f.side+=(side-f.side)*(f.still?1:.16);
-  g.save(); if(f.mirror){ g.translate(W,0); g.scale(-1,1); }
-  const bx=x*W, by=y*H, P=[Math.sin(th),-Math.cos(th)], ph=th*.5, C=[Math.cos(ph),Math.sin(ph)], N=[-C[1],C[0]], n=26, run=Math.abs(f.side)<.05?.05*Math.sign(f.side||1):f.side;
-  const wave=(u,lag)=>unit*.036*Math.pow(u,.7)*Math.sin(u*7.2-t*8.5+lag), at=(u,h,lag)=>{ const w=wave(u,lag), a=u*cw*run; return [bx+P[0]*h+C[0]*a+N[0]*w,by+P[1]*h+C[1]*a+N[1]*w]; };
-  const top=[], low=[]; for(let i=0;i<=n;i++){ top.push(at(i/n,L*.97,m)); low.push(at(i/n,L*.97-ch,m+.5)); }
-  g.lineCap="round"; g.strokeStyle="#B98B52"; g.lineWidth=Math.max(4,unit*.013); g.beginPath(); g.moveTo(bx-P[0]*unit*(sc-1)*.6,by-P[1]*unit*(sc-1)*.6); g.lineTo(bx+P[0]*L,by+P[1]*L); g.stroke();
-  const o=at(0,L*.8,m), paint=g.createLinearGradient(o[0],o[1],o[0]+C[0]*cw*run,o[1]+C[1]*cw*run);
-  for(let i=0;i<=n;i++){ const u=i/n, k=Math.cos(u*7.2-t*8.5+m+.25)*Math.min(1,.35+u), [lo,mid,hi]=RW_GREEN, to=k<0?lo:hi, z=Math.abs(k)*.62; paint.addColorStop(u,`rgb(${mid.map((v,q)=>Math.round(v+(to[q]-v)*z))})`); }
-  g.fillStyle=paint; g.beginPath(); top.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q)); low.reverse().forEach(q=>g.lineTo(...q)); g.closePath(); g.fill(); g.restore();
-}
+/* The race-week moment, full screen: two green flags (js/flags.js) are waved across and fly at the top, the words pop up with confetti, the button comes last (CSS delays).
+   Tap anywhere to skip to the words. Reduce Motion: a still picture. */
+const RW_POP=1.85; let rwRaf=0, rwSkip=null, rwFlags=null;
 function rwPlay(){
-  const cv=document.getElementById("rwCanvas"), g=cv.getContext("2d"), box=document.getElementById("raceWeekModal"), W=box.clientWidth, H=box.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  cv.width=W*dpr; cv.height=H*dpr; g.scale(dpr,dpr); cancelAnimationFrame(rwRaf);
-  const flags=[{side:-1,still},{side:-1,mirror:true,still}], cols=["#E2574C","#F2B84B","#26A69A","#4F7F94","#FFFFFF","#179E4E"];
-  const bits=still?[]:Array.from({length:110},(_,i)=>{ const a=-Math.PI/2+(Math.random()-.5)*2.5, v=H*(.45+Math.random()*.75); return {x:W/2+(Math.random()-.5)*W*.5,y:H*.5,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v,r:Math.random()*6,s:(Math.random()-.5)*11,w:6+Math.random()*7,c:cols[i%cols.length],o:i%3===0}; });
-  let t0=0; const frame=now=>{
-    if(!t0) t0=now; const t=still?9.2:(now-t0)/1000; g.clearRect(0,0,W,H);
-    flags.forEach((f,i)=>rwFlag(g,W,H,still?t:Math.max(0,t-i*.14),f));
-    const k=t-RW_POP; if(k>0&&k<7) bits.forEach(b=>{ const drag=(1-Math.exp(-1.9*k))/1.9, y=b.y+b.vy*drag+H*.075*k*k; if(y>H+20) return;   /* thrown up, slowed by the air, then falling */
+  const box=document.getElementById("raceWeekModal"), W=box.clientWidth, H=box.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const fresh=id=>{ const o=document.getElementById(id), n=o.cloneNode(false); o.replaceWith(n); return n; }, cv=fresh("rwCanvas"), g=cv.getContext("2d");
+  rwStop(); rwFlags=flagsOn(fresh("rwFlags"),W,H,dpr,isDark()); cv.width=W*dpr; cv.height=H*dpr; g.scale(dpr,dpr);
+  const cols=["#E2574C","#F2B84B","#26A69A","#4F7F94","#FFFFFF","#179E4E"]; let t0=0, pop=RW_POP;
+  const bits=Array.from({length:110},(_,i)=>{ const a=-Math.PI/2+(Math.random()-.5)*2.5, v=H*(.45+Math.random()*.75); return {x:W/2+(Math.random()-.5)*W*.5,y:H*.5,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v,r:Math.random()*6,s:(Math.random()-.5)*11,w:6+Math.random()*7,c:cols[i%cols.length],o:i%3===0}; });
+  if(still){ rwSkip=null; if(rwFlags) for(let t=0;t<4;t+=1/20) rwFlags.draw(t); return; }
+  const frame=now=>{
+    if(!t0) t0=now; const t=(now-t0)/1000, k=t-pop; if(rwFlags) rwFlags.draw(t); g.clearRect(0,0,W,H);
+    if(k>0&&k<7) bits.forEach(b=>{ const drag=(1-Math.exp(-1.9*k))/1.9, y=b.y+b.vy*drag+H*.075*k*k; if(y>H+20) return;   /* thrown up, slowed by the air, then falling */
       g.save(); g.translate(b.x+b.vx*drag+Math.sin(k*2.4+b.r)*9,y); g.rotate(b.r+b.s*k*.5); g.scale(1,Math.cos(k*5+b.r)); g.fillStyle=b.c; if(b.o){ g.beginPath(); g.arc(0,0,b.w/2,0,7); g.fill(); } else g.fillRect(-b.w/2,-b.w/3,b.w,b.w*.66); g.restore(); });
-    if(!still) rwRaf=requestAnimationFrame(frame); };
-  rwSkip=()=>{ if(t0&&performance.now()-t0<2600) t0=performance.now()-2600; box.classList.add("now"); };
-  still?frame(0):rwRaf=requestAnimationFrame(frame);
+    rwRaf=requestAnimationFrame(frame); };
+  rwSkip=()=>{ if(t0) pop=Math.min(pop,(performance.now()-t0)/1000); box.classList.add("now"); };
+  rwRaf=requestAnimationFrame(frame);
 }
+function rwStop(){ cancelAnimationFrame(rwRaf); if(rwFlags) rwFlags.stop(); rwFlags=null; }
 function showRaceWeek(t,e){
   const box=document.getElementById("raceWeekModal"); document.getElementById("rwEvent").textContent=e.e; document.getElementById("rwText").textContent=`${t.short}, ${fmtRange(e)}`;
   litSheet(box,trackSeries(t)); box.style.setProperty("--pool",box.style.getPropertyValue("--pool").replace("130% 300px at 82% -30px","125% 48% at 50% 24%"));   /* the glow sits behind the flags */
@@ -283,7 +268,7 @@ function showRaceWeek(t,e){
 }
 function closeRaceWeek(){
   const box=document.getElementById("raceWeekModal"); if(box.hidden) return; box.classList.add("out"); document.body.style.overflow="";
-  setTimeout(()=>{ if(!box.classList.contains("out")) return; box.hidden=true; cancelAnimationFrame(rwRaf); },260);
+  setTimeout(()=>{ if(!box.classList.contains("out")) return; box.hidden=true; rwStop(); },260);
 }
 function previewRaceWeek(){ const n=nextAny(new Set()); if(n) showRaceWeek(n.t,n.e); }   /* developer tools: it normally plays once, at the track, in race week */
 function nextIn(c,t){ return t.events.filter(e=>inChamp(c,e)&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; }
@@ -352,8 +337,8 @@ function recapTilesHtml(wk){
       ${wins}${hl?`<p class="rcHl">${esc(hl)}</p>`:""}
       <span class="stGo">Open the recap &rsaquo;</span></button>`; }); }).join("");
 }
-function renderRecapTiles(wk){ const el=document.getElementById("hero"); litHome(null); document.documentElement.dataset.wk=wk[0].res[0].s; el.innerHTML=recapTilesHtml(wk); }
-const litHome=id=>litScreen(document.getElementById("home"),document.getElementById("homeTabs"),id);   /* Classic's colours on Home (js/hometile.js) */
+function renderRecapTiles(wk){ if(isClassic()){ document.documentElement.dataset.wk=wk[0].res[0].s; litRecapHome(wk); return; } const el=document.getElementById("hero"); litHome(null); document.documentElement.dataset.wk=wk[0].res[0].s; el.innerHTML=recapTilesHtml(wk); }
+const litHome=id=>{ const el=document.getElementById("home"), art=el.querySelector(":scope>.litArt"); if(art) art.remove(); litScreen(el,document.getElementById("homeTabs"),id); };   /* Classic's colours on Home (js/hometile.js) */
 /* the series that name a weekend, the one that sets its colour first */
 const weekendSeries=(t,e)=>{ const own=CHAMPS.filter(c=>inChamp(c,e)); return own.length&&own.every(c=>c.optIn)?own:champsAt(t,e); };
 function renderHero(){
@@ -373,7 +358,7 @@ function renderHero(){
     ${cl?"":`<svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
     ${cl?classic:`<span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
-    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}${goRow}`}</div>`+(wkr.length?recapTilesHtml(wkr):"");
+    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}${goRow}`}</div>`+(wkr.length?(cl?`<div class="ltHome"><h4>Results are in</h4>${rcHomeRows(rcWeekends(wkr))}</div>`:recapTilesHtml(wkr)):"");
 }
 /* "Your series, next up": a card for each followed series whose next race is within SEASON_CARD_DAYS (or on now): the race,
    a season opener/finale tag, and -- only while the NEXT race is in the same season as the last result -- who won last
@@ -1624,6 +1609,7 @@ function recapFinish(g,cls,n){   /* where car #n finished in the class's publish
 /* an entry row is [number, team, drivers, ...] for crew series but [number, driver, team, ...] for single-driver series (F1, MotoGP, NASCAR): who is the driver and who is the team */
 const SOLO_SERIES=/^(f1|f2|f3|f1academy|motogp|moto2|moto3|nascar|oreilly|trucks|indycar)$/;
 function entryWho(car,sid){ const solo=SOLO_SERIES.test(sid||"")&&!/ \/ /.test(String(car[2]||"")); return solo?{driver:car[1],team:car[2]}:{driver:car[2],team:car[1]}; }
+const recapFinText=f=>f?(typeof f.pos==="number"?`finished ${f.pos}${["th","st","nd","rd"][(f.pos%100>10&&f.pos%100<14)?0:Math.min(f.pos%10,4)%4]}`:f.pos==="podium"?"finished on the podium":f.of?`outside the top ${f.of}`:""):"";
 function recapPicksHtml(it){   /* your three picks per class, each on its own row: greyed when it scored nothing, highlighted with its points when it did */
   const games=recapGames(it.t,it.e,it.r.s); if(!games.length) return ""; const nth=["1st","2nd","3rd"];
   const names=r=>{ const d=String(r[2]||"").split(/\s*\/\s*/).filter(Boolean); return d.length<=2?d.join(" / "):d.map(x=>x.trim().split(" ").slice(-1)[0]).join(" / "); };
@@ -1631,8 +1617,7 @@ function recapPicksHtml(it){   /* your three picks per class, each on its own ro
     const label=g.label?` · ${esc(g.label)}`:"";
     return `<div class="rcpPicks"><b>Your picks${label}: ${sc.pts} point${sc.pts===1?"":"s"}</b>${g.classes.filter(c=>(picksOf(g)[c.h]||[]).length).map(c=>{
       const pk=picksOf(g)[c.h]||[], gain=sc.per[c.h+"#"]||[], per=sc.per[c.h]||[];
-      const rows=pk.map((n,i)=>{ const car=c.cars.find(r=>r[0]===n), got=gain[i]||0, open=per[i]==="open", f=recapFinish(sc,c.h,n),
-          fin=f?(typeof f.pos==="number"?`finished ${f.pos}${["th","st","nd","rd"][(f.pos%100>10&&f.pos%100<14)?0:Math.min(f.pos%10,4)%4]}`:f.pos==="podium"?"finished on the podium":f.of?`outside the top ${f.of}`:""):"";
+      const rows=pk.map((n,i)=>{ const car=c.cars.find(r=>r[0]===n), got=gain[i]||0, open=per[i]==="open", fin=recapFinText(recapFinish(sc,c.h,n));
         return `<div class="rcpPk ${got>0?"won":"none"}"><span class="rcpSlot">${nth[i]}</span><span class="rcpCar"><b>${car?esc(names([0,0,entryWho(car,g.s).driver])):"#"+esc(n)}</b><i>#${esc(n)}${car?" · "+esc(entryWho(car,g.s).team):""}${fin?` · <u>${fin}</u>`:""}</i></span><span class="rcpRes">${got>0?`<b>+${got}</b> pts`:open?"not settled":"0 pts"}</span></div>`; }).join("");
       return `<div class="rcpCls">${g.classes.length>1?`<i class="rcpClsH">${esc(c.h)}</i>`:""}${rows}</div>`; }).join("")}</div>`; }).join("");
 }
@@ -1646,10 +1631,14 @@ function recapSection(it){
     ${story?`<div class="rcpStory"><h5>Championship</h5>${story.rows.map(x=>`<p><b>${esc(story.rows.length>1?x.h+": ":"")}${esc(recapShort(x.lead))}</b> leads${x.gap!==null?` by ${x.gap} point${x.gap===1?"":"s"} over ${esc(recapShort(x.second))}`:""}.</p>`).join("")}<p class="rcpAsOf">${esc(story.asOf)}</p></div>`:""}</div>`;
 }
 function recapSpan(items){ const ds=items.map(i=>i.e.d).sort(), last=items.map(i=>eventEnd(i.e)).sort().pop(); return fmtRange({d:ds[0],t:daysBetween(ds[0],last)+1}); }
+/* the weekend's results that matter to you, and what your picks in them scored */
+function recapPoints(sun,firstTrack){
+  const items=recapItems(sun,firstTrack), seen=new Set(), games=[]; items.forEach(it=>recapGames(it.t,it.e,it.r.s).forEach(x=>{ const k=gameKey(x.g); if(!seen.has(k)){ seen.add(k); games.push(x); } }));
+  return {items,games,pts:games.reduce((n,x)=>n+x.sc.pts,0),max:games.reduce((n,x)=>n+x.sc.max,0)};
+}
 function recapHtml(sun,firstTrack){
   const items=recapItems(sun,firstTrack); if(!items.length) return `<div class="mkick">Weekend recap</div><h3 id="infoTitle">Nothing to show yet</h3><p class="plRules">Results for this weekend are not in yet. They appear here as they are published.</p><div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>`;
-  const seen=new Set(), games=[]; items.forEach(it=>recapGames(it.t,it.e,it.r.s).forEach(x=>{ const k=gameKey(x.g); if(!seen.has(k)){ seen.add(k); games.push(x); } }));
-  const pts=games.reduce((n,x)=>n+x.sc.pts,0), mx=games.reduce((n,x)=>n+x.sc.max,0), y=+sun.slice(0,4), st=gameSeason(y);
+  if(isClassic()) return litWeek(sun,firstTrack); const {games,pts,max:mx}=recapPoints(sun,firstTrack), y=+sun.slice(0,4), st=gameSeason(y);
   const nx=(()=>{ const c=items[0].c; return c?allOrderOf(c).find(x=>x.e.d>sun):null; })();
   return `<div class="mkick">Weekend recap</div><h3 id="infoTitle">${esc(recapSpan(items))}</h3>
     <p class="plRules">${items.length} result${items.length===1?"":"s"} from the series you follow.${games.length?` Your picks scored <b>${pts}</b> of ${mx} this weekend${st.rows.length>1?`, and <b>${st.pts}</b> in ${y}`:""}.`:""}</p>
@@ -1659,7 +1648,7 @@ function recapHtml(sun,firstTrack){
 }
 function openWkRecap(sun,firstTrack){
   document.getElementById("infoBody").innerHTML=recapHtml(sun,firstTrack||null);
-  openInfo();
+  const it=recapItems(sun,firstTrack||null)[0]; openInfo(it&&rcSid(it.r.s));
 }
 function recapText(sun){
   const items=recapItems(sun,null), lines=[`Race weekend recap · ${items.length?recapSpan(items):sun}`];
@@ -1747,7 +1736,8 @@ function recapHomeList(){ try{ return JSON.parse(LSget(K.recapHome,"[]"))||[]; }
 function dismissRecapHome(k){ LSset(K.recapHome,JSON.stringify(recapHomeList().concat(k).slice(-40))); renderRecapHome(); }
 function renderRecapHome(){
   const el=document.getElementById("wkRecap"); if(!el) return; const dow=new Date(localToday()+"T12:00:00").getDay(), lt=(dow===1||dow===2)?recapLatest(RECAP_HOME_DAYS,null):null;   /* the Weekend recap card: Monday and Tuesday only */
-  if(!lt||recapHomeList().includes(lt.sun)){ el.innerHTML=""; return; }
+  if(!lt||recapHomeList().includes(lt.sun)||document.querySelector("#hero .ltHome h2")){ el.innerHTML=""; return; }   /* Classic's Home recap has its own row for it */
+  if(isClassic()){ el.innerHTML=`<div class="litBox ltWk">${rcRow(`<span><b>Your weekend recap</b><small>${esc(recapSpan(lt.items))}</small></span>`,`openWkRecap('${lt.sun}')`)}<button class="wkRecapX" aria-label="Dismiss this recap" onclick="dismissRecapHome('${lt.sun}')">&times;</button></div>`; return; }
   const names=[...new Set(lt.items.map(i=>i.t.short))].slice(0,3).join(", ");
   el.innerHTML=`<div class="wkRecapCard"><button class="wkRecapBtn" onclick="openWkRecap('${lt.sun}')"><span class="kick">Weekend recap</span><b>${esc(recapSpan(lt.items))}</b><small>${esc(names)} · ${lt.items.length} result${lt.items.length===1?"":"s"}, your picks and championship picture</small></button><button class="wkRecapX" aria-label="Dismiss this recap" onclick="dismissRecapHome('${lt.sun}')">&times;</button></div>`;
 }
@@ -2405,7 +2395,7 @@ function renderHub(){
   const ctx={ss,now,live,next,chev,liveAll:ss.filter(x=>x.start<=now&&now<x.end&&x.end-now>10*60000)}; sessWant={};
   let sessionHtml=hubSessionCard(ctx), wxHtml=hubWeatherCard(); const stripHtml=hubTodayStrip(ctx), actionsHtml=hubActionTiles();
   const fs=hubFocusSeries(ctx); ctx.sid=fs.sid; ctx.fav=fs.fav; document.documentElement.dataset.wk=fs.sid||"";
-  const post=hubPostState(ctx); if(post){ updateHubLive(null); body.innerHTML=hubPostHtml(ctx,post); litHub(post.ev); sessEnsure(); return; }
+  const post=hubPostState(ctx); if(post){ updateHubLive(null); if(isClassic()) litPost(ctx,post); else{ body.innerHTML=hubPostHtml(ctx,post); litHub(post.ev); } sessEnsure(); return; }
   const watchHtml=hubWatchCard(ctx), standingsHtml=hubStandingsCard(ctx);
   const recapHtml2=hubRecapCard(ctx), resultsHtml=hubResultsCard(ctx); ctx.resultsHtml=resultsHtml; const gridHtml=hubGridCard(ctx);
   const liveStreamHtml=hubLiveStream(ctx), timing=hubTimingLink(ctx);

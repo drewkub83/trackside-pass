@@ -321,22 +321,25 @@ function recapTilesHtml(wk){
       ${wins}${hl?`<p class="rcHl">${esc(hl)}</p>`:""}
       <span class="stGo">Open the recap &rsaquo;</span></button>`; }); }).join("");
 }
-function renderRecapTiles(wk){ const el=document.getElementById("hero"); document.documentElement.dataset.wk=wk[0].res[0].s; el.innerHTML=recapTilesHtml(wk); }
+function renderRecapTiles(wk){ const el=document.getElementById("hero"); litHome(null); document.documentElement.dataset.wk=wk[0].res[0].s; el.innerHTML=recapTilesHtml(wk); }
+const litHome=id=>litScreen(document.getElementById("home"),document.getElementById("homeTabs"),id);   /* Classic's colours on Home (js/hometile.js) */
+/* the series that name a weekend, the one that sets its colour first */
+const weekendSeries=(t,e)=>{ const own=CHAMPS.filter(c=>inChamp(c,e)); return own.length&&own.every(c=>c.optIn)?own:champsAt(t,e); };
 function renderHero(){
   /* finished weekends get race recap tiles; a weekend that is on now (or starts within 3 days) still leads, ABOVE the recaps (Nov 29 2026: F1 vanished from the top once GT World and MotoGP finished) */
   const wkr=recapWeekends().filter(x=>!homeAtTrack(x.t)), skip=new Set(wkr.map(x=>x.t.id+"|"+x.e.d));
   const at=atTrackPick(), g=at?null:nextGoing(skip), gnear=!!g&&daysBetween(localToday(),g.e.d)<=goDays(), c=at||(gnear?g:nextAny(skip)), el=document.getElementById("hero");
   if(wkr.length&&!(c&&daysBetween(localToday(),c.e.d)<=3)){ renderRecapTiles(wkr); return; }
-  if(!c){ el.innerHTML=""; return; }
-  const {t,e}=c, today=localToday(), on=e.d<=today, n=daysBetween(today,e.d), day=Math.min(e.t||1,daysBetween(e.d,today)+1), own=CHAMPS.filter(c=>inChamp(c,e)), cs=own.length&&own.every(c=>c.optIn)?own:champsAt(t,e), who=cs.map(x=>x.name).join(" + ")||e.s;
+  if(!c){ litHome(null); el.innerHTML=""; return; }
+  const {t,e}=c, today=localToday(), on=e.d<=today, n=daysBetween(today,e.d), day=Math.min(e.t||1,daysBetween(e.d,today)+1), cs=weekendSeries(t,e), who=cs.map(x=>x.name).join(" + ")||e.s;
   document.documentElement.dataset.wk=(cs[0]||{}).id||"";   /* the series colour of the weekend on screen (Pit Board style) */
   const goRow=on||at?"":(()=>{ const yes=isGoing(t,e); return `<div class="heroGo"><span>${yes?"You're going to this one.":"Going to this one?"}</span><button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button></div>`; })();
-  /* Classic (Dec 22 2026, approved by the owner): the track on its colour blend with the countdown in it (js/hometile.js), then the name, the dates and one row with the button */
+  /* Classic (Dec 22 2026, approved by the owner): the track on the colours of the page with the countdown in it (js/hometile.js), then the name, the dates and one row with the button */
   const place=t.short.replace(/ \(.*/,""), goers=typeof sgLine==="function"&&sgLine(t,e)||"", yes=isGoing(t,e), days=e.t||1;
   const classic=`<div class="name">${esc(e.e)}</div><div class="sub">${esc(who)}${e.e.toLowerCase().includes(place.toLowerCase())?"":" at "+esc(place)}, ${longRange(e)}</div>${goers?`<div class="sub goers">${esc(goers)}</div>`:""}<div class="heroGo"><span>${on?"Happening now"+(days>1?`, day ${day} of ${days}`:""):at?(n===1?"Starts tomorrow":""):yes?"You're going":"Going to this one?"}</span>${goRow?`<button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button>`:""}</div>`;
-  const cl=isClassic(), sid=(cs[0]||{}).id||"", hue=tileColors(sid);
-  el.innerHTML=`<div class="hero" role="button" tabindex="0" data-s="${sid}"${cl?` style="--ha:${hue[0]};--hb:${hue[1]}"`:""} onclick="openTrack('${t.id}','home')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openTrack('${t.id}','home')}">
-    ${cl?homeTileArt(t,sid,on?(days>1?day:""):n,on?`of ${days} days`:n===1?"day to go":"days to go"):`<svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
+  const cl=isClassic(), sid=(cs[0]||{}).id||""; litHome(cl?sid:null);
+  el.innerHTML=`${cl?litSvg(t,sid,"home",true,on?(days>1?day:""):n,on?`of ${days} days`:n===1?"day to go":"days to go"):""}<div class="hero" role="button" tabindex="0" data-s="${sid}"${cl?` style="--top:${((litLayout(t,"home").bottom+18)/LIT_W*100).toFixed(2)}%"`:""} onclick="openTrack('${t.id}','home')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openTrack('${t.id}','home')}">
+    ${cl?"":`<svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
     ${cl?classic:`<span class="kick">${on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
     <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}${goRow}`}</div>`+(wkr.length?recapTilesHtml(wkr):"");
@@ -1831,7 +1834,7 @@ function hubSessionCard(c){
   const topName=n=>shortName(n).split(" · ").reverse().join(" ");   /* "WeatherTech Practice 1": in type this large a dot would hang at the end of a line */
   /* before the weekend: the event leads, and the first session is one line under it */
   const eventCard=fo=>{ const n=daysBetween(localToday(),fo.first.d), first=next&&next.d>=fo.first.d?next:null, wd=first&&first.start.toLocaleDateString("en-US",{timeZone:timesPref()==="mine"?undefined:cur.tz,weekday:"long"});
-    return sessCard("",fo.first.e,`${esc(longRange(fo.first))}, ${n===1?"tomorrow":"in "+n+" days"}${first?`<div class="hubFirst">First on track: ${esc(topName(first.n))}, ${wd} ${fmtTime(first.start,cur.tz)}</div>`:""}`+fanSub,false); };
+    return sessCard("",fo.first.e,`${esc(longRange(fo.first))}, ${n===1?"tomorrow":"in "+n+" days"}${first?`<div class="hubFirst"><span>First on track<i>: </i></span><b>${esc(topName(first.n))}</b><i>, </i><span>${wd} ${fmtTime(first.start,cur.tz)}</span></div>`:""}`+fanSub,false," lead"); };
   const fc=focusAt(cur), lead=fc&&daysBetween(localToday(),fc.d)>0?fc:null;
   let sessionHtml;
   /* a grid walk, autograph session or other fan event that is open right now */
@@ -2252,6 +2255,14 @@ function hubPostHtml(c,post){
     next+=`<div class="hubCard hubTap" role="button" onclick="${n.t.id===cur.id?"hubFullFor=cur.id;renderHub()":`openTrack('${n.t.id}')`}"><div class="hubCardRow"><div><h4>Next race</h4><div class="hubSeries">${seriesMark(sr.id,24)}${esc(sr.name)}</div></div>${c.chev}</div><div class="postEvent">${esc(n.e.e)}${n.t.id===cur.id?"":" · "+esc(n.t.short)}</div><div class="postEvent">${esc(fmtRange(n.e))}</div></div>`; });
   return videos+recaps+standings+wk+friends+next+actions+`<div class="hubCard postEnd"><button class="btn quiet" onclick="hubFullFor=cur.id;renderHub()">Show the full weekend hub</button></div>`;
 }
+/* Classic: the hub's top in the colours of the weekend's series. Until the first day the event leads, with the track drawn beside its name; after that (or when its card was moved or hidden) only the colour stays */
+function litHub(e){
+  const v=document.getElementById("hubView"), bar=document.querySelector("#detail .tabs"), old=v.querySelector(".litArt"), on=isClassic(), sid=on?e&&(weekendSeries(cur,e)[0]||{}).id||"":null, lead=on&&!!document.querySelector("#hubBody>.hubTop.lead:first-child");
+  litScreen(v,bar,sid); v.classList.toggle("leads",lead);
+  const key=on?[cur.id,sid,lead,isDark()].join("|"):""; if((old?old.dataset.key:"")===key) return; if(old) old.remove(); if(!on) return;
+  v.insertAdjacentHTML("afterbegin",litSvg(cur,sid,"hub",lead)); v.firstElementChild.dataset.key=key;
+  const k=(litLayout(cur,"hub").bottom+2)/LIT_W; v.style.setProperty("--fl",`calc(${(k*100).toFixed(2)}% + ${(k*44-86).toFixed(1)}px)`);   /* room for the track beside the name */
+}
 function renderHub(){
   if((stripDown||(stripUser&&Date.now()-stripMoved<800))&&document.querySelector("#hubView .hubStrip")){ clearTimeout(stripWait); stripWait=setTimeout(()=>{ if(hubMode) renderHub(); },900); return; }
   if(!hubMode||hubDragging) return;
@@ -2263,7 +2274,7 @@ function renderHub(){
   const ctx={ss,now,live,next,chev,liveAll:ss.filter(x=>x.start<=now&&now<x.end&&x.end-now>10*60000)}; sessWant={};
   let sessionHtml=hubSessionCard(ctx), wxHtml=hubWeatherCard(); const stripHtml=hubTodayStrip(ctx), actionsHtml=hubActionTiles();
   const fs=hubFocusSeries(ctx); ctx.sid=fs.sid; ctx.fav=fs.fav; document.documentElement.dataset.wk=fs.sid||"";
-  const post=hubPostState(ctx); if(post){ updateHubLive(null); body.innerHTML=hubPostHtml(ctx,post); sessEnsure(); return; }
+  const post=hubPostState(ctx); if(post){ updateHubLive(null); body.innerHTML=hubPostHtml(ctx,post); litHub(post.ev); sessEnsure(); return; }
   const watchHtml=hubWatchCard(ctx), standingsHtml=hubStandingsCard(ctx);
   const recapHtml2=hubRecapCard(ctx), resultsHtml=hubResultsCard(ctx); ctx.resultsHtml=resultsHtml; const gridHtml=hubGridCard(ctx);
   const liveStreamHtml=hubLiveStream(ctx), timing=hubTimingLink(ctx);
@@ -2275,6 +2286,7 @@ function renderHub(){
   const gm=gameNow(), gameHtml=gm?gameCardHtml(gm,chev):"", lv=liveSrc(), liveHtml=lv?liveCardHtml(lv,chev):""; if(lv) liveStart();
   { const o=body.querySelector(".hubStrip"); stripPos=o?o.scrollLeft:null; }
   body.innerHTML=hubCompose([["session",sessionHtml],["timing",liveTimingHtml],["actions",actionsHtml],["recap",recapHtml2],["friends",hubFriendsCard()+hubGoing()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
+  litHub(fo&&fo.first);
   sessEnsure();
   /* keep the Today strip pinned to the live/next session instead of wherever it happens to scroll to --
      body.innerHTML just replaced it, so it's back at scrollLeft 0 (the day's first, likely-past session)
@@ -3293,7 +3305,7 @@ function applyTheme(){
   if(p==="day") t="light"; else if(p==="night") t="dark"; else if(p==="auto") t=sunState().night?"dark":"light";
   if(t) root.setAttribute("data-theme",t); else root.removeAttribute("data-theme");
   const dark=isDark(), m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
-  const art=document.querySelector("#hero [data-dark]"); if(art&&art.dataset.dark!==String(dark)) renderHero();   /* Classic's Home tile is a picture, so it is redrawn */
+  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#hero")) renderHero(); if(stale("#hubView")) renderHub();   /* Classic's colours are a picture, so they are redrawn */
   renderThemeUI(p);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
@@ -3313,7 +3325,7 @@ function applyStyle(){ setTimeout(()=>{ lensInit(); document.querySelectorAll(".
 function renderStyleUI(){ const p=stylePref();
   document.querySelectorAll(".styleSeg").forEach(el=>{ el.innerHTML=STYLES.map(([k,l])=>`<button class="${k===p?"on":""}" aria-pressed="${k===p}" onclick="setStyle('${k}')"><i class="sp sp-${k}"><u></u><u></u></i><span>${l}</span></button>`).join(""); });
   document.querySelectorAll(".styleNote").forEach(el=>el.textContent=p==="race"?"Bold condensed type, a black header with a checkered strip, orange accents.":p==="board"?"Open and bold: one huge signage-style countdown on a field in the series colour, no boxes, hairline rows.":p==="editorial"?"A quiet magazine look: black on off-white, hairline rules, one red accent and a huge countdown.":"The original soft look."); }
-function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderPassportCard(); earlyRender(); }   /* Classic words Home differently */
+function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); }   /* Classic words Home differently */
 function setTheme(k){ try{ localStorage.setItem(THEME_KEY,k); }catch(e){} applyTheme(); }
 applyTheme(); setInterval(applyTheme,60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) applyTheme(); });

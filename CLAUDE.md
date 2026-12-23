@@ -66,7 +66,7 @@ Keep this table current: add or change a row whenever something automatic change
 Routines send one notification only when they cannot do their job, and log it in `ALERTS.md`. News, results and schedules never trigger one. The routines read this file by section name ("Accuracy rule", "Event schedules", "What to watch, every week", "Live streams on the hub"): keep those headings.
 
 ## Code map
-- `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `hometile.js` (Classic's Home tile), `walk.js`, `native.js`, `usage.js`. Other small files in `js/` are stamp art.
+- `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `hometile.js` (Classic's colours and track picture on Home and the hub), `walk.js`, `native.js`, `usage.js`. Other small files in `js/` are stamp art.
 - `data/<track>.js`: one track's events, sessions, badges, facts (small, loaded at start). `data/maps/<track>.js`: its base map, walking grid, elevation (large, loaded on opening). Edit events and badges in the first; let `tools/track-data/build_route.py` load/save handle both. Keep `base`, `route` and `elev` out of the light file.
 - `data/series.js` guides, `champs.js` calendars and series list, `standings.js`, `results.js` (+ `HEADLINES`), `entries.js` podium game, `watch.js`, `news.js`. Each file's header comment gives its shape.
 - `worker/` and `netlify/functions/`: the server (`/api/*`). It runs on Cloudflare; "netlify" is only the folder's old name.

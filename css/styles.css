@@ -2130,20 +2130,30 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root:not([data-style])[data-theme="dark"] #home{--accent:#8FCDB6}
 :root:not([data-style]) .hero{background:var(--card);border:0;box-shadow:none;border-radius:28px;padding:24px 22px 20px}
 :root:not([data-style]) .hero .kick{text-transform:none;letter-spacing:0}
-:root:not([data-style]) .hero:not(.heroRecap){margin-top:8px}
-:root:not([data-style]) .hero:not(.heroRecap) .art{position:static;display:block;width:calc(100% + 44px);height:auto;opacity:1;margin:-24px -22px 20px;border-radius:28px 28px 0 0}
-:root:not([data-style]) .artNum{font-family:var(--font);font-weight:700;letter-spacing:-.04em}
-:root:not([data-style]) .artLab{font-family:var(--font);font-weight:600}
-:root:not([data-style]) .hero:not(.heroRecap) .name{font-size:31px;line-height:1.06;font-weight:600;letter-spacing:-.7px;margin-top:0;overflow-wrap:break-word}
-:root:not([data-style]) .hero:not(.heroRecap) .sub{font-size:16px;margin-top:7px}
-:root:not([data-style]) .hero:not(.heroRecap) .heroGo{border:0;padding:0;margin-top:16px;min-height:48px;font-size:19px;font-weight:500;color:var(--ink)}
-:root:not([data-style]) .hero:not(.heroRecap) .heroGoBtn:not(.on){background:var(--ha);color:#fff}
-@media (prefers-color-scheme: dark){:root:not([data-style]):not([data-theme="light"]) .hero:not(.heroRecap) .heroGoBtn:not(.on){background:var(--hb);color:#0C0C0D}}
-:root:not([data-style])[data-theme="dark"] .hero:not(.heroRecap) .heroGoBtn:not(.on){background:var(--hb);color:#0C0C0D}
-:root:not([data-style]) .hero:not(.heroRecap) .heroGoBtn{min-height:48px;padding:0 22px;font-size:16px}
+/* Daylight / Under the lights (js/hometile.js): .lit is on #home and #hubView in Classic only, with the series' colours as inline variables.
+   The picture lies behind the page and scrolls with it; its -21.33% is the 80 of 375 units drawn above the page for the status bar. */
+.lit{position:relative;isolation:isolate;background:var(--paper);color:var(--ink)}
+.litArt{position:absolute;z-index:-1;left:0;top:env(safe-area-inset-top);width:100%;height:auto;margin-top:-21.333%;pointer-events:none}
+.lit :is(.mastbar,.bar)::before{transition:opacity .2s}
+.lit:not(.scrolled) .mastbar::before,.lit:not(.scrolled) .bar::before{opacity:0}
+.lit .fab{box-shadow:none}
+.lit .btn.primary,.lit .hubActions button.on{background:var(--ha);color:var(--hi)}
+.lit .hubActions button.on svg{stroke:currentColor}
+.artNum{font-family:var(--font);font-weight:700;letter-spacing:-.04em}
+.artLab{font-family:var(--font);font-weight:600}
+.lit .hero:not(.heroRecap){width:calc(100% - 28px);margin:0 14px 18px;padding:calc(var(--top) - 70px) 8px 0;border-radius:0;background:none}
+.lit .hero:not(.heroRecap) .name{font-size:35px;line-height:1.03;font-weight:600;letter-spacing:-1px;margin-top:0;overflow-wrap:break-word}
+.lit .hero:not(.heroRecap) .sub{font-size:16px;margin-top:8px;color:var(--ink)}
+.lit .hero:not(.heroRecap) .heroGo{border:0;padding:0;margin-top:16px;min-height:52px;font-size:18px;font-weight:500;color:var(--ink)}
+.lit .hero:not(.heroRecap) .heroGoBtn{min-height:52px;padding:0 24px;font-size:16px}
+.lit .hero:not(.heroRecap) .heroGoBtn:not(.on),.lit .hubGoPill:not(.on){background:var(--ha);color:var(--hi)}
+.lit .hubGoPill.on{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px currentColor}
+/* at night every card has a fine edge and a little of the series' light */
+.lit :is(.track-row,.rcBanner,.scard,.heroRecap,.hubCard:not(.liveNow),.hubActions button){border:1px solid var(--rim)!important}
 :root:not([data-style]) #home .scard{box-shadow:none;border-radius:16px}
 :root:not([data-style]) #home .scRow i{text-transform:none;letter-spacing:0;font-size:12.5px}
 :root:not([data-style]) :is(#home .sect,.heroRecap .rcWin small){text-transform:none;letter-spacing:0;font-size:14px}
+:root:not([data-style]) #home .scard{border-left:4px solid var(--hc)!important}
 /* passport and the first-year offer: one box, two rows */
 :root:not([data-style]) #home>.sect{display:none}
 :root:not([data-style]) #home>.list{order:1;margin-top:var(--tile)}
@@ -2160,6 +2170,8 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root:not([data-style]) #home:has(#earlyCard:not(:empty)) .track-row{border-radius:16px 16px 0 0}
 :root:not([data-style]) #home>.list+*,:root:not([data-style]) #home:has(#earlyCard:not(:empty))>#earlyCard{margin-top:0}
 :root:not([data-style]) #home:has(#earlyCard:not(:empty)) .rcBanner.earlyBtn{border-radius:0 0 16px 16px}
+:root:not([data-style]) #home:has(#earlyCard:not(:empty)) .track-row{border-bottom:0!important}
+:root:not([data-style]) .earlyWrap .rcBanner{border-top:0!important}
 :root:not([data-style]) .earlyWrap::before{content:"";position:absolute;z-index:1;top:0;left:20px;right:20px;height:1px;background:var(--line)}
 /* the hub */
 :root:not([data-style]) #hubBody .hubCard{border-radius:16px}
@@ -2179,6 +2191,32 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root:not([data-style]) #hubBody .hubTop.liveNow h4::before{display:none}
 :root:not([data-style]) #hubBody .hubTop.liveNow .hubFootWx svg{stroke:#fff}
 #hubBody .hubTop .hubFootWx span{white-space:normal;line-height:1.3}
+
+/* the event leads: its name wraps beside the track, the first session has its own card, weather and button stand on the page */
+#hubBody .hubFirst :is(b,i){font:inherit}
+:root:not([data-style]) .leads #hubBody .hubTop{padding:0 6px 4px;border:0!important;border-radius:0;background:none}
+:root:not([data-style]) .leads #hubBody .hubTop::before{content:"";float:right;width:calc(38.7% - 5px);padding-top:var(--fl)}
+:root:not([data-style]) .leads #hubBody .hubTop .hubCardRow{display:block}
+:root:not([data-style]) .leads #hubBody .hubTop .hubSessionName{font-size:33px;line-height:1.04;font-weight:600;letter-spacing:-.9px}
+:root:not([data-style]) .leads #hubBody .hubTop .hubSessionName.long{font-size:26px;letter-spacing:-.6px}
+:root:not([data-style]) .leads #hubBody .hubTop .hubSessionSub{color:var(--ink);margin-top:9px}
+:root:not([data-style]) .leads #hubBody .hubFirst{clear:both;margin:0 -6px;padding:14px 18px 15px;position:relative;top:10px;border:1px solid var(--rim);border-radius:22px;background:linear-gradient(color-mix(in srgb,var(--lit) 34%,transparent),color-mix(in srgb,var(--lit) 34%,transparent)),var(--card);line-height:1.4;}
+:root:not([data-style]) .leads #hubBody .hubFirst :is(span,b){display:block}
+:root:not([data-style]) .leads #hubBody .hubFirst i{display:none}
+:root:not([data-style]) .leads #hubBody .hubFirst b{font-size:17px;font-weight:600}
+:root:not([data-style]) .leads #hubBody .hubFirst span:first-child{font-size:14px;color:var(--ink-2)}
+:root:not([data-style]) .leads #hubBody .hubTop .hubFoot{clear:both;margin-top:18px;padding-top:8px;border:0}
+:root:not([data-style]) .leads #hubBody .hubFootWx{font-size:16px;color:var(--ink)}
+.lit #hubBody .hubGoPill{min-height:46px;padding:0 20px;font-size:15px}
+.lit #hubBody .hubActions button{background:radial-gradient(120% 130% at 50% 118%,color-mix(in srgb,var(--g) var(--tint),transparent),transparent 72%),var(--card)}
+.lit #hubBody .hubActions:has(button:nth-child(5)) button{font-size:11.5px;padding:12px 2px}   /* five tiles: "Restrooms" would touch the edges */
+.lit #hubBody .hubActions button.on{background:var(--ha)}
+.lit #hubBody .hubActions button:not(.on) svg{stroke:var(--ink)}
+.lit .hubActions button{--g:#9A6BE8}
+.lit .hubActions [data-m="rest"]{--g:#3FB8AC}
+.lit .hubActions [data-m="food"]{--g:#F0764A}
+.lit .hubActions [data-m="view"]{--g:#4A9DF0}
+.lit .hubActions [data-m="merch"]{--g:#E0609A}
 
 /* ---- Race Control, Editorial, Pit Board: Home and the hub (Dec 22 2026, approved by the owner). The countdown stays the big thing; the track has its own place beside it, never behind the text. ---- */
 #hubBody .hubTop .hubSessionName{overflow-wrap:break-word}

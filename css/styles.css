@@ -335,22 +335,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mkick{display:inline-block;font-size:12px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;padding:4px 11px;border-radius:999px;background:var(--tint);color:var(--accent)}
 .mcard h3{font-size:26px;font-weight:400;letter-spacing:-.3px;margin:10px 0 6px;line-height:1.15}
 .modal.center{align-items:center;padding:24px}
-.rwCard{text-align:center;overflow:hidden;width:100%;max-width:400px;border-radius:30px;border:1px solid rgba(255,255,255,.6);
-  background:linear-gradient(160deg,var(--hero-a),var(--hero-b) 55%,var(--hero-c));
-  box-shadow:0 30px 70px rgba(20,30,26,.4);animation:rwpop .45s cubic-bezier(.34,1.56,.64,1) both}
-@keyframes rwpop{0%{transform:scale(.65) translateY(14px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
-.rwChecker{height:16px;border-radius:8px;margin:4px 4px 8px;background-color:#fff;background-image:linear-gradient(45deg,#14171A 25%,transparent 25%),linear-gradient(-45deg,#14171A 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#14171A 75%),linear-gradient(-45deg,transparent 75%,#14171A 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
-.rwFlag{width:64px;height:64px;margin:14px auto 4px;border-radius:50%;background:var(--coral);display:flex;align-items:center;justify-content:center;animation:rwbounce .6s cubic-bezier(.34,1.56,.64,1) .15s both}
-.rwFlag svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@keyframes rwbounce{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
-.rwCard h3{font-size:32px;font-weight:600;margin:8px 0 8px}
-.rwText{color:var(--ink);opacity:.75;font-size:16px;margin:0 0 22px;font-weight:500}
-.rwCard .btn{width:100%;padding:15px;font-size:17px;font-weight:600;background:var(--ink);color:#fff;border:none}
-.rwConfetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:30px}
-.rwConfetti i{position:absolute;top:-5%;width:10px;height:10px;opacity:.95;animation:rwfall 2.6s ease-in forwards}
-.rwConfetti i.round{border-radius:50%}
-@keyframes rwfall{to{transform:translateY(600px) rotate(400deg);opacity:0}}
-@media (prefers-reduced-motion: reduce){.rwConfetti i{animation:none;display:none}.rwCard,.rwFlag{animation:none}}
+.rwFull{position:fixed;inset:0;z-index:62;height:calc(100% + var(--gap,0px));overflow:hidden;background:var(--paper);color:var(--ink);text-align:center;animation:fade .3s ease-out}
+.rwFull[hidden]{display:none}
+.rwFull.out{opacity:0;transition:opacity .25s ease-out}
+.rwFull canvas{position:absolute;inset:0;width:100%;height:100%}
+.rwWords{position:absolute;left:20px;right:20px;top:51%;animation:rwpop .6s cubic-bezier(.34,1.56,.64,1) 1.85s both}
+.rwWords h3{margin:0 0 14px;font-size:clamp(44px,14.5vw,72px);font-weight:600;line-height:1;letter-spacing:-.035em;text-wrap:balance}
+.rwWords b{display:block;font-size:20px;font-weight:600;line-height:1.25;text-wrap:balance}
+.rwWords p{margin:4px 0 0;font-size:17px}
+.rwFull .btn.primary{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);max-width:400px;min-height:56px;margin:0 auto;font-size:18px;font-weight:600;animation:rwup .4s ease-out 2.7s both}
+.rwFull.now :is(.rwWords,.btn.primary){animation-delay:0s}
+@keyframes rwpop{from{transform:scale(.55);opacity:0}}
+@keyframes rwup{from{transform:translateY(24px);opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.rwFull,.rwWords,.rwFull .btn.primary{animation:none}}
 .mblurb{color:var(--ink-2);font-size:15px}
 .mnow{margin:16px 0 4px;padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,var(--hero-a),var(--hero-c))}
 .mnow b{font-weight:600;font-size:14px}
@@ -695,7 +692,7 @@ body.mapmode{position:fixed;top:0;left:0;right:0;width:100%;height:calc(100% + v
 
 /* phone turned sideways in a browser or an installed web app: use the whole width instead of a 480 px column
    (the native iPhone app is locked to portrait in ios/App/App/Info.plist) */
-@media (orientation:landscape) and (max-height:520px){ .app{max-width:none} .mcard,.rwCard{max-width:480px} }
+@media (orientation:landscape) and (max-height:520px){ .app{max-width:none} .mcard{max-width:480px} .rwFull canvas{opacity:.35} .rwWords{top:16%} }
 
 .hubLive{margin:16px 0 12px}
 .hubLive:not([hidden])+#hubBody{padding-top:0}
@@ -2526,9 +2523,6 @@ html.wide #pInfo.lit #iLit{padding-top:68px}   /* the pane has no header of its 
 .litS .gmHow{margin:0}
 /* layers, parking lots, race week */
 .litS :is(.chip,.lotrow){min-height:46px;color:var(--ink)}
-.rwCard.litS{border-radius:30px}
-.litS.rwCard .btn{background:var(--ha);color:var(--hi)}
-.litS.rwCard .sclose{position:absolute;float:none;top:54px;right:14px;margin:0}
 /* long lists rise over the tab bar on a phone, and the page behind them dims */
 html:not(.wide) .litS:is(.tall,.gameOver){position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:640px;max-height:90dvh;margin:0 auto;padding-bottom:calc(28px + env(safe-area-inset-bottom));border-radius:32px 32px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18)}
 html:not(.wide) .sheetBackdrop:has(+.litS.tall:not([hidden])){position:fixed;z-index:40;background:rgba(10,18,15,.30)}

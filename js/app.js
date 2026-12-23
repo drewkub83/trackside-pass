@@ -242,19 +242,50 @@ function checkRaceWeek(){
     navigator.permissions.query({name:"geolocation"}).then(p=>{ if(p.state==="granted") tryGeo(); }).catch(()=>{});
   }
 }
-function raceWeekConfetti(){
-  const wrap=document.getElementById("rwConfetti"); if(!wrap) return;
-  const colors=["#E2574C","#F2B84B","#26A69A","#4F7F94","#ffffff","#14171A"];
-  let html=""; for(let i=0;i<40;i++){
-    const left=Math.round(Math.random()*100), delay=(Math.random()*0.5).toFixed(2), dur=(2+Math.random()*1).toFixed(2), color=colors[i%colors.length], rot=Math.round(Math.random()*80-40), size=Math.round(7+Math.random()*7), round=i%3===0?" round":"";
-    html+=`<i class="${round.trim()}" style="left:${left}%;width:${size}px;height:${size}px;background:${color};animation-delay:${delay}s;animation-duration:${dur}s;transform:rotate(${rot}deg)"></i>`; }
-  wrap.innerHTML=html;
+/* The race-week moment, full screen: two green flags are waved across, settle crossed above the words, the words pop up with confetti, the button comes last (CSS delays).
+   Tap anywhere to skip to the end. Reduce Motion: a still picture. Both flags follow RW_PATH: [seconds, x, y, lean in degrees, size]; the second one is its mirror image. */
+const RW_PATH=[[0,-.75,1,-55,2.3],[.85,.85,.92,46,2.3],[1.55,.16,.78,-34,1.8],[2.15,.42,.45,24,1]], RW_POP=1.85, RW_GREEN=[[7,92,46],[20,158,78],[92,220,140]];
+let rwRaf=0, rwSkip=null;
+function rwPose(t){
+  const i=RW_PATH.findIndex(k=>k[0]>t); if(i<0) { const [,x,y,d,z]=RW_PATH[RW_PATH.length-1]; return [x,y,d+4*Math.sin((t-RW_PATH[RW_PATH.length-1][0])*2.4),z]; } if(!i) return RW_PATH[0].slice(1);
+  const a=RW_PATH[i-1], b=RW_PATH[i], u=(t-a[0])/(b[0]-a[0]), e=u*u*(3-2*u); return a.slice(1).map((v,k)=>v+(b[k+1]-v)*e);
+}
+function rwFlag(g,W,H,t,f){   /* one flag: a pole, and cloth that trails behind the way it is moving */
+  const [x,y,deg,sc]=rwPose(t), prev=rwPose(t-.03), m=f.mirror?-1:1, unit=Math.min(W,460,H*.7)*sc, th=deg*Math.PI/180, L=unit*.62, cw=unit*.46, ch=unit*.3;
+  const speed=((x-prev[0])*W+(deg-prev[2])*Math.PI/180*L)/.03/W, side=Math.max(-1,Math.min(1,.55-speed*1.4)); f.side+=(side-f.side)*(f.still?1:.16);
+  g.save(); if(f.mirror){ g.translate(W,0); g.scale(-1,1); }
+  const bx=x*W, by=y*H, P=[Math.sin(th),-Math.cos(th)], ph=th*.5, C=[Math.cos(ph),Math.sin(ph)], N=[-C[1],C[0]], n=26, run=Math.abs(f.side)<.05?.05*Math.sign(f.side||1):f.side;
+  const wave=(u,lag)=>unit*.036*Math.pow(u,.7)*Math.sin(u*7.2-t*8.5+lag), at=(u,h,lag)=>{ const w=wave(u,lag), a=u*cw*run; return [bx+P[0]*h+C[0]*a+N[0]*w,by+P[1]*h+C[1]*a+N[1]*w]; };
+  const top=[], low=[]; for(let i=0;i<=n;i++){ top.push(at(i/n,L*.97,m)); low.push(at(i/n,L*.97-ch,m+.5)); }
+  g.lineCap="round"; g.strokeStyle="#B98B52"; g.lineWidth=Math.max(4,unit*.013); g.beginPath(); g.moveTo(bx-P[0]*unit*(sc-1)*.6,by-P[1]*unit*(sc-1)*.6); g.lineTo(bx+P[0]*L,by+P[1]*L); g.stroke();
+  const o=at(0,L*.8,m), paint=g.createLinearGradient(o[0],o[1],o[0]+C[0]*cw*run,o[1]+C[1]*cw*run);
+  for(let i=0;i<=n;i++){ const u=i/n, k=Math.cos(u*7.2-t*8.5+m+.25)*Math.min(1,.35+u), [lo,mid,hi]=RW_GREEN, to=k<0?lo:hi, z=Math.abs(k)*.62; paint.addColorStop(u,`rgb(${mid.map((v,q)=>Math.round(v+(to[q]-v)*z))})`); }
+  g.fillStyle=paint; g.beginPath(); top.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q)); low.reverse().forEach(q=>g.lineTo(...q)); g.closePath(); g.fill(); g.restore();
+}
+function rwPlay(){
+  const cv=document.getElementById("rwCanvas"), g=cv.getContext("2d"), box=document.getElementById("raceWeekModal"), W=box.clientWidth, H=box.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  cv.width=W*dpr; cv.height=H*dpr; g.scale(dpr,dpr); cancelAnimationFrame(rwRaf);
+  const flags=[{side:-1,still},{side:-1,mirror:true,still}], cols=["#E2574C","#F2B84B","#26A69A","#4F7F94","#FFFFFF","#179E4E"];
+  const bits=still?[]:Array.from({length:110},(_,i)=>{ const a=-Math.PI/2+(Math.random()-.5)*2.5, v=H*(.45+Math.random()*.75); return {x:W/2+(Math.random()-.5)*W*.5,y:H*.5,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v,r:Math.random()*6,s:(Math.random()-.5)*11,w:6+Math.random()*7,c:cols[i%cols.length],o:i%3===0}; });
+  let t0=0; const frame=now=>{
+    if(!t0) t0=now; const t=still?9.2:(now-t0)/1000; g.clearRect(0,0,W,H);
+    flags.forEach((f,i)=>rwFlag(g,W,H,still?t:Math.max(0,t-i*.14),f));
+    const k=t-RW_POP; if(k>0&&k<7) bits.forEach(b=>{ const drag=(1-Math.exp(-1.9*k))/1.9, y=b.y+b.vy*drag+H*.075*k*k; if(y>H+20) return;   /* thrown up, slowed by the air, then falling */
+      g.save(); g.translate(b.x+b.vx*drag+Math.sin(k*2.4+b.r)*9,y); g.rotate(b.r+b.s*k*.5); g.scale(1,Math.cos(k*5+b.r)); g.fillStyle=b.c; if(b.o){ g.beginPath(); g.arc(0,0,b.w/2,0,7); g.fill(); } else g.fillRect(-b.w/2,-b.w/3,b.w,b.w*.66); g.restore(); });
+    if(!still) rwRaf=requestAnimationFrame(frame); };
+  rwSkip=()=>{ if(t0&&performance.now()-t0<2600) t0=performance.now()-2600; box.classList.add("now"); };
+  still?frame(0):rwRaf=requestAnimationFrame(frame);
 }
 function showRaceWeek(t,e){
-  document.getElementById("rwText").textContent=`${e.e} at ${t.short} — ${fmtRange(e)}`;
-  litSheet(document.querySelector(".rwCard")); document.getElementById("raceWeekModal").hidden=false; document.body.style.overflow="hidden"; raceWeekConfetti();
+  const box=document.getElementById("raceWeekModal"); document.getElementById("rwEvent").textContent=e.e; document.getElementById("rwText").textContent=`${t.short}, ${fmtRange(e)}`;
+  litSheet(box,trackSeries(t)); box.style.setProperty("--pool",box.style.getPropertyValue("--pool").replace("130% 300px at 82% -30px","125% 48% at 50% 24%"));   /* the glow sits behind the flags */
+  box.classList.remove("now","out"); box.hidden=false; document.body.style.overflow="hidden"; rwPlay();
 }
-function closeRaceWeek(){ document.getElementById("raceWeekModal").hidden=true; document.body.style.overflow=""; }
+function closeRaceWeek(){
+  const box=document.getElementById("raceWeekModal"); if(box.hidden) return; box.classList.add("out"); document.body.style.overflow="";
+  setTimeout(()=>{ if(!box.classList.contains("out")) return; box.hidden=true; cancelAnimationFrame(rwRaf); },260);
+}
+function previewRaceWeek(){ const n=nextAny(new Set()); if(n) showRaceWeek(n.t,n.e); }   /* developer tools: it normally plays once, at the track, in race week */
 function nextIn(c,t){ return t.events.filter(e=>inChamp(c,e)&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; }
 function orderOf(c){ return TRACKS.map(t=>({t,e:nextIn(c,t)})).filter(x=>x.e).sort((a,b)=>a.e.d.localeCompare(b.e.d)); }
 /* every race of a series that is still to come, one row each: a venue that hosts it more than once (HSR at Daytona, Sebring and Road Atlanta; Formula 1 at COTA in 2026 and 2027) appears once per weekend */
@@ -2504,7 +2535,7 @@ function slideAway(el,card){
   if(card) g.animate([{opacity:1},{opacity:0}],ease);
   const done=()=>g.remove(); if(a) a.finished.then(done,done); setTimeout(done,450);
 }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeInfo(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closeInfo(); closeRaceWeek(); } });
 
 /* pull down to dismiss any panel that pops up from the bottom of the screen (the POI/GPS/directions/weather
    sheet, and the session/series info card). Only takes over once the panel is already scrolled to its own top,

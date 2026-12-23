@@ -261,6 +261,7 @@ html.noboot #boot{display:none}
       <div class="appear"><b onclick="devTap()">Trackside Pass</b><small style="margin:0 0 4px">Version: <span id="abVer">…</span></small><small style="margin:0 0 4px">Saved for no signal: <span id="abOff">…</span></small><small style="margin:0 0 12px">Schedules and watch lists checked: <span id="abData">…</span></small><div class="abAct"><button class="btn quiet" onclick="refreshApp()">Refresh the app</button><small>Downloads the newest version. Your stamps and races stay.</small></div><div class="abAct"><button class="btn quiet" onclick="obOpen()">Replay the walkthrough</button><small>Shows the first-time introduction again.</small></div></div>
       <div id="devBox" hidden>
       <div class="appear"><b>Developer</b><small style="margin:0 0 4px">Live Activity: <span id="abLive">…</span></small><small style="margin:0 0 8px">By itself: <span id="abAuto">…</span></small><small style="margin:0 0 8px">Walking: <span id="abWalk">…</span></small><div class="abAct"><button class="btn quiet" onclick="walkTestHere(true)">Walking test circle here</button><button class="btn quiet" onclick="walkTestShow()">Check walking</button><button class="btn quiet" onclick="walkTestHere(false)">Remove</button></div><div class="abAct"><button class="btn quiet" onclick="liveTestHere(true)">Test circle here</button><button class="btn quiet" onclick="liveTestHere(false)">Remove test circle</button><button class="btn quiet" onclick="liveStatusShow()">Check again</button><small>A 200 m circle round this spot counts as a track, with the Abu Dhabi timetable, for two days. Close the app, go at least 500 m away, and come back.</small></div></div>
+      <div class="appear"><b>Race week</b><div class="abAct"><button class="btn quiet" onclick="previewRaceWeek()">Play the green flags</button><small>What you see once per race week, when you arrive at the track.</small></div></div>
           <div class="appear"><b>Pretend I'm at a track</b><small style="margin:0 0 8px">For testing alerts and the Live Activity from home. Opens that track's hub on launch and shows its next session on the lock screen. The Passport still uses your real location.</small><select id="fakeAtSel" class="fakeSel" onchange="setFakeAt(this.value)"></select></div>
           <div class="appear"><b>Screen</b><small class="scrinfo" id="scrInfo" style="margin:0 0 12px;white-space:pre-line;font-variant-numeric:tabular-nums"></small></div>
       </div>
@@ -459,16 +460,10 @@ html.noboot #boot{display:none}
     <div id="infoBody"></div>
   </div>
 </div>
-<div class="modal center" id="raceWeekModal" hidden onclick="if(event.target===this)closeRaceWeek()">
-  <div class="mcard rwCard" role="dialog" aria-modal="true" aria-labelledby="rwTitle">
-    <button class="sclose" aria-label="Close" onclick="closeRaceWeek()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="rwConfetti" id="rwConfetti"></div>
-    <div class="rwChecker"></div>
-    <div class="rwFlag"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 5h13l-3 4.5L18 14H5"/></svg></div>
-    <h3 id="rwTitle">It's race week!</h3>
-    <p class="rwText" id="rwText"></p>
-    <button class="btn primary" onclick="closeRaceWeek()">Let's go</button>
-  </div>
+<div class="rwFull" id="raceWeekModal" role="dialog" aria-modal="true" aria-labelledby="rwTitle" aria-describedby="rwEvent rwText" hidden onclick="if(rwSkip)rwSkip()">
+  <canvas id="rwCanvas" aria-hidden="true"></canvas>
+  <div class="rwWords"><h3 id="rwTitle">It's race week</h3><b id="rwEvent"></b><p id="rwText"></p></div>
+  <button class="btn primary" onclick="event.stopPropagation();closeRaceWeek()">Let's go</button>
 </div>
 </div>
 

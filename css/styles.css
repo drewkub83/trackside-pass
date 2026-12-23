@@ -221,6 +221,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-16px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--paper) 50%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
 .bar .ptitle2{font-size:24px;font-weight:400}
 .map-note{padding:10px 24px 0;color:var(--ink-2);font-size:13px}
+.map-wrap svg [class^="b-"]{fill:var(--field)}   /* any kind of area without its own colour below (commercial, industrial): otherwise SVG paints it black */
 .map-wrap svg .b-farm,.map-wrap svg .b-farmland,.map-wrap svg .b-residential,.map-wrap svg .b-cemetery{fill:var(--field)}
 .map-wrap svg .b-grass,.map-wrap svg .b-sports_centre{fill:var(--grass-2);opacity:.5}
 .map-wrap svg .b-wood{fill:var(--wood)}
@@ -1829,9 +1830,6 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 :root:not([data-style]) :is(.hero,.scard)[data-s="gtwce"],:root:not([data-style]) :is(.hero,.scard)[data-s="igtc"]{--hc:#E84A5A}
 :root:not([data-style]) :is(.hero,.scard)[data-s="gtwcau"]{--hc:#26A898}
 :root:not([data-style]) :is(.hero,.scard)[data-s="gtwcasia"]{--hc:#A45FE6}
-:root:not([data-style]) .hero{background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 38%,var(--hero-a)),color-mix(in srgb,var(--hc) 22%,var(--hero-b)) 55%,color-mix(in srgb,var(--hc) 10%,var(--hero-c)))}
-:root:not([data-style]) .hero .art{opacity:.38}
-:root:not([data-style]) .hero .art path{stroke:color-mix(in srgb,var(--hc) 78%,#000)}
 :root:not([data-style]) .hero .kick{background:color-mix(in srgb,var(--hc) 80%,#fff);color:#0C0C0D;font-weight:600}
 :root:not([data-style]) .scard{border-left-color:var(--hc)}
 :root:not([data-style]) .scard .scTop span{color:var(--hc)}
@@ -2104,7 +2102,6 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
    inside the element from sliding on iPhone (see .hubTap). :where keeps it weaker than any opacity a button sets itself. */
 :where(button,.btn,[role="button"]):where(:active):where(:not(:disabled,.hero,.track-row,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard)){opacity:.6}   /* the listed ones already shrink on press */
 /* Dec 22 2026: small print on the big Home tile keeps 4.5:1 on every series colour (it is read in the sun) */
-:root:not([data-style]) .hero:not(.heroRecap){--ink-2:var(--ink)}
 /* a race list shows names in full */
 #trackList .track-row h2,#trackList .track-row .meta{white-space:normal}
 /* hub: results still to come (one line per series), a fan event open now, fan events in the Today strip */
@@ -2115,3 +2112,56 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .hubWaitRow button{flex:none;min-height:44px;padding:0 0 0 14px;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
 .hubFanNow{margin-top:4px;color:var(--ink)}
 .hubChip.k-f:not(.live){background:color-mix(in srgb,var(--kf) 12%,var(--tint-2))}
+
+/* ---- Classic: Home and the hub (Dec 22 2026, approved by the owner). Flat cards on a plain page, sentence case, one large thing per screen: the track on Home, the event on the hub. ---- */
+.rowGo{display:none}
+:root:not([data-style]) body{background-image:none}
+:root:not([data-style]) .mastbar h1{font-size:22px;font-weight:500;letter-spacing:-.2px}
+:root:not([data-style]) .hero{background:var(--card);border:0;box-shadow:none;border-radius:28px;padding:24px 22px 20px}
+:root:not([data-style]) .hero .kick{text-transform:none;letter-spacing:0}
+:root:not([data-style]) .hero:not(.heroRecap){margin-top:8px}
+:root:not([data-style]) .hero:not(.heroRecap) .art{position:static;display:block;width:100%;height:186px;opacity:1;margin-bottom:22px}
+:root:not([data-style]) .hero:not(.heroRecap) .art path{stroke:var(--hc)}
+:root:not([data-style]) .hero:not(.heroRecap) .name{font-size:31px;line-height:1.06;font-weight:600;letter-spacing:-.7px;margin-top:0;overflow-wrap:break-word}
+:root:not([data-style]) .hero:not(.heroRecap) .sub{font-size:16px;margin-top:7px}
+:root:not([data-style]) .hero:not(.heroRecap) .heroGo{border:0;padding:0;margin-top:16px;min-height:48px;font-size:19px;font-weight:500;color:var(--ink)}
+:root:not([data-style]) .hero:not(.heroRecap) .heroGoBtn:not(.on){background:color-mix(in srgb,var(--hc) 80%,#fff);color:#0C0C0D}
+:root:not([data-style]) .hero:not(.heroRecap) .heroGoBtn{min-height:48px;padding:0 22px;font-size:16px}
+:root:not([data-style]) #home .scard{box-shadow:none;border-radius:16px}
+:root:not([data-style]) #home .scRow i{text-transform:none;letter-spacing:0;font-size:12.5px}
+:root:not([data-style]) :is(#home .sect,.heroRecap .rcWin small){text-transform:none;letter-spacing:0;font-size:14px}
+/* passport and the first-year offer: one box, two rows */
+:root:not([data-style]) #home>.sect{display:none}
+:root:not([data-style]) #home>.list{order:1;margin-top:var(--tile)}
+:root:not([data-style]) #home>#earlyCard{order:2;padding-bottom:32px}
+:root:not([data-style]) #home .track-row,:root:not([data-style]) .earlyWrap .rcBanner{min-height:64px;margin:0;border:0;border-radius:16px;box-shadow:none;background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root:not([data-style]) #home .track-row{grid-template-columns:minmax(0,1fr) auto;padding:13px 20px}
+:root:not([data-style]) #home .track-row :is(.tile,.chev),:root:not([data-style]) .earlyIc{display:none}
+:root:not([data-style]) #home .track-row h2,:root:not([data-style]) .earlyTx b{display:block;font-size:16px;font-weight:500;line-height:1.35}
+:root:not([data-style]) #home .track-row .meta,:root:not([data-style]) .earlyTx{font-size:14px;line-height:1.35;margin:0;color:var(--ink-2)}
+:root:not([data-style]) .earlyTx b{color:var(--ink)}
+:root:not([data-style]) .rowGo,:root:not([data-style]) .earlyWrap .rcGo{display:block;font-size:15px;font-weight:600;color:var(--accent)}
+:root:not([data-style]) .earlyWrap .rcBanner{padding:13px 48px 13px 20px}
+:root:not([data-style]) #home:has(#earlyCard:not(:empty))>.list{padding-bottom:0}
+:root:not([data-style]) #home:has(#earlyCard:not(:empty)) .track-row{border-radius:16px 16px 0 0}
+:root:not([data-style]) #home>.list+*,:root:not([data-style]) #home:has(#earlyCard:not(:empty))>#earlyCard{margin-top:0}
+:root:not([data-style]) #home:has(#earlyCard:not(:empty)) .rcBanner.earlyBtn{border-radius:0 0 16px 16px}
+:root:not([data-style]) .earlyWrap::before{content:"";position:absolute;z-index:1;top:0;left:20px;right:20px;height:1px;background:var(--line)}
+/* the hub */
+:root:not([data-style]) #hubBody .hubCard{border-radius:16px}
+:root:not([data-style]) #hubBody .hubCard:not(.k-q,.k-r,.liveNow){box-shadow:none}
+:root:not([data-style]) #hubBody .hubActions button{border-radius:16px;box-shadow:none}
+:root:not([data-style]) #hubBody .hubCard h4{text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;color:var(--ink)}
+:root:not([data-style]) #hubBody .hubTop{border-radius:28px;padding:22px 22px 14px}
+:root:not([data-style]) #hubBody .hubTop:not(:has(.hubFoot)){padding-bottom:22px}
+:root:not([data-style]) #hubBody .hubTop .chev{display:none}
+:root:not([data-style]) #hubBody .hubTop .hubSessionName{font-size:29px;line-height:1.08;letter-spacing:-.6px;margin:0;overflow-wrap:anywhere}
+:root:not([data-style]) #hubBody .hubTop .hubSessionSub{font-size:16px;margin-top:7px}
+:root:not([data-style]) #hubBody .hubFirst{margin-top:10px;font-size:15px;color:var(--ink)}
+:root:not([data-style]) #hubBody .hubTop .hubFoot{margin-top:16px}
+.hubTimingBtn{flex:none;min-height:44px;padding:0 0 0 14px;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+:root:not([data-style]) #hubBody .hubTop.liveNow{background:#2F6B4B;color:#fff;box-shadow:none}
+:root:not([data-style]) #hubBody .hubTop.liveNow :is(h4,.hubSessionSub,.hubFanNow,.hubFootWx,.hubTimingBtn){color:#fff;opacity:1}
+:root:not([data-style]) #hubBody .hubTop.liveNow h4::before{display:none}
+:root:not([data-style]) #hubBody .hubTop.liveNow .hubFootWx svg{stroke:#fff}
+:root:not([data-style]) #hubBody .hubTop .hubFootWx span{white-space:normal;line-height:1.3}

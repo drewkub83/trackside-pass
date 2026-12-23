@@ -20,7 +20,10 @@
 **Design**
 - Four styles: Classic, Race Control, Editorial, Pit Board. Check a change in all four, light and dark, at 375 px, and at 844x800 for the two-pane layout.
 - Ask before changing the default style or anything the owner chose (boxed tiles, Pit Board tab bar, card order).
-- Small print on the coloured Home tile keeps 4.5:1 on every series colour, light and dark.
+- Classic's Home and hub (approved by the owner, Dec 22 2026): flat cards on a plain page, sentence case, one large thing per screen. Home: the track outline in the series colour, then name, dates, countdown and button (`renderHero`), and the passport and first-year rows in one box. Hub: the event leads until its first day; on track now is solid green.
+- Classic's live timing is a button in the top hub card while the weekend is on (`hubTimingLink`). It is a card of its own only in Edit, or when the top card is hidden.
+- Classic words Home and the hub differently (`isClassic()`), so changing style redraws both. Its CSS is the last block of `styles.css`, scoped to `:root:not([data-style])`. Test the recap hub too: it is drawn by a different function.
+- Text on a series-coloured button, and white on the green card, keeps 4.5:1.
 - Touch targets are at least 44 px. Honour Reduce Motion, Reduce Transparency and Increase Contrast.
 - Sheets close through `closeSheet` / `closeInfo`, which animate a copy; opening code just sets `hidden=false`.
 - Parked ideas are listed below; do not start one unasked. Removed on purpose, do not bring back unasked: Walk the lap check-ins, Meet me here, add to calendar, the Ticket Stubs style.

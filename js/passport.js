@@ -794,6 +794,7 @@ function renderPassportCard(){
   const h=document.getElementById("ppTitle");   /* Dec 19 2026: the card says where you stand; the "Your passport" heading above already names it */
   if(h) h.textContent=st.tracks?`${st.tracks} of ${st.total} tracks`:"No stamps yet";
   m.textContent=st.tracks?`${n} badge${n===1?"":"s"} · tap for your passport`:`Check in at a race weekend.`;
+  if(isClassic()){ if(h) h.textContent="Passport"; m.textContent=st.tracks?`${st.tracks} of ${st.total} tracks, ${n} badge${n===1?"":"s"}`:"No stamps yet"; }
   try{ const l=typeof rlPendingLine==="function"?rlPendingLine():""; if(l) m.textContent=l; else { const sl=typeof rlSeasonLine==="function"?rlSeasonLine():""; if(sl) m.textContent=sl; } }catch(e){}
 }
 /* ---- passport layout: tracks grouped by region or by series, badges grouped with a "next up" list ---- */

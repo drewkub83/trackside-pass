@@ -578,7 +578,7 @@ function earlyRender() {
   const el = document.getElementById("earlyCard"); if (!el) return;
   let shut = 0; try { shut = +localStorage.getItem(K.earlyNudge) || 0; } catch (e) {}
   if (!earlyOn() || Date.now() - shut < 10 * 864e5) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="earlyWrap earlySlim"><button class="rcBanner earlyBtn" onclick="homeTab('account')"><span class="earlyIc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8.5a2 2 0 0 0 0 7V19h18v-3.5a2 2 0 0 0 0-7V5H3z"/><path d="M14 5v2.5M14 10.8v2.4M14 16.5V19"/></svg></span><span class="earlyTx"><b>Your first year free.</b> Sign in before the Rolex 24.</span><span class="rcGo">Sign in</span></button><button class="earlyX" aria-label="Not now" onclick="earlyClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+  el.innerHTML = `<div class="earlyWrap earlySlim"><button class="rcBanner earlyBtn" onclick="homeTab('account')"><span class="earlyIc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8.5a2 2 0 0 0 0 7V19h18v-3.5a2 2 0 0 0 0-7V5H3z"/><path d="M14 5v2.5M14 10.8v2.4M14 16.5V19"/></svg></span><span class="earlyTx"><b>${isClassic() ? "Your first year is free" : "Your first year free."}</b> Sign in before the Rolex 24.</span><span class="rcGo">Sign in</span></button><button class="earlyX" aria-label="Not now" onclick="earlyClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 }
 function earlyClose() { try { localStorage.setItem(K.earlyNudge, String(Date.now())); } catch (e) {} earlyRender(); }
 

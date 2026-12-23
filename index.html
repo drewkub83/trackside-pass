@@ -56,7 +56,6 @@ html.noboot #boot{display:none}
 <link rel="stylesheet" href="css/styles.css">
 <script>try{window.__fresh=!Object.keys(localStorage).some(function(k){return k.indexOf("paddock:")===0})}catch(e){window.__fresh=false}</script>
 <script>try{document.documentElement.classList.toggle("wide",matchMedia("(min-width:700px) and (min-height:520px)").matches)}catch(e){}</script>
-<script>try{var s=localStorage.getItem("paddock:style");if(s==="program"||s==="ticket")s="board";if(s==="race"||s==="editorial"||s==="board")document.documentElement.setAttribute("data-style",s)}catch(e){}</script>
 </head>
 <body>
 <div id="boot" aria-hidden="true"><img src="icons/icon-512.png" alt="" width="150" height="150"><b>Trackside Pass</b><small>Your race day companion</small></div>
@@ -166,9 +165,8 @@ html.noboot #boot{display:none}
 <section class="screen" id="settings" data-view="list">
   <div class="bar"><button class="fab" aria-label="Back" onclick="settingsBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2" id="setTitle">Settings</h2></div>
   <section class="sgrp" id="sg0">
-    <button class="sgh" aria-controls="sgb0" onclick="openSettingsGroup(0)"><span><b>Look and units</b><small>Style, day and night, units, times</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="sgh" aria-controls="sgb0" onclick="openSettingsGroup(0)"><span><b>Look and units</b><small>Day and night, units, times</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="sgb" id="sgb0">
-      <div class="appear"><b>Style</b><div class="styleGrid styleSeg"></div><small class="styleNote"></small></div>
       <div class="appear"><b>Day and night</b><div class="seg themeSeg"></div><small class="themeNote"></small></div>
       <div class="appear"><b>Weather units</b><div class="seg wxUnitSeg"></div><small>Temperature and wind speed.</small></div>
       <div class="appear"><b>Distance units</b><div class="seg distUnitSeg"></div><small>Walking distances and elevation.</small></div>

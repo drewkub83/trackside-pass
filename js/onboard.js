@@ -1,8 +1,8 @@
-/* First-run walkthrough: a short full-screen tour for a new install (Welcome, what the app does, series you follow, a look, the
+/* First-run walkthrough: a short full-screen tour for a new install (Welcome, what the app does, series you follow, the
    at-the-track switches, an optional account). It appears once, only on a fresh install (index.html records `window.__fresh`
-   before anything is saved), and can be replayed from Settings > About. It uses the app's own tokens, so it follows whichever
-   style (Classic, Race Control, Editorial, Pit Board) and light/dark theme is on, and the choices it offers are the real
-   settings (toggleFollow, setStyle, toggleAuto, toggleAlerts, openAccount): nothing is stored twice. */
+   before anything is saved), and can be replayed from Settings > About. It uses the app's own tokens, so it follows the
+   light/dark theme, and the choices it offers are the real
+   settings (toggleFollow, toggleAuto, toggleAlerts, openAccount): nothing is stored twice. */
 let obStep = 0;
 const OB_ICON = {
   map: '<path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>',
@@ -13,16 +13,12 @@ const OB_ICON = {
 const obIcon = k => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OB_ICON[k]}</svg>`;
 const obHasAccount = () => typeof SB !== "undefined" && SB && SB.url;
 const obSteps = () => {
-  const s = ["welcome", "features", "series", "look", "track"];
+  const s = ["welcome", "features", "series", "track"];
   if (obHasAccount()) s.push("account");
   return s;
 };
 function obSeriesRows() {
   return CHAMPS.filter(c => !c.viaSupport).map(c => `<div class="obRow"><div><b>${esc(c.name)}</b><small>${esc(c.full || "")}</small></div><button class="sw${followed(c) ? " on" : ""}" role="switch" aria-checked="${followed(c)}" aria-label="Follow ${esc(c.name)}" onclick="obFollow('${c.id}')"><i></i></button></div>`).join("");
-}
-function obLookRows() {
-  const p = stylePref(), note = { classic: "The original soft look.", race: "Bold condensed type, a black header and orange accents.", board: "Open pages with one huge countdown on a field in the series colour.", editorial: "A quiet black-on-white magazine look." };
-  return STYLES.map(([k, l]) => `<button class="obLook${k === p ? " on" : ""}" onclick="obLook('${k}')"><b>${l}</b><small>${note[k]}</small></button>`).join("");
 }
 function obHtml(name) {
   switch (name) {
@@ -33,7 +29,6 @@ function obHtml(name) {
       <div class="obFeat">${obIcon("cal")}<div><b>Every session</b><small>Practice, qualifying and races for each series at the weekend. Star the ones you care about for an alert.</small></div></div>
       <div class="obFeat">${obIcon("star")}<div><b>Passport and Pick your podium</b><small>Collect a stamp at each track you visit, and call the podium before each race.</small></div></div>`;
     case "series": return `<h2>Which series do you follow?</h2><p class="obLead">Your Home screen shows the next race of each one. Change this any time in Settings.</p><div class="obList" id="obSeries">${obSeriesRows()}</div>`;
-    case "look": return `<h2>Pick a look</h2><p class="obLead">Tap one to try it now. You can change it later in Settings.</p><div class="obList" id="obLooks">${obLookRows()}</div>`;
     case "track": return `<h2>At the track</h2><p class="obLead">These two use your location, only while the app is open, just to know which track you're at.</p>
       <div class="obRow"><div><b>Open at the track</b><small>The app opens on that track's Race Day hub.</small></div><button class="sw${autoOn() ? " on" : ""}" id="obAuto" role="switch" aria-checked="${autoOn()}" aria-label="Open at the track" onclick="obAuto()"><i></i></button></div>
       <div class="obRow"><div><b>On-track alerts</b><small>A card pops up when a session is on track.</small></div><button class="sw${alertsOn() ? " on" : ""}" id="obAlert" role="switch" aria-checked="${alertsOn()}" aria-label="On-track alerts" onclick="obAlert()"><i></i></button></div>
@@ -64,7 +59,6 @@ function obOpen() {
 function obGo(d) { const n = obSteps().length; if (d > 0 && obStep === n - 1) { obClose(); return; } obStep = Math.max(0, Math.min(n - 1, obStep + d)); obRender(); }
 function obClose() { LSset(K.onboarded, "1"); const v = document.getElementById("obv"); if (v) v.remove(); document.body.style.overflow = ""; }
 function obFollow(id) { toggleFollow(id); const b = document.getElementById("obSeries"); if (b) b.innerHTML = obSeriesRows(); }
-function obLook(k) { setStyle(k); const b = document.getElementById("obLooks"); if (b) b.innerHTML = obLookRows(); }
 async function obAuto() { await toggleAuto(); const b = document.getElementById("obAuto"); if (b) { b.classList.toggle("on", autoOn()); b.setAttribute("aria-checked", autoOn()); } }
 async function obAlert() { await toggleAlerts(); const b = document.getElementById("obAlert"); if (b) { b.classList.toggle("on", alertsOn()); b.setAttribute("aria-checked", alertsOn()); } }
 function obAccount() { obClose(); if (typeof openAccount === "function") openAccount(); }

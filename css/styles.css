@@ -339,15 +339,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rwFull[hidden]{display:none}
 .rwFull.out{opacity:0;transition:opacity .25s ease-out}
 .rwFull canvas{position:absolute;inset:0;width:100%;height:100%}
-.rwWords{position:absolute;left:20px;right:20px;top:51%;animation:rwpop .6s cubic-bezier(.34,1.56,.64,1) 1.85s both}
+.rwWords{position:absolute;left:20px;right:20px;top:51%;animation:rwpop .6s cubic-bezier(.34,1.56,.64,1) 3.1s both}
 .rwWords h3{margin:0 0 14px;font-size:clamp(44px,14.5vw,72px);font-weight:600;line-height:1;letter-spacing:-.035em;text-wrap:balance}
 .rwWords b{display:block;font-size:20px;font-weight:600;line-height:1.25;text-wrap:balance}
 .rwWords p{margin:4px 0 0;font-size:17px}
-.rwFull .btn.primary{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);max-width:400px;min-height:56px;margin:0 auto;font-size:18px;font-weight:600;animation:rwup .4s ease-out 2.7s both}
-.rwFull.now :is(.rwWords,.btn.primary){animation-delay:0s}
+.rwFull .btn.primary{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);max-width:400px;min-height:56px;margin:0 auto;font-size:18px;font-weight:600;animation:rwup .4s ease-out 3.9s both}
 @keyframes rwpop{from{transform:scale(.55);opacity:0}}
+@keyframes rwdim{from{opacity:1}}
 @keyframes rwup{from{transform:translateY(24px);opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.rwFull,.rwWords,.rwFull .btn.primary{animation:none}}
+@media (prefers-reduced-motion:reduce){.rwFull,.rwFull #rwFlags,.rwWords,.rwFull .btn.primary{animation:none}}
 .mblurb{color:var(--ink-2);font-size:15px}
 .mnow{margin:16px 0 4px;padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,var(--hero-a),var(--hero-c))}
 .mnow b{font-weight:600;font-size:14px}
@@ -692,7 +692,7 @@ body.mapmode{position:fixed;top:0;left:0;right:0;width:100%;height:calc(100% + v
 
 /* phone turned sideways in a browser or an installed web app: use the whole width instead of a 480 px column
    (the native iPhone app is locked to portrait in ios/App/App/Info.plist) */
-@media (orientation:landscape) and (max-height:520px){ .app{max-width:none} .mcard{max-width:480px} .rwFull canvas{opacity:.35} .rwWords{top:16%} }
+@media (orientation:landscape) and (max-height:520px){ .app{max-width:none} .mcard{max-width:480px} .rwFull #rwFlags{opacity:.35;animation:rwdim .5s ease-out 2.7s backwards} .rwWords{top:16%} }
 
 .hubLive{margin:16px 0 12px}
 .hubLive:not([hidden])+#hubBody{padding-top:0}
@@ -1269,13 +1269,11 @@ html.wide #detail #pEvents>.bar,html.wide #detail #pInfo>.bar,html.wide #detail 
 #obv .obFeat{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
 #obv .obFeat:first-of-type{border-top:0}
 #obv .obFeat svg{flex:none;color:var(--accent);margin-top:2px}
-#obv .obFeat b,#obv .obRow b,#obv .obLook b{display:block;font-size:18px;font-weight:600;margin-bottom:2px}
-#obv .obFeat small,#obv .obRow small,#obv .obLook small{display:block;font-size:15px;line-height:1.35;color:var(--ink-2)}
+#obv .obFeat b,#obv .obRow b{display:block;font-size:18px;font-weight:600;margin-bottom:2px}
+#obv .obFeat small,#obv .obRow small{display:block;font-size:15px;line-height:1.35;color:var(--ink-2)}
 #obv .obList{margin-top:6px}
 #obv .obRow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
 #obv .obRow:first-child{border-top:0}
-#obv .obLook{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;margin:0 0 10px;cursor:pointer}
-#obv .obLook.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 #obv .obWide{width:100%;margin-top:6px}
 #obv .obBar{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"dots dots" "back next";gap:10px 12px;padding:14px 18px 18px;border-top:1px solid var(--line)}
 #obv .obDots{grid-area:dots;display:flex;gap:8px;justify-content:center}
@@ -1350,10 +1348,6 @@ html.wide #infoModal .mcard{max-width:none;max-height:calc(100dvh - 40px);border
 #compassBtn .cs{fill:currentColor;stroke:currentColor;stroke-linejoin:round;opacity:.5}
 
 /* Settings > Style: four cards in a 2x2 grid, each with a tiny picture of the look */
-.styleGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-.styleGrid button{display:flex;flex-direction:column;gap:8px;padding:8px 8px 10px;text-align:left;border-radius:18px;border:2px solid transparent;background:var(--tint-2);color:var(--ink-2);font-size:14px}
-.styleGrid button span{padding:0 4px}
-.styleGrid button.on{border-color:var(--accent);background:var(--card);color:var(--ink);font-weight:500}
 .sp{position:relative;display:block;height:58px;border-radius:11px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .sp u{position:absolute;display:block;text-decoration:none}
 .sp-classic{background:linear-gradient(160deg,#E9F0EB,#D9E5DF)}

@@ -45,7 +45,7 @@ Work through every box in order. A box is done when it is checked, or marked "do
 ## 7. Home, hub and sharing
 - [ ] Recap video: `rc` (else `yt`) channel and `rq` title filter; test `/api/recap?ch=<id>&since=<race day>&q=<rq>` against a past weekend.
 - [ ] Live stream card: `yt` on the series (races and qualifying) or `streams` on the event; check `/api/ytlive?ch=<id>` answers and the live title matches `q`.
-- [ ] Pit Board colours: a `--wk` and a `.heroRecap[data-s]` `--rc` line in `css/styles.css` for the series (otherwise it falls back to grey).
+- [ ] (Skip while Pit Board is switched off) Pit Board colours: a `--wk` and a `.heroRecap[data-s]` `--rc` line in `css/styles.css` for the series (otherwise it falls back to grey).
 - [ ] Series colour in `css/styles.css` (`--s-<id>`) and the series mark in `seriesMark()` (`js/passport.js`) if it needs its own.
 - [ ] Race recap tiles and headlines: a main series gets both; check `HEADLINES` key format `<t>|<d>|<s>|<race>`.
 - [ ] Landing page `welcome/index.html` mentions the new series if it is a headline one.

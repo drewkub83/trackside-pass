@@ -85,7 +85,7 @@ Trackside Pass is an independent fan project. It is not affiliated with or endor
 ```
 - **Graphics:** in ~/Downloads/play-store-assets/ (app icon 512, feature graphic 1024x500, phone screenshots 1080x2160). Screenshots re-made Dec 7 2026 from docs/store-screenshots (padded at the sides to Google Play's 2:1 limit; the old set is in play-store-assets/old).
 
-## Screenshots to take (Pit Board, light mode, real app screens; store sizes)
+## Screenshots to take (the one look, day and night, real app screens; store sizes)
 1 Home (the weekend tile and storylines). 2 Race Day hub. 3 Map with walking directions. 4 Pick your podium. 5 Watch screen. 6 Passport or Race Log card. 7 The lock screen card (needs a real phone screenshot). Apple needs 6.9-inch (1320x2868) at least; Google 780x1560 or larger.
 
 ## Build 15 (walking at the track): extra text for App Store Connect

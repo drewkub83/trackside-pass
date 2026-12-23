@@ -18,7 +18,7 @@ const K={
   friendsGoing:"paddock:friendsGoing",  /* the last "friends going" answer, for offline (js/social.js) */
   leagueJoin:"paddock:leagueJoin",     /* a league join code from an invite link, kept until the person is signed in (js/leagues.js) */
   theme:"paddock:theme",         /* light / dark / auto */
-  style:"paddock:style",         /* Classic or Race Control look (also read by the inline script in index.html before first paint) */
+  style:"paddock:style",         /* the look chosen before Dec 23 2026; not read now (one look), kept in case the others return */
   times:"paddock:times",         /* track time or my time */
   units:"paddock:units",         /* legacy combined units key (migrated to wxUnits and distUnits) */
   wxUnits:"paddock:wxUnits",       /* weather units (imperial / metric) */
@@ -242,29 +242,29 @@ function checkRaceWeek(){
     navigator.permissions.query({name:"geolocation"}).then(p=>{ if(p.state==="granted") tryGeo(); }).catch(()=>{});
   }
 }
-/* The race-week moment, full screen: two green flags (js/flags.js) are waved across and fly at the top, the words pop up with confetti, the button comes last (CSS delays).
+/* The race-week moment, full screen: green cloth covers the screen, the camera pulls back and two flags fall into a cross (js/flags.js), the words pop up with confetti as they knock, the button comes last (CSS delays).
    Tap anywhere to skip to the words. Reduce Motion: a still picture. */
-const RW_POP=1.85; let rwRaf=0, rwSkip=null, rwFlags=null;
+const RW_POP=3.1; let rwRaf=0, rwSkip=null, rwFlags=null;
 function rwPlay(){
   const box=document.getElementById("raceWeekModal"), W=box.clientWidth, H=box.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), still=matchMedia("(prefers-reduced-motion:reduce)").matches;
   const fresh=id=>{ const o=document.getElementById(id), n=o.cloneNode(false); o.replaceWith(n); return n; }, cv=fresh("rwCanvas"), g=cv.getContext("2d");
   rwStop(); rwFlags=flagsOn(fresh("rwFlags"),W,H,dpr,isDark()); cv.width=W*dpr; cv.height=H*dpr; g.scale(dpr,dpr);
-  const cols=["#E2574C","#F2B84B","#26A69A","#4F7F94","#FFFFFF","#179E4E"]; let t0=0, pop=RW_POP;
+  const cols=["#E2574C","#F2B84B","#26A69A","#4F7F94","#FFFFFF","#179E4E"]; let t0=0;
   const bits=Array.from({length:110},(_,i)=>{ const a=-Math.PI/2+(Math.random()-.5)*2.5, v=H*(.45+Math.random()*.75); return {x:W/2+(Math.random()-.5)*W*.5,y:H*.5,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v,r:Math.random()*6,s:(Math.random()-.5)*11,w:6+Math.random()*7,c:cols[i%cols.length],o:i%3===0}; });
-  if(still){ rwSkip=null; if(rwFlags) for(let t=0;t<4;t+=1/20) rwFlags.draw(t); return; }
+  if(still){ rwSkip=null; if(rwFlags) { rwFlags.draw(RW_POP+2); } return; }
   const frame=now=>{
-    if(!t0) t0=now; const t=(now-t0)/1000, k=t-pop; if(rwFlags) rwFlags.draw(t); g.clearRect(0,0,W,H);
+    if(!t0) t0=now; const t=(now-t0)/1000, k=t-RW_POP; if(rwFlags) rwFlags.draw(t); g.clearRect(0,0,W,H);
     if(k>0&&k<7) bits.forEach(b=>{ const drag=(1-Math.exp(-1.9*k))/1.9, y=b.y+b.vy*drag+H*.075*k*k; if(y>H+20) return;   /* thrown up, slowed by the air, then falling */
       g.save(); g.translate(b.x+b.vx*drag+Math.sin(k*2.4+b.r)*9,y); g.rotate(b.r+b.s*k*.5); g.scale(1,Math.cos(k*5+b.r)); g.fillStyle=b.c; if(b.o){ g.beginPath(); g.arc(0,0,b.w/2,0,7); g.fill(); } else g.fillRect(-b.w/2,-b.w/3,b.w,b.w*.66); g.restore(); });
     rwRaf=requestAnimationFrame(frame); };
-  rwSkip=()=>{ if(t0) pop=Math.min(pop,(performance.now()-t0)/1000); box.classList.add("now"); };
+  rwSkip=()=>{ const n=performance.now(); if(t0&&n-t0<RW_POP*1000){ t0=n-RW_POP*1000; box.getAnimations({subtree:true}).forEach(a=>{ a.currentTime=Math.max(a.currentTime||0,RW_POP*1000); }); } };   /* changing the CSS delay mid-way left the words unpainted */
   rwRaf=requestAnimationFrame(frame);
 }
 function rwStop(){ cancelAnimationFrame(rwRaf); if(rwFlags) rwFlags.stop(); rwFlags=null; }
 function showRaceWeek(t,e){
   const box=document.getElementById("raceWeekModal"); document.getElementById("rwEvent").textContent=e.e; document.getElementById("rwText").textContent=`${t.short}, ${fmtRange(e)}`;
   litSheet(box,trackSeries(t)); box.style.setProperty("--pool",box.style.getPropertyValue("--pool").replace("130% 300px at 82% -30px","125% 48% at 50% 24%"));   /* the glow sits behind the flags */
-  box.classList.remove("now","out"); box.hidden=false; document.body.style.overflow="hidden"; rwPlay();
+  box.classList.remove("out"); box.hidden=false; document.body.style.overflow="hidden"; rwPlay();
 }
 function closeRaceWeek(){
   const box=document.getElementById("raceWeekModal"); if(box.hidden) return; box.classList.add("out"); document.body.style.overflow="";
@@ -3402,7 +3402,7 @@ function settingsList(){
 function settingsBack(){ const st=document.getElementById("settings"); if(st&&st.dataset.view!=="list"){ settingsList(); return; } showScreen(lastTab); }
 function openSettings(){
  settingsList(); applyDev(); { const h=document.getElementById("hapRow"); if(h) h.hidden=!("vibrate" in navigator); }
- renderAutoSw(); renderRemSw(); renderPickSw(); renderRainSw(); renderCheckinSw(); renderStyleUI(); renderThemeUI(); renderUnitsUI(); renderAccessUI(); renderAlertSw(); renderSettingsMore(); if(typeof renderPhotoSw==="function") renderPhotoSw(); renderMyRaces(); renderAbout(); if(typeof acctSettingsRender==="function") acctSettingsRender(); showScreen("settings"); }
+ renderAutoSw(); renderRemSw(); renderPickSw(); renderRainSw(); renderCheckinSw(); renderThemeUI(); renderUnitsUI(); renderAccessUI(); renderAlertSw(); renderSettingsMore(); if(typeof renderPhotoSw==="function") renderPhotoSw(); renderMyRaces(); renderAbout(); if(typeof acctSettingsRender==="function") acctSettingsRender(); showScreen("settings"); }
 
 /* ---- day and night: Auto follows sunrise and sunset, or match the phone, or force Day / Night ----
    Sun times are worked out on the phone (no signal needed). At a track in the phone's own time zone it uses the
@@ -3445,15 +3445,10 @@ function renderThemeUI(p){
   document.querySelectorAll(".themeSeg").forEach(el=>{ el.innerHTML=THEMES.map(([k,l])=>`<button class="${k===p?"on":""}" onclick="setTheme('${k}')">${l}</button>`).join(""); });
   document.querySelectorAll(".themeNote").forEach(el=>el.textContent=note);
 }
-/* Style: "classic" (the original soft look), "race" (Race Control: bold type, black header, orange accent) "board" (Pit Board: open pages, one huge countdown on a field in the series colour; it replaced Ticket Stubs on Nov 19 2026, and a stored "ticket" or "program" value now reads as "board") or "editorial" (a quiet black-on-white magazine look). Saved on the phone;
-   index.html applies it before first paint so there is no flash. */
-const STYLE_KEY=K.style, STYLES=[["classic","Classic"],["race","Race Control"],["editorial","Editorial"],["board","Pit Board"]];
-function stylePref(){ try{ const v=localStorage.getItem(K.style); return v==="race"?"race":v==="board"?"board":v==="editorial"?"editorial":(v==="ticket"||v==="program")?"board":"classic"; }catch(e){ return "classic"; } }   /* "program" was a short-lived style that became Ticket Stubs */
-function applyStyle(){ setTimeout(()=>{ lensInit(); document.querySelectorAll(".tabs").forEach(n=>lensSync(n,true)); },60); const r=document.documentElement; if(stylePref()!=="classic") r.setAttribute("data-style",stylePref()); else r.removeAttribute("data-style"); renderStyleUI(); if(typeof cur!=="undefined"&&cur&&document.getElementById("mapSvg")){ const v=view; renderMap(); view=v; applyView(); } }
-function renderStyleUI(){ const p=stylePref();
-  document.querySelectorAll(".styleSeg").forEach(el=>{ el.innerHTML=STYLES.map(([k,l])=>`<button class="${k===p?"on":""}" aria-pressed="${k===p}" onclick="setStyle('${k}')"><i class="sp sp-${k}"><u></u><u></u></i><span>${l}</span></button>`).join(""); });
-  document.querySelectorAll(".styleNote").forEach(el=>el.textContent=p==="race"?"Bold condensed type, a black header with a checkered strip, orange accents.":p==="board"?"Open and bold: one huge signage-style countdown on a field in the series colour, no boxes, hairline rows.":p==="editorial"?"A quiet magazine look: black on off-white, hairline rules, one red accent and a huge countdown.":"The original soft look."); }
-function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); renderChampList(); renderPlay(); if(cur){ renderSchedule(); renderInfo(); renderMap(); applyView(); } if(curChamp) renderSeries(); renderPassport(); ["board","account","friendPass"].forEach(id=>litPage(document.getElementById(id),document.getElementById("homeTabs"),"")); }   /* Classic words Home differently */
+/* One look since Dec 23 2026: Race Control, Editorial and Pit Board are switched off at the owner's wish ("for now"). A phone's old choice stays saved in K.style but is not read.
+   shortcut: their code and CSS (`data-style`, the not-isClassic() branches) are still here, unused; delete them in a clean-up of their own once he is sure. */
+function stylePref(){ return "classic"; }
+setTimeout(()=>{ lensInit(); document.querySelectorAll(".tabs").forEach(n=>lensSync(n,true)); },60);
 function setTheme(k){ try{ localStorage.setItem(THEME_KEY,k); }catch(e){} applyTheme(); }
 applyTheme(); setInterval(applyTheme,60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) applyTheme(); });

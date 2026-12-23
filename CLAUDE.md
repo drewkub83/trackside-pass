@@ -82,7 +82,7 @@ Routines send one notification only when they cannot do their job, and log it in
 - Preview looks old? Unregister the service worker and clear caches. The preview server is "trackside", localhost:8080.
 - Podium scoring exists twice, `gameScore()` in `js/app.js` and SQL in `supabase/schema.sql`: change both. Never delete a `games` row; people's picks go with it.
 - Never raise a track's `rev` casually: it wipes people's own badge edits.
-- The lock screen card's rule exists twice, `liveActivitySync` in `js/app.js` and `liveState` in `supabase/functions/push/index.ts`: change both.
+- The lock screen card's rule exists twice, `liveActivitySync` in `js/app.js` and `liveState` in `supabase/functions/push/index.ts`: change both. So does the rule that joins a 24 hour race split at midnight (`joinHalves` / `trackPlan`).
 - Running a Gradle build inside this iCloud-synced folder can fail with "Duplicate resources": see `docs/native-apps.md`.
 
 ## Docs: open the one that matches the task

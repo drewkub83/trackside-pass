@@ -544,8 +544,8 @@ function acctHomeRefresh() {
   const rc = document.getElementById("recapCard"), rs = sbOn() ? recapState() : null;
   if (rc) {
     let line = "";
-    if (rs) { const st = recapStats(ppLoad(), rs.year), n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`; line = st.weekends ? `${n(st.tracks.length, "track")} · ${n(st.weekends, "race weekend")} · ${n(st.badges, "badge")}` : "Check in at a race weekend to start yours."; }
-    const empty = rs && !rs.done && !recapStats(ppLoad(), rs.year).weekends;   /* Dec 19 2026: an empty "your year so far" card waits for the first check-in */
+    if (rs) { const st = recapStats(ppLoad(), rs.year), n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`; line = st.weekends ? `${n(st.tracks.length, "track")} · ${n(st.weekends, "race weekend")} · ${n(st.badges, "badge")}` : ""; }
+    const empty = rs && !recapStats(ppLoad(), rs.year).weekends;   /* no recap card, finished or "so far", without a check-in that year */
     rc.innerHTML = rs && !empty ? `<button class="rcBanner" onclick="openRecap()"><span class="rcYr">${rs.year}</span><span class="rcTx"><i>${rs.done ? "Your year is in" : "Your year so far"}</i><b>${rs.done ? "Your " + rs.year + " recap" : "Your " + rs.year + " at the track"}</b><small>${sbEsc(line)}</small></span><span class="rcGo">${rs.done ? "See it" : "Peek"}</span></button>` : "";
   }
   earlyRender();

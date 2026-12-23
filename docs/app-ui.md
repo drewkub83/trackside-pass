@@ -7,6 +7,11 @@
 - Opening a track lands on the hub. Back steps Map, Events, Info > hub > track list.
 - After the last race the hub becomes a recap for 14 days; Home shows one recap tile per series until Monday. A live weekend keeps the big tile on top.
 
+- A 24 hour race is listed as two halves split at midnight (`<Race> — hours 1 to 10`, `— hours 11 to 24`); `joinHalves` shows it everywhere as one race, on both days.
+- Fan events never lead the hub: one open now is a line on the top card, and all of today's are in the Today strip.
+- Finished races without a result share one card, "Finished, results to come", one line per series. A series whose results are never added shows only its timing link, for 6 hours.
+- The recap card needs at least one check-in that year. Only the first race in a series list says "Next up", and names there are never cut off.
+
 **Watch screen**
 - List only what can really be watched, and link to the actual video, never to a channel and never "sometimes".
 - US broadcasters live in `WATCH_TV`. **Recheck them before each season.** Outside the US show free YouTube streams only.
@@ -15,6 +20,7 @@
 **Design**
 - Four styles: Classic, Race Control, Editorial, Pit Board. Check a change in all four, light and dark, at 375 px, and at 844x800 for the two-pane layout.
 - Ask before changing the default style or anything the owner chose (boxed tiles, Pit Board tab bar, card order).
+- Small print on the coloured Home tile keeps 4.5:1 on every series colour, light and dark.
 - Touch targets are at least 44 px. Honour Reduce Motion, Reduce Transparency and Increase Contrast.
 - Sheets close through `closeSheet` / `closeInfo`, which animate a copy; opening code just sets `hidden=false`.
 - Parked ideas are listed below; do not start one unasked. Removed on purpose, do not bring back unasked: Walk the lap check-ins, Meet me here, add to calendar, the Ticket Stubs style.

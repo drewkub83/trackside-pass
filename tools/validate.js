@@ -120,6 +120,9 @@ if (!fontLink || !sw.includes(fontLink)) err("fonts: the <link> in index.html an
   }
 }
 
+/* a leftover merge marker is not an error to a browser, but it silently cancels the next CSS rule (it broke the Info page Oct 15 - Dec 22 2026) */
+for (const f of ["css/styles.css", "index.html", "sw.js"]) if (/^(<{7}|={7}|>{7})( |$)/m.test(read(f))) err(`${f}: leftover merge marker (<<<<<<<, ======= or >>>>>>>)`);
+
 for (const w of warns) console.log("warning: " + w);
 if (errors.length) { console.error(`\nvalidate: ${errors.length} problem(s)`); errors.forEach((e) => console.error("  x " + e)); process.exit(1); }
 console.log(`validate: ok (${Object.keys(tracks).length} tracks, ${WATCH.length} watch, ${RESULTS.length} results, ${STANDINGS.length} standings, ${ENTRIES.length} entries${warns.length ? ", " + warns.length + " warning(s)" : ""})`);

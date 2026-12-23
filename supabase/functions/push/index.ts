@@ -85,12 +85,18 @@ export function trackPlan(text: string, now: number): { plan: any[]; short: stri
   const tz = (/"tz":\s*"([^"]+)"/.exec(text) || [])[1], short = (/"short":\s*"([^"]+)"/.exec(text) || [])[1] || "", block = (/"sessions":\s*(\[[^\]]*\])/.exec(text) || [])[1];
   if (!tz || !block) return null;
   let list: any[]; try { list = JSON.parse(block); } catch (_) { return null; }
-  const plan = list.filter((x) => x && !x.fan && x.d && x.s && typeof x.n === "string").map((x) => {
+  // a 24 hour race listed in two halves split at midnight is one race (same rule as joinHalves in js/app.js)
+  const part = /\s*[\u2014\u2013-]\s*hours? \d.*$/i, sessions: any[] = [];
+  for (const x of list.filter((x) => x && !x.fan && x.d && x.s && typeof x.n === "string")) {
+    const n = x.n.replace(part, ""), prev = n !== x.n && sessions.find((p) => p.half && p.n === n);
+    if (prev) { prev.e = x.e; prev.ed = x.d; } else sessions.push(n !== x.n ? { ...x, n, half: true } : x);
+  }
+  const plan = sessions.map((x) => {
     const s = zoneMs(x.d, x.s, tz), guess = /Qualif|Shootout/i.test(x.n) ? 25 : /Race|8 Hour/i.test(x.n) ? 60 : /Practice|Test/i.test(x.n) ? 50 : 30;
-    let e = x.e ? zoneMs(x.d, x.e, tz) : s + (x.m || guess) * 60000; if (e <= s) e += 86400000;
+    let e = x.e ? zoneMs(x.ed || x.d, x.e, tz) : s + (x.m || guess) * 60000; if (e <= s) e += 86400000;
     const cut = x.n.indexOf(" - "), name = x.n.replace("WeatherTech Championship", "WeatherTech").replace("Michelin Pilot Challenge", "Pilot Challenge").replace("VP Racing SportsCar Challenge", "VP Challenge").replace(" - ", " \u00b7 ");
     const series = cut < 0 ? "" : x.n.slice(cut + 3);
-    return { n: name, r: series, k: /qualif|shootout|superpole|hyperpole/i.test(x.n) ? "qualifying" : /practice/i.test(x.n) ? "practice" : /\brace\b|sprint|feature|hours? of/i.test(x.n) ? "race" : "other", s, e, p: MAIN_SERIES.test(series) ? 0 : 1 };
+    return { n: name, r: series, k: /qualif|shootout|superpole|hyperpole/i.test(x.n) ? "qualifying" : /practice/i.test(x.n) ? "practice" : /\brace\b|sprint|feature|hours? of|rolex/i.test(x.n) ? "race" : "other", s, e, p: MAIN_SERIES.test(series) ? 0 : 1 };
   }).filter((x) => x.e > now - 3 * 3600000 && x.s < now + 36 * 3600000).sort((a, b) => a.s - b.s);
   return { plan, short };
 }

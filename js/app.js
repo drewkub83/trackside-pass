@@ -140,7 +140,18 @@ const SESS_CACHE=new WeakMap();
 function sessionsAllOf(t){ const src=t.sessions||[], hit=SESS_CACHE.get(t); if(hit&&hit.src===src&&hit.n===src.length&&hit.tz===t.tz) return hit.out; const out=sessionsBuild(t); SESS_CACHE.set(t,{src,n:src.length,tz:t.tz,out}); return out; }
 const FAN_CACHE=new WeakMap();
 function sessionsOf(t){ const all=sessionsAllOf(t), hit=FAN_CACHE.get(t); if(hit&&hit.all===all) return hit.out; const out=all.some(x=>x.fan)?all.filter(x=>!x.fan):all; FAN_CACHE.set(t,{all,out}); return out; }
-function sessionsBuild(t){ return (t.sessions||[]).map(s=>{ const start=localToDate(s.d,s.s,t.tz), est=!s.e; return {...s,start,est,end:est?new Date(+start+(s.m||guessMin(s.n))*60000):localToDate(s.d,s.e,t.tz)}; }).sort((a,b)=>a.start-b.start); }
+function sessionsBuild(t){ return joinHalves((t.sessions||[]).map(s=>{ const start=localToDate(s.d,s.s,t.tz), est=!s.e; return {...s,start,est,end:est?new Date(+start+(s.m||guessMin(s.n))*60000):localToDate(s.d,s.e,t.tz)}; }).sort((a,b)=>a.start-b.start)); }
+/* a 24 hour race is listed in two halves split at midnight ("... — hours 1 to 10", "... — hours 11 to 24"): it is one race. `until` is its last day; `key` keeps the listed name, so a star set before still matches.
+   Same rule in trackPlan (supabase/functions/push/index.ts). */
+const HOURS_PART=/\s*[—–-]\s*hours? \d.*$/i;
+function joinHalves(list){ const out=[];
+  list.forEach(s=>{ if(!HOURS_PART.test(s.n)){ out.push(s); return; } const n=s.n.replace(HOURS_PART,""), prev=out.find(r=>r.key&&r.n===n&&Math.abs(s.start-r.end)<=60000);
+    if(prev){ prev.end=s.end; prev.until=s.d; } else out.push({...s,n,key:s.n}); });
+  return out; }
+const onDay=(s,d)=>s.d<=d&&d<=(s.until||s.d);
+const trackDayNow=()=>new Date().toLocaleDateString("en-CA",{timeZone:cur.tz});
+/* a start or end time, with the weekday when the race runs past midnight */
+const spanTime=(s,x)=>(s.until?x.toLocaleDateString("en-US",{timeZone:timesPref()==="mine"?undefined:cur.tz,weekday:"short"})+" ":"")+fmtTime(x,cur.tz);
 /* an event is over after its last session ends (or after its last calendar day when there is no session list), but it stays "the weekend you are at"
    until WEEKEND_GRACE_HOUR the next morning at the track (Monday morning after a Sunday race): the results, your points and the weekend's cards are
    still there when you look back that evening, instead of the app having moved on to the next race */
@@ -178,7 +189,7 @@ function setGoing(t,e,on){ if(on&&typeof uTrack==="function") uTrack("going",t.i
 /* Starred sessions: tap the star on a session to get an alert 10 minutes before it (works anywhere, not just at the track,
    because you picked that session yourself). The star list is on this phone; alerts are the iPhone app's own notifications. */
 const STAR_KEY=K.stars, STAR_ID_BASE=2000, PICK_ID_BASE=3000;   /* notification ids: sessions 1-60, going 1000+, stars 2000-2999, pick reminders 3000-3099 */
-const starKey=(t,s)=>`${t.id}|${s.d}|${s.s}|${s.n}`;
+const starKey=(t,s)=>`${t.id}|${s.d}|${s.s}|${s.key||s.n}`;
 function starList(){ try{ return JSON.parse(localStorage.getItem(STAR_KEY)||"[]"); }catch(e){ return []; } }
 function isStarred(t,s){ return starList().includes(starKey(t,s)); }
 function toggleStar(i){
@@ -193,7 +204,7 @@ async function scheduleStarAlerts(ask){
   const pending=await LN.getPending(), old=pending.notifications.filter(n=>n.id>=STAR_ID_BASE&&n.id<PICK_ID_BASE);
   if(old.length) await LN.cancel({notifications:old.map(n=>({id:n.id}))});
   const now=Date.now(), leadMin=alertLead(), lead=leadMin*60000, out=[];
-  starList().forEach(k=>{ const [tid,d,st,...nm]=k.split("|"), t=TRACKS.find(x=>x.id===tid), n=nm.join("|"), s=t&&sessionsAllOf(t).find(x=>x.d===d&&x.s===st&&x.n===n);
+  starList().forEach(k=>{ const [tid,d,st,...nm]=k.split("|"), t=TRACKS.find(x=>x.id===tid), n=nm.join("|"), s=t&&sessionsAllOf(t).find(x=>x.d===d&&x.s===st&&(x.key||x.n)===n);
     if(s&&s.start.getTime()-lead>now) out.push({t,s}); });
   if(!out.length) return;
   let display=(await LN.checkPermissions()).display; if(display!=="granted"&&ask) display=(await LN.requestPermissions()).display; if(display!=="granted") return;
@@ -482,10 +493,10 @@ function renderSeries(){
     const div=i>0&&x.d.slice(0,4)!==items[i-1].d.slice(0,4)?`<li class="seasonDiv"><span>${x.d.slice(0,4)} season</span></li>`:"";
     if(x.t){ const gi=serRows.push({t:x.t,e:x.e})-1, go=isGoing(x.t,x.e); return div+`<li class="tkli"><button class="tk${go?" on":""}" aria-pressed="${go}" aria-label="${go?"Remove from my races":"I'm going to this race"}" onclick="toggleGoingSeries(${gi})"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg></button><button class="track-row${top}" onclick="openTrack('${x.t.id}','series')"><span class="tile">${miniSvg(x.t)}</span>
       <div><h2>${x.t.short}${isGoing(x.t,x.e)?'<span class="gopill">Going</span>':""}</h2><div class="meta">${x.e.e}</div>${x.e.support&&x.e.support.length?`<div class="meta support"><b>Also racing:</b> ${x.e.support.map(esc).join(" · ")}</div>`:""}</div>
-      <div class="next"><span class="lv">${live?"On now":"Next up"}</span><b>${fmtSpan(x.e)}</b>${x.e.d.slice(0,4)}</div></button></li>`; }
+      <div class="next">${live||i===0?`<span class="lv">${live?"On now":"Next up"}</span>`:""}<b>${fmtSpan(x.e)}</b>${x.e.d.slice(0,4)}</div></button></li>`; }
     return div+`<li><div class="track-row nomap${top}"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
       <div><h2>${x.s.short}</h2><div class="meta">${x.s.e} · ${x.s.kind}</div></div>
-      <div class="next"><span class="lv">${live?"On now":"Next up"}</span><b>${fmtSpan(x.s)}</b>Map coming soon</div></div></li>`; }).join("");
+      <div class="next">${live||i===0?`<span class="lv">${live?"On now":"Next up"}</span>`:""}<b>${fmtSpan(x.s)}</b>Map coming soon</div></div></li>`; }).join("");
   if(c.showAll) html+=TRACKS.filter(t=>!order.some(o=>o.t===t)).map(t=>
     `<li><button class="track-row" onclick="openTrack('${t.id}','series')"><span class="tile">${miniSvg(t)}</span>
       <div><h2>${t.short}</h2><div class="meta">Next ${c.name} race not announced yet</div></div>
@@ -1206,7 +1217,7 @@ function renderNow(){
   const pill=document.getElementById("nowPill"); const ss=racingOnly(sessionsResolved()), cu=nextAny(); if(!ss.length||!cu||cu.t.id!==cur.id){ pill.hidden=true; return; }
   const now=new Date(); const live=currentSession(ss,now); const next=ss.find(s=>s.start>now);
   pill.hidden=false; pill.classList.toggle("live",!!live);
-  if(live){ document.getElementById("nowTag").textContent="ON TRACK"; document.getElementById("nowTxt").textContent=`${shortName(live.n)}${live.est?"":" · ends "+fmtTime(live.end,cur.tz)}`; }
+  if(live){ document.getElementById("nowTag").textContent="ON TRACK"; document.getElementById("nowTxt").textContent=`${shortName(live.n)}${live.est?"":" · ends "+spanTime(live,live.end)}`; }
   else if(next){ pill.classList.remove("live"); const soon=next.start-now<36e5; document.getElementById("nowTag").textContent="NEXT"; document.getElementById("nowTxt").textContent=`${shortName(next.n)} · ${soon?relTime(next.start-now):fmtWhen(next.start,cur.tz)}`; }
   else { document.getElementById("nowTag").textContent="DONE"; document.getElementById("nowTxt").textContent=`${cur.eventName||"Event"} weekend is over`; }
 }
@@ -1810,12 +1821,14 @@ function hubSessionCard(c){
   const {ss,now,live,next,chev}=c;
   const sessCard=(tag,name,sub,isLive,tint)=>`<div class="hubCard hubTap${isLive?" liveNow":""}${tint||""}" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>${tag}</h4><div class="hubSessionName">${esc(name)}</div><div class="hubSessionSub">${sub}</div></div>${chev}</div></div>`;
   let sessionHtml;
+  /* a grid walk, autograph session or other fan event that is open right now */
+  const fanSub=sessionsResolved().filter(x=>x.fan&&x.start<=now&&now<x.end).map(x=>`<div class="hubFanNow">Open now: ${esc(x.n)}${x.est?"":", until "+fmtTime(x.end,cur.tz)}</div>`).join("");
   /* every session on track right now (a common-round weekend can have two or three at once) */
   const liveAll=ss.filter(x=>x.start<=now&&now<x.end&&x.end-now>10*60000);
   if(live) sessionHtml=liveAll.length>1
-    ? sessCard("On track now",liveAll.length+" sessions",liveAll.map(x=>esc(shortName(x.n))+" · "+(x.est?"in progress":"ends "+fmtTime(x.end,cur.tz))).join("<br>"),true)
-    : sessCard("On track now",shortName(live.n),live.est?"In progress":"Ends "+fmtTime(live.end,cur.tz),true);
-  else if(next){ const soon=next.start-now<36e5; sessionHtml=sessCard("Next on track",shortName(next.n),soon?relTime(next.start-now):fmtWhen(next.start,cur.tz),false,sessTint(next.n)); }
+    ? sessCard("On track now",liveAll.length+" sessions",liveAll.map(x=>esc(shortName(x.n))+" · "+(x.est?"in progress":"ends "+spanTime(x,x.end))).join("<br>")+fanSub,true)
+    : sessCard("On track now",shortName(live.n),(live.est?"In progress":"Ends "+spanTime(live,live.end))+fanSub,true);
+  else if(next){ const soon=next.start-now<36e5; sessionHtml=sessCard("Next on track",shortName(next.n),(soon?relTime(next.start-now):fmtWhen(next.start,cur.tz))+fanSub,false,sessTint(next.n)); }
   else {
     /* nothing left to show a countdown for: say when the next event is (the hub is the landing page, so this is
        what an off-season visit sees), or "no more sessions today" in the middle of an event weekend */
@@ -1834,19 +1847,19 @@ function hubSessionCard(c){
   return sessionHtml;
 }
 function hubTodayStrip(c){
-  const {ss,now}=c;
-  /* today at a glance: every session today as a small strip, so overlapping series (a common-round weekend
+  const {now}=c;
+  /* today at a glance: every session and fan event today as a small strip, so overlapping series (a common-round weekend
      like Barber or Road Atlanta) are visible without opening the schedule. Tapping it opens the schedule,
      same as the session card above. */
   const trackDay=(()=>{ try{ return new Date(now).toLocaleDateString("en-CA",{timeZone:cur.tz}); }catch(e){ return localToday(); } })();   /* "today" at the track, not on the phone: an ocean away they can be different days */
-  const today=ss.filter(s=>s.d===trackDay);
+  const today=sessionsResolved().filter(s=>onDay(s,trackDay)), fanN=today.filter(s=>s.fan).length, sesN=today.length-fanN, cnt=(n,w)=>n?`${n} ${w}${n>1?"s":""}`:"";
   let stripHtml="";
   if(today.length){
     const doneCount=today.filter(s=>s.end<=now).length;
     const chips=today.map(s=>{ const isLive=s.start<=now&&now<s.end, past=s.end<=now;
-      const kcls=sessTint(s.n);
-      return `<div class="hubChip${kcls}${isLive?" live":past?" past":""}"><b>${fmtTime(s.start,cur.tz)}</b><span>${esc(shortName(s.n))}</span></div>`; }).join("");
-    stripHtml=`<div class="hubCard"><div class="hubTap" role="button" onclick="showNowSession()"><h4>Today</h4><div class="hubStripSub">${today.length} session${today.length>1?"s":""} today${doneCount?` · ${doneCount} done`:""}</div></div><div class="hubStrip" onclick="showNowSession()">${chips}</div></div>`;
+      const kcls=s.fan?" k-f":sessTint(s.n);
+      return `<div class="hubChip${kcls}${isLive?" live":past?" past":""}"><b>${s.d===trackDay?fmtTime(s.start,cur.tz):spanTime(s,s.start)}</b><span>${esc(shortName(s.n))}</span></div>`; }).join("");
+    stripHtml=`<div class="hubCard"><div class="hubTap" role="button" onclick="showNowSession()"><h4>Today</h4><div class="hubStripSub">${[cnt(sesN,"session"),cnt(fanN,"fan event")].filter(Boolean).join(", ")}${doneCount?`, ${doneCount} done`:""}</div></div><div class="hubStrip" onclick="showNowSession()">${chips}</div></div>`;
   }
   return stripHtml;
 }
@@ -1994,7 +2007,7 @@ function hubResultsCard(c){
   const weekendOn=s=>{ const ev=(cur.events||[]).find(e=>s.d>=e.d&&s.d<=eventEnd(e)); return !!ev&&!eventDone(cur,ev); };
   const doneAll=sessionsOf(cur).filter(s=>kindOf(s.n)==="race"&&((s.end<=now&&(now-s.end<=6*3600000||weekendOn(s)))||onNow(s))).sort((a,b)=>b.end-a.end);
   const seenSr={}, doneRaces=doneAll.filter(s=>{ const r=seriesFor(s.n); if(!r||seenSr[r.id]) return false; seenSr[r.id]=1; return true; });
-  let waitingRes=false; fullRes=[];
+  let waitingRes=false; const waits=[]; fullRes=[];
   resultsHtml=doneRaces.map(jr=>{
     const sr=seriesFor(jr.n);
     const evt=(cur.events||[]).find(e=>jr.d>=e.d&&jr.d<=eventEnd(e));
@@ -2011,12 +2024,14 @@ function hubResultsCard(c){
     if(!res&&sr.sess){ sessWant[sr.sess+"|"+jr.d]={sr,date:jr.d,name:jr.n,track:cur.id}; const f=sessGet(sr,jr.d); if(f&&f.result) return sessUnofficialCard(sr,jr.d,f,c.chev); }
     /* until the result is in: the official timing page shows the final classification at once */
     const tl=sr.timing?{url:sr.timing}:TIMING_LINKS.find(x=>x.match.test(jr.n));
-    const wait=sr.noWatch&&!sr.autoResults?"The race just ended. Official results for this series are not added to the app; see the series' own pages.":sr.autoResults?"The race just ended. The official result usually shows here within the hour.":"The race just ended. The official result is added here from the race report, usually within an hour or two.";
-    const waitHtml=`<div class="hubSessionSub">${wait}</div>${tl?`<button class="btn quiet" style="margin-top:10px" onclick="openLiveTiming('${tl.url}')">Final order on the live timing &rsaquo;</button>`:""}`;
     if(res){ const idx=fullRes.push(res)-1, more=res.groups.some(g=>(g.order&&g.order.length>5)||(g.podium&&g.podium.length>2));
       return `<div class="hubCard${more?" hubTap":""}"${more?` role="button" tabindex="0" onclick="openFullRes(${idx})" onkeydown="if(event.key==='Enter')openFullRes(${idx})"`:""}><h4>How it finished</h4><div class="hubSeries">${seriesMark(sr.id,24)}${esc(sr.name)}</div>${res.groups.map(g=>resultGroupHtml(g,5)).join("")}${more?`<div class="fullResLink">Full results &rsaquo;</div>`:""}</div>`+hubHeadlinesCard(res)+hubVideoCard(sr,jr.d); }
-    return `<div class="hubCard"><h4>How it finished</h4><div class="hubSeries">${seriesMark(sr.id,24)}${esc(sr.name)}</div>${waitHtml}</div>`;
+    /* no result yet: one line in a shared card. A series whose results are never added (noWatch) only gets its timing link, for 6 hours */
+    const never=sr.noWatch&&!sr.autoResults, late=now-jr.end>6*3600000; if(never&&(late||!tl)) return "";
+    waits.push(`<div class="hubWaitRow"><div>${esc(sr.name)}<small>${never?"Results are not added here":late?"Not published yet":sr.autoResults?"Usually here within the hour":"Usually here within two hours"}</small></div>${tl?`<button onclick="openLiveTiming('${tl.url}')">Timing &rsaquo;</button>`:""}</div>`);
+    return "";
   }).join("");
+  if(waits.length) resultsHtml+=`<div class="hubCard"><h4>Finished, results to come</h4>${waits.join("")}</div>`;
   if(waitingRes) refreshResults();
   return resultsHtml;
 }
@@ -2270,13 +2285,13 @@ function renderSchedule(){
     return;
   }
   sec.hidden=false; document.getElementById("schedTitle").textContent=names||cur.eventName||"This weekend"; const now=new Date();
-  const days=[...new Set(ss.map(s=>s.d))];
+  const days=[...new Set(ss.flatMap(s=>s.until?[s.d,s.until]:[s.d]))].sort();
   if(!days.includes(schedDay)){ const t=now.toLocaleDateString("en-CA",{timeZone:cur.tz}); schedDay=days.includes(t)?t:(days.find(d=>d>=t)||days[0]); }
   document.getElementById("schedDays").innerHTML=days.map(d=>{ const [y,m,dd]=d.split("-").map(Number), wd=new Date(Date.UTC(y,m-1,dd,12)).toLocaleDateString("en-US",{timeZone:"UTC",weekday:"short"});
-    const live=ss.some(s=>s.d===d&&s.start<=now&&now<s.end); return `<button class="day${d===schedDay?" on":""}${live?" live":""}" onclick="pickDay('${d}')"><small>${wd}</small><b>${dd}</b></button>`; }).join("");
-  document.getElementById("schedList").innerHTML=ss.map((s,i)=>({s,i})).filter(x=>x.s.d===schedDay).map(({s,i})=>{ const live=s.start<=now&&now<s.end, past=s.end<=now, sr=seriesFor(s.n);
+    const live=ss.some(s=>onDay(s,d)&&s.start<=now&&now<s.end); return `<button class="day${d===schedDay?" on":""}${live?" live":""}" onclick="pickDay('${d}')"><small>${wd}</small><b>${dd}</b></button>`; }).join("");
+  document.getElementById("schedList").innerHTML=ss.map((s,i)=>({s,i})).filter(x=>onDay(x.s,schedDay)).map(({s,i})=>{ const live=s.start<=now&&now<s.end, past=s.end<=now, sr=seriesFor(s.n);
     const cl=sr?carsFor(sr,s.n):[], chips=(cl.length>1||(sr&&cl.length&&cl.length<sr.cars.length))?`<span class="chips">${cl.map(chipHtml).join("")}</span>`:"";
-    const inner=`<div class="st">${fmtTime(s.start,cur.tz)}${s.est?"":`<small>to ${fmtTime(s.end,cur.tz)}</small>`}</div><div class="sn">${s.n}${s.fan?"<em class=\"fanTag\">At the track</em>":""}${live?"<em>On track now</em>":(!past&&s.start-now<36e5?`<em>${relTime(s.start-now)}</em>`:"")}${chips}</div>${sr?`<span class="ib" aria-hidden="true">i</span>`:""}`;
+    const inner=`<div class="st">${spanTime(s,s.start)}${s.est?"":`<small>to ${spanTime(s,s.end)}</small>`}</div><div class="sn">${s.n}${s.fan?"<em class=\"fanTag\">At the track</em>":""}${live?"<em>On track now</em>":(!past&&s.start-now<36e5?`<em>${relTime(s.start-now)}</em>`:"")}${chips}</div>${sr?`<span class="ib" aria-hidden="true">i</span>`:""}`;
     const on=isStarred(cur,s), star=past||live?"":`<button class="sstar${on?" on":""}" aria-pressed="${on}" aria-label="${on?"Remove from my sessions":"Alert me before this session"}" onclick="event.stopPropagation();toggleStar(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>`;
     const kcls=s.fan?" k-f":sessTint(s.n);
     return sr?`<div class="sess tap${kcls} ${live?"live":past?"past":""}" role="button" tabindex="0" onclick="showInfo(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showInfo(${i})}" aria-label="About ${esc(s.n)}">${inner}${star}</div>`:`<div class="sess${kcls} ${live?"live":past?"past":""}">${inner}${star}</div>`; }).join("");
@@ -2386,7 +2401,7 @@ function pickDay(d){ schedDay=d; renderSchedule(); }
 /* the top "On Track / Next" pill: open the events tab on the right day with the current (or next) session in the middle of the screen */
 function showNowSession(){
   const now=new Date(), ss=sessionsResolved(), tgt=ss.find(s=>s.start<=now&&now<s.end)||ss.find(s=>s.start>now);
-  if(tgt) schedDay=tgt.d;
+  if(tgt) schedDay=onDay(tgt,trackDayNow())?trackDayNow():tgt.d;
   document.querySelector(".tabs button[data-p=pEvents]").click(); renderSchedule();
   requestAnimationFrame(()=>{ const l=document.getElementById("schedList"), el=l&&(l.querySelector(".sess.live")||l.querySelector(".sess:not(.past)")); if(el) el.scrollIntoView({block:"center"}); });
 }

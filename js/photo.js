@@ -50,7 +50,7 @@ function photoDays(){
   return out.length?out:[today];
 }
 /* the day the tab opens on: today during the weekend, otherwise the first day with something on track (a weekend can open with a day of nothing) */
-function photoStartDay(days){ const today=trackToday(cur); if(days[0]===today) return today; const ss=sessionsOf(cur); return days.find(d=>ss.some(s=>s.d===d))||days[0]; }
+function photoStartDay(days){ const today=trackToday(cur); if(days[0]===today) return today; const ss=sessionsOf(cur); return days.find(d=>ss.some(s=>onDay(s,d)))||days[0]; }
 const photoDayName=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 /* metres to the nearest bit of track, and the compass bearing you would look in to see it */
 function photoSpot(p){
@@ -163,7 +163,7 @@ function renderPhoto(){
   const today=trackToday(cur), L=photoLight(photoDay), at=ms=>ms?fmtTime(new Date(ms),cur.tz):"–", span=(a,b)=>a&&b?`${at(a)} – ${at(b)}`:"–";
   const [lat,lon]=photoGeo();
   /* what is on track while the light is good or gone */
-  const ss=sessionsOf(cur).filter(s=>s.d===photoDay), lit=[];
+  const ss=sessionsOf(cur).filter(s=>onDay(s,photoDay)), lit=[];
   ss.forEach(s=>{ let gold=false, dark=false; for(let t=+s.start;t<+s.end;t+=600000){ const el=sunPos(t,lat,lon).el; if(el<-4) dark=true; else if(el<6) gold=true; }
     if(gold||dark) lit.push(`<div class="phRow"><b>${fmtTime(s.start,cur.tz)}</b><span>${esc(s.n)}</span><i>${[gold?"Golden light":"",dark?"After dark":""].filter(Boolean).join(" · ")}</i></div>`); });
   /* Dec 19 2026: mark the light that has a session in it */
@@ -188,10 +188,7 @@ function renderPhoto(){
 /* ---- Moments (Dec 15 2026): race starts, finishes and fireworks or parades from the timetable, each with its own nudge. A place is shown only when the timetable entry names one (`at`: a badge id on the track), never guessed. ---- */
 const photoDayOf=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:cur.tz});
 function photoMoments(){
-  const all=sessionsAllOf(cur), out=[], races=[];
-  all.filter(s=>!s.fan&&!/practi|qualif|warm|test|shakedown|shootout|session|orientation|walk/i.test(s.n)).forEach(s=>{
-    const base=s.n.replace(/\s*[—–-]\s*hours? .*$/i,""), prev=races.find(r=>r.n===base&&Math.abs(s.start-r.end)<=60000);   /* a 24 hour race split at midnight is one race */
-    if(prev){ prev.end=s.end; prev.est=s.est; } else races.push({n:base,start:s.start,end:s.end,est:s.est}); });
+  const all=sessionsAllOf(cur), out=[], races=all.filter(s=>!s.fan&&!/practi|qualif|warm|test|shakedown|shootout|session|orientation|walk/i.test(s.n));
   races.forEach(r=>{ out.push({ms:+r.start,type:"start",label:"Race start",n:r.n}); out.push({ms:+r.end,type:"finish",label:"Finish",n:r.n,about:true}); });
   all.filter(s=>s.fan&&/firework|parade|grid walk/i.test(s.n)).forEach(s=>out.push({ms:+s.start,type:"fan",label:/firework/i.test(s.n)?"Fireworks":/parade/i.test(s.n)?"Parade":"Grid walk",n:s.n,at:s.at}));
   return out.filter(m=>photoDayOf(m.ms)===photoDay).sort((a,b)=>a.ms-b.ms);

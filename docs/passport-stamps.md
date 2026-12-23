@@ -11,7 +11,7 @@
 **Classic's stamps (chosen by the owner, Dec 23 2026)**
 - `sealSvg` in `js/passport.js`: his drawings on round discs in the matched series colours. It lifts the drawing out of `stampSvg`, so a new badge needs no second drawing. Check it on the Passport: if the drawing is cropped add it to `SEAL_ZOOM`, if it vanishes into the disc give it another family in `SEAL_FAM`.
 - A track is its outline on the colour of the series seen there last, one thin ring per visit, three at most. Badge discs stay light at night: his drawings have dark outlines.
-- Unearned: the drawing on a plain pale disc with "4 of 6" below. The other three styles and all share cards keep the inked stamps.
+- Unearned: the drawing on a plain pale disc with "4 of 6" below. The other three styles keep the inked stamps; share cards draw the coloured ones (`cardSeal`, `js/cards.js`).
 
 **Rules he set**
 - Prefer earning by one visit. Unearned stamps show progress. Seven progress dots at most.

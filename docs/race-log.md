@@ -2,10 +2,12 @@
 
 # Rules
 - Photos, clips and notes stay on the phone (IndexedDB `paddock-racelog`, key `K.raceLog`). Never upload them.
-- "I was there" needs proof: a passport stamp, or walking at the track (`real` in `rlEntries`). A race added by hand is "Added later": no I WAS THERE stamp, no stamp discs, not in the season cards.
+- "I was there" needs proof: a passport stamp, or walking at the track (`real` in `rlEntries`). A race added by hand is "Added later": no "I was there" stamp, no badges, not in the season cards.
 - A photo or video proves attendance only when its own location and date match the track and the weekend (`passportPhotoProof`), in the iPhone app only. If it does not match, keep the photo and say why it did not count.
 - Friends only for tags; a decline is never shown to the sender.
-- Story-size cards keep text out of Instagram's top and bottom 250 px. Fonts and colours follow the chosen style.
+- Story-size cards keep text out of Instagram's top and bottom 250 px. All cards are drawn in `js/cards.js` in Classic's look and follow the day or night setting: `cardRecap` (weekend recap), `cardRace` (a race with your photo; no photo = the see-through picture laid over a clip), `cardSeason` (one season card; `over` = the same for a clip). Colours and outlines come from `js/hometile.js`, stamps from `js/passport.js`. No inked stamps, no world map, no bars: "I was there" is the track's own Passport stamp, "Where I went" draws every track, the points stand on a podium.
+- Season cards take the colours of the series you saw that year, one after another; a card over a clip is always the night look with a veil.
+- History below that names `recapCardBlob`, `recapPalette`, `rlOverlay`, `rlSeasonCardBlob`, `rlCard...`, `rlSoft` or `rlDisc` describes the old drawings, replaced on Dec 23 2026.
 - The native video plugins have the same JavaScript API on iPhone and Android; any native failure falls back to the web recorder, so there is always a video.
 - `VideoCardExport.swift` has no UIKit in it: test it on the Mac with `swiftc` before building the app.
 - The season cards show from Dec 24 to Jan 10. The Preview button is for developer mode only.

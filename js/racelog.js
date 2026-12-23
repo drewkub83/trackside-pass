@@ -75,10 +75,7 @@ async function rlShare(){
   try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:r.e.e}); return; } }catch(x){ if(x&&x.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="trackside-pass-race.png"; document.body.appendChild(a); a.click(); a.remove(); toast("Card saved");
 }
-/* the card: the photo full-bleed (a little above centre), a gradient at the top and a longer one at the bottom for the text, the stamp at the top right */
-/* the card's overlay (gradients, stamp and all the text) on a transparent canvas: the photo or each video frame is drawn under it. Story size (tall) keeps the text out of Instagram's top and bottom 250 px. */
-
-/* stamps and badges earned at this weekend: the track stamp (tier by how many weekends there so far) and every badge unlocked between the first day and the day after the last, drawn from the Passport's own SVG on a paper disc */
+/* stamps and badges earned at this weekend: the track stamp (tier by how many weekends there so far) and every badge unlocked between the first day and the day after the last */
 function rlEarned(r){
   if(typeof ppLoad!=="function"||typeof stampSvg!=="function") return [];
   const p=ppLoad(), out=[]; if(!r.real) return out;
@@ -91,62 +88,8 @@ function rlEarned(r){
   PP_GLOBAL.filter(got).sort((a,b)=>(order[a.tier]??5)-(order[b.tier]??5)).forEach(d=>out.push({d,at:stamp||p.unlocked[d.id]||undefined}));
   return out;
 }
-async function rlStampImages(list){
-  /* the stamps are HTML-parsed inline SVG (some repeat an attribute, which a standalone SVG image refuses): parse as HTML and serialise as XML */
-  const mk=()=>list.map(x=>{ const d=document.createElement("div"); d.innerHTML=stampSvg(x.d,{date:x.at}); const el=d.querySelector("svg"); if(!el) return ""; el.setAttribute("xmlns","http://www.w3.org/2000/svg"); el.setAttribute("width","300"); el.setAttribute("height","300"); return new XMLSerializer().serializeToString(el); });
-  /* the big pieces of art load on first use: ask once, then wait until the stamps stop changing (a slow phone needs seconds, not half a second) */
-  let sig=mk().map(x=>x.length).join(","); for(let i=0;i<10;i++){ await new Promise(r=>setTimeout(r,400)); const n=mk().map(x=>x.length).join(","); if(n===sig&&i>=1) break; sig=n; }
-  return await Promise.all(mk().map(svg=>new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); })));
-}
-/* how the earned stamps sit on the photo: paper = the disc behind (0 for none), shadow, ring = a pale rim, ink = the stamp's own opacity, blend = how the ink mixes with what is under it */
-let rlStampLook={paper:.95,shadow:.5,ring:.65,ink:1,blend:"source-over"};      /* solid paper again (Nov 27 2026: frosted .28/.3 was hard to see); tried: frosted (.28, shadow .3), soft paper (.55, no shadow, ring .5) and ink on photo (paper .18, multiply)  */
+async function rlCardBlob(r,photo,H){ return await rlBlob(await cardRace(r,await rlBmp(photo),H||rlShape())); }   /* drawn in js/cards.js */
 function rlShape(){ return LSget(K.rlShape,"feed")==="story"?1920:1350; }
-async function rlOverlay(r,W,H){
-  try{ await document.fonts.ready; }catch(x){}
-  const story=H>1500, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g); g.textBaseline="alphabetic";
-  const earnedAll=rlEarned(r).slice(0,12), imgsAll=earnedAll.length?await rlStampImages(earnedAll):[], stamps=imgsAll.filter(Boolean), ns=stamps.length;
-  /* the stamps sit in one tidy row along the bottom (above Instagram's bottom 250 px at Story size); the text moves up to make room */
-  const ssize=ns?Math.min(150,Math.floor((W-140)/ns)):0, sBottom=story?H-270:H-36, sTop=sBottom-ssize;
-  let textMaxX=70, firstTextY=H; { const ft=g.fillText.bind(g); g.fillText=(t,x,yy,mw)=>{ if(x>=60&&x<=200){ textMaxX=Math.max(textMaxX,x+g.measureText(String(t)).width+(x>70?30:0)); firstTextY=Math.min(firstTextY,yy); } return ft(t,x,yy,mw); }; }
-  let gr=g.createLinearGradient(0,0,0,H*.22); gr.addColorStop(0,"rgba(10,10,12,.55)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,0,W,H*.22);
-  const gt=(story?.5:.38)-(ns?.09:0); gr=g.createLinearGradient(0,H,0,H*gt); gr.addColorStop(0,"rgba(10,10,12,.93)"); gr.addColorStop(.55,"rgba(10,10,12,.78)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,H*gt,W,H*(1-gt));
-  const acc="#F6A04D", light="#FFFFFF", fit=(t,wd)=>{ t=String(t); if(g.measureText(t).width<=wd) return t; while(g.measureText(t+"…").width>wd&&t.length>4) t=t.slice(0,-1); return t.trim()+"…"; };
-  const sun=sunOf(eventEnd(r.e)), it=recapItems(sun,null).find(i=>i.t.id===r.t.id), log=rlLoad()[r.key]||{};
-  if(r.real){ g.save(); g.translate(W-165,story?340:165); g.rotate(-8*Math.PI/180); g.fillStyle="rgba(10,10,12,.38)"; g.beginPath(); g.arc(0,0,98,0,7); g.fill(); g.strokeStyle=acc; g.lineWidth=8; g.stroke();
-    g.fillStyle=acc; g.textAlign="center"; g.font=`800 33px ${P.fontD}`; g.fillText("I WAS",0,-10); g.fillText("THERE",0,28); g.font=`700 21px ${P.fontB}`; g.fillText(String(r.e.d).slice(0,4),0,62); g.restore(); g.textAlign="left"; }
-  let y=ns?sTop-44:H-(story?270:70); g.fillStyle="rgba(255,255,255,.72)"; g.font=`600 26px ${P.fontB}`; g.fillText("TRACKSIDE PASS  ·  TRACKSIDEPASS.COM",70,y); y-=56;
-  if(log.note){ g.fillStyle="rgba(255,255,255,.9)"; g.font=`italic 400 32px ${P.fontB}`; const words=log.note.split(/\s+/); let line="", lines=[]; words.forEach(wd=>{ const t=line?line+" "+wd:wd; if(g.measureText(t).width>W-160){ lines.push(line); line=wd; } else line=t; }); if(line) lines.push(line);
-    const cut=lines.length>2; lines=lines.slice(0,2); if(cut) lines[1]=fit(lines[1]+"…",W-160); lines[0]="“"+lines[0]; lines[lines.length-1]+="”";
-    for(let i=lines.length-1;i>=0;i--){ g.fillText(lines[i],70,y); y-=44; } y-=10; }
-  if(it){ const games=recapGames(r.t,r.e,it.r.s), pts=games.reduce((n,x)=>n+x.sc.pts,0), mx=games.reduce((n,x)=>n+x.sc.max,0);
-    if(games.length){ g.fillStyle=acc; g.font=`600 36px ${P.fontD}`; g.fillText(`My picks: ${pts} of ${mx} points`,70,y); y-=62; }
-    const clean=l=>String(l).replace(/^Winner:\s*/,"").replace(/^\d+\.\s*/,"").replace(/\s*[—-]\s*.*$/,"").replace(/\s*\([^)]*\)\s*$/,"");
-    const top=recapTop(it.r.groups[0],3).map((l,i)=>(i+1)+". "+clean(l)); g.font=`600 28px ${P.fontB}`; const rows=[[]]; let rw=0; const items=top.map(t=>{ const tx=fit(t,W-190), wd=g.measureText(tx).width+52; return {tx,wd}; });
-    items.forEach(o=>{ if(rw+o.wd>W-140&&rows[rows.length-1].length){ rows.push([]); rw=0; } rows[rows.length-1].push(o); rw+=o.wd+16; });
-    for(let ri=rows.length-1;ri>=0;ri--){ let x=70; rows[ri].forEach(o=>{ g.strokeStyle="rgba(255,255,255,.7)"; g.lineWidth=3; g.beginPath(); g.roundRect(x,y-38,o.wd,54,27); g.stroke(); g.fillStyle=light; g.fillText(o.tx,x+26,y); x+=o.wd+16; }); y-=70; } y-=26; }
-  if((log.with||[]).length){ g.fillStyle="rgba(255,255,255,.85)"; g.font=`500 30px ${P.fontB}`; g.fillText(fit("With "+log.with.map(x=>x.n).join(", "),W-140),70,y); y-=48; }
-  g.fillStyle=light; g.font=`500 36px ${P.fontB}`; g.fillText(fit(`${r.t.short} · ${fmtRange(r.e)}`,W-140),70,y); y-=64;
-  { const words=String(r.e.e).toUpperCase().split(" "); let fs=118, l1=words.join(" "), l2="";
-    g.font=`800 ${fs}px ${P.fontD}`;
-    if(g.measureText(l1).width>W-140){ let best=null; for(let i=1;i<words.length;i++){ const a=words.slice(0,i).join(" "), b2=words.slice(i).join(" "), m=Math.max(g.measureText(a).width,g.measureText(b2).width); if(!best||m<best.m) best={a,b:b2,m}; } if(best){ l1=best.a; l2=best.b; } }
-    while((g.measureText(l1).width>W-140||g.measureText(l2).width>W-140)&&fs>56){ fs-=6; g.font=`800 ${fs}px ${P.fontD}`; }
-    g.fillStyle=light; if(l2){ g.fillText(l2,70,y); y-=fs*1.02; } g.fillText(l1,70,y); y-=fs+26; }
-  g.fillStyle=acc; g.font=`700 28px ${P.fontB}`; g.fillText(r.was?"MY RACE WEEKEND":"RACE WEEKEND",70,y);
-  /* every stamp earned that weekend, in one row along the bottom (up to 12, shrunk to fit), left-aligned with the text */
-  if(ns){ const L=rlStampLook, gap=ns>1?Math.min(16,(W-140-ns*ssize)/(ns-1)):0;
-    stamps.forEach((im,i)=>{ const cx=70+ssize/2+i*(ssize+gap), cy=sBottom-ssize/2; g.save(); g.translate(cx,cy);
-      if(L.paper>0){ if(L.shadow){ g.shadowColor=`rgba(0,0,0,${L.shadow})`; g.shadowBlur=14; g.shadowOffsetY=3; } g.fillStyle=`rgba(243,237,224,${L.paper})`; g.beginPath(); g.arc(0,0,ssize/2,0,7); g.fill(); g.shadowColor="transparent";
-        if(L.ring){ g.strokeStyle=`rgba(243,237,224,${L.ring})`; g.lineWidth=3; g.stroke(); } }
-      g.globalAlpha=L.ink; g.globalCompositeOperation=L.blend||"source-over"; g.drawImage(im,-ssize/2+ssize*.05,-ssize/2+ssize*.05,ssize*.9,ssize*.9); g.restore(); }); }
-  return cv;
-}
-async function rlCardBlob(r,photo,H){
-  H=H||rlShape(); const W=1080, ov=await rlOverlay(r,W,H), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
-  let bmp; try{ bmp=await createImageBitmap(photo); }catch(e){ bmp=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(photo); }); }
-  const bw=bmp.width||bmp.naturalWidth, bh=bmp.height||bmp.naturalHeight, sc=Math.max(W/bw,H/bh), w=bw*sc, h=bh*sc; const ps=(rlLoad()[r.key]||{}).pos||{}, px=typeof ps.x==="number"?ps.x:.5, py=typeof ps.y==="number"?ps.y:.38; g.drawImage(bmp,(W-w)*px,(H-h)*py,w,h); g.drawImage(ov,0,0);
-  return await new Promise(ok=>cv.toBlob(ok,"image/png"));
-}
-
 /* "Add a race I went to": every weekend in the app that has started, newest first, with a search box; picking one puts it in the log as one you were at */
 function rlPicker(q){
   q=(q||"").trim().toLowerCase(); const today=localToday(), have=new Set(rlEntries().map(x=>x.key)), all=[];
@@ -204,7 +147,7 @@ async function rlMakeVideo(){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ say("This phone cannot make a video card yet. The photo card still works."); return; }
   const mime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
   if(!mime){ say("This phone cannot record video here. The photo card still works."); return; }
-  say("Getting ready…"); const W=1080, H=1920, ov=await rlOverlay(r,W,H), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
+  say("Getting ready…"); const W=1080, H=1920, ov=await cardRace(r,null,H), cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
   const v=document.createElement("video"); v.playsInline=true; v.setAttribute("playsinline",""); v.preload="auto"; v.src=URL.createObjectURL(vb);
   try{ await new Promise((ok,no)=>{ v.onloadeddata=ok; v.onerror=()=>no(new Error("video")); setTimeout(()=>no(new Error("timeout")),15000); }); }catch(e){ say("This phone could not read that clip."); return; }
   const len=+LSget(K.rlLen,"6")||6, dur=Math.min(len,isFinite(v.duration)?v.duration:len), stream=cv.captureStream(30); let ac=null;
@@ -277,7 +220,7 @@ function rlSetLen(n){ LSset(K.rlLen,String(n)); const el=document.getElementById
 let rlNativeOut=null, rlNativeErr="";
 async function rlMakeNative(r,vid,P,say){
   const len=+LSget(K.rlLen,"6")||6, t0=Date.now(); say("Getting ready…");
-  let b64; try{ const ov=await rlOverlay(r,1080,1920); b64=await new Promise(ok=>ov.toBlob(b=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.readAsDataURL(b); },"image/png")); }catch(e){ say("Could not draw the card."); return; }
+  let b64; try{ const ov=await cardRace(r,null,1920); b64=await new Promise(ok=>ov.toBlob(b=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.readAsDataURL(b); },"image/png")); }catch(e){ say("Could not draw the card."); return; }
   let h=null; try{ h=await P.addListener("progress",e=>say(`Making your video card… ${Math.round(Math.min(1,e.p||0)*100)}%`)); }catch(e){}
   try{ const res=await P.makeVideoCard({id:vid.id,overlay:b64,seconds:len,width:1080,height:1920}); rlNativeOut=res.path;
     const prog=document.getElementById("rlProg"); if(prog){ prog.hidden=false; prog.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=prog.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); } }
@@ -335,137 +278,14 @@ function rlSeasonData(Y){
   /* the fun facts for the "year in numbers" card */
   const count=(arr)=>{ const m=new Map(); arr.filter(Boolean).forEach(k=>m.set(k,(m.get(k)||0)+1)); let best=null; m.forEach((n,k)=>{ if(!best||n>best.n) best={k,n}; }); return best; };
   const fav=count(rows.map(r=>{ const c=champsAt(r.t,r.e)[0]||CHAMPS.find(x=>!x.optIn&&inChamp(x,r.e)); return c?c.name:null; })), top=count(rows.map(r=>r.t.short)), mon=count(rows.map(r=>new Date(r.e.d+"T12:00:00").toLocaleString("en-US",{month:"long"})));
-  return {Y,rows,tracks,gs,walk:typeof walkYear==="function"?walkYear(Y):null,stampsAll,badgesAll,earned:[...stampsAll.slice(0,6),...badgesAll].slice(0,12),facts:{days,logged,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
+  return {Y,rows,tracks,gs,walk:typeof walkYear==="function"?walkYear(Y):null,stampsAll,badgesAll,facts:{days,logged,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
 }
-async function rlSeasonCardBlob(D,photo,pos,H,overlay){
-  try{ await document.fonts.ready; }catch(x){}
-  H=H||rlShape(); const W=1080, story=H>1500, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), acc="#F6A04D"; g.textBaseline="alphabetic";
-  if(!overlay){ g.fillStyle="#15161a"; g.fillRect(0,0,W,H); }
-  if(photo&&!overlay){ let bmp; try{ bmp=await createImageBitmap(photo); }catch(e){ bmp=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(photo); }); }
-    const bw=bmp.width||bmp.naturalWidth, bh=bmp.height||bmp.naturalHeight, sc=Math.max(W/bw,H/bh), w=bw*sc, h=bh*sc, ps=pos||{}, px=typeof ps.x==="number"?ps.x:.5, py=typeof ps.y==="number"?ps.y:.38; g.drawImage(bmp,(W-w)*px,(H-h)*py,w,h); }
-  const imgs=D.earned.length?(await rlStampImages(D.earned)).filter(Boolean):[], n=imgs.length, rowsN=n>7?2:1, per=Math.ceil(n/rowsN), ssize=n?Math.min(150,Math.floor((W-140)/per)):0, sBottom=story?H-270:H-36, blockH=n?rowsN*ssize+(rowsN-1)*12:0;
-  let gt=story?.34:.2; let gr=g.createLinearGradient(0,0,0,H*.2); gr.addColorStop(0,"rgba(10,10,12,.5)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,0,W,H*.2);
-  gr=g.createLinearGradient(0,H,0,H*gt); gr.addColorStop(0,"rgba(10,10,12,.94)"); gr.addColorStop(.6,"rgba(10,10,12,.82)"); gr.addColorStop(1,"rgba(10,10,12,0)"); g.fillStyle=gr; g.fillRect(0,H*gt,W,H*(1-gt));
-  const fit=(t,wd)=>{ t=String(t); if(g.measureText(t).width<=wd) return t; while(g.measureText(t+"…").width>wd&&t.length>4) t=t.slice(0,-1); return t.trim()+"…"; };
-  let y=n?sBottom-blockH-34:(story?H-270:H-70);
-  g.fillStyle="rgba(255,255,255,.72)"; g.font=`600 26px ${P.fontB}`; g.fillText("TRACKSIDE PASS  ·  TRACKSIDEPASS.COM",70,y); y-=64;
-  if(n){ /* the stamps row sits below; its label goes above the footer line */ }
-  const rows=D.rows, first=rows[0], last=rows[rows.length-1];
-  if(first){ g.fillStyle="rgba(255,255,255,.85)"; g.font=`500 30px ${P.fontB}`; g.fillText(fit(rows.length>1?`First: ${first.e.e}  ·  Last: ${last.e.e}`:first.e.e,W-140),70,y); y-=112; }
-  const stats=[[String(rows.length),rows.length===1?"RACE WEEKEND":"RACE WEEKENDS"],[String(D.tracks.length),D.tracks.length===1?"TRACK":"TRACKS"]]; if(D.gs.rows.length) stats.push([String(D.gs.pts),`PICK POINTS (OF ${D.gs.max})`]);
-  const colW=(W-140)/stats.length; stats.forEach((st,i)=>{ const x=70+i*colW; g.fillStyle="#fff"; g.font=`800 120px ${P.fontD}`; g.fillText(st[0],x,y); g.fillStyle=acc; g.font=`700 24px ${P.fontB}`; g.fillText(fit(st[1],colW-20),x,y+40); }); y-=170;
-  g.fillStyle="#fff"; let fs=150; const title="MY "+D.Y+" SEASON"; g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(title).width>W-140&&fs>70){ fs-=6; g.font=`800 ${fs}px ${P.fontD}`; } g.fillText(title,70,y); y-=fs+18;
-  g.fillStyle=acc; g.font=`700 28px ${P.fontB}`; g.fillText("SEASON RECAP",70,y);
-  if(n){ const L=rlStampLook; imgs.forEach((im,i)=>{ const r=Math.floor(i/per), c=i%per, inRow=Math.min(per,n-r*per), gap=inRow>1?Math.min(16,(W-140-inRow*ssize)/(inRow-1)):0, cx=70+ssize/2+c*(ssize+gap), cy=sBottom-blockH+r*(ssize+12)+ssize/2; g.save(); g.translate(cx,cy);
-      if(L.paper>0){ if(L.shadow){ g.shadowColor=`rgba(0,0,0,${L.shadow})`; g.shadowBlur=14; g.shadowOffsetY=3; } g.fillStyle=`rgba(243,237,224,${L.paper})`; g.beginPath(); g.arc(0,0,ssize/2,0,7); g.fill(); g.shadowColor="transparent"; if(L.ring){ g.strokeStyle=`rgba(243,237,224,${L.ring})`; g.lineWidth=3; g.stroke(); } }
-      g.globalAlpha=L.ink; g.drawImage(im,-ssize/2+ssize*.05,-ssize/2+ssize*.05,ssize*.9,ssize*.9); g.restore(); }); }
-  return await new Promise(ok=>cv.toBlob(ok,"image/png"));
-}
-/* ---- the season STORY (Dec 1 2026): the season card became a set of swipeable cards, all drawn on this phone from the Race Log, Passport and picks: cover (the old card), where I went (a map with a dot at every track), stamps and badges, Pick your podium, the moments (a collage of the photos and the first frames of clips), the year in numbers, and see-you-next-year. Each card's backdrop is one of the person's own photos, blurred and darkened. A card without data (no picks, no stamps, fewer than two photos) is left out. ---- */
-const rlFit=(g,t,wd)=>{ t=String(t); if(g.measureText(t).width<=wd) return t; while(g.measureText(t+"…").width>wd&&t.length>3) t=t.slice(0,-1); return t.trim()+"…"; };
+/* ---- the season STORY (Dec 1 2026): the season card became a set of swipeable cards, all drawn on this phone from the Race Log, Passport and picks: cover, where I went (the outline of every track), stamps and badges, Pick your podium, the moments (a collage of the photos and the first frames of clips), the year in numbers, and see-you-next-year. The cards are drawn in js/cards.js, each in the colours of another series the person saw. A card without data (no picks, no stamps, fewer than two photos) is left out. ---- */
 const rlPl=(n,one,many)=>n+" "+(n===1?one:many);
 async function rlBmp(blob){ try{ return await createImageBitmap(blob); }catch(e){ return await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(blob); }); } }
 const rlDim=b=>[b.width||b.naturalWidth,b.height||b.naturalHeight];
 function rlCoverDraw(g,src,x,y,w,h,px,py){ const [bw,bh]=rlDim(src), sc=Math.max(w/bw,h/bh), dw=bw*sc, dh=bh*sc; g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.drawImage(src,x+(w-dw)*px,y+(h-dh)*py,dw,dh); g.restore(); }
-function rlSoft(b){   /* a blur that does not depend on the phone's canvas smoothing (some phones stretch a tiny canvas into visible squares): halve the photo down to a tiny image, then enlarge it ourselves with smooth interpolation in code, so what reaches the card is already soft and only a 4x stretch is left */
-  let [w,h]=rlDim(b), src=b;
-  while(w>64){ const tw=Math.max(32,Math.round(w/2)), th=Math.max(16,Math.round(h/2)), c=document.createElement("canvas"); c.width=tw; c.height=th; const g=c.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(src,0,0,tw,th); src=c; w=tw; h=th; }
-  const sc=document.createElement("canvas"); sc.width=w; sc.height=h; sc.getContext("2d").drawImage(src,0,0,w,h);
-  const sd=sc.getContext("2d").getImageData(0,0,w,h).data, ow=288, oh=Math.max(64,Math.round(ow*h/w)), out=document.createElement("canvas"); out.width=ow; out.height=oh;
-  const og=out.getContext("2d"), od=og.createImageData(ow,oh), sm=t=>t*t*(3-2*t);
-  for(let y=0;y<oh;y++){ const fy=Math.min(h-1,Math.max(0,(y+.5)*h/oh-.5)), y0=Math.floor(fy), y1=Math.min(h-1,y0+1), ty=sm(fy-y0);
-    for(let x=0;x<ow;x++){ const fx=Math.min(w-1,Math.max(0,(x+.5)*w/ow-.5)), x0=Math.floor(fx), x1=Math.min(w-1,x0+1), tx=sm(fx-x0), o=(y*ow+x)*4;
-      for(let k=0;k<3;k++){ const a=sd[(y0*w+x0)*4+k]*(1-tx)+sd[(y0*w+x1)*4+k]*tx, c2=sd[(y1*w+x0)*4+k]*(1-tx)+sd[(y1*w+x1)*4+k]*tx; od.data[o+k]=a*(1-ty)+c2*ty; } od.data[o+3]=255; } }
-  og.putImageData(od,0,0); return out;
-}
-const rlRR=(g,x,y,w,h,r)=>{ g.beginPath(); g.roundRect(x,y,w,h,r); };
-function rlStoryBase(W,H,back,dim,overlay){   /* overlay: no backdrop at all (only a dark veil), for a card that goes over one of the person's video clips in the season video */
-  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), story=H>1500; g.textBaseline="alphabetic";
-  if(overlay){ g.fillStyle="rgba(10,10,12,.5)"; g.fillRect(0,0,W,H); }
-  else { g.fillStyle="#15161a"; g.fillRect(0,0,W,H); }
-  if(overlay){}
-  else if(back){ g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; rlCoverDraw(g,rlSoft(back),0,0,W,H,.5,.4); g.fillStyle=`rgba(10,10,12,${dim})`; g.fillRect(0,0,W,H); }
-  else { const gr=g.createLinearGradient(0,0,W,H); gr.addColorStop(0,"#262932"); gr.addColorStop(1,"#101114"); g.fillStyle=gr; g.fillRect(0,0,W,H); }
-  const gl=g.createRadialGradient(W*.92,H*.06,10,W*.92,H*.06,W*.75); gl.addColorStop(0,"rgba(246,160,77,.30)"); gl.addColorStop(1,"rgba(246,160,77,0)"); g.fillStyle=gl; g.fillRect(0,0,W,H);
-  return {cv,g,P,story,W,H,acc:"#F6A04D",top:story?270:96,bot:story?H-300:H-120};     /* Story size keeps the text out of Instagram's top and bottom 250 px */
-}
-function rlStoryHead(B,kicker,big){
-  const {g,W,P,acc}=B; g.textAlign="left"; g.fillStyle=acc; g.font=`700 28px ${P.fontB}`; g.fillText(kicker,70,B.top);
-  let fs=150; g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(big).width>W-140&&fs>60){ fs-=6; g.font=`800 ${fs}px ${P.fontD}`; }
-  g.fillStyle="#fff"; g.fillText(big,70,B.top+fs*.92+16); return B.top+fs+46;
-}
-function rlStoryFoot(B,i,n){ const {g,W,H,P}=B; g.fillStyle="rgba(255,255,255,.72)"; g.font=`600 26px ${P.fontB}`; const y=B.story?H-270:H-52; g.textAlign="left"; g.fillText("TRACKSIDE PASS  ·  TRACKSIDEPASS.COM",70,y); g.textAlign="right"; g.fillText(i+" / "+n,W-70,y); g.textAlign="left"; }
 const rlBlob=cv=>new Promise(ok=>cv.toBlob(ok,"image/png"));
-function rlDisc(g,im,cx,cy,size){ const L=rlStampLook; g.save(); g.translate(cx,cy);
-  if(L.paper>0){ if(L.shadow){ g.shadowColor=`rgba(0,0,0,${L.shadow})`; g.shadowBlur=14; g.shadowOffsetY=3; } g.fillStyle=`rgba(243,237,224,${L.paper})`; g.beginPath(); g.arc(0,0,size/2,0,7); g.fill(); g.shadowColor="transparent"; if(L.ring){ g.strokeStyle=`rgba(243,237,224,${L.ring})`; g.lineWidth=3; g.stroke(); } }
-  g.globalAlpha=L.ink; g.drawImage(im,-size/2+size*.05,-size/2+size*.05,size*.9,size*.9); g.restore(); }
-
-function rlCardTracks(B,D,world){
-  const {g,W,P,acc}=B, n=D.tracks.length; let y=rlStoryHead(B,"WHERE I WENT",rlPl(n,"TRACK","TRACKS"));
-  const x0=70, mw=W-140, nr=Math.min(B.story?7:4,Math.ceil(n/2)), listH=nr*52+(n>nr*2?52:0)+20, mh=Math.max(280,B.bot-y-listH-20);
-  rlRR(g,x0,y,mw,mh,34); g.fillStyle="rgba(8,8,10,.62)"; g.fill();   /* dark glass (Dec 20 2026): the old light panel washed out over a bright clip or photo */
-  const pts=D.tracks.map(id=>TRACKS.find(t=>t.id===id)).filter(t=>t&&t.geo).map(t=>({t,lat:(t.geo.n+t.geo.s)/2,lon:(t.geo.e+t.geo.w)/2}));
-  if(pts.length){
-    const lat0=pts.reduce((a,p)=>a+p.lat,0)/pts.length, k=Math.cos(lat0*Math.PI/180), xs=pts.map(p=>p.lon*k), ys=pts.map(p=>-p.lat);
-    const bx0=Math.min(...xs), bx1=Math.max(...xs), by0=Math.min(...ys), by1=Math.max(...ys), cx=(bx0+bx1)/2, cy=(by0+by1)/2, spanX=Math.max((bx1-bx0)*1.4,26*k), spanY=Math.max((by1-by0)*1.4,26), s=Math.min(mw/spanX,mh/spanY);
-    const pr=(lon,lat)=>[x0+mw/2+(lon*k-cx)*s, y+mh/2+(-lat-cy)*s];
-    g.save(); rlRR(g,x0,y,mw,mh,34); g.clip();
-    if(world){ g.fillStyle="rgba(255,255,255,.20)"; world.forEach(ring=>{ g.beginPath(); ring.forEach(([lo,la],i)=>{ const [px,py]=pr(lo,la); if(i) g.lineTo(px,py); else g.moveTo(px,py); }); g.closePath(); g.fill(); }); }
-    pts.forEach(p=>{ const [px,py]=pr(p.lon,p.lat); g.fillStyle="rgba(246,160,77,.30)"; g.beginPath(); g.arc(px,py,28,0,7); g.fill(); g.fillStyle=acc; g.strokeStyle="#fff"; g.lineWidth=4; g.beginPath(); g.arc(px,py,12,0,7); g.fill(); g.stroke(); });
-    g.restore(); }
-  const names=D.tracks.map(id=>(TRACKS.find(t=>t.id===id)||{}).short).filter(Boolean), shown=names.slice(0,nr*2), colW=(W-140)/2;
-  g.font=`600 32px ${P.fontB}`; shown.forEach((nm,i)=>{ const cx=70+(i%2)*colW, cy=y+mh+54+Math.floor(i/2)*52; g.fillStyle=acc; g.beginPath(); g.arc(cx+8,cy-11,7,0,7); g.fill(); g.fillStyle="#fff"; g.fillText(rlFit(g,nm,colW-50),cx+30,cy); });
-  if(names.length>shown.length){ g.fillStyle="rgba(255,255,255,.7)"; g.font=`600 30px ${P.fontB}`; g.fillText("+ "+(names.length-shown.length)+" more",100,y+mh+54+nr*52); }
-}
-async function rlCardStamps(B,D){
-  const {g,W,P}=B, list=[...D.badgesAll,...D.stampsAll], n=list.length; let y=rlStoryHead(B,"STAMPS & BADGES",n+" EARNED");
-  g.fillStyle="rgba(255,255,255,.88)"; g.font=`500 34px ${P.fontB}`; g.fillText(rlPl(D.stampsAll.length,"track stamp","track stamps")+"  ·  "+rlPl(D.badgesAll.length,"badge","badges"),70,y); y+=44;
-  const cols=B.story?4:5, gap=16, size=Math.floor((W-140-(cols-1)*gap)/cols), rowsMax=Math.max(1,Math.floor((B.bot-y+gap)/(size+gap))), cap=rowsMax*cols, more=n>cap, shown=list.slice(0,more?cap-1:cap), imgs=await rlStampImages(shown);
-  imgs.forEach((im,i)=>{ if(!im) return; rlDisc(g,im,70+size/2+(i%cols)*(size+gap),y+size/2+Math.floor(i/cols)*(size+gap),size); });
-  if(more){ const i=shown.length, cx=70+size/2+(i%cols)*(size+gap), cy=y+size/2+Math.floor(i/cols)*(size+gap); g.fillStyle="rgba(255,255,255,.14)"; g.beginPath(); g.arc(cx,cy,size/2,0,7); g.fill(); g.fillStyle="#fff"; g.textAlign="center"; g.font=`800 ${Math.round(size*.3)}px ${P.fontD}`; g.fillText("+"+(n-shown.length),cx,cy+size*.1); g.textAlign="left"; }
-}
-function rlCardPicks(B,D){
-  const {g,W,P,acc}=B, gs=D.gs; let y=rlStoryHead(B,"PICK YOUR PODIUM",gs.pts+(gs.pts===1?" POINT":" POINTS"));
-  g.fillStyle="rgba(255,255,255,.88)"; g.font=`500 34px ${P.fontB}`; g.fillText(`out of ${gs.max} possible over ${rlPl(gs.rows.length,"weekend","weekends")}`,70,y); y+=36;
-  const best=gs.rows.slice().sort((a,b)=>b.sc.pts-a.sc.pts)[0], stats=[[String(gs.winners),gs.winners===1?"WINNER CALLED":"WINNERS CALLED"],[String(gs.rows.length),"WEEKENDS PLAYED"],[String(best?best.sc.pts:0),"BEST WEEKEND"]], colW=(W-140)/3;
-  stats.forEach((st,i)=>{ const x=70+i*colW; g.fillStyle="#fff"; g.font=`800 96px ${P.fontD}`; g.fillText(st[0],x,y+96); g.fillStyle=acc; g.font=`700 22px ${P.fontB}`; g.fillText(rlFit(g,st[1],colW-16),x,y+134); }); y+=190;
-  const list=gs.rows.slice().sort((a,b)=>b.sc.pts-a.sc.pts), rowH=96, cap=Math.max(1,Math.floor((B.bot-y)/rowH)); list.slice(0,cap).forEach((r,i)=>{ const yy=y+i*rowH, bw=W-140;
-    g.fillStyle="#fff"; g.font=`600 30px ${P.fontB}`; g.textAlign="left"; g.fillText(rlFit(g,r.name,bw-200),70,yy+30); g.textAlign="right"; g.fillStyle=acc; g.font=`700 30px ${P.fontB}`; g.fillText(r.sc.pts+" / "+r.sc.max,W-70,yy+30); g.textAlign="left";
-    g.fillStyle="rgba(255,255,255,.14)"; rlRR(g,70,yy+46,bw,20,10); g.fill(); const f=r.sc.max?Math.max(.02,Math.min(1,r.sc.pts/r.sc.max)):0; g.fillStyle=acc; rlRR(g,70,yy+46,Math.max(20,bw*f),20,10); g.fill(); });
-}
-async function rlCardMoments(B,D,photos,bm){
-  const {g,W,P}=B; let y=rlStoryHead(B,"THE MOMENTS","MY RACES"); const R={x:70,y:y,w:W-140,h:B.bot-y};
-  const len=photos.length, pick=len<=5?photos.map((_,i)=>i):Array.from({length:5},(_,i)=>Math.round(i*(len-1)/4)), n=pick.length, spec=n===2?[2]:n===3?[2,1]:n===4?[2,2]:[2,3], gap=14, rh=(R.h-(spec.length-1)*gap)/spec.length; let k=0;
-  spec.forEach((cnt,ri)=>{ const tw=(R.w-(cnt-1)*gap)/cnt; for(let c=0;c<cnt;c++){ const ph=photos[pick[k++]], b=bm[ph.key], x=R.x+c*(tw+gap), yy=R.y+ri*(rh+gap); if(!b) continue;
-    g.save(); rlRR(g,x,yy,tw,rh,26); g.clip(); const ps=ph.pos||{}; rlCoverDraw(g,b,x,yy,tw,rh,typeof ps.x==="number"?ps.x:.5,typeof ps.y==="number"?ps.y:.38);
-    const gr=g.createLinearGradient(0,yy+rh*.6,0,yy+rh); gr.addColorStop(0,"rgba(10,10,12,0)"); gr.addColorStop(1,"rgba(10,10,12,.82)"); g.fillStyle=gr; g.fillRect(x,yy+rh*.6,tw,rh*.4);
-    g.fillStyle="#fff"; g.font=`700 ${tw<420?22:28}px ${P.fontB}`; g.fillText(rlFit(g,ph.name,tw-34),x+18,yy+rh-20); g.restore(); } });
-}
-function rlCardNumbers(B,D){
-  const {g,W,P,acc}=B, f=D.facts, rows=D.rows, first=rows[0], last=rows[rows.length-1]; let y=rlStoryHead(B,"THE YEAR IN NUMBERS","MY "+D.Y);
-  const items=[]; if(f.days) items.push([f.days===1?"DAY AT THE TRACK":"DAYS AT THE TRACK",String(f.days)]);
-  if(f.fav) items.push(["MY FAVOURITE SERIES  ·  "+rlPl(f.fav.n,"WEEKEND","WEEKENDS"),f.fav.name]);
-  if(f.top&&f.top.n>1) items.push(["MOST VISITED  ·  "+f.top.n+" TIMES",f.top.name]);
-  if(f.month) items.push(["BUSIEST MONTH  ·  "+rlPl(f.month.n,"WEEKEND","WEEKENDS"),f.month.name.toUpperCase()]);
-  if(first) items.push([rows.length>1?"FIRST RACE OF THE YEAR":"MY RACE",first.e.e]);
-  if(last&&last!==first) items.push(["LAST RACE OF THE YEAR",last.e.e]);
-  if(f.logged) items.push(["ALSO IN MY RACE LOG",rlPl(f.logged,"RACE","RACES")]);
-  const room=B.bot-y, rowH=Math.min(210,room/Math.max(1,items.length)); items.slice(0,Math.max(1,Math.floor(room/130))).forEach((it,i)=>{ const yy=y+i*rowH;
-    g.fillStyle=acc; g.font=`700 24px ${P.fontB}`; g.fillText(rlFit(g,it[0],W-140),70,yy+24);
-    let fs=88; g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(it[1]).width>W-140&&fs>40){ fs-=4; g.font=`800 ${fs}px ${P.fontD}`; } g.fillStyle="#fff"; g.fillText(it[1],70,yy+24+fs*.95+10);
-    if(i<items.length-1){ g.fillStyle="rgba(255,255,255,.14)"; g.fillRect(70,yy+rowH-22,W-140,2); } });
-}
-async function rlCardClose(B,D){
-  const {g,W,H,P,acc}=B; let y=B.top+(B.story?40:10); g.fillStyle=acc; g.font=`700 28px ${P.fontB}`; g.fillText("THANKS FOR THE RIDE",70,y);
-  let fs=290; const next=String(+D.Y+1); g.font=`800 ${fs}px ${P.fontD}`; while((g.measureText("SEE YOU IN").width>W-140||g.measureText(next).width>W-140)&&fs>110){ fs-=10; g.font=`800 ${fs}px ${P.fontD}`; }
-  g.fillStyle="#fff"; y+=fs*.9+24; g.fillText("SEE YOU IN",70,y); y+=fs*.95; g.fillText(next,70,y); y+=64;
-  let nx=null; try{ nx=anyOrder()[0]; }catch(e){}
-  if(nx){ g.fillStyle="rgba(255,255,255,.7)"; g.font=`700 24px ${P.fontB}`; g.fillText("NEXT UP",70,y); y+=50; g.fillStyle="#fff"; g.font=`600 46px ${P.fontB}`; g.fillText(rlFit(g,nx.e.e,W-140),70,y); y+=50; g.fillStyle="rgba(255,255,255,.85)"; g.font=`500 34px ${P.fontB}`; g.fillText(rlFit(g,nx.t.short+" · "+fmtRange(nx.e),W-140),70,y); }
-  const icon=await new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src="icons/icon-192.png"; });
-  const by=B.bot-130; if(icon){ g.save(); rlRR(g,70,by,120,120,28); g.clip(); g.drawImage(icon,70,by,120,120); g.restore(); }
-  g.fillStyle="#fff"; g.font=`800 52px ${P.fontD}`; g.fillText("Trackside Pass",icon?214:70,by+62); g.fillStyle="rgba(255,255,255,.75)"; g.font=`500 30px ${P.fontB}`; g.fillText("tracksidepass.com",icon?214:70,by+104);
-}
-
 let rlSeason=null;
 async function rlSeasonOpen(Y){
   Y=Y||rlSeasonYear(); if(!Y){ toast("The season card opens in the last week of December"); return; }
@@ -483,23 +303,15 @@ async function rlSeasonOpen(Y){
 }
 function rlStoryIdx(){ const el=document.getElementById("rlStory"); if(!el||!el.firstElementChild) return 0; const w=el.firstElementChild.getBoundingClientRect().width+12; return Math.max(0,Math.min((rlSeason&&rlSeason.cards.length||1)-1,Math.round(el.scrollLeft/w))); }
 function rlStoryDots(){ const d=document.getElementById("rlDots"); if(!d) return; const i=rlStoryIdx(); [...d.children].forEach((x,j)=>x.classList.toggle("on",j===i)); }
-/* one season card as a PNG. overlay=true draws it without a backdrop (a dark veil only) so it can go over a video clip */
-async function rlSeasonCardFor(D,cx,id,i,N,W,H,overlay){
-  if(id==="cover") return await rlSeasonCardBlob(D,cx.ph&&cx.ph.blob,cx.ph&&cx.ph.pos,H,overlay);
-  const B=rlStoryBase(W,H,id==="close"?cx.coverBmp:cx.back(i),id==="close"?.6:.8,overlay);
-  if(id==="tracks") rlCardTracks(B,D,cx.world); else if(id==="stamps") await rlCardStamps(B,D); else if(id==="picks") rlCardPicks(B,D); else if(id==="moments") await rlCardMoments(B,D,cx.photos,cx.bm); else if(id==="numbers") rlCardNumbers(B,D); else if(id==="walk") rlCardWalk(B,D); else await rlCardClose(B,D);
-  rlStoryFoot(B,i+1,N); return await rlBlob(B.cv);
-}
 async function rlSeasonDraw(){
-  const S=rlSeason; if(!S) return; const my=++S.seq, H=rlShape(), W=1080, D=S.D, box=()=>document.getElementById("rlStory"), live=()=>S===rlSeason&&my===S.seq;
+  const S=rlSeason; if(!S) return; const my=++S.seq, H=rlShape(), D=S.D, box=()=>document.getElementById("rlStory"), live=()=>S===rlSeason&&my===S.seq;
   S.cards.forEach(c=>URL.revokeObjectURL(c.url)); S.cards=[]; { const a=document.getElementById("rlSeasonAct"); if(a) a.innerHTML=""; const vv=document.getElementById("rlSeasonVid"); if(vv) vv.innerHTML=""; } if(box()) box().innerHTML='<div class="rlNo">Making your cards…</div>'; const dots=document.getElementById("rlDots"); if(dots) dots.innerHTML="";
-  let world=null; try{ world=ppArt("world"); for(let i=0;i<10&&!world;i++){ await new Promise(r=>setTimeout(r,250)); world=ppArt("world"); } }catch(e){}
   for(const ph of S.photos){ if(!S.bm[ph.key]) S.bm[ph.key]=await rlBmp(ph.blob).catch(()=>null); } if(!live()) return;
-  const ph=S.photos[S.i], back=k=>{ const L=S.photos.filter(p=>S.bm[p.key]); return L.length?S.bm[L[(S.i+1+k)%L.length].key]:null; }, coverBmp=ph&&S.bm[ph.key];
+  const ph=S.photos[S.i];
   const plan=[["cover",null]]; plan.push(["tracks",null]); if(D.stampsAll.length||D.badgesAll.length) plan.push(["stamps",null]); if(D.gs.rows.length) plan.push(["picks",null]); if(S.photos.length>1) plan.push(["moments",null]); if(D.walk&&D.walk.m>0) plan.push(["walk",null]); plan.push(["numbers",null],["close",null]);
-  const cx={world,ph,back,coverBmp,photos:S.photos,bm:S.bm}; S.cx=cx; S.plan=plan.map(x=>x[0]);
+  const cx={ph,photos:S.photos,bm:S.bm}; S.cx=cx; S.plan=plan.map(x=>x[0]);
   for(let i=0;i<plan.length;i++){ const id=plan[i][0]; let blob=null;
-    try{ blob=await rlSeasonCardFor(D,cx,id,i,plan.length,W,H,false); }catch(e){ blob=null; }
+    try{ blob=await rlBlob(await cardSeason(D,cx,id,i,plan.length,H)); }catch(e){ blob=null; }
     if(!live()) return; if(!blob) continue; const c={id,blob,url:URL.createObjectURL(blob)}; S.cards.push(c); const el=box(); if(el){ if(el.querySelector(".rlNo")) el.innerHTML=""; const im=new Image(); im.src=c.url; im.alt="Season card "+(i+1); el.appendChild(im); }
     if(dots) dots.innerHTML=S.cards.map((_,j)=>`<i class="${j===0?"on":""}"></i>`).join(""); }
   rlSeasonAct();
@@ -545,7 +357,7 @@ async function rlSeasonVideoNative(P,S,say,box){
   let clips=null;   /* the person's own clips under the cards, when there is enough footage: the cards are drawn again without a backdrop and the phone lays them over the clip */
   try{ const plan=S.cx&&rlSeasonClipPlan(rlSeasonClipList(S.Y),rlSeasonSecs(cards.length));
     if(plan&&plan.length===cards.length){ say("Drawing your cards over your clips…");
-      const ids=S.plan||[], ov=[]; for(let i=0;i<ids.length;i++){ const b=await rlSeasonCardFor(S.D,S.cx,ids[i],i,ids.length,1080,1920,true); if(!b) throw new Error("card"); ov.push(b); }
+      const ids=S.plan||[], ov=[]; for(let i=0;i<ids.length;i++){ const b=await rlBlob(await cardSeason(S.D,S.cx,ids[i],i,ids.length,1920,true)); if(!b) throw new Error("card"); ov.push(b); }
       if(ov.length===cards.length){ cards=await Promise.all(ov.map(b=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(b); }))); clips=plan; } }
   }catch(e){ try{ console.warn("clip backdrops skipped:",e); }catch(x){} clips=null; }
   try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),clips:clips||undefined,transition:.6,zoom:.06,width:1080,height:1920}); rlNativeOut=res.path;

@@ -340,7 +340,7 @@ function recapTilesHtml(wk){
 function renderRecapTiles(wk){ if(isClassic()){ document.documentElement.dataset.wk=wk[0].res[0].s; litRecapHome(wk); return; } const el=document.getElementById("hero"); litHome(null); document.documentElement.dataset.wk=wk[0].res[0].s; el.innerHTML=recapTilesHtml(wk); }
 const litHome=id=>{ const el=document.getElementById("home"), art=el.querySelector(":scope>.litArt"); if(art) art.remove(); litScreen(el,document.getElementById("homeTabs"),id); };   /* Classic's colours on Home (js/hometile.js) */
 /* the series that name a weekend, the one that sets its colour first */
-const weekendSeries=(t,e)=>{ const own=CHAMPS.filter(c=>inChamp(c,e)); return own.length&&own.every(c=>c.optIn)?own:champsAt(t,e); };
+const weekendSeries=(t,e)=>{ const own=CHAMPS.filter(c=>inChamp(c,e)); if(own.length&&own.every(c=>c.optIn)) return own; const next=champsAt(t,e); return next.length?next:own.filter(c=>!c.optIn); };   /* champsAt only knows weekends still to come; a finished one keeps its own series (stamps, recaps) */
 function renderHero(){
   /* finished weekends get race recap tiles; a weekend that is on now (or starts within 3 days) still leads, ABOVE the recaps (Nov 29 2026: F1 vanished from the top once GT World and MotoGP finished) */
   const wkr=recapWeekends().filter(x=>!homeAtTrack(x.t)), skip=new Set(wkr.map(x=>x.t.id+"|"+x.e.d));
@@ -1660,62 +1660,8 @@ function shareRecap(sun){
   if(navigator.share){ navigator.share({title:"Weekend recap",text}).catch(()=>{}); return; }
   try{ navigator.clipboard.writeText(text).then(()=>toast("Recap copied")); }catch(x){ toast("Sharing is not available here"); }
 }
-/* the card's look follows the person's chosen style (Classic, Race Control, Editorial, Pit Board): the same colours and fonts as the app, read from the page's CSS */
-function recapPalette(g){
-  const root=document.documentElement, cs=getComputedStyle(root), v=n=>cs.getPropertyValue(n).trim(), st=root.dataset.style||"classic";
-  const ok=(c,d)=>{ if(!c) return d; const old=g.fillStyle; g.fillStyle="#010203"; g.fillStyle=c; const good=g.fillStyle!==old||c==="#010203"; return good?c:d; };
-  const fontB=v("--font")||"Outfit, 'Helvetica Neue', Arial, sans-serif", fontD=st==="classic"?fontB:(v("--font-d")||fontB);
-  const accent=ok(st==="board"?(v("--wk")||v("--accent")):st==="race"?(v("--orange")||v("--accent")):v("--accent"),"#C2522C");
-  return {st, fontB, fontD, paper:ok(v("--paper"),"#F3F8F5"), ink:ok(v("--ink"),"#1d2a24"), ink2:ok(v("--ink-2"),"#52645b"), card:ok(v("--card"),"rgba(255,255,255,.72)"), line:ok(v("--line"),"rgba(0,0,0,.14)"), accent,
-    open:st==="board"||st==="editorial", band:st==="board"};
-}
-/* a picture of the recap with the app icon, 1080x1350 (the portrait size Instagram posts and stories crop well): winners per series, each of your picks and what it scored,
-   the championship line, the season total, and "I was there" when you checked in at that track */
-async function recapCardBlob(sun){
-  const items=recapItems(sun,null); if(!items.length) return null;
-  try{ await document.fonts.ready; }catch(x){}
-  const W=1080, H=1350, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), P=recapPalette(g), nth=["1st","2nd","3rd"];
-  g.fillStyle=P.paper; g.fillRect(0,0,W,H); g.textBaseline="alphabetic";
-  const bandH=P.band?230:0; if(P.band){ g.fillStyle=P.accent; g.fillRect(0,0,W,bandH); }
-  const headInk=P.band?"#0C0C0D":P.ink, headSub=P.band?"rgba(12,12,13,.72)":P.ink2;
-  const img=await new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src="icons/icon-512.png"; });
-  if(img){ g.save(); g.beginPath(); g.roundRect(70,60,120,120,28); g.clip(); g.drawImage(img,70,60,120,120); g.restore(); }
-  g.fillStyle=headInk; g.font=`600 54px ${P.fontD}`; g.fillText(P.open?"TRACKSIDE PASS":"Trackside Pass",215,118);
-  g.font=`400 34px ${P.fontB}`; g.fillStyle=headSub; g.fillText("Weekend recap · "+recapSpan(items),215,168);
-  const fit=(t,w)=>{ t=String(t); while(g.measureText(t).width>w&&t.length>4) t=t.slice(0,-2); return t; };
-  const clean=l=>String(l).replace(/^Winner:\s*/,"").replace(/^\d+\.\s*/,"").replace(/\s*[—-]\s*.*$/,"").replace(/\s*\([^)]*\)\s*$/,"");
-  const lastName=w=>{ const d=String(w||"").split(/\s*\/\s*/).filter(Boolean); return d.length<=2?d.join(" / "):d.map(x=>x.trim().split(" ").slice(-1)[0]).join(" / "); };
-  const word={hit:"right place",near:"on the podium",miss:"missed",open:"not settled"};
-  let y=(P.band?bandH:210)+70; const maxY=H-230; let shown=0, anyPicks=false;
-  for(const it of items){
-    const grp=it.r.groups[0], top=recapTop(grp,items.length<=2?3:2), games=recapGames(it.t,it.e,it.r.s), pts=games.reduce((n,x)=>n+x.sc.pts,0), mx=games.reduce((n,x)=>n+x.sc.max,0);
-    const was=recapWas(it.t,it.e).stamped, story=recapStory(it), lead=story&&story.rows[0];
-    const lines=[]; if(games.length){ anyPicks=true;
-      const one=games.length===1&&games[0].g.classes.filter(c=>(picksOf(games[0].g)[c.h]||[]).length).length===1;
-      if(one){ const {g:gm,sc}=games[0], c=gm.classes.find(c=>(picksOf(gm)[c.h]||[]).length), pk=picksOf(gm)[c.h]||[];
-        pk.forEach((n,i)=>{ const car=c.cars.find(r=>String(r[0])===String(n)), m=(sc.per[c.h]||[])[i], got=(sc.per[c.h+"#"]||[])[i]||0; lines.push({t:`${nth[i]}  ${car?lastName(entryWho(car,gm.s).driver):"#"+n} · ${word[m]||m||""}${got>0?"  +"+got:""}`,hit:m==="hit"||m==="near"}); }); }
-      else{   /* several classes or games: just the best scoring pick of each class */
-        const best={}; games.forEach(({g:gm,sc})=>gm.classes.forEach(c=>{ const pk=picksOf(gm)[c.h]||[]; pk.forEach((n,i)=>{ const got=(sc.per[c.h+"#"]||[])[i]||0, m=(sc.per[c.h]||[])[i]; if(got>0&&(!best[c.h]||got>best[c.h].got)){ const car=c.cars.find(r=>String(r[0])===String(n)); best[c.h]={got,m,who:car?lastName(entryWho(car,gm.s).driver):"#"+n,h:c.h}; } }); }));
-        Object.values(best).slice(0,4).forEach(b=>lines.push({t:`${b.h}: ${b.who} · ${word[b.m]||b.m||""}  +${b.got}`,hit:true})); } }
-    const need=74+(was?40:0)+top.length*46+(lead?46:0)+(games.length?54+lines.length*40:0)+22; if(y+need>maxY) break; shown++;
-    if(P.open){ g.fillStyle=P.line; g.fillRect(70,y-44,W-140,2); } else { g.fillStyle=P.card; g.beginPath(); g.roundRect(60,y-44,W-120,need,30); g.fill(); g.strokeStyle=P.line; g.lineWidth=2; g.stroke(); }
-    g.fillStyle=P.accent; g.font=`600 36px ${P.fontD}`; { const nm=fit((watchSeriesName(it.r)||it.r.event),W-380); g.fillText(P.open?nm.toUpperCase():nm,90,y+6); }
-    g.fillStyle=P.ink2; g.font=`400 30px ${P.fontB}`; g.textAlign="right"; g.fillText(it.t.short,W-90,y+6); g.textAlign="left";
-    let yy=y+54;
-    if(was){ g.fillStyle=P.accent; g.font=`600 28px ${P.fontD}`; g.fillText("I WAS THERE",90,yy-6); yy+=34; }
-    g.fillStyle=P.ink; top.forEach((l,i)=>{ g.font=`${i?400:600} 34px ${P.fontB}`; g.fillText(fit((i+1)+".  "+clean(l),W-200),90,yy); yy+=46; });
-    if(lead){ g.fillStyle=P.ink2; g.font=`400 29px ${P.fontB}`; { const who=recapShort(lead.lead).replace(/^#\d+\s*/,""), parts=who.split(/\s*,\s*/), nm=parts.length>1?parts.map(x=>x.trim().split(" ").slice(-1)[0]).join(" / "):who; g.fillText(fit(`${nm} leads${lead.gap!==null?` by ${lead.gap} point${lead.gap===1?"":"s"}`:""}`,W-200),90,yy+2); } yy+=46; }
-    if(games.length){ yy+=8; g.fillStyle=pts>0?P.accent:P.ink2; g.font=`600 32px ${P.fontD}`; g.fillText(`My picks: ${pts} of ${mx} points`,90,yy+6); yy+=48;
-      lines.forEach(l=>{ g.fillStyle=l.hit?P.accent:P.ink2; g.font=`${l.hit?600:400} 28px ${P.fontB}`; g.fillText(fit(l.t,W-200),90,yy); yy+=40; }); }
-    y+=need+22;
-  }
-  if(shown<items.length){ g.fillStyle=P.ink2; g.font=`400 30px ${P.fontB}`; g.fillText(`+ ${items.length-shown} more in the app`,90,y+10); }
-  if(anyPicks){ const yr=+sun.slice(0,4), st=gameSeason(yr); if(st.rows.length){ g.fillStyle=P.ink; g.font=`500 32px ${P.fontB}`; g.textAlign="center"; g.fillText(`My ${yr} picks: ${st.pts} point${st.pts===1?"":"s"} over ${st.rows.length} weekend${st.rows.length===1?"":"s"}`,W/2,H-125); g.textAlign="left"; } }
-  g.fillStyle=P.ink2; g.font=`500 32px ${P.fontB}`; g.textAlign="center"; g.fillText("tracksidepass.com",W/2,H-70); g.textAlign="left";
-  return await new Promise(ok=>cv.toBlob(ok,"image/png"));
-}
 async function shareRecapCard(sun){
-  toast("Making your card…"); const blob=await recapCardBlob(sun).catch(()=>null); if(!blob){ toast("Could not make the card"); return; }
+  toast("Making your card…"); const blob=await cardRecap(sun).then(c=>c&&rlBlob(c)).catch(()=>null); if(!blob){ toast("Could not make the card"); return; }
   const file=new File([blob],"trackside-pass-recap.png",{type:"image/png"});
   try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"Weekend recap"}); return; } }catch(x){ if(x&&x.name==="AbortError") return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="trackside-pass-recap.png"; document.body.appendChild(a); a.click(); a.remove(); toast("Card saved");

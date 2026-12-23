@@ -68,8 +68,8 @@ function walkYear(Y){
   Object.keys(st.w).sort().forEach(k=>{ const r=st.w[k], [id,d]=k.split("|"); if(String(d).slice(0,4)!==String(Y)||!(r.m>0)) return;
     const ev=((TRACKS.find(x=>x.id===id)||{}).events||[]).find(e=>e.d===d), shared=until[id]&&d<=until[id]; if(!until[id]||eventEnd(ev||{d})>until[id]) until[id]=eventEnd(ev||{d}); if(shared) return; m+=r.m; s+=r.s||0; f+=r.f||0; n++; per[id]=(per[id]||0)+1; const t=TRACKS.find(x=>x.id===id); if(t&&walkLapM(t)) best.push(r.m/walkLapM(t)); });
   let ids=walkFavs().slice(0,3); if(!ids.length){ const top=Object.keys(per).sort((a,b)=>per[b]-per[a])[0]; if(top) ids=[top]; }
-  const laps=ids.map(id=>walkLapWords(m,TRACKS.find(t=>t.id===id))).filter(Boolean);
-  return {m,s,f,n,laps,best:best.length?Math.max(...best):0};
+  const lapT=ids.map(id=>TRACKS.find(t=>t.id===id)).filter(t=>t&&walkLapWords(m,t)), laps=lapT.map(t=>walkLapWords(m,t));   /* lapT: the tracks behind laps, for the season card */
+  return {m,s,f,n,laps,lapT,best:best.length?Math.max(...best):0};
 }
 /* what the badges look at: the most laps of one circuit walked in a single weekend, and the most walked in a calendar year */
 function walkStats(){
@@ -164,16 +164,6 @@ async function walkSaveHours(key){
   const st=walkLoad(); st.w[key]=Object.assign({},st.w[key],{hours:[from,to],days}); walkSave(st); await walkRefresh(key); walkWeekendDraw(key);
 }
 async function walkClearHours(key){ const st=walkLoad(); delete st.w[key]; walkSave(st); await walkRefresh(key); walkWeekendDraw(key); }
-
-/* ---- the season card ---- */
-function rlCardWalk(B,D){
-  const {g,W,P,acc}=B, y=D.walk; let at=rlStoryHead(B,"MY WALKING","ON FOOT");
-  let fs=250; const big=walkDist(y.m).split(" "); g.font=`800 ${fs}px ${P.fontD}`; while(g.measureText(big[0]).width>W-140&&fs>100){ fs-=10; g.font=`800 ${fs}px ${P.fontD}`; }
-  g.fillStyle="#fff"; at+=fs*.9; g.fillText(big[0],70,at); at+=66; g.fillStyle=acc; g.font=`700 40px ${P.fontB}`; g.fillText(big[1].toUpperCase()+" AT RACE TRACKS",70,at);
-  at+=76; g.fillStyle="rgba(255,255,255,.85)"; g.font=`500 36px ${P.fontB}`; g.fillText(rlFit(g,`${y.s.toLocaleString()} steps  ·  ${y.f} floors climbed`,W-140),70,at);
-  if(y.laps.length){ at+=110; g.fillStyle="rgba(255,255,255,.7)"; g.font=`700 26px ${P.fontB}`; g.fillText("THAT IS THE SAME AS",70,at);
-    y.laps.forEach(l=>{ if(at+90>B.bot) return; at+=90; let s=72; g.fillStyle="#fff"; g.font=`800 ${s}px ${P.fontD}`; while(g.measureText(l).width>W-140&&s>36){ s-=4; g.font=`800 ${s}px ${P.fontD}`; } g.fillText(l,70,at); }); }
-}
 
 /* ---- developer tools: a small circle where you stand that counts as a track ---- */
 function walkTestHere(on){

@@ -3339,7 +3339,7 @@ function applyTheme(){
   if(p==="day") t="light"; else if(p==="night") t="dark"; else if(p==="auto") t=sunState().night?"dark":"light";
   if(t) root.setAttribute("data-theme",t); else root.removeAttribute("data-theme");
   const dark=isDark(), m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
-  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#passport")) renderPassport();   /* Classic's colours are a picture, so they are redrawn */
+  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#passport")) renderPassport(); if(stale("#friendPass")&&document.getElementById("friendPass").classList.contains("on")) renderPassportFor(ppLastFor);   /* Classic's colours are a picture, so they are redrawn */
   renderThemeUI(p);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
@@ -3359,7 +3359,7 @@ function applyStyle(){ setTimeout(()=>{ lensInit(); document.querySelectorAll(".
 function renderStyleUI(){ const p=stylePref();
   document.querySelectorAll(".styleSeg").forEach(el=>{ el.innerHTML=STYLES.map(([k,l])=>`<button class="${k===p?"on":""}" aria-pressed="${k===p}" onclick="setStyle('${k}')"><i class="sp sp-${k}"><u></u><u></u></i><span>${l}</span></button>`).join(""); });
   document.querySelectorAll(".styleNote").forEach(el=>el.textContent=p==="race"?"Bold condensed type, a black header with a checkered strip, orange accents.":p==="board"?"Open and bold: one huge signage-style countdown on a field in the series colour, no boxes, hairline rows.":p==="editorial"?"A quiet magazine look: black on off-white, hairline rules, one red accent and a huge countdown.":"The original soft look."); }
-function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); renderChampList(); renderPlay(); if(cur) renderSchedule(); ["board","account","passport"].forEach(id=>litPage(document.getElementById(id),document.getElementById("homeTabs"),"")); }   /* Classic words Home differently */
+function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); renderChampList(); renderPlay(); if(cur) renderSchedule(); renderPassport(); ["board","account","friendPass"].forEach(id=>litPage(document.getElementById(id),document.getElementById("homeTabs"),"")); }   /* Classic words Home differently */
 function setTheme(k){ try{ localStorage.setItem(THEME_KEY,k); }catch(e){} applyTheme(); }
 applyTheme(); setInterval(applyTheme,60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) applyTheme(); });

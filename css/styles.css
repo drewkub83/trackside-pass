@@ -2292,6 +2292,62 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .lit .sess.live :is(.st,.sn,small){color:#fff}
 .lit .item{background:var(--card);border:1px solid var(--rim);border-radius:22px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 
+/* the Passport in Classic: stamps first, then badges and what comes next; races, check-in and the tracks left follow. At a race weekend check-in moves to the top */
+.lit :is(#ppRaces,.ppR){order:3}
+.lit .ppcheck{order:4}
+.lit :is(.ppM,.ppSeg,#ppMore,#ppLocked){order:5}
+.lit :is(#ppBadges,.ppB){order:1}
+.lit #ppNext{order:2}
+.lit.ppLive .ppcheck{order:0}
+.lit.ppLive :is(#ppTracks,#ppSum){order:0}
+.lit .ppT,.lit.ppNew :is(#ppTracks,.ppB,#ppBadges){display:none}
+.lit .ppsum{margin:0 14px!important;padding:8px 0 0;background:none;border:0;border-radius:0;box-shadow:none}
+.lit .ppsum .ppb{padding:0 6px 10px;color:var(--ink)}
+:is(#passport,#friendPass).lit .sect{text-transform:none;letter-spacing:0;font-size:20px;font-weight:600;color:var(--ink);padding:22px 20px 10px}
+.lit :is(.pt,.pb,.pb.legend:not(.lock)){background:none;border:0;border-radius:0;box-shadow:none;padding:0;gap:8px;justify-content:flex-start;color:var(--ink)}
+.lit :is(.pt,.pb) b,.lit .pb.lock b{font-size:14px;font-weight:600;line-height:1.2;color:var(--ink)}
+.lit :is(.pt,.pb) small{font-size:14px;color:var(--ink-2);margin-top:-6px}
+.lit .pb:not(.lock) small{display:none}
+.lit .pgrid:not(.mini){gap:18px 10px;margin:4px 14px 8px}
+.lit .pgrid:not(.mini,.many)>*{flex-basis:calc((100% - 10px)/2)}
+.lit .pgrid:not(.mini,.many) .pt b{font-size:16px}
+.lit .pgrid:not(.mini,.many) .sbox{width:min(150px,100%);height:auto;aspect-ratio:1}
+.lit :is(.pgrid.many,.bgrid.three) .sbox{width:min(104px,100%);height:auto;aspect-ratio:1}
+.lit .bgrid.three{gap:18px 8px}
+.lit .bgrid.three>*{flex-basis:calc((100% - 16px)/3)}
+.lit .bgrid.three .pb{padding:0}
+.lit .sbox .seal{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 4px 12px rgba(20,30,28,.16)}
+.lit .pb.lock .seal,.lit .pb.mini .seal{box-shadow:none;opacity:1}
+.sealOff{fill:rgba(255,255,255,.62)}
+:root[data-theme="dark"] .sealOff{fill:#E4E7E2}
+:root[data-theme="dark"] .lit .pb.lock .seal{opacity:.5}
+.lit .ppNextBox{background:none;border:0;padding:0;margin:0}
+.lit .ppNextBox h4{text-transform:none;letter-spacing:0;font-size:20px;font-weight:600;color:var(--ink);padding:22px 20px 10px;margin:0}
+.lit .ppSecT{text-transform:none;letter-spacing:0;font-size:16px;font-weight:500}
+.lit .ppSec>summary{min-height:48px;padding:8px 20px}
+.lit .ppSub{text-transform:none;letter-spacing:0;font-size:14px;margin:14px 20px 4px}
+.lit .pt.mini{opacity:1;gap:4px;padding:6px 0;min-height:76px}
+.lit .pt.mini .sbox.empty{border:0;color:var(--ink)}
+.lit .pt.mini .sbox.empty svg{width:40px;height:40px}
+.lit :is(.pt,.pb).mini b{font-size:12px;font-weight:500}
+.lit .ppcheck{margin-top:22px}
+.lit #fpTabs{margin:4px 14px 10px}
+.lit .ppcheck small{color:var(--ink)}
+.lit .ppSeg{background:var(--glass);border-radius:25px;padding:4px}
+.lit .ppSeg button{min-height:44px;border-radius:22px;color:var(--ink)}
+.lit .ppSeg button.on{background:var(--ha);color:var(--hi);box-shadow:none}
+/* the unlock card with the new stamps */
+:root:not([data-style]) .ul-card{background:#FBF8F1;border:0;color:#17352E}
+:root:not([data-style]) .ul-card h3{color:#17352E;font-weight:600}
+:root:not([data-style]) .ul-card p{color:#4E625C}
+:root:not([data-style]) .ul-card .ul-kick{color:#17352E;text-transform:none;letter-spacing:0;font-size:15px}
+:root:not([data-style])[data-theme="dark"] .ul-card{background:#18201D}
+:root:not([data-style])[data-theme="dark"] .ul-card :is(h3,.ul-kick){color:#fff}
+:root:not([data-style])[data-theme="dark"] .ul-card p{color:#A9B4AF}
+:root:not([data-style]) .ul-card .btn{background:#17352E;color:#fff;box-shadow:none}
+:root:not([data-style])[data-theme="dark"] .ul-card .btn{background:#fff;color:#17352E}
+.lit .ppSec .chev{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
 /* ---- Race Control, Editorial, Pit Board: Home and the hub (Dec 22 2026, approved by the owner). The countdown stays the big thing; the track has its own place beside it, never behind the text. ---- */
 #hubBody .hubTop .hubSessionName{overflow-wrap:break-word}
 :root[data-style="race"] #hubBody .hubTop .long{font-size:32px}

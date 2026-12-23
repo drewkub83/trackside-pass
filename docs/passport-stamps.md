@@ -8,6 +8,11 @@
 4. Wire it: `PP_GLOBAL` (rule), `PP_SERIES` (ring, colours, words), `PP_BADGE_GROUPS` (without a group it never shows), `PP_LISTS` for collections.
 5. Render it, look at it, send the owner the picture, ship after his pick. `validate.js` checks syntax only, so open the Passport and read the console.
 
+**Classic's stamps (chosen by the owner, Dec 23 2026)**
+- `sealSvg` in `js/passport.js`: his drawings on round discs in the matched series colours. It lifts the drawing out of `stampSvg`, so a new badge needs no second drawing. Check it on the Passport: if the drawing is cropped add it to `SEAL_ZOOM`, if it vanishes into the disc give it another family in `SEAL_FAM`.
+- A track is its outline on the colour of the series seen there last, one thin ring per visit, three at most. Badge discs stay light at night: his drawings have dark outlines.
+- Unearned: the drawing on a plain pale disc with "4 of 6" below. The other three styles and all share cards keep the inked stamps.
+
 **Rules he set**
 - Prefer earning by one visit. Unearned stamps show progress. Seven progress dots at most.
 - The date goes in the ring's bottom wording; stamps sit straight and centred.

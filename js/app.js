@@ -1130,7 +1130,7 @@ function nearestFree(cx,cy){ const r=cur.route, rows=walkRows(); if(rows[cy][cx]
 const ACCESS_KEY=K.accessRoutes;
 function accessRoutes(){ try{ return localStorage.getItem(ACCESS_KEY)==="1"; }catch(e){ return false; } }
 function setAccessRoutes(v){ try{ localStorage.setItem(ACCESS_KEY,v?"1":"0"); }catch(e){} renderAccessUI(); if(routeDest!==null) computeRoute(); }
-function renderAccessUI(){ const on=accessRoutes(); document.querySelectorAll(".accessSeg").forEach(el=>{ el.innerHTML=[["0","Off"],["1","On"]].map(([k,l])=>`<button class="${(k==="1")===on?"on":""}" onclick="setAccessRoutes(${k==="1"})">${l}</button>`).join(""); }); }
+function renderAccessUI(){ const b=document.getElementById("accSw"), on=accessRoutes(); if(b){ b.classList.toggle("on",on); b.setAttribute("aria-checked",on); } }
 /* every free square within ~25 m of a square that is blocked (the circuit band, a building), as [grid id, cost of the short hop from the place to it] */
 function nearFree(gx,gy){ const r=cur.route, rows=walkRows(), R=Math.ceil(25/(r.mpu*r.cell)), out=[]; for(let j=-R;j<=R;j++) for(let i=-R;i<=R;i++){ const X=gx+i,Y=gy+j; if(X>=0&&Y>=0&&X<r.nx&&Y<r.ny&&rows[Y][X]!=="1"&&Math.hypot(i,j)<=R) out.push([Y*r.nx+X,1.5*Math.hypot(i,j)]); } return out; }
 function dijkstra(sx,sy,tx,ty,goals,starts){
@@ -3390,14 +3390,25 @@ async function scheduleRecapPush(ask){
 }
 scheduleGoingReminders(false); scheduleStarAlerts(false); schedulePickReminders(false); scheduleRaceAlerts(false); scheduleRecapPush(false);
 /* Settings is a short list of pages: tap a row and that page opens (title in the bar), back returns to the list */
-function openSettingsGroup(i){
-  const st=document.getElementById("settings"), g=document.getElementById("sg"+i); if(!st||!g) return;
-  document.querySelectorAll("#settings .sgrp.open").forEach(o=>o.classList.remove("open")); g.classList.add("open"); st.dataset.view=String(i);
-  const t=document.getElementById("setTitle"); if(t) t.textContent=g.querySelector(".sgh b").textContent; st.scrollTop=0; window.scrollTo(0,0);
+function openSettingsGroup(i){ const g=document.getElementById("sg"+i); if(g) settingsView(String(i),g.dataset.t); }
+function settingsList(){ settingsSubs(); settingsView("list","Settings"); }
+function settingsView(v,title){
+  const st=document.getElementById("settings"); if(!st) return; document.querySelectorAll("#settings .setPage").forEach(p=>p.classList.toggle("open",p.id==="sg"+v)); st.dataset.view=v;
+  document.getElementById("setTitle").textContent=title; settingsLit(); st.scrollTop=0; window.scrollTo(0,0);
 }
-function settingsList(){
-  const st=document.getElementById("settings"); if(!st) return; document.querySelectorAll("#settings .sgrp.open").forEach(o=>o.classList.remove("open")); st.dataset.view="list";
-  const t=document.getElementById("setTitle"); if(t) t.textContent="Settings"; window.scrollTo(0,0);
+/* the list says how each page is set now */
+function settingsSubs(){
+  const put=(i,s)=>{ const el=document.getElementById("setSub"+i); if(el) el.textContent=s; }, n=CHAMPS.filter(followed).length, m=myRaceRows().length;
+  put(1,`Following ${n} series${m?`, going to ${m} race${m===1?"":"s"}`:""}`);
+  put(2,[autoOn()?"Opens there by itself":"",LSget(K.awake,"0")==="1"?"screen stays on":""].filter(Boolean).join(", ").replace(/^s/,"S")||"Check-in, screen, directions");
+  put(6,photoOn()?`Photo tab on, nudge ${photoPlanLoad().lead} min before`:"Photo tab off");
+  put(0,`${wxUnits()==="us"?"°F":"°C"}, ${distUnits()==="us"?"miles":"km"}, ${timesPref()==="mine"?"my time":"track time"}`);
+}
+/* the colours: day and night on one line on the list (the sun over the horizon, the moon under it; the one you are in is bright), only colour on a page */
+function settingsLit(){
+  const st=document.getElementById("settings"); if(!st) return; if(st.dataset.view!=="list"){ litPage(st,null,litBase()); return; }
+  const dark=isDark(), a=tileColors(litBase())[0], y=x=>158-46*Math.sin(x/375*2*Math.PI), wave=Array.from({length:76},(_,i)=>`${i?"L":"M"}${i*5} ${y(i*5).toFixed(1)}`).join("");
+  litPage(st,null,litBase(),{lines:[{d:wave}],from:170,to:380,w:3,glow:.5,text:`<path d="M0 158H375" stroke="${dark?"#fff":a}" opacity=".3"/><g fill="${dark?"#FFD98A":"#E8862E"}" opacity="${dark?.45:1}"><circle cx="70" cy="${y(70).toFixed(1)}" r="28" opacity=".25"/><circle cx="70" cy="${y(70).toFixed(1)}" r="17"/></g><path transform="translate(305 ${y(305).toFixed(1)})" d="M5 -17A17 17 0 1 0 17 6A14 14 0 0 1 5 -17z" fill="${dark?"#fff":a}" opacity="${dark?1:.55}"/>`});
 }
 function settingsBack(){ const st=document.getElementById("settings"); if(st&&st.dataset.view!=="list"){ settingsList(); return; } showScreen(lastTab); }
 function openSettings(){
@@ -3407,7 +3418,7 @@ function openSettings(){
 /* ---- day and night: Auto follows sunrise and sunset, or match the phone, or force Day / Night ----
    Sun times are worked out on the phone (no signal needed). At a track in the phone's own time zone it uses the
    track's position, otherwise a rough position from the time zone (good to about half an hour). */
-const THEME_KEY=K.theme, THEMES=[["auto","Auto"],["day","Day"],["night","Night"]];
+const THEME_KEY=K.theme, THEMES=[["day","Day"],["auto","Auto"],["night","Night"]];
 function themePref(){ try{ const v=localStorage.getItem(THEME_KEY)||"auto"; return v==="phone"?"auto":v; }catch(e){ return "auto"; } }   /* "phone" was a removed option; treat anyone who had it saved as Auto */
 function sunSpot(){
   const t=(cur&&inDetail())?cur:(nextAny()||{}).t, phoneOff=-new Date().getTimezoneOffset()*60000;
@@ -3433,7 +3444,7 @@ function applyTheme(){
   if(p==="day") t="light"; else if(p==="night") t="dark"; else if(p==="auto") t=sunState().night?"dark":"light";
   if(t) root.setAttribute("data-theme",t); else root.removeAttribute("data-theme");
   const dark=isDark(), m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
-  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#series")) renderSeries(); if(stale("#pInfo")) infoLit(); if(stale("#pPhoto")) renderPhoto(); if(stale("#obv")) obRender(); mapLight(); if(stale("#passport")) renderPassport(); if(stale("#friendPass")&&document.getElementById("friendPass").classList.contains("on")) renderPassportFor(ppLastFor);   /* Classic's colours are a picture, so they are redrawn */
+  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#series")) renderSeries(); if(stale("#pInfo")) infoLit(); if(stale("#pPhoto")) renderPhoto(); if(stale("#obv")) obRender(); if(stale("#watch")) renderWatch(); if(stale("#settings")) settingsLit(); mapLight(); if(stale("#passport")) renderPassport(); if(stale("#friendPass")&&document.getElementById("friendPass").classList.contains("on")) renderPassportFor(ppLastFor);   /* Classic's colours are a picture, so they are redrawn */
   renderThemeUI(p);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
@@ -3442,7 +3453,7 @@ function renderThemeUI(p){
   const hm=ms=>new Date(ms).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(" "," ");
   let note={day:"Always light.",night:"Always dark."}[p];
   if(p==="auto"){ const s=sunState(); note=s.next?`${s.night?"Night":"Day"} until about ${hm(s.next.t)}. Switches at sunrise and sunset.`:"Switches at sunrise and sunset."; }
-  document.querySelectorAll(".themeSeg").forEach(el=>{ el.innerHTML=THEMES.map(([k,l])=>`<button class="${k===p?"on":""}" onclick="setTheme('${k}')">${l}</button>`).join(""); });
+  document.querySelectorAll(".themeSeg").forEach(el=>{ el.innerHTML=THEMES.map(([k,l])=>`<button class="${k===p?"on":""}" aria-pressed="${k===p}" onclick="setTheme('${k}')">${l}</button>`).join(""); });
   document.querySelectorAll(".themeNote").forEach(el=>el.textContent=note);
 }
 /* One look since Dec 23 2026: Race Control, Editorial and Pit Board are switched off at the owner's wish ("for now"). A phone's old choice stays saved in K.style but is not read.
@@ -3483,8 +3494,8 @@ function accLabel(m){ return distUnits()==="metric"?Math.round(m)+" m":Math.roun
 function setWxUnits(u){ try{ localStorage.setItem(WX_UNITS_KEY,u); }catch(e){} renderUnitsUI(); renderWx(); }
 function setDistUnits(u){ try{ localStorage.setItem(DIST_UNITS_KEY,u); }catch(e){} renderUnitsUI(); }
 function renderUnitsUI(){
-  const wu2=wxUnits(); document.querySelectorAll(".wxUnitSeg").forEach(el=>{ el.innerHTML=[["us","°F · mph"],["metric","°C · km/h"]].map(([k,l])=>`<button class="${k===wu2?"on":""}" onclick="setWxUnits('${k}')">${l}</button>`).join(""); });
-  const du=distUnits(); document.querySelectorAll(".distUnitSeg").forEach(el=>{ el.innerHTML=[["us","Feet · miles"],["metric","Metres · km"]].map(([k,l])=>`<button class="${k===du?"on":""}" onclick="setDistUnits('${k}')">${l}</button>`).join(""); });
+  const wu2=wxUnits(); document.querySelectorAll(".wxUnitSeg").forEach(el=>{ el.innerHTML=[["us","°F, mph"],["metric","°C, km/h"]].map(([k,l])=>`<button class="${k===wu2?"on":""}" onclick="setWxUnits('${k}')">${l}</button>`).join(""); });
+  const du=distUnits(); document.querySelectorAll(".distUnitSeg").forEach(el=>{ el.innerHTML=[["us","Feet, miles"],["metric","Metres, km"]].map(([k,l])=>`<button class="${k===du?"on":""}" onclick="setDistUnits('${k}')">${l}</button>`).join(""); });
 }
 function wxInfo(code){ return WMO[code]||["Weather","cloud"]; }
 function wxIcon(code,day){ const k=wxInfo(code)[1]; return `<svg viewBox="0 0 24 24" aria-hidden="true">${WXI[k](day!==0&&day!==false)}</svg>`; }
@@ -3758,8 +3769,8 @@ function renderSettingsMore(){
   q(".goSeg").forEach(el=>{ el.innerHTML=segHtml(goDays(),[[7,"1 week"],[14,"2 weeks"],[30,"1 month"]],"setGoDays"); });
   q(".leadSeg").forEach(el=>{ el.innerHTML=segHtml(alertLead(),[[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"]],"setAlertLead"); });
   q(".timeSeg").forEach(el=>{ el.innerHTML=segHtml(timesPref(),[["track","Track time"],["mine","My time"]],"setTimes"); });
-  const fl=document.getElementById("followList"); if(fl) fl.innerHTML=orderedChamps().filter(c=>!c.optIn).map(c=>`<div class="frow" data-id="${c.id}"><button class="fhandle" aria-label="Drag to reorder ${esc(c.name)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span>${esc(c.name)}</span><button class="sw${followed(c)?" on":""}" role="switch" aria-checked="${followed(c)}" aria-label="Show ${esc(c.name)}" onclick="toggleFollow('${c.id}')"><i></i></button></div>`).join("");
-  on("usageSw",usageOn()); on("raceSw",raceAlertsOn()); on("liveSw",liveActOn()); { const lr=document.getElementById("liveRow"); if(lr) lr.hidden=!liveSessionPlugin(); } on("recapSw",recapPushOn()); on("awakeSw",LSget(K.awake,"0")==="1"); on("hapSw",LSget(K.haptics,"1")==="1");
+  const fl=document.getElementById("followList"); if(fl) fl.innerHTML=orderedChamps().filter(c=>!c.optIn).map(c=>{ const o=allOrderOf(c)[0]; return `<div class="litRow frow" data-id="${c.id}"><button class="fhandle" aria-label="Drag to reorder ${esc(c.name)}"><svg viewBox="0 0 24 24"><path d="M5 8.5h14M5 12h14M5 15.5h14"/></svg></button>${o?litMini(o.t,c.id):'<i class="litMini"></i>'}<span><b>${esc(c.name)}</b></span><button class="sw${followed(c)?" on":""}" role="switch" aria-checked="${followed(c)}" aria-label="Show ${esc(c.name)}" onclick="toggleFollow('${c.id}')"><i></i></button></div>`; }).join("");
+  on("usageSw",usageOn()); on("raceSw",raceAlertsOn()); on("liveSw",liveActOn()); { const lr=document.getElementById("liveRow"); if(lr) lr.hidden=document.getElementById("liveAutoRow").hidden=!liveSessionPlugin(); } on("recapSw",recapPushOn()); on("awakeSw",LSget(K.awake,"0")==="1"); on("hapSw",LSget(K.haptics,"1")==="1");
   renderFollowSub();
 }
 /* support series (optIn), one folding group per main series they race with; HSR-style series with their own weekends go under "Other series".
@@ -3770,8 +3781,8 @@ function renderFollowSub(){
   const groups=[]; CHAMPS.filter(c=>c.optIn).forEach(c=>{ const g=c.parent||"other"; let x=groups.find(y=>y.id===g); if(!x){ x={id:g,list:[]}; groups.push(x); } x.list.push(c); });
   const order=orderedChamps().map(c=>c.id); groups.sort((a,b)=>(a.id==="other")-(b.id==="other")||order.indexOf(a.id)-order.indexOf(b.id));
   el.innerHTML=groups.map(g=>{ const p=champ(g.id), n=g.list.filter(followed).length, open=followSubOpen.has(g.id)||n>0;
-    return `<details class="fsub"${open?" open":""} ontoggle="followSubOpen[this.open?'add':'delete']('${g.id}')"><summary><span>${p?"With "+esc(p.group||p.name):"Other series"}</span><small>${n?n+" of "+g.list.length+" on":g.list.length+" series"}</small></summary>${
-      g.list.map(c=>`<div class="frow"><span>${esc(c.name)}<small>${esc(c.full!==c.name?c.full:"")}</small></span><button class="sw${followed(c)?" on":""}" role="switch" aria-checked="${followed(c)}" aria-label="Show ${esc(c.name)}" onclick="toggleFollow('${c.id}')"><i></i></button></div>`).join("")}</details>`; }).join("");
+    return `<details class="fsub"${open?" open":""} ontoggle="followSubOpen[this.open?'add':'delete']('${g.id}')"><summary class="litRow"><span><b>${p?"With "+esc(p.group||p.name):"Other series"}</b><small>${n?n+" of "+g.list.length+" on":g.list.length+" series"}</small></span>${LIT_CHEV}</summary>${
+      g.list.map(c=>`<div class="litRow"><span><b>${esc(c.name)}</b><small>${esc(c.full!==c.name?c.full:"")}</small></span><button class="sw${followed(c)?" on":""}" role="switch" aria-checked="${followed(c)}" aria-label="Show ${esc(c.name)}" onclick="toggleFollow('${c.id}')"><i></i></button></div>`).join("")}</details>`; }).join("");
 }
 /* drag the handle in "Series I follow" to set the order series appear everywhere: siblings slide out of the way
    as you drag past them (transform only, no DOM move yet), and the real reorder + save happens once on release. */
@@ -3809,11 +3820,14 @@ function renderFollowSub(){
   });
 })();
 let myRows=[];
+function myRaceRows(){
+  const out=[]; goingList().forEach(k=>{ const [tid,d,...nm]=k.split("|"), t=TRACKS.find(x=>x.id===tid), e=t&&t.events.find(x=>x.d===d&&x.e===nm.join("|")); if(t&&e&&!eventDone(t,e)) out.push({t,e}); });
+  return out.sort((x,y)=>x.e.d.localeCompare(y.e.d));
+}
 function renderMyRaces(){
-  const el=document.getElementById("myRaces"); if(!el) return; myRows=[];
-  goingList().forEach(k=>{ const [tid,d,...nm]=k.split("|"), t=TRACKS.find(x=>x.id===tid), e=t&&t.events.find(x=>x.d===d&&x.e===nm.join("|")); if(t&&e&&!eventDone(t,e)) myRows.push({t,e}); });
-  myRows.sort((x,y)=>x.e.d.localeCompare(y.e.d));
-  el.innerHTML=myRows.length?myRows.map((r,i)=>`<div class="myrace"><button class="mrmain" onclick="openTrack('${r.t.id}','home')"><b>${esc(r.t.short)}</b><span>${esc(r.e.e)}</span><small>${esc(fmtRange(r.e))}</small></button><button class="mrx" aria-label="Remove ${esc(r.t.short)} from my races" onclick="removeMyRace(${i})">&times;</button></div>`).join(""):`<small>None yet. Tap the ticket on any race, in a series list or a track's Events tab.</small>`;
+  const el=document.getElementById("myRaces"); if(!el) return; myRows=myRaceRows();
+  el.innerHTML=myRows.map((r,i)=>`<div class="litRow myrace"><button class="mrmain" onclick="openTrack('${r.t.id}','home')">${litMini(r.t,(weekendSeries(r.t,r.e)[0]||{}).id||"")}<span><b>${esc(r.e.e)}</b><small>${esc(r.t.short)}, ${esc(fmtRange(r.e))}</small></span></button><button class="mrx" aria-label="Remove ${esc(r.t.short)} from my races" onclick="removeMyRace(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`).join("")
+    +`<button class="litRow" onclick="homeTab('seriesList')"><span><b>Add a race</b><small>${myRows.length?"Pick a series, then the race":"None yet. Pick a series, then the race."}</small></span>${LIT_CHEV}</button>`;
 }
 function removeMyRace(i){ const r=myRows[i]; if(!r) return; setGoing(r.t,r.e,false); renderMyRaces(); renderHero(); if(curChamp) renderSeries(); }
 function tzNote(){

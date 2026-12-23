@@ -94,6 +94,6 @@ async function lgSettingsRender() {
   box.hidden = true; if (!sbOn() || !sbSession()) return;
   await lgRefresh(); if (!lg.enabled) return;
   try { const on = await sbRpc("league_push_on");
-    box.innerHTML = `<div><b>League notifications</b><small>Where you stand after each race you picked, and when someone joins your league.</small></div><label class="acCheck"><input type="checkbox" ${on ? "checked" : ""} onchange="lgPushSet(this.checked)"> ${on ? "On" : "Off"}</label>`; box.hidden = false; } catch (e) {}
+    box.innerHTML = `<span><b>Leagues</b><small>Where you stand after each race you picked, and when someone joins</small></span><button class="sw${on ? " on" : ""}" role="switch" aria-checked="${!!on}" aria-label="League notifications" onclick="lgPushSet(${!on})"><i></i></button>`; box.hidden = false; } catch (e) {}
 }
 async function lgPushSet(on) { try { await sbRpc("set_league_push", { p_on: on }); } catch (e) { toast(e.message); } lgSettingsRender(); }

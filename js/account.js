@@ -625,11 +625,11 @@ function acctHomeRefresh() {
 async function acctSettingsRender() {
   if (typeof lgSettingsRender === "function") lgSettingsRender();
   const del = document.getElementById("setDelete");
-  if (del) { const on = sbOn() && !!sbSession(); del.hidden = !on; if (on) del.innerHTML = `<b>Delete my account</b><small style="margin:0 0 10px">Removes your profile, picks, friendships and passport copy from the server for good. Your stamps and picks on this phone stay.</small><button class="btn quiet acDanger" onclick="acctDelete()">Delete my account</button>`; }
+  if (del) { const on = sbOn() && !!sbSession(); del.hidden = !on; if (on) del.innerHTML = `<div class="setBlk"><b>Delete my account</b><small>Removes your profile, picks, friendships and passport copy from the server for good. Your stamps and picks on this phone stay.</small><button class="btn quiet acDanger" onclick="acctDelete()">Delete my account</button></div>`; }
   const box = document.getElementById("setPush"); if (!box) return;
   if (!sbOn() || !pushPlugin()) { box.hidden = true; return; }
   const signed = !!sbSession(); box.hidden = false; const st = signed ? await pushState() : "off";
-  box.innerHTML = `<div><b>Friend notifications</b><small>${signed ? "A notification when someone sends you a friend request or accepts yours." : "Sign in from the Account tab to get notifications about friend requests."}${st === "denied" ? " They are blocked: allow notifications for Trackside Pass in your phone's Settings." : ""}</small></div>${signed ? `<button class="sw${st === "on" ? " on" : ""}" role="switch" aria-checked="${st === "on"}" aria-label="Friend notifications" onclick="acctSettingsPush(${st !== "on"})"><i></i></button>` : ""}`;
+  box.innerHTML = `<span><b>Friend requests</b><small>${signed ? "When someone sends you one or accepts yours." : "Sign in from the Account tab to get notifications about friend requests."}${st === "denied" ? " They are blocked: allow notifications for Trackside Pass in your phone's Settings." : ""}</small></span>${signed ? `<button class="sw${st === "on" ? " on" : ""}" role="switch" aria-checked="${st === "on"}" aria-label="Friend requests" onclick="acctSettingsPush(${st !== "on"})"><i></i></button>` : ""}`;
 }
 async function acctSettingsPush(on) { await acctPushToggle(on); acctSettingsRender(); }
 

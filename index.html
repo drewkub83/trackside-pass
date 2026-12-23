@@ -164,106 +164,111 @@ html.noboot #boot{display:none}
 <!-- SETTINGS -->
 <section class="screen" id="settings" data-view="list">
   <div class="bar"><button class="fab" aria-label="Back" onclick="settingsBack()"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2" id="setTitle">Settings</h2></div>
-  <section class="sgrp" id="sg0">
-    <button class="sgh" aria-controls="sgb0" onclick="openSettingsGroup(0)"><span><b>Look and units</b><small>Day and night, units, times</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="sgb" id="sgb0">
-      <div class="appear"><b>Day and night</b><div class="seg themeSeg"></div><small class="themeNote"></small></div>
-      <div class="appear"><b>Weather units</b><div class="seg wxUnitSeg"></div><small>Temperature and wind speed.</small></div>
-      <div class="appear"><b>Distance units</b><div class="seg distUnitSeg"></div><small>Walking distances and elevation.</small></div>
-      <div class="appear"><b>Session times</b><div class="seg timeSeg"></div><small>Track time is the venue's clock. My time uses your phone's time zone.</small></div>
+  <div id="setList">
+    <div class="setSky"></div>
+    <div class="phPick themeSeg" role="group" aria-label="Day and night"></div>
+    <p class="setNote themeNote"></p>
+    <div class="litBox">
+      <button class="litRow" onclick="openSettingsGroup(1)"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2.2 3.5L16 11H5"/></svg><span><b>Series and races</b><small id="setSub1"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="litRow" onclick="openSettingsGroup(5)"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V10a6 6 0 0 1 12 0v6l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg><span><b>Notifications</b><small>Race starts, reminders, rain</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="litRow" onclick="openSettingsGroup(2)"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/></svg><span><b>At the track</b><small id="setSub2"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="litRow" onclick="openSettingsGroup(6)"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span><b>Photo</b><small id="setSub6"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="litRow" onclick="openSettingsGroup(0)"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0M12 15l4-4.5M4 19h16"/></svg><span><b>Units and times</b><small id="setSub0"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="litBox">
+      <button class="litRow" onclick="openSettingsGroup(3)"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg><span><b>Your data</b><small>Back up, restore, usage counts</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="litRow" onclick="openFeedback()"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span><b>Send feedback</b><small>Ideas, problems, anything</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="litRow" onclick="openSettingsGroup(4)"><svg class="setIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/></svg><span><b>About</b><small>Version, no signal, help</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <section class="setPage" id="sg0" data-t="Units and times">
+    <div class="litBox">
+      <div class="setBlk"><b>Weather</b><div class="seg wxUnitSeg"></div></div>
+      <div class="setBlk"><b>Distance</b><div class="seg distUnitSeg"></div></div>
+      <div class="setBlk"><b>Session times</b><small>Track time is the track's own clock.</small><div class="seg timeSeg"></div></div>
     </div>
   </section>
-  <section class="sgrp" id="sg1">
-    <button class="sgh" aria-controls="sgb1" onclick="openSettingsGroup(1)"><span><b>Series and races</b><small>What you follow and when it shows</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="sgb" id="sgb1">
-      <div class="appear"><b>Races I'm going to</b><div id="myRaces"></div></div>
-      <div class="appear"><b>Home tile</b><div class="seg goSeg"></div><small>How long before a race you're going to it takes over the home tile.</small></div>
-      <div class="appear"><div id="followList"></div><small>Drag &#9776; to set the order. Hidden series leave the home screen and the "next up" tile; races you mark as going always show.</small></div>
-      <div class="appear"><b>Support series</b><div id="followSubList"></div><small>Series that race on the same weekends as the main ones. All off until you turn them on.</small></div>
+  <section class="setPage" id="sg1" data-t="Series and races">
+    <h3 class="ptH">Races you're going to</h3>
+    <div class="litBox">
+      <div id="myRaces"></div>
+      <div class="setBlk"><b>Lead Home with it</b><small>How long before the race it takes over the top of Home.</small><div class="seg goSeg"></div></div>
+    </div>
+    <h3 class="ptH">Series you follow</h3>
+    <p class="setNote">Drag to set the order on Home.</p>
+    <div class="litBox" id="followList"></div>
+    <h3 class="ptH">Support series</h3>
+    <p class="setNote">They race on the same weekends as the main ones.</p>
+    <div class="litBox" id="followSubList"></div>
+  </section>
+  <section class="setPage" id="sg5" data-t="Notifications">
+    <h3 class="ptH">Your races</h3>
+    <div class="litBox">
+      <div class="litRow"><span><b>Race reminders</b><small>A week before and the evening before</small></span><button class="sw" id="remSw" role="switch" aria-checked="false" aria-label="Reminders for races I'm going to" onclick="toggleReminders()"><i></i></button></div>
+      <div class="litRow"><span><b>Race starts</b><small>Main races of the series you follow</small></span><button class="sw" id="raceSw" role="switch" aria-checked="false" aria-label="Main race alerts" onclick="toggleRaceAlerts()"><i></i></button></div>
+      <div class="litRow"><span><b>Sessions at the track</b><small>A card while the app is open</small></span><button class="sw" id="alertSw" role="switch" aria-checked="false" aria-label="On-track alerts" onclick="toggleAlerts()"><i></i></button></div>
+      <div class="setBlk"><b>How early</b><small>For sessions with a bell, and every session when you are at the track.</small><div class="seg leadSeg"></div></div>
+    </div>
+    <h3 class="ptH">Pick your podium</h3>
+    <div class="litBox">
+      <div class="litRow"><span><b>Lock in your picks</b><small>Thursday before a race</small></span><button class="sw" id="pickSw" role="switch" aria-checked="false" aria-label="Thursday reminder to lock in picks" onclick="togglePickRemind()"><i></i></button></div>
+      <div class="litRow"><span><b>Monday recap</b><small>Winners, top five and your points</small></span><button class="sw" id="recapSw" role="switch" aria-checked="false" aria-label="Monday weekend recap" onclick="toggleRecapPush()"><i></i></button></div>
+      <div class="litRow" id="setLeaguePush" hidden></div>
+    </div>
+    <h3 class="ptH">At the track</h3>
+    <div class="litBox">
+      <div class="litRow"><span><b>Rain on its way</b><small>About 20 minutes before</small></span><button class="sw" id="rainSw" role="switch" aria-checked="false" aria-label="Rain alerts at the track" onclick="toggleRainAlerts()"><i></i></button></div>
+      <div class="litRow" id="liveRow" hidden><span><b>Lock screen card</b><small>The session on track where you are, or at a race you marked</small></span><button class="sw" id="liveSw" role="switch" aria-checked="false" aria-label="Live Activity at the track" onclick="toggleLiveAct()"><i></i></button></div>
+      <button class="litRow" id="liveAutoRow" hidden onclick="liveAutoOffer(true)"><span><b>Show the card by itself</b><small>Starts it when you arrive at a track</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="litRow"><span><b>Friends checking in</b><small>When one arrives at a track</small></span><button class="sw" id="checkinSw" role="switch" aria-checked="false" aria-label="Notify me when a friend checks in" onclick="toggleCheckinPush()"><i></i></button></div>
+      <div class="litRow" id="setPush" hidden></div>
+    </div>
+    <p class="setNote">Rain and friend alerts need an account. Rain also needs a Passport check-in at the track.</p>
+  </section>
+  <section class="setPage" id="sg2" data-t="At the track">
+    <div class="litBox">
+      <div class="litRow"><span><b>Open at the track</b><small>Straight to that track when you open the app there</small></span><button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Open at the track" onclick="toggleAuto()"><i></i></button></div>
+      <div class="litRow"><span><b>Passport check-in</b><small>Stamps your passport on a race weekend</small></span><button class="sw" id="ppSw" role="switch" aria-checked="false" aria-label="Passport check-in" onclick="togglePassportAuto()"><i></i></button></div>
+      <div class="litRow"><span><b>Keep the screen on</b><small>While the map is open. Uses more battery.</small></span><button class="sw" id="awakeSw" role="switch" aria-checked="false" aria-label="Keep the screen on" onclick="toggleAwake()"><i></i></button></div>
+      <div class="litRow"><span><b>Accessible routes</b><small>Flatter paths instead of hills and steps</small></span><button class="sw" id="accSw" role="switch" aria-checked="false" aria-label="Accessible routes" onclick="setAccessRoutes(!accessRoutes())"><i></i></button></div>
+      <div class="litRow" id="hapRow"><span><b>Stamp vibration</b><small>A small buzz when a stamp lands</small></span><button class="sw" id="hapSw" role="switch" aria-checked="false" aria-label="Stamp vibration" onclick="toggleHaptics()"><i></i></button></div>
     </div>
   </section>
-  <section class="sgrp" id="sg5">
-    <button class="sgh" aria-controls="sgb5" onclick="openSettingsGroup(5)"><span><b>Notifications</b><small>Reminders and alerts</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="sgb" id="sgb5">
-      <h5 class="sgsub">Your races</h5>
-      <div class="auto"><div><b>Reminders</b><small>A heads-up a week before, and the evening before, each race you're going to. iPhone app only.</small></div>
-    <button class="sw" id="remSw" role="switch" aria-checked="true" aria-label="Reminders for races I'm going to" onclick="toggleReminders()"><i></i></button></div>
-      <div class="auto"><div><b>Main race alerts</b><small>An alert when the main race of a series you follow is about to start, wherever you are. Starred sessions alert too; other sessions alert only when you are at the track.</small></div>
-    <button class="sw" id="raceSw" role="switch" aria-checked="true" aria-label="Main race alerts" onclick="toggleRaceAlerts()"><i></i></button></div>
-      <div class="appear"><b>Session alert timing</b><div class="seg leadSeg"></div><small>How long before a starred or at-the-track session its alert goes off.</small></div>
-      <div class="auto"><div><b>On-track alerts</b><small>While you're at a track with the app open, a card pops up when a session goes on track.</small></div>
-    <button class="sw" id="alertSw" role="switch" aria-checked="false" aria-label="On-track alerts" onclick="toggleAlerts()"><i></i></button></div>
-      <h5 class="sgsub">Pick your podium</h5>
-      <div class="auto"><div><b>Pick reminders</b><small>A Thursday nudge to lock in your Pick your podium picks. Phone app only.</small></div>
-    <button class="sw" id="pickSw" role="switch" aria-checked="true" aria-label="Thursday reminder to lock in picks" onclick="togglePickRemind()"><i></i></button></div>
-      <div class="auto"><div><b>Monday recap</b><small>On Monday morning, a note that your weekend recap is ready: winners, the top 5 and your picks.</small></div>
-    <button class="sw" id="recapSw" role="switch" aria-checked="true" aria-label="Monday weekend recap" onclick="toggleRecapPush()"><i></i></button></div>
-      <h5 class="sgsub">At the track</h5>
-      <div class="auto"><div><b>Rain alerts</b><small>A heads-up about 20 minutes before rain reaches the track where you checked in. Needs an account, notifications and a Passport check-in. Phone app only.</small></div>
-    <button class="sw" id="rainSw" role="switch" aria-checked="true" aria-label="Rain alerts at the track" onclick="toggleRainAlerts()"><i></i></button></div>
-      <div class="auto" id="liveRow" hidden><div><b>Live Activity at the track</b><small>A lock screen and Dynamic Island card for the session on track where you are, or at a weekend you marked "I'm going". iPhone app only.</small><button class="btn quiet" style="margin-top:8px" onclick="liveAutoOffer(true)">Show it by itself when I arrive</button></div>
-    <button class="sw" id="liveSw" role="switch" aria-checked="true" aria-label="Live Activity at the track" onclick="toggleLiveAct()"><i></i></button></div>
-      <div class="auto"><div><b>Friend check-ins</b><small>When a friend checks in at a track. Needs an account and phone notifications. Phone app only.</small></div>
-    <button class="sw" id="checkinSw" role="switch" aria-checked="true" aria-label="Notify me when a friend checks in" onclick="toggleCheckinPush()"><i></i></button></div>
-      <div class="auto" id="setPush" hidden></div>
-      <div class="auto" id="setLeaguePush" hidden></div>
+  <section class="setPage" id="sg6" data-t="Photo">
+    <div class="litBox">
+      <div class="litRow"><span><b>Photo tab</b><small>Golden hour and the sun at each viewing spot</small></span><button class="sw" id="photoSw" role="switch" aria-checked="false" aria-label="Photographer tab" onclick="togglePhoto()"><i></i></button></div>
+    </div>
+    <div id="photoNudgeRows" hidden>
+    <h3 class="ptH">Nudges</h3>
+    <div class="litBox">
+      <div class="litRow"><span><b>Golden hour</b><small>Before the light starts at spots in your plan</small></span><button class="sw" id="photoLightSw" role="switch" aria-checked="false" aria-label="Golden hour nudges" onclick="togglePhotoNudge('light')"><i></i></button></div>
+      <div class="litRow"><span><b>Moments</b><small>Race start, finish, fireworks, parade</small></span><button class="sw" id="photoMomentSw" role="switch" aria-checked="false" aria-label="Moment nudges" onclick="togglePhotoNudge('moment')"><i></i></button></div>
+      <div class="setBlk" id="photoLeadRow"><b>How early</b><div class="seg " id="photoLeadSeg"></div></div>
+    </div>
+    <p class="setNote">Only for things you add on a track's Photo tab, and only in the iPhone app.</p>
     </div>
   </section>
-  <section class="sgrp" id="sg2">
-    <button class="sgh" aria-controls="sgb2" onclick="openSettingsGroup(2)"><span><b>At the track</b><small>Open at the track, screen, directions</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="sgb" id="sgb2">
-      <div class="auto"><div><b>Open at the track</b><small>Go straight to a venue's map when you open the app there.</small></div>
-    <button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Open at the track" onclick="toggleAuto()"><i></i></button></div>
-      <div class="auto"><div><b>Passport check-in</b><small>Stamp your passport when you open the app at a track on a race weekend.</small></div>
-    <button class="sw" id="ppSw" role="switch" aria-checked="false" aria-label="Passport check-in" onclick="togglePassportAuto()"><i></i></button></div>
-      <div class="auto"><div><b>Keep the screen on</b><small>Stops the phone dimming while the map is open. Uses more battery.</small></div>
-    <button class="sw" id="awakeSw" role="switch" aria-checked="false" aria-label="Keep the screen on" onclick="toggleAwake()"><i></i></button></div>
-      <div class="appear"><b>Accessible routes</b><div class="seg accessSeg"></div><small>Favors flatter paths over hills and steps.</small></div>
-      <div class="auto" id="hapRow"><div><b>Stamp vibration</b><small>A small buzz when a stamp lands (Android only).</small></div>
-    <button class="sw" id="hapSw" role="switch" aria-checked="true" aria-label="Stamp vibration" onclick="toggleHaptics()"><i></i></button></div>
+  <section class="setPage" id="sg3" data-t="Your data">
+    <div class="litBox">
+      <div class="setBlk"><b>Back up and restore</b><small>Your stamps and the races you are going to live only on this phone. Copy a backup code before you delete the app or get a new phone, and paste it here to bring them back.</small><div class="setBtns"><button class="btn quiet" onclick="ppBackup()">Copy backup code</button><button class="btn quiet" onclick="ppRestore()">Restore</button></div></div>
     </div>
+    <div class="litBox">
+      <div class="litRow"><span><b>Share anonymous usage</b><small>Counts which screens get used, with a random number that is not linked to you. No name, email or location.</small></span><button class="sw" id="usageSw" role="switch" aria-checked="false" aria-label="Share anonymous usage" onclick="toggleUsage()"><i></i></button></div>
+    </div>
+    <div class="litBox" id="setDelete" hidden></div>
   </section>
-  <section class="sgrp" id="sg6">
-    <button class="sgh" aria-controls="sgb6" onclick="openSettingsGroup(6)"><span><b>Photo</b><small>Photo tab and photo nudges</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="sgb" id="sgb6">
-      <div class="auto"><div><b>Photographer tab</b><small>Golden hour, sessions in good light, and the sun at each viewing spot.</small></div>
-    <button class="sw" id="photoSw" role="switch" aria-checked="false" aria-label="Photographer tab" onclick="togglePhoto()"><i></i></button></div>
-      <div id="photoNudgeRows" hidden>
-      <div class="setHead">Nudges</div>
-      <div class="setGroup">
-      <div class="auto"><div><b>Golden hour</b><small>Before the light starts at spots in your plan.</small></div>
-    <button class="sw" id="photoLightSw" role="switch" aria-checked="true" aria-label="Golden hour nudges" onclick="togglePhotoNudge('light')"><i></i></button></div>
-      <div class="auto"><div><b>Moments</b><small>Race start, finish, fireworks, parade.</small></div>
-    <button class="sw" id="photoMomentSw" role="switch" aria-checked="true" aria-label="Moment nudges" onclick="togglePhotoNudge('moment')"><i></i></button></div>
-      <div class="appear" id="photoLeadRow"><b>How early</b><div class="seg" id="photoLeadSeg"></div></div>
+  <section class="setPage" id="sg4" data-t="About">
+    <div class="litBox">
+      <div class="setBlk"><b onclick="devTap()">Trackside Pass</b><small>Version: <span id="abVer">…</span></small><small>Saved for no signal: <span id="abOff">…</span></small><small>Schedules and watch lists checked: <span id="abData">…</span></small></div>
+      <button class="litRow" onclick="refreshApp()"><span><b>Refresh the app</b><small>Gets the newest version. Your stamps and races stay.</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="litRow" onclick="obOpen()"><span><b>Replay the walkthrough</b><small>The first-time introduction again</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="litBox" id="devBox" hidden>
+      <div class="setBlk"><b>Developer</b><small style="margin:0 0 4px">Live Activity: <span id="abLive">…</span></small><small style="margin:0 0 8px">By itself: <span id="abAuto">…</span></small><small style="margin:0 0 8px">Walking: <span id="abWalk">…</span></small><div class="abAct"><button class="btn quiet" onclick="walkTestHere(true)">Walking test circle here</button><button class="btn quiet" onclick="walkTestShow()">Check walking</button><button class="btn quiet" onclick="walkTestHere(false)">Remove</button></div><div class="abAct"><button class="btn quiet" onclick="liveTestHere(true)">Test circle here</button><button class="btn quiet" onclick="liveTestHere(false)">Remove test circle</button><button class="btn quiet" onclick="liveStatusShow()">Check again</button><small>A 200 m circle round this spot counts as a track, with the Abu Dhabi timetable, for two days. Close the app, go at least 500 m away, and come back.</small></div></div>
+      <div class="setBlk"><b>Race week</b><div class="abAct"><button class="btn quiet" onclick="previewRaceWeek()">Play the green flags</button><small>What you see once per race week, when you arrive at the track.</small></div></div>
+          <div class="setBlk"><b>Pretend I'm at a track</b><small style="margin:0 0 8px">For testing alerts and the Live Activity from home. Opens that track's hub on launch and shows its next session on the lock screen. The Passport still uses your real location.</small><select id="fakeAtSel" class="fakeSel" onchange="setFakeAt(this.value)"></select></div>
+          <div class="setBlk"><b>Screen</b><small class="scrinfo" id="scrInfo" style="margin:0 0 12px;white-space:pre-line;font-variant-numeric:tabular-nums"></small></div>
       </div>
-      <p class="setFoot">Only for things you add on a track's Photo tab, and only in the iPhone app.</p>
-      </div>
-    </div>
-  </section>
-  <section class="sgrp" id="sg3">
-    <button class="sgh" aria-controls="sgb3" onclick="openSettingsGroup(3)"><span><b>Your data</b><small>Back up and restore</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="sgb" id="sgb3">
-      <div class="auto"><div><b>Share anonymous usage</b><small>Counts which screens get used, with a random number that is not linked to you. No name, email or location. It helps decide what to improve.</small></div>
-    <button class="sw" id="usageSw" role="switch" aria-checked="true" aria-label="Share anonymous usage" onclick="toggleUsage()"><i></i></button></div>
-      <div class="appear"><b>Back up and restore</b><small style="margin:0 0 10px">Your stamps and the races you are going to live only on this phone. Copy a backup code before you delete the app or get a new phone, and paste it here to bring them back.</small><div style="display:flex;gap:10px"><button class="btn quiet" onclick="ppBackup()">Copy backup code</button><button class="btn quiet" onclick="ppRestore()">Restore</button></div></div>
-      <div class="appear" id="setDelete" hidden></div>
-    </div>
-  </section>
-  <section class="sgrp">
-    <button class="sgh" onclick="openFeedback()"><span><b>Send feedback</b><small>Ideas, problems, anything</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-  </section>
-  <section class="sgrp" id="sg4">
-    <button class="sgh" aria-controls="sgb4" onclick="openSettingsGroup(4)"><span><b>About</b><small>Version, offline and help</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="sgb" id="sgb4">
-      <div class="appear"><b onclick="devTap()">Trackside Pass</b><small style="margin:0 0 4px">Version: <span id="abVer">…</span></small><small style="margin:0 0 4px">Saved for no signal: <span id="abOff">…</span></small><small style="margin:0 0 12px">Schedules and watch lists checked: <span id="abData">…</span></small><div class="abAct"><button class="btn quiet" onclick="refreshApp()">Refresh the app</button><small>Downloads the newest version. Your stamps and races stay.</small></div><div class="abAct"><button class="btn quiet" onclick="obOpen()">Replay the walkthrough</button><small>Shows the first-time introduction again.</small></div></div>
-      <div id="devBox" hidden>
-      <div class="appear"><b>Developer</b><small style="margin:0 0 4px">Live Activity: <span id="abLive">…</span></small><small style="margin:0 0 8px">By itself: <span id="abAuto">…</span></small><small style="margin:0 0 8px">Walking: <span id="abWalk">…</span></small><div class="abAct"><button class="btn quiet" onclick="walkTestHere(true)">Walking test circle here</button><button class="btn quiet" onclick="walkTestShow()">Check walking</button><button class="btn quiet" onclick="walkTestHere(false)">Remove</button></div><div class="abAct"><button class="btn quiet" onclick="liveTestHere(true)">Test circle here</button><button class="btn quiet" onclick="liveTestHere(false)">Remove test circle</button><button class="btn quiet" onclick="liveStatusShow()">Check again</button><small>A 200 m circle round this spot counts as a track, with the Abu Dhabi timetable, for two days. Close the app, go at least 500 m away, and come back.</small></div></div>
-      <div class="appear"><b>Race week</b><div class="abAct"><button class="btn quiet" onclick="previewRaceWeek()">Play the green flags</button><small>What you see once per race week, when you arrive at the track.</small></div></div>
-          <div class="appear"><b>Pretend I'm at a track</b><small style="margin:0 0 8px">For testing alerts and the Live Activity from home. Opens that track's hub on launch and shows its next session on the lock screen. The Passport still uses your real location.</small><select id="fakeAtSel" class="fakeSel" onchange="setFakeAt(this.value)"></select></div>
-          <div class="appear"><b>Screen</b><small class="scrinfo" id="scrInfo" style="margin:0 0 12px;white-space:pre-line;font-variant-numeric:tabular-nums"></small></div>
-      </div>
-    </div>
   </section>
 </section>
 

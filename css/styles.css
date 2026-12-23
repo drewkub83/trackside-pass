@@ -657,6 +657,7 @@ body.mapmode{position:fixed;top:0;left:0;right:0;width:100%;height:calc(100% + v
 
 /* badges collapsed into a neighbour while zoomed out (see declutter() in app.js) */
 .map-wrap svg .poi.decl{display:none !important}
+.map-wrap svg .poi.minor:not(.sel):not(.near){display:none !important}   /* held back on a busy map until you zoom in (applyView) */
 .lgrp{margin:14px 0 0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3,var(--ink-2))}
 
 /* Settings: collapsible groups. The header is the card; the rows inside keep their own cards. */

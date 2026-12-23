@@ -710,7 +710,7 @@ function poiEl(p,i){
     : `<circle r="17" fill="transparent"/>${document.documentElement.getAttribute("data-style")==="race"?`<rect class="sqbg" x="-9.5" y="-9.5" width="19" height="19" rx="5.5" fill="${c}" stroke="#fff" stroke-width="1.8"/>`:`<circle r="9" fill="${c}" stroke="#fff" stroke-width="1.8"/>`}<g transform="scale(.7)">${p.k==='cross'&&/tunnel/i.test(p.n)?ICON.tunnel:ICON[p.k]}</g>`;
   return `<g class="poi" data-k="${p.k}" data-i="${i}" data-tier="${TIER[p.k]||3}" data-x="${p.x}" data-y="${p.y}" data-sh="${pill?1:0}" transform="translate(${p.x},${p.y})" style="display:${poiShown(p)?'':'none'}">
     <g class="sc">${body}
-    <text class="plabel" y="20" text-anchor="middle" font-size="10" font-weight="500" fill="var(--ink)" stroke="var(--paper)" stroke-width="2.5" paint-order="stroke">${p.n}</text><circle class="halo" r="14" fill="none" stroke="var(--accent)" stroke-width="3"/><g class="cnt" transform="translate(11,-11)"><circle r="6.2" fill="var(--ink)" stroke="#fff" stroke-width="1.3"/><text y="3" text-anchor="middle" font-size="8.2" font-weight="700" fill="#fff"></text></g></g></g>`;
+    <text class="plabel" y="20" text-anchor="middle" font-size="10" font-weight="500" fill="var(--ink)" stroke="var(--paper)" stroke-width="2.5" paint-order="stroke">${p.n}</text><circle class="halo" r="14" fill="none" stroke="var(--accent)" stroke-width="3"/><g class="cnt" transform="translate(11,-11)"><circle r="6.2" fill="var(--ink)" stroke="#fff" stroke-width="1.3"/><text y="3" text-anchor="middle" font-size="8.2" font-weight="700" fill="var(--paper)"></text></g></g></g>`;
 }
 /* a restroom has showers if it says so (p.shower), else if its whole track does (track.showers) */
 /* a restroom with showers stays visible when the Showers layer is on, even if Restrooms is off */
@@ -2628,22 +2628,46 @@ function applyView(light){       /* light: only move/scale during a gesture; the
   svg.querySelectorAll(".sc").forEach(el=>el.setAttribute("transform",(el.classList.contains("noturn")?"":`rotate(${heading}) `)+`scale(${k})`));
   if(light===true) return;
   positionPop();
-  const shown=[]; const tierMin={1:1.25,2:2.1,3:3.2};
   const inMode=el=>mode==="rest"?el.dataset.k==="rest":mode==="camp"?(el.dataset.k==="camp"||el.dataset.k==="rest"):false;
   const isNear=el=>el.classList.contains("near");
-  const pois=[...svg.querySelectorAll(".poi")].filter(el=>mode?inMode(el):el.style.display!=="none").sort((a,b)=>(isNear(b)-isNear(a))||(a.dataset.tier-b.dataset.tier));
-  const r=svg.getBoundingClientRect(); const px=r.width/v[2];
-  pois.forEach(el=>{
-    const lab=el.querySelector(".plabel"); const tier=+el.dataset.tier;
-    let on = ((parking&&el.dataset.k==="park")||inMode(el)||isNear(el)) ? true : z>=tierMin[tier];
-    if(on){
-      const x=(+el.dataset.x-v[0])*px, y=(+el.dataset.y-v[1])*px;
-      const w=lab.textContent.length*lfPx*0.56+8, hgt=lfPx*1.4; const box={x:x-w/2,y:y+20*dv/19.8-lfPx,w,h:hgt};
-      if(shown.some(b=>!(box.x>b.x+b.w||box.x+box.w<b.x||box.y>b.y+b.h||box.y+box.h<b.y))) on=false; else shown.push(box);
-    }
-    lab.classList.toggle("on",on);
-  });
+  svg.querySelectorAll(".poi.minor").forEach(el=>el.classList.remove("minor"));
+  let pois=[...svg.querySelectorAll(".poi")].filter(el=>mode?inMode(el):el.style.display!=="none").sort((a,b)=>(isNear(b)-isNear(a))||(a.dataset.tier-b.dataset.tier));
+  const px=svg.getBoundingClientRect().width/v[2];
   declutter(svg,pois,k*px);
+  /* A busy map opens with the badges most people look for; the rest wait until you zoom in a little. Counted in the opening view, so panning never makes badges come and go. */
+  if(!mode&&!parking&&!editing&&zr<MINOR_ZOOM){
+    const f=fitView(), hw=f[2]/HK/2, hh=f[3]/HK/2, cx=f[0]+f[2]/2, cy=f[1]+f[3]/2;
+    const main=el=>!MINOR_KINDS.has(el.dataset.k)||isNear(el)||el.classList.contains("sel");
+    const open=pois.filter(el=>!el.classList.contains("decl")&&Math.abs(el.dataset.x-cx)<hw&&Math.abs(el.dataset.y-cy)<hh);
+    if(open.length>BUSY_MAP&&open.filter(main).length>=15){   /* a map that is mostly camping and info (Talladega) keeps them */
+      pois=pois.filter(el=>{ el.classList.toggle("minor",!main(el)); return main(el); });
+      declutter(svg,pois,k*px); } }
+  layoutNames(svg,pois,{zr,lfPx,k,v,must:el=>(parking&&el.dataset.k==="park")||inMode(el)||isNear(el)});
+}
+const BUSY_MAP=40, MINOR_ZOOM=1.3, MINOR_KINDS=new Set(["info","camp","merch"]);
+/* Names never cover a badge, a "+N" bubble or each other. Corner names come first: each moves to the nearest clear spot, or waits for more zoom. Badge names appear as you zoom in from the opening view. Positions are calculated, not measured on screen: a turning map is still moving when this runs. */
+function layoutNames(svg,pois,o){
+  const wrap=document.getElementById("mapWrap"), cw=wrap.clientWidth, ch=wrap.clientHeight, wr=wrap.getBoundingClientRect();
+  const u=document.getElementById("mapHolder").offsetWidth/o.v[2], q=o.k*u, a=-heading*Math.PI/180, co=Math.cos(a), si=Math.sin(a), mx=o.v[0]+o.v[2]/2, my=o.v[1]+o.v[3]/2;   /* u: screen px per map unit; q: per badge unit */
+  const at=(x,y)=>{ const dx=(x-mx)*u, dy=(y-my)*u; return [cw/2+dx*co-dy*si, ch/2+dx*si+dy*co]; };
+  const box=(x,y,w,h)=>({left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2}), onScreen=b=>b.right>0&&b.left<cw&&b.bottom>0&&b.top<ch;
+  const hit=(p,r)=>p.left<r.right&&r.left<p.right&&p.top<r.bottom&&r.top<p.bottom;
+  const pins=pois.filter(el=>!el.classList.contains("decl")).map(el=>{ const [x,y]=at(+el.dataset.x,+el.dataset.y); return {el,x,y,b:box(x,y,(el.dataset.sh==="1"?36:20)*q,20*q)}; }).filter(p=>onScreen(p.b));
+  const blocks=pins.slice(), placed=[]; pins.forEach(p=>{ if(p.el.querySelector(".cnt").style.display!=="none") blocks.push({b:box(p.x+11*q,p.y-11*q,16*q,15*q)}); });
+  const fabs=[...document.querySelectorAll("#mapWrap .fab,#nowPill")].map(e=>e.getBoundingClientRect()).filter(b=>b.width).map(b=>({left:b.left-wr.left,right:b.right-wr.left,top:b.top-wr.top,bottom:b.bottom-wr.top}));
+  const free=(b,own)=>!blocks.some(p=>!(own&&p.el===own)&&hit(b,p.b))&&!placed.some(r=>hit(b,r));
+  const texts=[...svg.querySelectorAll(".cl")].map(g=>{ const t=g.querySelector("text"); t.removeAttribute("dx"); t.removeAttribute("dy"); t.style.display=""; const m=/translate\(([-\d.]+),([-\d.]+)/.exec(g.getAttribute("transform")); return {t,p:at(+m[1],+m[2])}; });
+  texts.forEach(e=>{ e.bb=e.t.getBBox(); });
+  texts.forEach(({t,p,bb})=>{ const b0=box(p[0],p[1]+(bb.y+bb.height/2)*q,bb.width*q,bb.height*q*.8); if(!onScreen(b0)) return; const w=bb.width*q/2+12;
+    for(const [x,y] of [[0,0],[0,-14],[0,14],[0,-24],[0,24],[w,0],[-w,0],[w,-12],[-w,-12],[w,12],[-w,12],[0,-34],[0,34]]){
+      const b={left:b0.left+x,right:b0.right+x,top:b0.top+y,bottom:b0.bottom+y};
+      if(free(b)&&!fabs.some(f=>hit(b,f))){ if(x) t.setAttribute("dx",(x/q).toFixed(2)); if(y) t.setAttribute("dy",(y/q).toFixed(2)); placed.push(b); return; } }
+    t.style.display="none"; });
+  const min={1:1.35,2:2,3:2.8}, on=new Set();
+  pins.forEach(({el,x,y})=>{ const must=o.must(el); if(!must&&o.zr<min[+el.dataset.tier]) return;
+    const b=box(x,y+20*q-o.lfPx*.3,el.querySelector(".plabel").textContent.length*o.lfPx*.6+8,o.lfPx*1.4);
+    if(must?placed.some(r=>hit(b,r)):!free(b,el)) return; placed.push(b); on.add(el); });
+  svg.querySelectorAll(".poi").forEach(el=>el.querySelector(".plabel").classList.toggle("on",on.has(el)));
 }
 /* Zoomed out, badges that would sit on top of each other collapse into the most important one, which wears a
    "+N" bubble; zooming in separates them. The selected badge, the one you're heading to and anything in a

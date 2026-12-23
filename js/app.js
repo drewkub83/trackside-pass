@@ -1826,12 +1826,12 @@ function renderPlay(){
    its HTML ("" when the card does not apply). The order on screen is the order they are joined in renderHub(). */
 function hubSessionCard(c){
   const {ss,now,live,next,chev}=c;
-  const sessCard=(tag,name,sub,isLive,tint)=>`<div class="hubCard hubTap${isLive?" liveNow":""}${tint||""}" role="button" onclick="showNowSession()"><div class="hubCardRow"><div>${tag?`<h4>${tag}</h4>`:""}<div class="hubSessionName">${esc(name)}</div><div class="hubSessionSub">${sub}</div></div>${chev}</div></div>`;
-  const topName=n=>isClassic()?shortName(n).split(" · ").reverse().join(" "):shortName(n);   /* "WeatherTech Practice 1": in Classic's large type a dot would hang at the end of a line */
-  /* Classic, before the weekend: the event leads, and the first session is one line under it */
+  const sessCard=(tag,name,sub,isLive,tint)=>`<div class="hubCard hubTap${isLive?" liveNow":""}${tint||""}" role="button" onclick="showNowSession()"><div class="hubCardRow"><div>${tag?`<h4>${tag}</h4>`:""}<div class="hubSessionName${name.length>34?" long":""}">${esc(name)}</div><div class="hubSessionSub">${sub}</div></div>${chev}</div></div>`;
+  const topName=n=>shortName(n).split(" · ").reverse().join(" ");   /* "WeatherTech Practice 1": in type this large a dot would hang at the end of a line */
+  /* before the weekend: the event leads, and the first session is one line under it */
   const eventCard=fo=>{ const n=daysBetween(localToday(),fo.first.d), first=next&&next.d>=fo.first.d?next:null, wd=first&&first.start.toLocaleDateString("en-US",{timeZone:timesPref()==="mine"?undefined:cur.tz,weekday:"long"});
     return sessCard("",fo.first.e,`${esc(longRange(fo.first))}, ${n===1?"tomorrow":"in "+n+" days"}${first?`<div class="hubFirst">First on track: ${esc(topName(first.n))}, ${wd} ${fmtTime(first.start,cur.tz)}</div>`:""}`+fanSub,false); };
-  const fc=isClassic()?focusAt(cur):null, lead=fc&&daysBetween(localToday(),fc.d)>0?fc:null;
+  const fc=focusAt(cur), lead=fc&&daysBetween(localToday(),fc.d)>0?fc:null;
   let sessionHtml;
   /* a grid walk, autograph session or other fan event that is open right now */
   const fanSub=sessionsResolved().filter(x=>x.fan&&x.start<=now&&now<x.end).map(x=>`<div class="hubFanNow">Open now: ${esc(x.n)}${x.est?"":", until "+fmtTime(x.end,cur.tz)}</div>`).join("");
@@ -1855,8 +1855,8 @@ function hubSessionCard(c){
     if(sn2){ const same=sn2.t.id===cur.id, n2=daysBetween(localToday(),sn2.e.d);
       return `<div class="hubCard hubTap" role="button" onclick="${same?"showNowSession()":`openTrack('${sn2.t.id}')`}"><div class="hubCardRow"><div><h4>Next event</h4><div class="hubSessionName">${esc(sn2.e.e)}</div><div class="hubSessionSub">${same?"":esc(sn2.t.short)+" · "}${esc(fmtRange(sn2.e))} · ${n2===1?"tomorrow":"in "+n2+" days"}</div></div>${chev}</div></div>`; }
     if(lead) return eventCard(lead);
-    const sub=!fo?"No upcoming event listed":away>0?`${esc(fmtRange(fo.first))} · ${daysBetween(localToday(),fo.first.d)===1?"tomorrow":"in "+daysBetween(localToday(),fo.first.d)+" days"}`:"No more sessions today";
-    sessionHtml=`<div class="hubCard hubTap" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>${fo&&away>0?"Next event":esc(cur.eventName||"This weekend")}</h4>${fo&&away>0?`<div class="hubSessionName">${esc(fo.first.e)}</div>`:""}<div class="hubSessionSub">${sub}</div></div>${chev}</div></div>`;
+    const sub=!fo?"No upcoming event listed":"No more sessions today";
+    sessionHtml=`<div class="hubCard hubTap" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>${esc(cur.eventName||"This weekend")}</h4><div class="hubSessionSub">${sub}</div></div>${chev}</div></div>`;
   }
   return sessionHtml;
 }
@@ -2159,7 +2159,7 @@ function hubBeforeWeekend(c){
     else if(upcoming.length&&aw>=0&&aw<=10) dayHtml=`<div class="hubCard hubTap" role="button" onclick="showNowSession()"><div class="hubCardRow"><div><h4>Plan your weekend</h4><div class="hubSessionSub">Star sessions to get an alert before each one.</div></div>${chev}</div>${(()=>{ const fe=upcoming.filter(x=>x.fan).slice(0,3); return fe.length?`<div class="hubStarList">${fe.map(x=>`<div class="k-f"><b>${fmtWhen(x.start,cur.tz)}</b><span>${esc(x.n)}</span></div>`).join("")}</div>`:""; })()}</div>`;
     if(!resultsHtml&&aw>0&&typeof RESULTS!=="undefined"){ const last=RESULTS.filter(r=>r.t===cur.id).sort((a,b)=>b.d.localeCompare(a.d))[0];
       if(last) lastHereHtml=`<div class="hubCard"><h4>Last time here</h4><div class="hubSeries">${esc(last.event)}</div>${last.groups.slice(0,2).map(g=>resultGroupHtml(g,3)).join("")}</div>`; } }
-  { const fq=focusAt(cur); if(fq&&daysBetween(localToday(),fq.d)>0&&!(isClassic()&&(c.top||"").includes(`>${esc(fq.first.e)}<`))) lastHereHtml+=`<div class="hubCard"><h4>Next event here</h4><div class="hubSeries">${esc(fq.first.e)}</div><div class="postEvent">${esc(fmtRange(fq.first))}</div></div>`; }
+  { const fq=focusAt(cur); if(fq&&daysBetween(localToday(),fq.d)>0&&!(c.top||"").includes(`>${esc(fq.first.e)}<`)) lastHereHtml+=`<div class="hubCard"><h4>Next event here</h4><div class="hubSeries">${esc(fq.first.e)}</div><div class="postEvent">${esc(fmtRange(fq.first))}</div></div>`; }
   return {quickHtml,dayHtml,lastHereHtml};
 }
 /* ---- the Race Day hub's cards can be moved and hidden: Edit in the hub's top bar. Saved on this phone, the same for every track.
@@ -2267,9 +2267,9 @@ function renderHub(){
   const recapHtml2=hubRecapCard(ctx), resultsHtml=hubResultsCard(ctx); ctx.resultsHtml=resultsHtml; const gridHtml=hubGridCard(ctx);
   const liveStreamHtml=hubLiveStream(ctx), timing=hubTimingLink(ctx);
   ctx.top=sessionHtml; let {quickHtml,dayHtml,lastHereHtml}=hubBeforeWeekend(ctx);
-  /* Classic: live timing is a button in the top card while the weekend is on, not a card of its own (it stays a card when the top card is hidden, and in Edit so it can be hidden) */
-  const lay=hubLayout(), fo=focusAt(cur), inTop=isClassic()&&!hubEditing&&!lay.hidden.includes("session"), liveTimingHtml=inTop?"":hubTimingCard(timing);
-  if(isClassic()) sessionHtml=sessionHtml.replace('class="hubCard','class="hubCard hubTop');
+  /* live timing is a button in the top card while the weekend is on, not a card of its own (it stays a card when the top card is hidden, and in Edit so it can be hidden) */
+  const lay=hubLayout(), fo=focusAt(cur), inTop=!hubEditing&&!lay.hidden.includes("session"), liveTimingHtml=inTop?"":hubTimingCard(timing);
+  sessionHtml=sessionHtml.replace('class="hubCard','class="hubCard hubTop');
   { const foot=hubSessionFoot(inTop&&!lay.hidden.includes("timing")&&fo&&daysBetween(localToday(),fo.d)<=0?timing:null); if(foot&&/<\/div>$/.test(sessionHtml)){ sessionHtml=sessionHtml.replace(/<\/div>$/,foot+"</div>"); wxHtml=""; quickHtml=""; } }   /* Dec 19 2026: weather and "I'm going" ride in the Next on track card */
   const gm=gameNow(), gameHtml=gm?gameCardHtml(gm,chev):"", lv=liveSrc(), liveHtml=lv?liveCardHtml(lv,chev):""; if(lv) liveStart();
   { const o=body.querySelector(".hubStrip"); stripPos=o?o.scrollLeft:null; }
@@ -3285,7 +3285,7 @@ function applyStyle(){ setTimeout(()=>{ lensInit(); document.querySelectorAll(".
 function renderStyleUI(){ const p=stylePref();
   document.querySelectorAll(".styleSeg").forEach(el=>{ el.innerHTML=STYLES.map(([k,l])=>`<button class="${k===p?"on":""}" aria-pressed="${k===p}" onclick="setStyle('${k}')"><i class="sp sp-${k}"><u></u><u></u></i><span>${l}</span></button>`).join(""); });
   document.querySelectorAll(".styleNote").forEach(el=>el.textContent=p==="race"?"Bold condensed type, a black header with a checkered strip, orange accents.":p==="board"?"Open and bold: one huge signage-style countdown on a field in the series colour, no boxes, hairline rows.":p==="editorial"?"A quiet magazine look: black on off-white, hairline rules, one red accent and a huge countdown.":"The original soft look."); }
-function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderPassportCard(); earlyRender(); if(cur) renderHub(); }   /* Classic words Home and the hub differently */
+function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderPassportCard(); earlyRender(); }   /* Classic words Home differently */
 function setTheme(k){ try{ localStorage.setItem(THEME_KEY,k); }catch(e){} applyTheme(); }
 applyTheme(); setInterval(applyTheme,60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) applyTheme(); });

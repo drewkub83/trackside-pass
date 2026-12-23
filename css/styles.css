@@ -1225,10 +1225,10 @@ html.wide #detail #pEvents>.bar,html.wide #detail #pInfo>.bar,html.wide #detail 
 :root[data-style="editorial"] .hubCard.liveNow,:root[data-style="editorial"] .sess.live{background:var(--ink);color:var(--paper);border:0}
 :root[data-style="editorial"] .hubCard.liveNow h4{color:var(--paper)}
 :root[data-style="editorial"] .sess.live .st{color:var(--paper)}
-:root[data-style="editorial"] .hubCard.liveNow .hubSessionSub,:root[data-style="editorial"] .sess.live .st small{color:rgba(250,250,247,.78)}
+:root[data-style="editorial"] .hubCard.liveNow .hubSessionSub,:root[data-style="editorial"] .sess.live .st small{color:color-mix(in srgb,var(--paper) 78%,transparent)}   /* the card is white in dark mode */
 :root[data-style="editorial"] .hubCard.liveNow .chev{stroke:var(--paper)}
 :root[data-style="editorial"] .hubChip{border-radius:2px;border:1px solid var(--ink)}
-:root[data-style="editorial"] .hubChip.live{background:var(--ink);color:var(--paper)}
+:root[data-style="editorial"] #hubBody .hubChip.live,:root[data-style="editorial"] #hubBody .hubChip.live *{background-color:var(--ink);color:var(--paper)}
 :root[data-style="editorial"] .sess .st{font-family:var(--font);font-weight:500;font-size:22px}
 :root[data-style="editorial"] .ev .date{border:0;border-radius:0}
 :root[data-style="editorial"] .ev .date b{font-family:var(--font);font-weight:500}
@@ -2154,14 +2154,39 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root:not([data-style]) #hubBody .hubCard h4{text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;color:var(--ink)}
 :root:not([data-style]) #hubBody .hubTop{border-radius:28px;padding:22px 22px 14px}
 :root:not([data-style]) #hubBody .hubTop:not(:has(.hubFoot)){padding-bottom:22px}
-:root:not([data-style]) #hubBody .hubTop .chev{display:none}
+#hubBody .hubTop .chev{display:none}
 :root:not([data-style]) #hubBody .hubTop .hubSessionName{font-size:29px;line-height:1.08;letter-spacing:-.6px;margin:0;overflow-wrap:anywhere}
 :root:not([data-style]) #hubBody .hubTop .hubSessionSub{font-size:16px;margin-top:7px}
-:root:not([data-style]) #hubBody .hubFirst{margin-top:10px;font-size:15px;color:var(--ink)}
+#hubBody .hubFirst{margin-top:10px;font-size:15px;color:var(--ink)}
 :root:not([data-style]) #hubBody .hubTop .hubFoot{margin-top:16px}
 .hubTimingBtn{flex:none;min-height:44px;padding:0 0 0 14px;border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 :root:not([data-style]) #hubBody .hubTop.liveNow{background:#2F6B4B;color:#fff;box-shadow:none}
 :root:not([data-style]) #hubBody .hubTop.liveNow :is(h4,.hubSessionSub,.hubFanNow,.hubFootWx,.hubTimingBtn){color:#fff;opacity:1}
 :root:not([data-style]) #hubBody .hubTop.liveNow h4::before{display:none}
 :root:not([data-style]) #hubBody .hubTop.liveNow .hubFootWx svg{stroke:#fff}
-:root:not([data-style]) #hubBody .hubTop .hubFootWx span{white-space:normal;line-height:1.3}
+#hubBody .hubTop .hubFootWx span{white-space:normal;line-height:1.3}
+
+/* ---- Race Control, Editorial, Pit Board: Home and the hub (Dec 22 2026, approved by the owner). The countdown stays the big thing; the track has its own place beside it, never behind the text. ---- */
+#hubBody .hubTop .hubSessionName{overflow-wrap:break-word}
+:root[data-style="race"] #hubBody .hubTop .long{font-size:32px}
+:root[data-style="editorial"] #hubBody .hubTop .long{font-size:28px}
+:root[data-style="board"] #hubBody .hubTop .long{font-size:38px;line-height:.98}
+:root[data-style] #hubBody .hubTop.liveNow :is(.hubTimingBtn,.hubFootWx,.hubFanNow){color:inherit;opacity:1}
+:root[data-style] .hero:not(.heroRecap) .art{top:18px;right:16px;width:40%;height:150px;opacity:1}
+:root[data-style="race"] .hero:not(.heroRecap) .art path{stroke:var(--orange)}
+:root[data-style="editorial"] .hero:not(.heroRecap) .art{right:4px}
+:root[data-style="editorial"] .hero:not(.heroRecap) .art path{stroke:var(--accent)}
+:root[data-style="board"] .hero:not(.heroRecap) .art{height:180px}
+:root[data-style] .hero:not(.heroRecap) .kick{max-width:56%;letter-spacing:.06em}
+:root[data-style] .hero:not(.heroRecap) .num{font-size:112px;max-width:58%}
+:root[data-style="board"] .hero:not(.heroRecap) .num{font-size:150px}
+:root[data-style="board"] .hero:not(.heroRecap) .num.n3{font-size:104px}
+:root[data-style] .hero:not(.heroRecap) .num .dw{display:block;font-size:30px;line-height:1.1;letter-spacing:0;margin-bottom:6px}
+:root[data-style="race"] .hero:not(.heroRecap) .num .dw{text-transform:uppercase}
+:root[data-style="board"] .hero:not(.heroRecap) .num .dw{letter-spacing:.06em}
+:root[data-style] .hero:not(.heroRecap) .num small{display:block;margin:10px 0 0;max-width:none}
+:root[data-style="race"] .hero:not(.heroRecap) .num small{font-size:22px}
+:root[data-style] .hero:not(.heroRecap) .name{font-size:29px}
+:root[data-style] .earlyWrap .rcBanner{background:var(--card);box-shadow:none}
+:root[data-style="editorial"] .earlyWrap .rcBanner{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+:root[data-style] .earlyIc{display:none}

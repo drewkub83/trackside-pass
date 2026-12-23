@@ -61,7 +61,7 @@ function photoSpot(p){
   if(!best) return null;
   return { m:best.d*((cur.geo.n-cur.geo.s)*111000/cur.vb[3]), az:(Math.atan2(best.qx-p.x,-(best.qy-p.y))*180/Math.PI+360)%360 };
 }
-const photoRange=m=>m<=30?"Close to the track":m<=80?"A little way back":"Far back: bring a long lens";
+const photoRange=m=>m<=30?"close in":m<=80?"a little back":"far back, long lens";
 function photoFall(sun,az){
   if(sun.el<-4) return ["After dark","dark"];
   const diff=Math.abs(((sun.az-az+540)%360)-180);
@@ -153,36 +153,49 @@ function photoSheet(p,i){
   btn.textContent=inPlan?"Remove":"Add"; btn.onclick=()=>photoPlanToggle(i);
 }
 function photoPlanHtml(){
-  const o=photoPlanLoad(), mine=o.list.filter(g=>g.t===cur.id&&(g.spots.length||g.moment)&&g.start>Date.now()).sort((a,b)=>a.start-b.start); if(!mine.length) return "";
-  return `<div class="section"><h3>Your photo plan</h3>${mine.map(g=>`<div class="phPlan"><div><b>${esc(photoDayName(g.day))} · ${esc(g.label)}</b><small>${g.moment?"":"Light "}${esc(fmtTime(new Date(g.start),cur.tz))} · ${esc(g.moment?g.name:g.spots.map(s=>s.n).join(", "))}</small></div><button class="btn quiet" onclick="photoPlanDel('${g.day}','${g.kind}')">Remove</button></div>`).join("")}
-    <p class="fine">${(()=>{ const P=photoNudgePrefs(); return P.light&&P.moment?`Nudges come ${o.lead} min before. Change it in Settings > Photo.`:P.light||P.moment?`${P.light?"Golden hour":"Moment"} nudges come ${o.lead} min before; ${P.light?"moment":"golden hour"} nudges are off. Settings > Photo.`:"Photo nudges are off in Settings > Photo."; })()}</p></div>`;
+  const o=photoPlanLoad(), P=photoNudgePrefs(), mine=o.list.filter(g=>g.t===cur.id&&(g.spots.length||g.moment)&&g.start>Date.now()).sort((a,b)=>a.start-b.start); if(!mine.length) return "";
+  return `<h4>Your plan</h4><div class="litBox">${mine.map(g=>`<div class="litRow"><span><b>${esc(photoDayName(g.day))}, ${esc(g.label.toLowerCase())}</b><small>${esc(g.moment?g.name:g.spots.map(s=>s.n).join(", "))}. ${g.moment?"At":"Light from"} ${esc(fmtTime(new Date(g.start),cur.tz))}</small></span><button class="srTick" aria-label="Remove ${esc(g.label.toLowerCase())}, ${esc(photoDayName(g.day))}" onclick="photoPlanDel('${g.day}','${g.kind}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`).join("")}</div>
+    <p class="phNote">${P.light&&P.moment?`Nudges come ${o.lead} min before. Change it in Settings > Photo.`:P.light||P.moment?`${P.light?"Golden hour":"Moment"} nudges come ${o.lead} min before; ${P.light?"moment":"golden hour"} nudges are off. Settings > Photo.`:"Photo nudges are off in Settings > Photo."}</p>`;
 }
+const photoTick=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${on?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg>`;
+/* a small dial: up is the track you look at, the dot is the sun (diff: degrees between the two) */
+function photoDial(diff,sun){
+  const a=(diff-90)*Math.PI/180;
+  return `<svg class="phDial" viewBox="0 0 52 52" aria-hidden="true"><path d="M26 26L15 8M26 26L37 8" opacity=".35"/><circle cx="26" cy="26" r="17" opacity=".25"/><circle cx="26" cy="26" r="3.4" class="me"/>${sun.el<-4?"":`<circle cx="${(26+17*Math.cos(a)).toFixed(1)}" cy="${(26+17*Math.sin(a)).toFixed(1)}" r="${sun.el<6?7:6}" class="sun"/>`}</svg>`;
+}
+/* The tab (drawn for and approved by the owner, Dec 23 2026): the picture is the sun's real path over the horizon that day, golden light marked on it */
 function renderPhoto(){
   const box=document.getElementById("photoBody"); if(!box||!cur||!cur.geo||!photoOn()) return;
   const days=photoDays(); if(!days.includes(photoDay)) photoDay=photoStartDay(days);
-  const today=trackToday(cur), L=photoLight(photoDay), at=ms=>ms?fmtTime(new Date(ms),cur.tz):"–", span=(a,b)=>a&&b?`${at(a)} – ${at(b)}`:"–";
-  const [lat,lon]=photoGeo();
-  /* what is on track while the light is good or gone */
-  const ss=sessionsOf(cur).filter(s=>onDay(s,photoDay)), lit=[];
-  ss.forEach(s=>{ let gold=false, dark=false; for(let t=+s.start;t<+s.end;t+=600000){ const el=sunPos(t,lat,lon).el; if(el<-4) dark=true; else if(el<6) gold=true; }
-    if(gold||dark) lit.push(`<div class="phRow"><b>${fmtTime(s.start,cur.tz)}</b><span>${esc(s.n)}</span><i>${[gold?"Golden light":"",dark?"After dark":""].filter(Boolean).join(" · ")}</i></div>`); });
-  /* Dec 19 2026: mark the light that has a session in it */
-  const busy=(a,b)=>a&&b&&ss.some(x=>+x.start<b&&+x.end>a), tag=(a,b)=>busy(a,b)?` class="phHot"`:"", em=(a,b)=>busy(a,b)?`<em>on track</em>`:"";
-  const whens=[["am","Morning gold",L.rise&&L.rise+30*60000],["noon","Midday",L.noon],["pm","Evening gold",L.set&&L.set-30*60000]];
-  if(photoDay===today) whens.unshift(["now","Now",Date.now()]);
-  if(!whens.some(w=>w[0]===photoWhen)) photoWhen="pm";
-  const when=(whens.find(w=>w[0]===photoWhen)||whens[0])[2]||L.noon, sun=sunPos(when,lat,lon);
-  const spots=photoSpots().map(c=>({...c,s:photoSpot(c.p)})).filter(c=>c.s);
-  box.innerHTML=
-    (days.length>1?`<div class="seg phSeg">${segHtml(photoDay,days.map(d=>[d,new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})]),"setPhotoDay")}</div>`:"")
-    +`<div class="section"><div class="phHead"><h3>Light · ${photoDayName(photoDay)}</h3><button class="phMapLink" onclick="photoLightMode()">On the map ›</button></div><dl class="phLight"><div><dt>Sunrise</dt><dd>${at(L.rise)}</dd></div><div${tag(L.rise,L.goldAmEnd)}><dt>Morning golden hour${em(L.rise,L.goldAmEnd)}</dt><dd>${span(L.rise,L.goldAmEnd)}</dd></div><div${tag(L.goldPm,L.set)}><dt>Evening golden hour${em(L.goldPm,L.set)}</dt><dd>${span(L.goldPm,L.set)}</dd></div><div><dt>Sunset</dt><dd>${at(L.set)}</dd></div><div${tag(L.set,L.blueEnd)}><dt>Blue hour${em(L.set,L.blueEnd)}</dt><dd>${span(L.set,L.blueEnd)}</dd></div></dl></div>`
-    +`<div class="section"><h3>On track in that light</h3>${lit.join("")||`<p class="fine">${ss.length?"No session runs in golden light or after dark this day.":"No timetable yet for this day."}</p>`}</div>`
-    +photoMomentsHtml()
-    +photoPlanHtml()
-    +`<div class="section"><h3>Viewing spots${photoWhen==="now"?" · now":" · "+PHOTO_KINDS[photoWhen].toLowerCase()}</h3>${spots.length?`<div class="seg phSeg">${segHtml(photoWhen,whens.map(w=>[w[0],w[1]]),"setPhotoWhen")}</div>`
-      +`<p class="fine phHint">${photoWhen==="now"?"Choose Morning gold, Midday or Evening gold to plan a shoot.":`Tap + to add a spot to your plan for ${esc(photoDayName(photoDay))}.`}</p>`
-      +spots.map(c=>{ const [t,cls]=photoFall(sun,c.s.az), inPlan=photoPlanIn(c.i); return `<div class="phSpotRow"><button class="phSpot" onclick="photoShow(${c.i})"><b>${esc(c.p.n)}</b><span class="phFall ${cls}">${t}</span><small>${photoRange(c.s.m)}</small>${c.p.d&&!/^General admission viewing area$/i.test(c.p.d)?`<small class="phDesc">${esc(c.p.d)}</small>`:""}${typeof spHas==="function"&&spHas(cur.id,pid(cur.pois[c.i]))?`<span class="spThumbs" data-i="${c.i}"></span>`:""}</button>${photoWhen==="now"?"":`<button class="phAdd${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${inPlan?"Remove from":"Add to"} photo plan" onclick="photoPlanToggle(${c.i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${inPlan?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")
-      +`<p class="fine">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:`<p class="fine">No viewing spots are mapped here yet.</p>`}</div>`;
+  const L=photoLight(photoDay), at=ms=>fmtTime(new Date(ms),cur.tz), [lat,lon]=photoGeo(), now=Date.now();
+  const W=[["am","Morning","Morning gold",L.rise,L.goldAmEnd],["noon","Midday","Midday",L.noon,L.noon],["pm","Evening","Evening gold",L.goldPm,L.set]].filter(w=>w[3]&&w[4]);
+  if(photoDay===trackToday(cur)) W.unshift(["now","Now","Now",now,now]);
+  const w=W.find(x=>x[0]===photoWhen)||W[W.length-1]; photoWhen=w[0];
+  const [kind,,name,from,to]=w, mid=(from+to)/2, sun=sunPos(mid,lat,lon), sid=trackSeries(cur), dark=isDark(), ink=dark?"#FFFFFF":tileColors(sid)[0], sc=dark?"#FFD98A":"#E8862E";
+  const ss=sessionsOf(cur).filter(s=>onDay(s,photoDay)&&!s.fan), on=ss.filter(s=>+s.start<=to&&+s.end>from).map(s=>s.n);
+  const track=!ss.length?"No timetable yet for this day.":on.length?`${esc(on.slice(0,2).join(" and "))}${on.length>2?` and ${on.length-2} more`:""} on track.`:kind==="now"?"Nothing on track right now.":"Nothing on track then.";
+  const spots=photoSpots().map(c=>({...c,s:photoSpot(c.p)})).filter(c=>c.s).map(c=>({...c,diff:((sun.az-c.s.az+540)%360)-180})), night=sun.el<-4;
+  if(!night) spots.sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+  const row=c=>{ const inPlan=photoPlanIn(c.i), fall=photoFall({...sun,el:night?sun.el:90},c.s.az)[0];
+    return `<div class="litRow phSpot"><button onclick="photoShow(${c.i})">${photoDial(c.diff,sun)}<span><b>${esc(c.p.n.replace(/ \(photo spot\)$/i,""))}</b><small>${fall}, ${photoRange(c.s.m)}</small>${typeof spHas==="function"&&spHas(cur.id,pid(cur.pois[c.i]))?`<i class="spThumbs" data-i="${c.i}"></i>`:""}</span></button>${kind==="now"?"":`<button class="srTick${inPlan?" on":""}" aria-pressed="${inPlan}" aria-label="${esc(c.p.n)} in your photo plan" onclick="photoPlanToggle(${c.i})">${photoTick(inPlan)}</button>`}</div>`; };
+  const open=box.querySelector(".inMore[open]")?" open":"", rest=spots.length-5;
+  box.style.setProperty("--sunc",sc);
+  box.innerHTML=`<div class="litHero" style="${litTop(272)}"><h3>${name}</h3><p class="phWhen">${from===to?at(mid):`${at(from)} to ${at(to)}`}</p><p>${track}${kind==="pm"&&L.blueEnd?` Blue hour until ${at(L.blueEnd)}.`:""}</p></div>
+    <div class="phPick phWhens" role="group" aria-label="Light">${W.map(x=>`<button class="${x[0]===kind?"on":""}" aria-pressed="${x[0]===kind}" onclick="setPhotoWhen('${x[0]}')">${x[1]}</button>`).join("")}</div>
+    ${days.length>1?`<div class="phPick phDays" role="group" aria-label="Day">${days.map(d=>`<button class="${d===photoDay?"on":""}" aria-pressed="${d===photoDay}" onclick="setPhotoDay('${d}')">${new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"})}</button>`).join("")}</div>`:""}
+    <h4>Where to stand</h4>${spots.length?`<p class="phNote">${night?"It is dark then, so the sun plays no part.":"Best light first. The dot is the sun, the lines are your view of the track."}${kind==="now"?" Pick another light to plan a shoot.":""}</p>
+    <div class="litBox">${spots.slice(0,5).map(row).join("")}${rest>0?`<details class="inMore"${open}><summary class="litRow">Show ${rest} more</summary>${spots.slice(5).map(row).join("")}</details>`:""}</div>`:`<p class="phNote">No viewing spots are mapped here yet.</p>`}
+    <button class="btn primary phMap" onclick="photoLightMode()">See the light on the map</button>
+    ${photoMomentsHtml()}${photoPlanHtml()}
+    ${spots.length?`<p class="phNote phEnd">Light is worked out for looking at the nearest bit of track. Trees, stands and clouds aren't counted, and spot positions are approximate.</p>`:""}`;
+  /* the picture: the day from two hours before sunrise to two after sunset, the horizon at y=216 */
+  if(L.rise&&L.set){
+    const t0=L.rise-81e5, t1=L.set+81e5, top=sunPos(L.noon,lat,lon).el, X=ms=>Math.max(16,Math.min(359,(ms-t0)/(t1-t0)*375)), Y=e=>216-e/top*112;
+    const path=(a,b)=>Array.from({length:61},(_,i)=>{ const m=a+(b-a)*i/60; return `${i?"L":"M"}${X(m).toFixed(1)} ${Y(sunPos(m,lat,lon).el).toFixed(1)}`; }).join("");
+    const gold=(a,b)=>a&&b?`<path d="${path(a,b)}" fill="none" stroke="${sc}" stroke-width="7" stroke-linecap="round"/>`:"", px=X(mid).toFixed(1), py=Math.min(236,Y(sun.el)).toFixed(1), up=sun.el>-0.9;
+    litPage(document.getElementById("pPhoto"),null,sid,{lines:[{d:path(L.rise,L.set)}],from:170,to:400,w:3,glow:.5,
+      text:`<path d="${path(L.rise-27e5,L.rise)}${path(L.set,L.set+27e5)}" fill="none" stroke="${ink}" stroke-width="2.5" opacity=".18"/><path d="M0 216H375" stroke="${ink}" opacity=".35"/>${gold(L.rise,L.goldAmEnd)}${gold(L.goldPm,L.set)}<g fill="${sc}"${up?"":' opacity=".45"'}><circle cx="${px}" cy="${py}" r="22" opacity=".25"/><circle cx="${px}" cy="${py}" r="13"/></g><text x="${(X(L.rise)+26).toFixed(1)}" y="238" text-anchor="middle" font-size="14">${at(L.rise)}</text><text x="${(X(L.set)-30).toFixed(1)}" y="238" text-anchor="middle" font-size="14">${at(L.set)}</text>`});
+  } else litPage(document.getElementById("pPhoto"),null,sid);
   if(typeof spFillRows==="function") spFillRows();
 }
 /* ---- Moments (Dec 15 2026): race starts, finishes and fireworks or parades from the timetable, each with its own nudge. A place is shown only when the timetable entry names one (`at`: a badge id on the track), never guessed. ---- */
@@ -198,9 +211,9 @@ const momentKind=m=>"m-"+m.ms+"-"+m.type+"-"+m.n.replace(/[^a-z0-9]/gi,"").toLow
 function photoMomentsHtml(){
   const list=photoMoments(); if(!list.length) return "";
   const [lat,lon]=photoGeo(), o=photoPlanLoad(), badge=id=>cur.pois.findIndex(p=>pid(p)===id);
-  return `<div class="section"><h3>Moments</h3>${list.map((m,i)=>{ const on=!!photoPlanGroup(o,photoDay,momentKind(m)), at=m.at?badge(m.at):-1, past=m.ms<Date.now();
-    return `<div class="phMoment"><b>${m.about?"About ":""}${fmtTime(new Date(m.ms),cur.tz)}</b><div><span>${m.label}</span><small>${esc(m.n)} · ${photoSkyName(sunPos(m.ms,lat,lon).el)}</small>${at>=0?`<button class="srcLink" onclick="photoShow(${at})">Show where</button>`:""}</div>${past?"":`<button class="phAdd${on?" on":""}" aria-pressed="${on}" aria-label="${on?"Remove the nudge for":"Nudge me for"} ${m.label.toLowerCase()}" onclick="photoMomentToggle(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${on?"M5 12.5l4.5 4.5L19 7.5":"M12 5v14M5 12h14"}"/></svg></button>`}</div>`; }).join("")}
-    <p class="fine">Finish times are the scheduled ones.</p></div>`;
+  return `<h4>Moments to catch</h4><div class="litBox">${list.map((m,i)=>{ const on=!!photoPlanGroup(o,photoDay,momentKind(m)), at=m.at?badge(m.at):-1, past=m.ms<Date.now();
+    return `<div class="litRow"><span><b>${m.label}, ${m.about?"about ":""}${fmtTime(new Date(m.ms),cur.tz)}</b><small>${esc(m.n)}. ${photoSkyName(sunPos(m.ms,lat,lon).el)}</small>${at>=0?`<button class="srcLink" onclick="photoShow(${at})">Show where</button>`:""}</span>${past?"":`<button class="srTick${on?" on":""}" aria-pressed="${on}" aria-label="Nudge me for ${m.label.toLowerCase()}, ${esc(m.n)}" onclick="photoMomentToggle(${i})">${photoTick(on)}</button>`}</div>`; }).join("")}</div>
+    <p class="phNote">Finish times are the scheduled ones.</p>`;
 }
 async function photoMomentToggle(i){
   const m=photoMoments()[i]; if(!m) return; const o=photoPlanLoad(), kind=momentKind(m); let added=false;

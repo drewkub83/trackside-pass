@@ -1257,31 +1257,6 @@ html.wide #detail #pEvents>.bar,html.wide #detail #pInfo>.bar,html.wide #detail 
 :root[data-style="editorial"] .sect{margin-left:0;padding-left:14px;padding-right:14px}
 
 /* First-run walkthrough (js/onboard.js): full screen, built from the app's tokens so it follows every style and theme */
-#obv{position:fixed;inset:0;z-index:9800;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#obv .obTop,#obv .obBody,#obv .obBar{width:100%;max-width:520px;box-sizing:border-box}
-#obv .obTop{display:flex;justify-content:flex-end;padding:14px 18px 0;min-height:44px}
-#obv .obSkip{background:none;border:0;color:var(--ink-2);font:inherit;font-size:16px;padding:8px 6px;cursor:pointer}
-#obv .obBody{flex:1;overflow:auto;padding:12px 24px 24px;-webkit-overflow-scrolling:touch}
-#obv h2{font-size:30px;line-height:1.1;margin:8px 0 12px}
-#obv .obLogo{display:block;margin:26px 0 22px}
-#obv .obLead{font-size:18px;line-height:1.45;color:var(--ink);margin:0 0 14px}
-#obv .obNote{font-size:15px;line-height:1.4;color:var(--ink-2);margin:12px 0 0}
-#obv .obFeat{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
-#obv .obFeat:first-of-type{border-top:0}
-#obv .obFeat svg{flex:none;color:var(--accent);margin-top:2px}
-#obv .obFeat b,#obv .obRow b{display:block;font-size:18px;font-weight:600;margin-bottom:2px}
-#obv .obFeat small,#obv .obRow small{display:block;font-size:15px;line-height:1.35;color:var(--ink-2)}
-#obv .obList{margin-top:6px}
-#obv .obRow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
-#obv .obRow:first-child{border-top:0}
-#obv .obWide{width:100%;margin-top:6px}
-#obv .obBar{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"dots dots" "back next";gap:10px 12px;padding:14px 18px 18px;border-top:1px solid var(--line)}
-#obv .obDots{grid-area:dots;display:flex;gap:8px;justify-content:center}
-#obv .obBack{grid-area:back}
-#obv .obNext{grid-area:next}
-#obv .obDots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-#obv .obDots i.on{background:var(--accent)}
-#obv .obBar .btn{min-height:48px;font-size:17px}
 
 /* weekend recap (Home card, hub card, sheet) and the offline check */
 #wkRecap:not(:empty){padding:0 22px;margin-bottom:6px}
@@ -1526,11 +1501,6 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 :root[data-style="board"] .gmTab.on{border-bottom-color:var(--wk,var(--ink));color:var(--ink);background:transparent}
 :root[data-style="board"] .gmSlot,:root[data-style="board"] .gmCar{border-radius:14px}
 /* walkthrough */
-:root[data-style="board"] #obv h2{font-family:var(--font-d);font-weight:600;font-size:60px;line-height:.92;letter-spacing:0;text-transform:uppercase}
-:root[data-style="board"] #obv .obLead{font-size:19px}
-:root[data-style="board"] #obv .obNote{color:var(--ink-2)}
-:root[data-style="board"] #obv .obSkip{font-family:var(--font-d);font-weight:600;letter-spacing:.2em;text-transform:uppercase;font-size:14px}
-:root[data-style="board"] #obv .obDots i.on,:root[data-style="board"] #obv .obDots .on{background:var(--ink)}
 /* schedule rows: qualifying, race, fan events and the session on track get a clean bar on the left */
 :root[data-style="board"] .sess{position:relative}
 :root[data-style="board"] .sess.sess{padding-left:24px}
@@ -1892,33 +1862,9 @@ button.rxChip.empty{opacity:.55}
 
 /* Photographer tab */
 .tabs button[hidden]{display:none}
+@media (max-width:350px){#detail .tabs button{min-width:46px;padding:0 10px;gap:0}#detail .tabs button.on{gap:8px;padding:0 14px 0 12px}}   /* five tabs (Photo on) ran off a 320 screen */
 @media(max-width:345px){#homeTabs button{padding:0 6px;min-width:44px}}
-.phSeg{margin:4px 14px 12px}
-.section .phSeg{margin:0 0 12px}
-.phPlanLbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;opacity:.7;margin:14px 0 6px}
 .phSeg button{line-height:1.25}
-.phHint{margin:4px 0 10px!important}
-.phSpotRow{position:relative;margin:0 0 10px}.phSpotRow .phSpot{margin:0;padding-right:58px}
-.phAdd{position:absolute;top:12px;right:12px;width:30px;height:30px;padding:0;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink-2);display:grid;place-items:center}
-.phAdd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.phAdd.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.phPlan{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.phPlan small{display:block;opacity:.75;font-size:12px;margin-top:2px}
-.phLight{margin:0 0 4px!important;display:block!important}
-.info .phLight div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
-.info .phLight div:last-child{border-bottom:0}
-.info .phLight dt{text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--ink-2);margin:0;text-align:left}
-.info .phLight dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
-.info .phLight dd+dt{border-top:0;margin:0;padding:0}
-.phRow{display:grid;grid-template-columns:auto 1fr;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--line)}
-.phRow b{white-space:nowrap}
-.phRow i{grid-column:2;font-style:normal;font-size:12.5px;color:var(--accent);font-weight:600}
-.phSpot{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin:0 0 10px;color:var(--ink)}
-.phSpot b{display:block;font-size:15.5px}
-.phSpot small{display:block;margin-top:4px;color:var(--ink-2);font-size:12.5px;line-height:1.4}
-.phFall{display:inline-block;margin-top:5px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--tint-2)}
-.phFall.behind{background:#2F9E5B;color:#fff}
-.phFall.eyes{background:#C8641E;color:#fff}
-.phFall.dark{background:#2B3150;color:#fff}
 .info p.fine{font-size:13px;line-height:1.45;padding:0 8px 8px}
 /* the spot picked in the Photo tab */
 #pMap.phtrip>.fl-tl{z-index:8}      /* the back arrow stays tappable with the card open */
@@ -1929,15 +1875,7 @@ button.rxChip.empty{opacity:.55}
 @media (prefers-reduced-motion:reduce){.map-wrap svg .poi .phring{animation:none;transform:scale(1.7);opacity:.8}}
 
 /* Photo: moments, and light mode on the map (js/photo.js) */
-.phMoment{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
-.phMoment>b{white-space:nowrap;min-width:76px}.phMoment>div{flex:1;min-width:0}.phMoment span{display:block;font-weight:600}.phMoment small{display:block;font-size:12.5px;color:var(--ink-2);line-height:1.4}
-.phMoment .phAdd{position:static;flex:none}
 /* Photo tab layout (Dec 19 2026): rows and notes line up with the section headings (h3 has 10px of its own), and a spot's guide text is two lines (the full text is on its map sheet) */
-.phRow,.phMoment,.phPlan{padding-left:10px;padding-right:10px}
-#photoBody .section>.fine{padding:0 10px}
-.phRow{grid-template-columns:78px 1fr}
-.phMoment>b{flex:0 0 78px;min-width:0;white-space:normal}
-.phSpot small.phDesc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lightTint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .lightSun{position:absolute;z-index:5;width:52px;height:52px;margin:-26px 0 0 -26px;pointer-events:none;color:#FFD54A;filter:drop-shadow(0 0 10px rgba(255,205,70,.95))}
 .lightSun svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round}
@@ -2028,14 +1966,6 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root[data-style="board"] .hubOpen{color:var(--ink)}
 
 /* ---- Photo tab polish (Dec 19 2026) ---- */
-.phHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.phHead h3{flex:1;min-width:0}
-.phMapLink{flex:none;min-height:44px;padding:0 10px;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
-.info .phLight .phHot dt,.info .phLight .phHot dd{color:var(--accent);font-weight:600}
-.phLight em{font-style:normal;margin-left:6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
-.phAdd{top:8px;right:8px;width:44px;height:44px}
-.phAdd svg{width:18px;height:18px}
-:root[data-style="board"] .phMapLink{color:var(--ink)}
 
 /* ---- Settings: grouped rows, like iPhone Settings (Dec 19 2026; Settings > Photo) ---- */
 .setHead{margin:18px 30px 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
@@ -2050,7 +1980,6 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root[data-style] .sgb .setGroup>:is(.auto,.appear){border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
 :root[data-style] .sgb .setGroup>:first-child{border-top:0}
 /* Dec 19 2026: the same 16 px under the header as the hub, on the Photo tab and the Settings sub-pages */
-#photoBody{padding-top:12px}
 #settings:not([data-view="list"]) .sgrp.open .sgb{padding-top:16px}
 
 /* ---- Photos pinned to viewing spots (Dec 19 2026, js/spotphotos.js) ---- */
@@ -2377,6 +2306,57 @@ html.wide #pInfo.lit #iLit{padding-top:68px}   /* the pane has no header of its 
 .inMore summary{justify-content:center;border-top:0!important;list-style:none}
 .inMore[open] summary{display:none}
 .inNote{margin:0 6px}
+/* Photo tab (js/photo.js) */
+#photoBody{padding:0 14px 24px}
+html.wide #photoBody{padding-top:68px}
+#photoBody .litHero p{padding:0;color:var(--ink)}
+#photoBody .litHero .phWhen{font-size:21px;font-weight:500}
+#photoBody h4{margin:26px 6px 10px;padding:0;font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.2;text-transform:none;color:var(--ink)}
+#photoBody .srTick{border-color:var(--line)}
+#photoBody .srTick.on{border-color:var(--ha)}
+#photoBody .phNote{padding:0 6px;margin:0 0 12px;font-size:15px;line-height:1.4;color:var(--ink-2)}
+#photoBody .litBox+.phNote{margin-top:12px}
+.phEnd{margin-top:22px}
+.phPick{display:flex;gap:8px}
+.phPick button{flex:1;min-width:0;min-height:48px;padding:0;border:1px solid transparent;border-radius:24px;background:none;font:inherit;font-size:16px;font-weight:500;color:var(--ink)}
+.phWhens button{background:var(--card);border-color:var(--rim)}
+.phPick button.on{background:var(--ha);border-color:var(--ha);color:var(--hi);font-weight:600}
+.phDays{margin-top:10px}
+.phSpot{padding-top:0;padding-bottom:0}
+.phSpot>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 0;border:0;background:none;font:inherit;text-align:left;color:inherit}
+.phDial{flex:none;width:52px;height:52px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.phDial .me{fill:currentColor;stroke:none}
+.phDial .sun{fill:var(--sunc);stroke:none}
+#photoBody .btn.phMap{width:100%;min-height:52px;margin:16px 0 0;font-size:17px}
+/* First-run screens (js/onboard.js): the page scrolls as one, the buttons stay in reach. The picture is 375 wide, scaled by --obk */
+#obv{position:fixed;inset:0;z-index:9800;display:flex;flex-direction:column;overflow:hidden auto;padding-top:env(safe-area-inset-top)}
+#obv>:not(.litArt){width:100%;max-width:520px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+#obv>.litArt{animation:obIn .45s ease-out}
+#obv .obBody>*{animation:obIn .45s ease-out}
+@keyframes obIn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#obv>.litArt,#obv .obBody>*{animation:none}}
+@media (min-width:521px){#obv>.litArt{width:520px;left:calc(50% - 260px);margin-top:-111px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}}
+#obv .obTop{flex:none;display:flex;align-items:center;justify-content:space-between;height:60px}
+#obv .obDots{display:flex;gap:6px}
+#obv .obDots i{width:22px;height:4px;border-radius:2px;background:currentColor;opacity:.22}
+#obv .obDots i.on{opacity:1}
+#obv .obSkip,#obv .obBack{min-height:44px;padding:0 12px;border:0;background:none;font:inherit;font-size:17px;color:inherit}
+#obv .obSkip{margin-right:-12px}
+#obv .obBody{flex:1 0 auto}
+#obv h2{margin:0;font-size:40px;line-height:1.02;font-weight:600;letter-spacing:-1.4px;text-wrap:balance}
+#obv .obWelcome h2{font-size:46px}
+#obv .obLead{margin:14px 0 0;text-wrap:pretty;font-size:18px;line-height:1.42}
+#obv .litBox{margin-top:18px}
+#obv .litRow b{display:block;line-height:1.25}
+#obv .litRow>svg:first-child:not(.litMini){flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#obv .obTick{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--ink-2);display:grid;place-items:center}
+#obv .obTick svg{display:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#obv [aria-checked="true"] .obTick{background:var(--ha);border-color:var(--ha);color:var(--hi)}
+#obv [aria-checked="true"] .obTick svg{display:block}
+#obv .obBar{flex:none;position:sticky;bottom:0;padding-top:24px;padding-bottom:calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 24px);text-align:center}
+#obv .obNext{width:100%;min-height:54px;font-size:17px;box-shadow:none}
+#obv .obBack{margin-top:4px}
+@media (max-width:350px),(max-height:620px){#obv h2{font-size:34px}#obv .obWelcome h2{font-size:38px}#obv .obLead{font-size:17px;margin-top:10px}}
 .inNote+.inNote{border-top:1px solid var(--line)}
 .inNote summary{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px;font-weight:500;list-style:none}
 :is(.inMore,.inNote) summary::-webkit-details-marker{display:none}

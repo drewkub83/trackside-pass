@@ -2,6 +2,7 @@
 
 # Rules
 - The Photo tab is off until switched on (Settings > Photo). Nudges come only for things the person added.
+- The tab's look (approved by the owner, Dec 23 2026; `renderPhoto`): the picture is the sun's real path over the horizon that day with golden light marked, the sun where it stands in the chosen light (Now, Morning, Midday, Evening). Viewing spots are listed best light first (sun most behind you), each with a dial (`photoDial`: up is the track, the dot is the sun), five shown and the rest under "Show more". Then "See the light on the map", Moments to catch and Your plan.
 - Photos and walking numbers stay on the phone. Only the fact that a walking badge was earned syncs.
 - A photo's time comes from its own EXIF data; without it say "Time not known", never guess.
 - Show a place for a moment (fireworks, parade) only when a published source gives it (`"at":"<badge id>"`).

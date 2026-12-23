@@ -1,64 +1,70 @@
 /* First-run walkthrough: a short full-screen tour for a new install (Welcome, what the app does, series you follow, the
    at-the-track switches, an optional account). It appears once, only on a fresh install (index.html records `window.__fresh`
-   before anything is saved), and can be replayed from Settings > About. It uses the app's own tokens, so it follows the
-   light/dark theme, and the choices it offers are the real
+   before anything is saved), and can be replayed from Settings > About. Each step wears
+   a track's colours, by day and night (approved by the owner, Dec 23 2026), and the choices it offers are the real
    settings (toggleFollow, toggleAuto, toggleAlerts, openAccount): nothing is stored twice. */
 let obStep = 0;
-const OB_ICON = {
-  map: '<path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>',
-  hub: '<path d="M5 21V4M5 4h11l-2.2 3.5L16 11H5"/>',
-  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
-  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
-};
-const obIcon = k => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OB_ICON[k]}</svg>`;
-const obHasAccount = () => typeof SB !== "undefined" && SB && SB.url;
-const obSteps = () => {
-  const s = ["welcome", "features", "series", "track"];
-  if (obHasAccount()) s.push("account");
-  return s;
-};
-function obSeriesRows() {
-  return CHAMPS.filter(c => !c.viaSupport).map(c => `<div class="obRow"><div><b>${esc(c.name)}</b><small>${esc(c.full || "")}</small></div><button class="sw${followed(c) ? " on" : ""}" role="switch" aria-checked="${followed(c)}" aria-label="Follow ${esc(c.name)}" onclick="obFollow('${c.id}')"><i></i></button></div>`).join("");
-}
+const obIcon = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const OB_TICK = `<i class="obTick">${obIcon('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</i>`;
+/* step: the track drawn on it, the series that colours it, and the room its picture takes (of 375 wide) */
+const OB_ART = { welcome: ["daytona", "imsa", 330], series: ["", "f1", 0], features: ["spa-francorchamps", "gtwce", 212], track: ["indianapolis", "indycar", 262], account: ["", "motogp", 296] };
+const obSteps = () => ["welcome", "series", "features", "track"].concat(typeof SB !== "undefined" && SB && SB.url ? "account" : []);
+const obCount = () => CHAMPS.filter(c => !c.viaSupport && followed(c)).length;
+const obSwitch = (id, on, name, text, tap) => `<div class="litRow"><span><b>${name}</b><small>${text}</small></span><button class="sw${on ? " on" : ""}" id="${id}" role="switch" aria-checked="${on}" aria-label="${name}" onclick="${tap}"><i></i></button></div>`;
 function obHtml(name) {
   switch (name) {
-    case "welcome": return `<img class="obLogo" src="icons/pin.svg" alt="" width="54" height="74"><h2>Welcome to Trackside Pass</h2><p class="obLead">Your race-day companion for the track: maps, walking directions, schedules and live info for every race weekend.</p><p class="obNote">Once it has saved itself, it works with no signal.</p>`;
-    case "features": return `<h2>What it does</h2>
-      <div class="obFeat">${obIcon("map")}<div><b>Maps and walking directions</b><small>Find your gate, seat, food and restrooms, with routes that stay off the track.</small></div></div>
-      <div class="obFeat">${obIcon("hub")}<div><b>Race Day hub</b><small>What's on track now, what to watch, the weather and links to live timing.</small></div></div>
-      <div class="obFeat">${obIcon("cal")}<div><b>Every session</b><small>Practice, qualifying and races for each series at the weekend. Star the ones you care about for an alert.</small></div></div>
-      <div class="obFeat">${obIcon("star")}<div><b>Passport and Pick your podium</b><small>Collect a stamp at each track you visit, and call the podium before each race.</small></div></div>`;
-    case "series": return `<h2>Which series do you follow?</h2><p class="obLead">Your Home screen shows the next race of each one. Change this any time in Settings.</p><div class="obList" id="obSeries">${obSeriesRows()}</div>`;
-    case "track": return `<h2>At the track</h2><p class="obLead">These two use your location, only while the app is open, just to know which track you're at.</p>
-      <div class="obRow"><div><b>Open at the track</b><small>The app opens on that track's Race Day hub.</small></div><button class="sw${autoOn() ? " on" : ""}" id="obAuto" role="switch" aria-checked="${autoOn()}" aria-label="Open at the track" onclick="obAuto()"><i></i></button></div>
-      <div class="obRow"><div><b>On-track alerts</b><small>A card pops up when a session is on track.</small></div><button class="sw${alertsOn() ? " on" : ""}" id="obAlert" role="switch" aria-checked="${alertsOn()}" aria-label="On-track alerts" onclick="obAlert()"><i></i></button></div>
-      <p class="obNote">Your phone will ask for permission when you turn one on.</p>`;
-    case "account": return `<h2>An account is optional</h2><p class="obLead">Make one to play Pick your podium with friends, join the leaderboards and keep your passport safe if you change phones. Everything else works without one.</p><button class="btn primary obWide" onclick="obAccount()">Sign in or create an account</button>`;
+    case "welcome": return `<h2>Welcome to Trackside Pass</h2><p class="obLead">Maps, session times, weather and walking directions for race weekends. Made to use at the track, even with no signal.</p>`;
+    case "series": return `<h2>What do you follow?</h2><p class="obLead">Home shows the next race of each.</p><div class="litBox">${CHAMPS.filter(c => !c.viaSupport).map(c => { const o = allOrderOf(c)[0];
+      return `<button class="litRow" role="switch" aria-checked="${followed(c)}" data-c="${c.id}" onclick="obFollow(this.dataset.c)">${o ? litMini(o.t, c.id) : ""}<span><b>${esc(c.name)}</b><small>${o ? `Next: ${esc(o.t.short)}` : esc(c.full || "")}</small></span>${OB_TICK}</button>`; }).join("")}</div>`;
+    case "features": return `<h2>Your day, start to finish</h2><div class="litBox">${[
+      ["Get there", "Your gate, parking and seat, with walking directions", '<path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>'],
+      ["Know what's on", "Every session, what to watch and the rain coming", '<path d="M5 21V4M5 4h11l-2.2 3.5L16 11H5"/>'],
+      ["Call the podium", "Pick the top three and play against friends", '<path d="M4 20v-7h5V8h6v8h5v4z"/>'],
+      ["Keep the stamp", "One in your Passport for each track you visit", '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>']
+    ].map(([a, b, p]) => `<div class="litRow">${obIcon(p)}<span><b>${a}</b><small>${b}</small></span></div>`).join("")}</div>`;
+    case "track": return `<h2>When you're at the track</h2><p class="obLead">Your location is used only while the app is open.</p><div class="litBox">${obSwitch("obAuto", autoOn(), "Open on that track", "Straight to its page for the day", "obAuto()")}${obSwitch("obAlert", alertsOn(), "Tell me what's on track", "A card when a session starts", "obAlert()")}</div>`;
+    case "account": return `<h2>Bring your friends</h2><p class="obLead">With an account you can play Pick your podium together, and your Passport is safe if you change phones. Everything else works without one.</p>`;
   }
   return "";
 }
+/* the picture: its drawing is 375 wide and scales with the screen (520 at most), smaller on a short phone and left out when the phone lies on its side */
+function obArt(v, name) {
+  const [tid, sid, room] = OB_ART[name], W = Math.min(innerWidth, 520), k = innerHeight < 480 ? 0 : innerHeight < 700 ? .62 : 1, dark = isDark(), t = TRACKS.find(x => x.id === tid), lines = [];
+  let text = "", o = { field: "M40 30L230 60", from: 60, to: 330 };
+  if (k && name === "account") { const y = 74 * k + 10; lines.push({ d: "M14 210H130V152H246V236H361", ox: 0, oy: y - 60 }); o = { from: 170, to: 446 };
+    text = [["2", 72, 210], ["1", 188, 152], ["3", 304, 236]].map(([s, x, h]) => `<text x="${x}" y="${h + y - 78}" text-anchor="middle" class="artNum" font-size="${s === "1" ? 64 : 48}">${s}</text>`).join(""); }
+  else if (k && t) { const l = litFit(t, tid === "daytona" ? 42 : 70, 66, tid === "daytona" ? 291 : 235, (room - 86) * k); lines.push(l); o = { from: 200, to: Math.max(330, room * k + 150) };
+    if (name === "track") { const q = litPoints(l), [x, y] = q[Math.round(q.length * .2)], c = dark ? "#fff" : "#1c6b45"; text = `<circle cx="${x}" cy="${y}" r="30" fill="${c}" opacity=".16"/><circle cx="${x}" cy="${y}" r="12" fill="${dark ? tileColors(sid)[0] : "#fff"}"/><circle cx="${x}" cy="${y}" r="8" fill="${c}"/>`; } }
+  litPage(v, null, sid, { lines, text, w: 4.6, ...o });
+  return Math.max(8, Math.round((name === "account" ? 74 * k + 222 : room * k) * (k ? W / 375 : 0) - 60 + (name === "welcome" ? 30 * k : 0)));
+}
 function obRender() {
-  const steps = obSteps(), name = steps[obStep], last = obStep === steps.length - 1, v = document.getElementById("obv");
-  if (!v) return;
-  v.querySelector(".obBody").innerHTML = obHtml(name);
-  v.querySelector(".obBody").scrollTop = 0;
-  v.querySelector(".obDots").innerHTML = steps.map((_, i) => `<i class="${i === obStep ? "on" : ""}"></i>`).join("");
-  v.querySelector(".obBack").style.display = obStep ? "" : "none";
-  v.querySelector(".obNext").textContent = obStep === 0 ? "Show me around" : last ? "Start exploring" : "Next";
-  v.querySelector(".obSkip").style.display = last ? "none" : "";
+  const steps = obSteps(), name = steps[obStep], last = obStep === steps.length - 1, v = document.getElementById("obv"); if (!v) return;
+  const room = obArt(v, name), body = v.querySelector(".obBody");
+  body.className = "obBody" + (name === "welcome" ? " obWelcome" : ""); body.innerHTML = `<div style="height:${room}px"></div>` + obHtml(name); v.scrollTop = 0;
+  v.querySelector(".obDots").innerHTML = steps.map((_, i) => `<i class="${i <= obStep ? "on" : ""}"></i>`).join("");
+  v.querySelector(".obDots").setAttribute("aria-label", `Step ${obStep + 1} of ${steps.length}`);
+  v.querySelector(".obSkip").hidden = last;
+  const back = v.querySelector(".obBack"); back.hidden = !obStep; back.textContent = name === "account" ? "Not now" : "Back"; back.onclick = name === "account" ? obClose : () => obGo(-1);
+  v.querySelector(".obNext").onclick = name === "account" ? obAccount : () => obGo(1); obNextLabel();
+}
+function obNextLabel() {
+  const steps = obSteps(), name = steps[obStep], n = obCount();
+  document.querySelector("#obv .obNext").textContent = name === "welcome" ? "Get started" : name === "series" && n ? `Follow ${n} series` : name === "account" ? "Create an account or sign in" : obStep === steps.length - 1 ? "Done" : "Next";
 }
 function obOpen() {
   if (document.getElementById("obv")) return;
   obStep = 0;
   const v = document.createElement("div");
   v.id = "obv"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Welcome to Trackside Pass");
-  v.innerHTML = `<div class="obTop"><button class="obSkip" onclick="obClose()">Skip</button></div><div class="obBody"></div><div class="obBar"><button class="obBack btn quiet" onclick="obGo(-1)">Back</button><div class="obDots"></div><button class="obNext btn primary" onclick="obGo(1)">Next</button></div>`;
-  document.body.appendChild(v); document.body.style.overflow = "hidden";
+  v.innerHTML = `<div class="obTop"><div class="obDots" role="img"></div><button class="obSkip" onclick="obClose()">Skip</button></div><div class="obBody"></div><div class="obBar"><button class="obNext btn primary"></button><button class="obBack"></button></div>`;
+  document.body.appendChild(v); document.body.style.overflow = "hidden"; window.addEventListener("resize", obRender);
   obRender();
 }
 function obGo(d) { const n = obSteps().length; if (d > 0 && obStep === n - 1) { obClose(); return; } obStep = Math.max(0, Math.min(n - 1, obStep + d)); obRender(); }
-function obClose() { LSset(K.onboarded, "1"); const v = document.getElementById("obv"); if (v) v.remove(); document.body.style.overflow = ""; }
-function obFollow(id) { toggleFollow(id); const b = document.getElementById("obSeries"); if (b) b.innerHTML = obSeriesRows(); }
+function obClose() { LSset(K.onboarded, "1"); window.removeEventListener("resize", obRender); const v = document.getElementById("obv"); if (v) v.remove(); document.body.style.overflow = ""; }
+/* every tick again: turning the last one off follows them all */
+function obFollow(id) { toggleFollow(id); document.querySelectorAll("#obv [data-c]").forEach(b => b.setAttribute("aria-checked", followed(CHAMPS.find(c => c.id === b.dataset.c)))); obNextLabel(); }
 async function obAuto() { await toggleAuto(); const b = document.getElementById("obAuto"); if (b) { b.classList.toggle("on", autoOn()); b.setAttribute("aria-checked", autoOn()); } }
 async function obAlert() { await toggleAlerts(); const b = document.getElementById("obAlert"); if (b) { b.classList.toggle("on", alertsOn()); b.setAttribute("aria-checked", alertsOn()); } }
 function obAccount() { obClose(); if (typeof openAccount === "function") openAccount(); }

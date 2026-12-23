@@ -105,7 +105,7 @@ const acctBtn = (label, on, cls) => `<button class="btn ${cls || "primary"} acBt
 function acctMsg() { return acct.msg ? `<p class="plRules acMsg">${sbEsc(acct.msg)}</p>` : ""; }
 async function openAccount() {
   if (!sbOn()) return;
-  acct.msg = ""; acctScreen("account", `<h3 class="acH">Account</h3><p class="plRules">Loading…</p>`);
+  acct.msg = ""; acctLit(); acctScreen("account", `<h3 class="acH">Account</h3><p class="plRules">Loading…</p>`);
   await acctLoad(); acct.push = await pushState(); acctRender(); if (typeof sgAccountLoad === "function") sgAccountLoad();
   if (acct.req && acct.req.notifications.some(n => !n.read && acctNews(n))) sbRpc("mark_notifications_read").then(() => { acct.req.notifications.forEach(n => { if (acctNews(n)) n.read = true; }); acctBadge(); }).catch(() => {});   // shown once, then cleared
 }
@@ -130,6 +130,32 @@ function acctHubHtml(signed) {
     ${going.length ? going.map(x => `<button class="youRow" onclick="openTrack('${x.t.id}','account')"><span><b>${sbEsc(x.t.short)}</b><small>${sbEsc(x.e.e)} · ${sbEsc(fmtRange(x.e))}</small></span><i>&rsaquo;</i></button>`).join("") : `<p class="plRules fine">None yet. Open a race weekend and tap I'm going: it saves the maps for offline and reminds you.</p>`}
   </div>`;
 }
+/* Classic's Account page: the four tracks stamped last, drawn on the page's colour (a signed-out person sees only the colour, behind the form) */
+function acctLatest() { let p = { stamps: [] }; try { p = ppLoad(); } catch (e) {} return [...new Set(p.stamps.slice().sort((a, b) => b.day.localeCompare(a.day)).map(s => s.t))].map(id => TRACKS.find(t => t.id === id)).filter(Boolean); }
+function acctLit() {
+  const el = document.getElementById("account"), bar = document.getElementById("homeTabs"), all = sbSession() && acct.profile ? acctLatest().slice(0, 4) : [];
+  if (!all.length) return litPage(el, bar, litBase(), { from: 90, to: 420 });
+  const box = all.length === 1 ? [[67, 140, 240, 118]] : [[26, 152, 140, 88], [209, 152, 140, 88], [26, 280, 140, 82], [209, 280, 140, 82]], low = acctLow(all.length);
+  litPage(el, bar, litBase(), { lines: all.map((t, i) => litFit(t, ...box[i])), from: low - 74, to: low + 136, glow: .55, w: 3.6,
+    text: all.map((t, i) => { const [x, y, w, h] = box[i]; return `<text x="${x + w / 2}" y="${y + h + 20}" text-anchor="middle" font-size="14">${sbEsc(t.short.replace(/ \(.*/, ""))}</text>`; }).join("") });
+}
+const acctLow = n => n > 2 ? 404 : n ? 312 - 14 * n : 0;   // where the rows start, under the outlines
+/* the page itself: name, outlines, then one box of rows. What the rows do not cover (requests, friends, privacy) follows as before */
+function acctTopHtml(signed) {
+  const yr = new Date().getFullYear(), gs = gameSeason(yr), tracks = acctLatest(), today = localToday(), going = [], n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  let pp = { unlocked: {} }; try { pp = ppLoad(); } catch (e) {}
+  TRACKS.forEach(t => (t.events || []).forEach(e => { if (eventEnd(e) >= today && isGoing(t, e)) going.push({ t, e }); })); going.sort((a, b) => a.e.d.localeCompare(b.e.d));
+  const fr = (acct.friends || []).length, rq = (acct.req && acct.req.incoming.length) || 0, lt = recapLatest(14), rs = recapState(), badges = Object.keys(pp.unlocked).filter(k => !k.startsWith("t:")).length;
+  const row = (on, a, b) => `<button class="litRow" onclick="${on}"><span>${a}<small>${b}</small></span>${LIT_CHEV}</button>`;
+  return `${signed ? `<div class="litHero acTop"><div><h3>${sbEsc(acct.profile.display_name)}</h3><p>${tracks.length ? n(tracks.length, "track") + " stamped" : "No tracks stamped yet"}</p></div><button class="avBtn" aria-label="Change your picture" onclick="openAvatarPicker()">${avatarHtml("me", acct.profile.display_name, 56)}</button></div>` : ""}
+    <div class="acRoom" style="${signed && tracks.length ? litTop(acctLow(tracks.length), 154) : "padding-top:18px"}"></div>
+    <div class="litBox">${row("openPassport()", "Passport", tracks.length ? `${n(tracks.length, "track")} and ${n(badges, "badge")}` : "Your first stamp is waiting at a track")}
+      ${row("playFrom('account')", "Pick your podium", gs.rows.length ? `${gs.pts} points from ${n(gs.rows.length, "weekend")}` : "Call the top three before each race")}
+      ${signed ? row("document.getElementById('acFriends').scrollIntoView({behavior:'smooth',block:'start'})", "Friends", (fr ? n(fr, "friend") : "See who is playing") + (rq ? `, ${n(rq, "request")} waiting` : "")) : ""}
+      ${going.map(x => row(`openTrack('${x.t.id}','account')`, sbEsc(x.e.e), `You're going, ${sbEsc(longRange(x.e))}`)).join("")}
+      ${lt ? row(`openWkRecap('${lt.sun}')`, "Your weekend recap", "Results, your picks and points") : ""}
+      ${signed && rs ? row("openRecap()", `Your ${rs.year}${rs.done ? " recap" : " so far"}`, "Tracks, weekends and points") : ""}</div>`;
+}
 function acctRender() {
   const s = sbSession(); if (!acctOn("account")) return;
   let h;
@@ -152,11 +178,12 @@ function acctRender() {
     const p = acct.profile, fr = acct.friends || [];
     const rq = acct.req || { incoming: [], outgoing: [], notifications: [] };
     const news = rq.notifications.filter(n => acctNews(n) && !n.read);
-    h = `<div class="acHead"><button class="avBtn" aria-label="Change your picture" onclick="openAvatarPicker()">${avatarHtml("me", p.display_name, 64)}<small>Change</small></button><div><h3 class="acH">${sbEsc(p.display_name)}</h3><p class="plRules">Signed in as ${sbEsc(s.email || "")}</p></div></div>${acctMsg()}
+    const lit = isClassic();
+    h = `${lit ? acctTopHtml(true) : `<div class="acHead"><button class="avBtn" aria-label="Change your picture" onclick="openAvatarPicker()">${avatarHtml("me", p.display_name, 64)}<small>Change</small></button><div><h3 class="acH">${sbEsc(p.display_name)}</h3><p class="plRules">Signed in as ${sbEsc(s.email || "")}</p></div></div>`}${acctMsg()}
          ${news.map(n => `<div class="acNote">${sbEsc(n.name)} ${n.type === "league_joined" ? "joined your league" : "accepted your friend request"}.</div>`).join("")}
-         ${acctHubHtml(true)}
+         ${lit ? "" : acctHubHtml(true)}
          ${rq.incoming.length ? `<h4 class="ptH">Friend requests (${rq.incoming.length})</h4>${rq.incoming.map(r => `<div class="acFriend"><span><b>${sbEsc(r.name)}</b> wants to be friends</span><span><button class="btn primary acMini" onclick="acctRespond('${r.id}',true)">Accept</button><button class="acX" onclick="acctRespond('${r.id}',false)">Decline</button><button class="acX" onclick="acctBlock('${r.id}')">Block</button></span></div>`).join("")}` : ""}
-         ${recapState() ? acctBtn("Your " + recapState().year + (recapState().done ? " recap" : " so far"), "openRecap()") : ""}
+         ${!lit && recapState() ? acctBtn("Your " + recapState().year + (recapState().done ? " recap" : " so far"), "openRecap()") : ""}
          ${typeof sgAccountHtml === "function" ? sgAccountHtml() : ""}
          <h4 class="ptH">Add a friend</h4>
          <input class="acIn" id="acFind" autocomplete="off" autocapitalize="none" placeholder="Search by name" oninput="acctFind(this.value)">
@@ -177,10 +204,12 @@ function acctRender() {
          <p class="plRules fine">A tag only appears in the app for you to add to your log or ignore. No notification is sent.</p>
          <p class="plRules fine">Switched off, only friends can find you, see your score and open your passport. Friends can also see your picks once a race has started, and that you are at a track on a race weekend. Nobody sees your email.</p>
          <h4 class="ptH">Your account</h4>
+         ${lit ? `<p class="plRules fine">Signed in as ${sbEsc(s.email || "")}</p>` : ""}
          ${acctBtn("Sign out", "acctOut()", "quiet")}
          <p class="plRules fine">To delete your account, go to Settings, Your data. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`;
   }
-  acBox().innerHTML = acctWrap(s && acct.profile ? h : h + acctHubHtml(false));   // signed out: the sign-in form comes first, not under the hub acctHomeRefresh(); acctBlockedLoad();
+  acBox().innerHTML = acctWrap(s && acct.profile ? h : h + (isClassic() ? acctTopHtml(false) : acctHubHtml(false)));   // signed out: the sign-in form comes first, not under the hub
+  acctLit(); acctHomeRefresh(); acctBlockedLoad();
 }
 async function acctEmail() {
   const v = (document.getElementById("acEmail").value || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { acct.msg = "That does not look like an email address."; return acctRender(); }
@@ -471,8 +500,8 @@ function fpReactions(id, d) {
 let lb = { scope: "friends", series: "", game: "", rows: null, err: "", all: false };
 function boardGames() { return (typeof ENTRIES === "undefined" ? [] : ENTRIES).filter(g => typeof gameResult === "function" && gameResult(g) && g.d.slice(0, 4) === String(new Date().getFullYear())).sort((a, b) => b.d.localeCompare(a.d)); }
 async function openBoard() {
-  if (!sbOn()) return; acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Loading…</p>`); await acctLoad();
-  if (!sbSession() || !acct.profile) { acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Sign in and choose a name to join the leaderboards.</p>${acctBtn("Sign in", "openAccount()")}`); return; }
+  if (!sbOn()) return; boardLit(false); acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Loading…</p>`); await acctLoad();
+  if (!sbSession() || !acct.profile) { acctScreen("board", `<h3 class="acH">${isClassic() ? "Play against your friends" : "Leaderboard"}</h3><p class="plRules">Sign in and choose a name to join the leaderboards.</p>${acctBtn("Sign in", "openAccount()")}`); return; }
   lb.rows = null; lb.err = ""; boardRender(); boardLoad();
   if (typeof lgRefresh === "function") lgRefresh().then(() => { if (!lg.enabled && lb.scope === "leagues") { lb.scope = "friends"; boardLoad(); } boardRender(); });   // adds the Leagues segment only if the server says so
 }
@@ -482,22 +511,34 @@ async function boardLoad() {
   catch (e) { lb.rows = null; lb.err = e.status ? e.message : "Offline: the leaderboard needs a signal."; }
   boardRender();
 }
+/* Classic's Leaderboard: your place, large, and your season's points as a line (from the picks on this phone, for the series chosen). Returns where the rest of the page starts */
+function boardLit(on) {
+  const el = document.getElementById("board"), bar = document.getElementById("homeTabs"), me = on && (lb.rows || []).find(r => r.is_me && r.points > 0), pts = [0];
+  if (on && !lb.game) gameSeason(new Date().getFullYear()).rows.slice().reverse().forEach(r => { if (!lb.series || r.g.s === lb.series) pts.push(pts[pts.length - 1] + r.sc.pts); });
+  const top = pts[pts.length - 1], has = pts.length > 2 && top > 0; if (!me && !has) { litPage(el, bar, litBase(), { from: 90, to: 420 }); return 0; }
+  const n = pts.length - 1, X = i => 24 + i * 326 / n, over = pts.filter((v, i) => X(i) < 215).reduce((m, v) => Math.max(m, v / top), .01), rise = Math.min(176, 76 / over), q = pts.map((v, i) => [X(i), 316 - v / top * rise]);   // the line stays under the words on the left
+  let d = `M${q[0]}`; for (let i = 1; i < q.length; i++) { const a = q[Math.max(0, i - 2)], b = q[i - 1], c = q[i], e = q[Math.min(n, i + 1)]; d += `C${[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, c[0], c[1]].map(v => v.toFixed(1))}`; }
+  const rank = me && `${me.rank}${["th", "st", "nd", "rd"][me.rank % 10 > 3 || [11, 12, 13].includes(me.rank % 100) ? 0 : me.rank % 10]}`;
+  litPage(el, bar, litBase(), { lines: has ? [{ d }] : [], field: "M30 300L345 180", from: has ? 280 : 190, to: 470,
+    text: me ? `<text x="20" y="196" font-size="${rank.length > 4 || el.offsetWidth < 350 ? 60 : 78}" class="artNum">${rank}</text><text x="22" y="222" font-size="16">${lb.scope === "friends" && lb.rows.length > 1 ? `of ${lb.rows.length}, ` : ""}${me.points} point${Number(me.points) === 1 ? "" : "s"}</text>` : "" });
+  return has ? 338 : 244;
+}
 function boardRender() {
-  if (!acctOn("board")) return;
+  if (!acctOn("board")) return; const lit = isClassic(), head = lit ? "" : `<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>`, low = boardLit(lb.scope !== "leagues");
   const seg = (items, cur, on) => `<div class="gmTabs lbTabs">${items.map(([v, l]) => `<button class="gmTab${v === cur ? " on" : ""}" onclick="${on}('${v}')">${sbEsc(l)}</button>`).join("")}</div>`;
   const ser = [...new Set((typeof ENTRIES === "undefined" ? [] : ENTRIES).map(g => g.s))].map(s => [s, typeof watchSeriesName === "function" ? watchSeriesName({ s }) : s]);
   const gm = boardGames();
-  const rowHtml = r => `<div class="lbRow${r.is_me ? " me" : ""}"><span class="lbRank">${r.rank}</span>${avatarHtml(r.is_me ? "me" : r.user_id, r.display_name, 32)}<button class="lbName lbBtn" aria-label="Open ${sbEsc(r.display_name)}'s passport" onclick="${r.is_me ? "openPassport()" : `openPassportOf('${r.user_id}','')`}"><span class="lbN">${sbEsc(r.display_name)}${r.is_me ? " (you)" : ""}</span><small>${r.weekends} weekend${Number(r.weekends) === 1 ? "" : "s"} · ${r.winners} winner${Number(r.winners) === 1 ? "" : "s"}</small></button><b>${r.points}</b></div>`;
+  const rowHtml = r => `<div class="lbRow${r.is_me ? " me" : ""}"><span class="lbRank">${r.rank}</span>${avatarHtml(r.is_me ? "me" : r.user_id, r.display_name, 32)}<button class="lbName lbBtn" aria-label="Open ${sbEsc(r.display_name)}'s passport" onclick="${r.is_me ? "openPassport()" : `openPassportOf('${r.user_id}','')`}"><span class="lbN">${sbEsc(r.display_name)}${r.is_me ? " (you)" : ""}</span><small>${r.weekends} weekend${Number(r.weekends) === 1 ? "" : "s"}${isClassic() ? "," : " ·"} ${r.winners} winner${Number(r.winners) === 1 ? "" : "s"}</small></button><b>${r.points}</b></div>`;
   const LB_TOP = 10, all = lb.rows || [], me = all.find(r => r.is_me), more = all.length > LB_TOP;
   const shown = lb.all || !more ? all : all.slice(0, LB_TOP);
   const pinned = !lb.all && more && me && me.rank > LB_TOP ? `<div class="lbGap">· · ·</div>${rowHtml(me)}` : "";
   const toggle = more ? `<button class="lbMore" onclick="boardAll(${lb.all ? "false" : "true"})">${lb.all ? "Show the top " + LB_TOP : "Show everyone (" + all.length + ")"}</button>` : "";
   const scopes = [["friends", "Friends"], ["global", "Everyone"]].concat(typeof lg !== "undefined" && lg.enabled ? [["leagues", "Leagues"]] : []);
-  if (lb.scope === "leagues") { lgRender(`<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>${seg(scopes, lb.scope, "boardScope")}`); return; }
+  if (lb.scope === "leagues") { lgRender(`${head}${seg(scopes, lb.scope, "boardScope")}`); return; }
   const rows = lb.rows ? (lb.rows.length ? shown.map(rowHtml).join("") + pinned + toggle : `<p class="plRules">${lb.scope === "friends" ? "No scores yet. Add friends from your account, then make picks." : "Nobody has scored yet this season."}</p>`) : `<p class="plRules">${sbEsc(lb.err || "Loading…")}</p>`;
-  lbBox().innerHTML = acctWrap(`<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>
+  lbBox().innerHTML = acctWrap(`${head}
     ${seg(scopes, lb.scope, "boardScope")}
-    <div class="acRow"><select class="acIn acSel" onchange="boardSeries(this.value)"><option value="">All series</option>${ser.map(([v, l]) => `<option value="${sbEsc(v)}"${v === lb.series ? " selected" : ""}>${sbEsc(l)}</option>`).join("")}</select>
+    <div class="acRow"${lit && low ? ` style="${litTop(low, 126)}"` : ""}><select class="acIn acSel" onchange="boardSeries(this.value)"><option value="">All series</option>${ser.map(([v, l]) => `<option value="${sbEsc(v)}"${v === lb.series ? " selected" : ""}>${sbEsc(l)}</option>`).join("")}</select>
     <select class="acIn acSel" onchange="boardGame(this.value)"><option value="">Whole season</option>${(() => { const g = {}; gm.forEach(x => (g[x.s] = g[x.s] || []).push(x)); return Object.keys(g).map(s => `<optgroup label="${sbEsc(typeof watchSeriesName === "function" ? watchSeriesName({ s }) : s)}">${g[s].map(x => { const tk = TRACKS.find(y => y.id === x.t); return `<option value="${sbEsc(gameKey(x))}"${gameKey(x) === lb.game ? " selected" : ""}>${sbEsc(tk ? tk.short : x.t)}</option>`; }).join("")}</optgroup>`).join(""); })()}</select></div>
     <div class="lbList">${rows}</div>
     <p class="plRules fine">Points are scored on the server from the official results. <a href="#" onclick="openPoints();return false">How points work</a></p>`);

@@ -450,11 +450,17 @@ function openSerCat(id){ serCat=id; renderChampList(); const l=document.getEleme
 function champCat(c){ return CATS.some(x=>x.id===c.cat)?c.cat:"other"; }
 /* the next race on the right of a Series row (shown by the Pit Board style only) */
 function nxOf(p){ return p&&p.e&&p.t?`<span class="nx"><b>${fmt(p.e.d)}</b><i>${esc(p.t.short)}</i></span>`:""; }
+/* Classic's Series card: the next race's track in the series' own colour, then the name, the race and its dates (one design for a category and for a series) */
+function litCard(c,name,go){
+  const o=orderOf(c)[0], st=stopsOf(c)[0], x=o&&(!st||o.e.d<=st.d)?o:null, e=x?x.e:st, id=c.id, C=tileColors(id);
+  return `<li><button class="litCard" style="--b:${isDark()?"color-mix(in srgb,var(--lit) 55%,transparent)":mixHex(C[2],C[1],.3)}" onclick="${go}">${x?litMini(x.t,id):"<i></i>"}<span><b>${esc(name)}</b>${e?`${esc(e.e)}<small>${esc(longRange(e))}${e.d.slice(0,4)>localToday().slice(0,4)?", "+e.d.slice(0,4):""}</small>`:"<small>No date announced yet</small>"}</span></button></li>`;
+}
 function renderChampList(){
   const el=document.getElementById("champList"); if(!el) return;
+  litPage(document.getElementById("seriesList"),document.getElementById("homeTabs"),litBase());
   const ordered=orderedChamps().filter(followed);
   const tlen=t=>{ const n=String(t).length; return n>=9?" xl":n>=6?" lg":""; };
-  const row=c=>{ const mk=typeof seriesMark==="function"?seriesMark(c.id,60):"", n=c.showAll?TRACKS.length:orderOf(c).length+stopsOf(c).length, same=!mk&&String(c.tile).toLowerCase()===String(c.name).toLowerCase();
+  const row=c=>{ if(isClassic()) return litCard(c,c.name,`openSeries('${c.id}')`); const mk=typeof seriesMark==="function"?seriesMark(c.id,60):"", n=c.showAll?TRACKS.length:orderOf(c).length+stopsOf(c).length, same=!mk&&String(c.tile).toLowerCase()===String(c.name).toLowerCase();
     return `<li><button class="track-row series${same?" same":""}" data-s="${c.id}" onclick="openSeries('${c.id}')"><span class="tile txt${mk?" mk":tlen(c.tile)}">${mk||c.tile}</span>
       <div><h2>${c.name}</h2><div class="meta"><span class="mfull">${c.full}<span class="msep"> · </span></span>${n} venue${n===1?"":"s"}</div></div>${nxOf(orderOf(c)[0])}
       <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`; };
@@ -468,6 +474,7 @@ function renderChampList(){
       serBar(ct.name);
       return; }
     el.innerHTML=cats.map(id=>{ const ct=CATS.find(x=>x.id===id)||{id:"other",name:"Other series",tile:"MORE"}, list=ordered.filter(c=>champCat(c)===id), nxt=list.map(c=>orderOf(c)[0]).filter(Boolean).sort((a,b)=>a.e.d.localeCompare(b.e.d))[0];
+      if(isClassic()) return litCard(list.slice().sort((a,b)=>champSoonest(a).localeCompare(champSoonest(b)))[0],ct.name,`openSerCat('${ct.id}')`);
       return `<li><button class="track-row series cat" data-s="cat-${ct.id}" onclick="openSerCat('${ct.id}')"><span class="tile txt${tlen(ct.tile)}">${ct.tile}</span>
         <div><h2>${ct.name}</h2><div class="meta">${list.length} series${nxt?`<span class="mnext"> · next ${nxt.t.short}, ${fmt(nxt.e.d)}</span>`:""}</div></div>${nxOf(nxt)}
         <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`; }).join("");
@@ -586,7 +593,7 @@ function playFrom(w){ playBack=w; homeTab("play"); }
 function syncHomeTabs(id){
   if(HOME_TABS.includes(id)){ lastTab=id; if(id!=="play") playBack="home"; }
   const nav=document.getElementById("homeTabs"); if(!nav) return; const show=HOME_TABS.includes(id), acc=typeof sbOn==="function"&&sbOn();
-  nav.hidden=!show; document.body.classList.toggle("hastabs",show);
+  nav.hidden=!show; document.body.classList.toggle("hastabs",show); if(show) litBar(nav,document.getElementById(id));
   nav.querySelectorAll("button").forEach(b=>{ const t=b.dataset.t; b.hidden=(t==="board"||t==="account")&&!acc; b.classList.toggle("on",t===id); });
   const pb=nav.querySelector('[data-t="play"]'); if(pb) pb.classList.toggle("dot2",podiumOpen());
 }
@@ -1735,14 +1742,16 @@ setTimeout(maybeNews,2500); document.addEventListener("visibilitychange",()=>{ i
 /* Your season: the latest weekends in full, everything older folded by month (a year is a hundred games), and a chip per earlier year */
 let gameRecYear=0;
 function setGameRecYear(y){ gameRecYear=y; renderPlay(); }
-function gameRecordHtml(){
+function gameRecordHtml(lit){   /* lit: Classic's Podium page, one box with the season's total first */
   const now=new Date().getFullYear(), years=[...new Set((typeof ENTRIES==="undefined"?[]:ENTRIES).map(g=>+g.d.slice(0,4)).filter(y=>gameSeason(y).rows.length))].sort((a,b)=>b-a);
   const y=years.includes(gameRecYear)?gameRecYear:(years.includes(now)?now:years[0]); if(!y) return ""; const st=gameSeason(y), KEEP=4;
   const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
-  const row=r=>`<div class="gmRec"><span>${esc(r.name)}${r.g.label?" · "+esc(r.g.label):""}<small>${esc(day(r.g.d))}</small></span><b>${r.sc.pts}/${r.sc.max}</b></div>`;
+  const row=r=>lit?`<div class="gmRec"><span>${esc(eventOfGame(r.g).e)}<small>${esc(watchSeriesName({s:r.g.s}).replace(/ Powered by.*/,""))}${r.g.label?", "+esc(r.g.label):""}, ${new Date(r.g.d+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"})}</small></span><b>${r.sc.pts}</b></div>`:`<div class="gmRec"><span>${esc(r.name)}${r.g.label?" · "+esc(r.g.label):""}<small>${esc(day(r.g.d))}</small></span><b>${r.sc.pts}/${r.sc.max}</b></div>`;
   const older=st.rows.slice(KEEP), months=[]; older.forEach(r=>{ const k=r.g.d.slice(0,7), m=months[months.length-1]; if(m&&m.k===k) m.rows.push(r); else months.push({k,rows:[r]}); });
   const fold=months.map(m=>`<details class="gmMonth"><summary><span>${esc(new Date(m.k+"-15T12:00:00").toLocaleDateString("en-US",{month:"long"}))} <small>${m.rows.length} game${m.rows.length===1?"":"s"}</small></span><b>${m.rows.reduce((n,r)=>n+r.sc.pts,0)} pts</b></summary>${m.rows.map(row).join("")}</details>`).join("");
-  return `<div class="gmRecs"><h4>Your ${y} season</h4>${years.length>1?`<div class="gmYears">${years.map(v=>`<button class="gmYear${v===y?" on":""}" onclick="setGameRecYear(${v})">${v}</button>`).join("")}</div>`:""}${st.rows.slice(0,KEEP).map(row).join("")}${fold}<div class="gmRec tot"><span>Total · ${st.rows.length} game${st.rows.length===1?"":"s"} · ${st.winners} class winner${st.winners===1?"":"s"} called</span><b>${st.pts}</b></div></div>`;
+  const yrs=years.length>1?`<div class="gmYears">${years.map(v=>`<button class="gmYear${v===y?" on":""}" onclick="setGameRecYear(${v})">${v}</button>`).join("")}</div>`:"";
+  if(lit) return `${yrs}<div class="litBox"><div class="gmRec tot"><span>Your ${y} season<small>${st.rows.length} weekend${st.rows.length===1?"":"s"} played, ${st.winners} winner${st.winners===1?"":"s"} called</small></span><b>${st.pts} points</b></div>${st.rows.slice(0,KEEP).map(row).join("")}${fold}</div>`;
+  return `<div class="gmRecs"><h4>Your ${y} season</h4>${yrs}${st.rows.slice(0,KEEP).map(row).join("")}${fold}<div class="gmRec tot"><span>Total · ${st.rows.length} game${st.rows.length===1?"":"s"} · ${st.winners} class winner${st.winners===1?"":"s"} called</span><b>${st.pts}</b></div></div>`;
 }
 /* Leaderboard / Account buttons (js/account.js): only once the Supabase project is configured there */
 function accountButtons(g){
@@ -1800,6 +1809,26 @@ function homeWeekendHtml(){
     ${all.length?all.map(row).join(""):`<div class="hwNone">${(t.sessions||[]).length?"That weekend's sessions are over.":"Session times are not published yet."}</div>`}
     <button class="hwGo" onclick="openTrack('${t.id}','home')">Open the weekend &rsaquo;</button></div>`;
 }
+/* the race weekend a game belongs to (the track's name when the calendar has none) */
+function eventOfGame(g){ const t=TRACKS.find(x=>x.id===g.t), c=CHAMPS.find(x=>x.id===g.s), on=t.events.filter(e=>e.d<=g.d&&eventEnd(e)>=g.d); return on.find(e=>c&&inChamp(c,e))||on[0]||{e:t.short,d:g.d}; }
+/* Classic's Podium page: the next game as a podium with your picks standing on it, then any other open games and your season */
+function litPlay(box,games,signed){
+  const today=localToday(), openAt=g=>daysBetween(today,g.d)<=goDays(), can=g=>openAt(g)&&!gameLocked(g), recent=x=>openAt(x)&&daysBetween(eventEnd(eventOfGame(x)),today)<=3, g=games.find(can)||games.find(recent)||games.find(x=>!openAt(x))||null;
+  const pk=g?picksOf(g):{}, cls=g&&(g.classes.find(c=>(pk[c.h]||[]).length===3)||g.classes.find(c=>(pk[c.h]||[]).length)||g.classes[0]), mine=cls?pk[cls.h]||[]:[], done=g?g.classes.filter(c=>(pk[c.h]||[]).length===3).length:0;
+  const who=n=>{ const r=cls.cars.find(x=>x[0]===n); if(!r) return ""; const d=String(entryWho(r,g.s).driver||r[1]).split(/\s*\/\s*/).map(x=>x.trim().split(" ").slice(-1)[0]); return d.length>1?`${d[0]} +${d.length-1}`:d[0]; };
+  const text=[[188,220,"1st"],[76,274,"2nd"],[299,300,"3rd"]].map(([x,y,w],i)=>{ const n=mine[i], fs=(i?50:66)*(String(n||"").length>2?.8:1); return `${n?`<text x="${x}" y="${y-38}" text-anchor="middle" font-size="${fs}" class="artNum">${esc(n)}</text><text x="${x}" y="${y-15}" text-anchor="middle" font-size="14">${esc(who(n))}</text>`:""}<text x="${x}" y="${y+27}" text-anchor="middle" font-size="15">${w}</text>`; }).join("");
+  litPage(document.getElementById("play"),document.getElementById("homeTabs"),g?g.s:litBase(),{lines:[{d:"M20 274H132V220H244V300H355"}],from:330,to:540,text});
+  const line=x=>{ const t=TRACKS.find(q=>q.id===x.t), lk=gameLock(x), d=daysBetween(today,x.d)-goDays(), n=x.classes.length, dn=x.classes.filter(c=>(picksOf(x)[c.h]||[]).length===3).length, some=n>1&&dn?`${dn} of ${n} classes picked. `:"";
+    return !openAt(x)?`Opens ${d===1?"tomorrow":"in "+d+" days"}.`:gameLocked(x)?(dn?"Picks are locked. Your score comes after the race.":"The race has started, so picks are closed."):`${some}Picks lock ${lk?`${lk.start.toLocaleDateString("en-US",{weekday:"long",timeZone:timesPref()==="mine"?undefined:t.tz})} at ${fmtTime(lk.start,t.tz)}`:"at the start of the race"}.`; };
+  const nm=x=>watchSeriesName({s:x.s})+(x.label?", "+x.label:""), play=x=>`playNow(${ENTRIES.indexOf(x)})`, rest=games.filter(x=>x!==g&&(can(x)||recent(x)||(!openAt(x)&&daysBetween(today,x.d)<=30)));
+  box.innerHTML=`<div class="litHero" style="${litTop(352)}"${g&&can(g)?` onclick="${play(g)}"`:""}>
+      <h3>${g?esc(eventOfGame(g).e):"No race to pick yet"}</h3><p>${g?`${esc(nm(g))}${g.classes.length>1&&mine.length?", "+esc(cls.h):""}. ${esc(line(g))}`:"The next one opens when its entry list is published."}</p>
+      ${g&&can(g)?`<button class="btn primary" onclick="event.stopPropagation();${play(g)}">${done===g.classes.length?"Change my picks":done||mine.length?"Finish my picks":"Make my picks"}</button>`:""}</div>
+    ${rest.length?`<div class="litBox">${rest.map(x=>`<button class="litRow" ${can(x)?`onclick="${play(x)}"`:"disabled"}><span>${esc(eventOfGame(x).e)}<small>${esc(nm(x))}. ${esc(line(x))}</small></span>${can(x)?LIT_CHEV:""}</button>`).join("")}</div>`:""}
+    ${gameRecordHtml(true)}
+    <div class="litLinks"><button onclick="openPoints()">How points work</button>${typeof sbOn==="function"&&sbOn()&&!signed?`<button onclick="homeTab('account')">Sign in to play with friends</button>`:""}</div>`;
+}
+const LIT_CHEV=`<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 function renderPlay(){
   const box=document.getElementById("playBody"); if(!box) return;
   const y=new Date().getFullYear(), st=gameSeason(y), today=localToday(), signed=typeof sbSession==="function"&&sbSession()&&typeof sbOn==="function"&&sbOn();
@@ -1815,6 +1844,8 @@ function renderPlay(){
     const tap=open&&!locked?` onclick="playNow(${ENTRIES.indexOf(g)})"`:` disabled style="opacity:.7"`;
     return `<button class="plCard" data-s="${g.s}"${tap}><span class="plGo">${locked?"Locked":!open?"Soon":done===n?"Edit":"Pick"}</span><b>${esc(t.short)} · ${esc(watchSeriesName({s:g.s}))}${g.label?" · "+esc(g.label):""}</b><small>${esc(fmtSpan({d:g.d,t:3}))}</small><small>${line}</small></button>`;
   };
+  if(isClassic()&&!(isWide()&&homeWeekendHtml())){ document.querySelector("#play .ptitle2").textContent="Pick your podium"; litPlay(box,games,signed); return; }
+  litPage(document.getElementById("play"),document.getElementById("homeTabs"),litBase());
   { const tt=document.querySelector("#play .ptitle2"); if(tt) tt.textContent=isWide()&&homeWeekendHtml()?"Your weekend":"Pick your podium"; }
   box.innerHTML=(isWide()?homeWeekendHtml():"")+`<h3 class="acH">Pick your podium · ${y}</h3>
     <p class="plRules">Before each race, call the top three drivers or cars from the official entry list. Right place scores 5, a podium finisher in the wrong place 2, more for long shots and for picking early. <a href="#" onclick="openPoints();return false">How points work</a></p>
@@ -2306,7 +2337,9 @@ const onStrip=e=>!!(e.target&&e.target.closest&&e.target.closest(".hubStrip"));
 document.addEventListener("scroll",e=>{ if(stripUser&&e.target.classList&&e.target.classList.contains("hubStrip")&&Date.now()-stripMoved<1500) stripMoved=Date.now(); },{passive:true,capture:true});
 function renderSchedule(){
   tzNote();
-  const sec=document.getElementById("schedSection"); const ss=sessionsResolved(), fo=focusAt(cur);
+  const sec=document.getElementById("schedSection"); const ss=sessionsResolved(), fo=focusAt(cur), lit=isClassic();
+  litPage(document.getElementById("pEvents"),null,fo?(weekendSeries(cur,fo.first)[0]||{}).id||"":"",{field:"M250 120L330 190",from:130,to:400});
+  { const w=document.getElementById("schedWhen"); w.hidden=!lit||!fo; if(fo){ const a=headlineOf(fo.group), more=[...new Set(fo.group.map(e=>e.e))].filter(n=>n!==a.e); w.textContent=longRange({d:fo.d,t:daysBetween(fo.d,fo.end)+1})+(more.length?", with "+more.join(" and "):""); } }
   if(!fo){ sec.hidden=true; return; }
   document.getElementById("schedTools").innerHTML="";
   const lead=headlineOf(fo.group), names=[...new Set([lead,...fo.group].map(e=>e.e))].join(" · ");
@@ -2317,14 +2350,15 @@ function renderSchedule(){
     document.getElementById("schedList").innerHTML=`<div class="item nextcard"><div><h4>${esc(names)}</h4><p class="series">${esc(when)}${fo.group.length?` · ${esc([...new Set(fo.group.map(e=>e.s))].join(" + "))}`:""}</p><p class="series">Session times are not published yet. They will show here once the series releases them.</p></div></div>`;
     return;
   }
-  sec.hidden=false; document.getElementById("schedTitle").textContent=names||cur.eventName||"This weekend"; const now=new Date();
+  sec.hidden=false; document.getElementById("schedTitle").textContent=(lit?lead.e:names)||cur.eventName||"This weekend"; const now=new Date();
   const days=[...new Set(ss.flatMap(s=>s.until?[s.d,s.until]:[s.d]))].sort();
   if(!days.includes(schedDay)){ const t=now.toLocaleDateString("en-CA",{timeZone:cur.tz}); schedDay=days.includes(t)?t:(days.find(d=>d>=t)||days[0]); }
   document.getElementById("schedDays").innerHTML=days.map(d=>{ const [y,m,dd]=d.split("-").map(Number), wd=new Date(Date.UTC(y,m-1,dd,12)).toLocaleDateString("en-US",{timeZone:"UTC",weekday:"short"});
     const live=ss.some(s=>onDay(s,d)&&s.start<=now&&now<s.end); return `<button class="day${d===schedDay?" on":""}${live?" live":""}" onclick="pickDay('${d}')"><small>${wd}</small><b>${dd}</b></button>`; }).join("");
   document.getElementById("schedList").innerHTML=ss.map((s,i)=>({s,i})).filter(x=>onDay(x.s,schedDay)).map(({s,i})=>{ const live=s.start<=now&&now<s.end, past=s.end<=now, sr=seriesFor(s.n);
     const cl=sr?carsFor(sr,s.n):[], chips=(cl.length>1||(sr&&cl.length&&cl.length<sr.cars.length))?`<span class="chips">${cl.map(chipHtml).join("")}</span>`:"";
-    const inner=`<div class="st">${spanTime(s,s.start)}${s.est?"":`<small>to ${spanTime(s,s.end)}</small>`}</div><div class="sn">${s.n}${s.fan?"<em class=\"fanTag\">At the track</em>":""}${live?"<em>On track now</em>":(!past&&s.start-now<36e5?`<em>${relTime(s.start-now)}</em>`:"")}${chips}</div>${sr?`<span class="ib" aria-hidden="true">i</span>`:""}`;
+    const nm=lit?/^(.*?) - (.+)$/.exec(s.n):null;   /* Classic: the session, then its series on a line of its own; class tags are one tap away */
+    const inner=`<div class="st">${spanTime(s,s.start)}${s.est?"":`<small>to ${spanTime(s,s.end)}</small>`}</div><div class="sn">${nm?`${nm[1]}<small>${nm[2].replace(/ Championship(?= \(|$)/,"")}</small>`:s.n}${s.fan?"<em class=\"fanTag\">At the track</em>":""}${live?"<em>On track now</em>":(!past&&s.start-now<36e5?`<em>${relTime(s.start-now)}</em>`:"")}${lit?"":chips}</div>${sr&&!lit?`<span class="ib" aria-hidden="true">i</span>`:""}`;
     const on=isStarred(cur,s), star=past||live?"":`<button class="sstar${on?" on":""}" aria-pressed="${on}" aria-label="${on?"Remove from my sessions":"Alert me before this session"}" onclick="event.stopPropagation();toggleStar(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>`;
     const kcls=s.fan?" k-f":sessTint(s.n);
     return sr?`<div class="sess tap${kcls} ${live?"live":past?"past":""}" role="button" tabindex="0" onclick="showInfo(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showInfo(${i})}" aria-label="About ${esc(s.n)}">${inner}${star}</div>`:`<div class="sess${kcls} ${live?"live":past?"past":""}">${inner}${star}</div>`; }).join("");
@@ -3305,7 +3339,7 @@ function applyTheme(){
   if(p==="day") t="light"; else if(p==="night") t="dark"; else if(p==="auto") t=sunState().night?"dark":"light";
   if(t) root.setAttribute("data-theme",t); else root.removeAttribute("data-theme");
   const dark=isDark(), m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
-  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#hero")) renderHero(); if(stale("#hubView")) renderHub();   /* Classic's colours are a picture, so they are redrawn */
+  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#passport")) renderPassport();   /* Classic's colours are a picture, so they are redrawn */
   renderThemeUI(p);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
@@ -3325,7 +3359,7 @@ function applyStyle(){ setTimeout(()=>{ lensInit(); document.querySelectorAll(".
 function renderStyleUI(){ const p=stylePref();
   document.querySelectorAll(".styleSeg").forEach(el=>{ el.innerHTML=STYLES.map(([k,l])=>`<button class="${k===p?"on":""}" aria-pressed="${k===p}" onclick="setStyle('${k}')"><i class="sp sp-${k}"><u></u><u></u></i><span>${l}</span></button>`).join(""); });
   document.querySelectorAll(".styleNote").forEach(el=>el.textContent=p==="race"?"Bold condensed type, a black header with a checkered strip, orange accents.":p==="board"?"Open and bold: one huge signage-style countdown on a field in the series colour, no boxes, hairline rows.":p==="editorial"?"A quiet magazine look: black on off-white, hairline rules, one red accent and a huge countdown.":"The original soft look."); }
-function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); }   /* Classic words Home differently */
+function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); renderChampList(); renderPlay(); if(cur) renderSchedule(); ["board","account","passport"].forEach(id=>litPage(document.getElementById(id),document.getElementById("homeTabs"),"")); }   /* Classic words Home differently */
 function setTheme(k){ try{ localStorage.setItem(THEME_KEY,k); }catch(e){} applyTheme(); }
 applyTheme(); setInterval(applyTheme,60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) applyTheme(); });

@@ -30,7 +30,7 @@ function sandbox({ plugin = null, fetchImpl } = {}) {
   // app-wide helpers outside this feature: no-ops here
   ctx.confirm = () => true; ctx.toast = () => {}; ctx.acctSettingsRender = () => {};
   vm.runInContext(`avDeleteMine = async function(){}`, ctx);
-  for (const f of ["acctHubHtml", "acctHomeRefresh", "acctBlockedLoad", "acctPull", "acctPassportSync", "acctStartPolling", "acctRequests", "acctFirstSeen"]) vm.runInContext(`${f} = function(){ return ""; }`, ctx);
+  for (const f of ["acctHubHtml", "acctHomeRefresh", "acctBlockedLoad", "acctPull", "acctPassportSync", "acctStartPolling", "acctRequests", "acctFirstSeen", "acctTopHtml", "acctLit", "isClassic"]) vm.runInContext(`${f} = function(){ return ""; }`, ctx);
   return { ctx, calls, store, html: () => els.acBody.innerHTML };
 }
 const ok = body => ({ ok: true, status: 200, json: async () => body });

@@ -1,4 +1,4 @@
-/* Classic's look for Home and the hub: "Daylight" by day, "Under the lights" at night (chosen by the owner, Dec 23 2026).
+/* Classic's look: "Daylight" by day, "Under the lights" at night (chosen by the owner, Dec 23 2026). Home and the hub (litSvg), and the other pages (litPage).
    The series' colours fill the top of the page and melt into it. Day: light around the track, richer further out, dark outline.
    Night: a dark page, the series' deep colour lit up, and an outline that glows (no dots or bulbs). On Home the countdown sits in the
    largest open space. Colour and glow are worked out from the distance to the track, so there are no bands and nothing is blurred live.
@@ -32,8 +32,8 @@ function tileRamp(stops){
 /* the colours of the page, as CSS variables on the screen */
 function litVars(id){
   const dark=isDark(), [a,b,c]=tileColors(id), paper=dark?"#0A100E":mixHex(c,"#FFFFFF",.62);
-  return dark?{"--paper":paper,"--card":"rgba(255,255,255,.075)","--glass":"rgba(48,58,54,.62)","--ink":"#FFFFFF","--ink-2":"#A9B4AF","--line":"rgba(255,255,255,.10)","--accent":mixHex(b,"#FFFFFF",.3),"--ha":b,"--hi":"#0C0C0D","--lit":litDeep(a),"--rim":"rgba(255,255,255,.09)","--tint":"60%"}
-    :{"--paper":paper,"--card":"rgba(255,255,255,.72)","--glass":"rgba(255,255,255,.70)","--ink":a,"--ink-2":mixHex(a,paper,.25),"--line":"rgba(20,30,28,.10)","--accent":mixHex(a,b,.12),"--ha":a,"--hi":"#FFFFFF","--lit":"transparent","--rim":"transparent","--tint":"0%"};
+  return dark?{"--paper":paper,"--card":"rgba(255,255,255,.075)","--glass":"rgba(48,58,54,.62)","--ink":"#FFFFFF","--ink-2":"#A9B4AF","--line":"rgba(255,255,255,.10)","--accent":mixHex(b,"#FFFFFF",.3),"--ha":b,"--hi":"#0C0C0D","--lit":litDeep(a),"--rim":"rgba(255,255,255,.09)","--glow-a":"60%","--me":`color-mix(in srgb,${litDeep(a)} 75%,transparent)`,"--nav":"#1E2B27"}
+    :{"--paper":paper,"--card":"rgba(255,255,255,.72)","--glass":"rgba(255,255,255,.70)","--ink":a,"--ink-2":mixHex(a,paper,.25),"--line":"rgba(20,30,28,.10)","--accent":mixHex(a,b,.12),"--ha":a,"--hi":"#FFFFFF","--lit":"transparent","--rim":"transparent","--glow-a":"0%","--me":mixHex(c,"#FFFFFF",.1),"--nav":a};
 }
 /* the series' deep colour, brightened until it reads as light on a dark page */
 function litDeep(a){ const q=hexRgb(a), m=Math.min(...q)*.6, k=112/(Math.max(...q)-m); return "#"+q.map(v=>Math.round((v-m)*k).toString(16).padStart(2,"0")).join(""); }
@@ -42,26 +42,31 @@ function litLayout(t,place){
   const memo=t._lit||(t._lit={}); if(memo[place]) return memo[place];
   const home=place==="home", b=trackBox(t), X=home?26:236, Y=home?84:90, W=home?323:122, most=home?318:148, s=Math.min(W/b[2],most/b[3]), h=home?Math.max(236,b[3]*s):b[3]*s, ox=X+(W-b[2]*s)/2-b[0]*s, oy=Y+(h-b[3]*s)/2-b[1]*s;
   const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",t.path); const len=p.getTotalLength(), P=[];
-  for(let i=0;i<450;i++){ const q=p.getPointAtLength(len*i/450); P.push([q.x*s+ox,q.y*s+oy]); }
+  for(let i=0;i<450;i++){ const q=p.getPointAtLength(len*i/450); P.push([q.x*s+ox,q.y*s+oy,len*s/450]); }
   const best={r:0,x:0,y:0};
   if(home) for(let y=Y+6;y<Y+h-6;y+=5) for(let x=X;x<X+W;x+=5){ let r=Math.min(x-12,LIT_W-12-x,y-Y+10,Y+h-y+10); for(const q of P){ const d=Math.hypot(q[0]-x,q[1]-y)-9; if(d<r) r=d; if(r<best.r) break; } if(r>best.r) Object.assign(best,{r,x,y}); }
-  return memo[place]={s,ox,oy,P,step:len*s/450,bottom:Y+h,...best};
+  return memo[place]={s,ox,oy,P,bottom:Y+h,...best};
 }
 const litArt=new Map();
 function litPicture(t,id,place,glow){
-  const dark=isDark(), key=[t.id,TILE_PARENT[id]||id,place,glow,dark].join("|"); if(litArt.has(key)) return litArt.get(key);
-  const home=place==="home", {P,bottom,step}=litLayout(t,place), [a,b,c,e]=tileColors(id), paper=litVars(id)["--paper"], pg=hexRgb(paper), deep=litDeep(a);
-  const R=tileRamp(dark?[[0,deep],[.4,mixHex(deep,paper,.5)],[1,paper]]:[[0,mixHex(c,"#FFFFFF",.25)],[.1,c],[.5,mixHex(b,c,.12)],[1,e]]), reach=dark?170:home?190:210;
-  const from=home?bottom-72:200, to=home?bottom+158:380, H=Math.round(to), G=5, gw=Math.ceil(LIT_W/G)+3, gh=Math.ceil((H+LIT_UP)/G)+3;
+  const home=place==="home", {P,bottom}=litLayout(t,place);
+  return litPaint(t.id+"|"+place,id,P,home?{reach:190,from:bottom-72,to:bottom+158,glow:glow?1:0}:{reach:210,from:200,to:380,glow:glow?.6:0});
+}
+/* the colour around the points P ([x, y, distance to the next]), melting into the page between from and to. glow: size of the light around them at night, 0 for none */
+function litPaint(name,id,P,{reach:day,from,to,glow}){
+  const dark=isDark(), key=[name,TILE_PARENT[id]||id,glow,dark].join("|"); if(litArt.has(key)) return litArt.get(key);
+  const [a,b,c,e]=tileColors(id), paper=litVars(id)["--paper"], pg=hexRgb(paper), deep=litDeep(a);
+  const R=tileRamp(dark?[[0,deep],[.4,mixHex(deep,paper,.5)],[1,paper]]:[[0,mixHex(c,"#FFFFFF",.25)],[.1,c],[.5,mixHex(b,c,.12)],[1,e]]), reach=dark?170:day;
+  const H=Math.round(to), G=5, gw=Math.ceil(LIT_W/G)+3, gh=Math.ceil((H+LIT_UP)/G)+3;
   let f=new Float32Array(gw*gh);
   for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ let m=1e9; for(let k=0;k<P.length;k+=2){ const x=P[k][0]-i*G, y=P[k][1]+LIT_UP-j*G, d=x*x+y*y; if(d<m) m=d; } f[j*gw+i]=Math.sqrt(m); }
   for(let n=0;n<8;n++) for(const [dx,dy] of [[1,0],[0,1]]){ const o=new Float32Array(f.length);
     for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ let q=0; for(let k=-2;k<=2;k++) q+=f[Math.min(gh-1,Math.max(0,j+k*dy))*gw+Math.min(gw-1,Math.max(0,i+k*dx))]; o[j*gw+i]=q/5; } f=o; }
   const w=Math.ceil(LIT_W/2), h=Math.ceil((H+LIT_UP)/2), halo=new Float32Array(w*h);   /* half size: it is all soft colour */
-  if(dark&&glow){ const z=home?1:.6;   /* the light from the outline: a line blurred three ways, added up point by point */
-    for(const [sd,width,strength,skip] of [[30*z,22*z,.4,8],[12*z,10*z,.55,3],[4*z,6*z,.7,1]]){ const amt=strength*width*step*skip/(2*Math.PI*sd*sd), rad=Math.ceil(sd*1.5);
-      for(let k=0;k<P.length;k+=skip){ const cx=P[k][0]/2, cy=(P[k][1]+LIT_UP)/2;
-        for(let y=Math.max(0,Math.floor(cy-rad));y<=Math.min(h-1,cy+rad);y++) for(let x=Math.max(0,Math.floor(cx-rad));x<=Math.min(w-1,cx+rad);x++) halo[y*w+x]+=amt*Math.exp(-((x-cx)**2+(y-cy)**2)*2/(sd*sd)); } } }
+  if(dark&&glow){ const z=glow;   /* the light from the outline: a line blurred three ways, added up point by point */
+    for(const [sd,width,strength,skip] of [[30*z,22*z,.4,8],[12*z,10*z,.55,3],[4*z,6*z,.7,1]]){ const amt=strength*width*skip/(2*Math.PI*sd*sd), rad=Math.ceil(sd*1.5);
+      for(let k=0;k<P.length;k+=skip){ const cx=P[k][0]/2, cy=(P[k][1]+LIT_UP)/2, am=amt*P[k][2];
+        for(let y=Math.max(0,Math.floor(cy-rad));y<=Math.min(h-1,cy+rad);y++) for(let x=Math.max(0,Math.floor(cx-rad));x<=Math.min(w-1,cx+rad);x++) halo[y*w+x]+=am*Math.exp(-((x-cx)**2+(y-cy)**2)*2/(sd*sd)); } } }
   const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const g=cv.getContext("2d"), im=g.createImageData(w,h), d=im.data, B=hexRgb(b); let p=0;
   for(let y=0;y<h;y++){ let m=Math.min(1,Math.max(0,(y*2-LIT_UP-from)/(to-from-4))); m=m*m*(3-2*m);
     for(let x=0;x<w;x++){ const gx=x*2/G, gy=y*2/G, i=gx|0, j=gy|0, u=gx-i, v=gy-j, o=j*gw+i, near=((f[o]*(1-u)+f[o+1]*u)*(1-v)+(f[o+gw]*(1-u)+f[o+gw+1]*u)*v)/reach;
@@ -74,12 +79,35 @@ function litSvg(t,id,place,line,big="",small=""){
   const dark=isDark(), home=place==="home", {s,ox,oy,r,x,y}=litLayout(t,place), {url,H}=litPicture(t,id,place,line), [a,b]=tileColors(id), ink=dark?"#FFFFFF":a, str=String(big), fs=Math.min(r*(str.length>2?1.02:1.32),150), ls=Math.max(13,Math.min(17,fs*.2)), base=y+fs*.26;
   return `<svg class="litArt" data-dark="${dark}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" ${str?`role="img" aria-label="${esc(str+" "+small)}"`:'aria-hidden="true"'}><image y="${-LIT_UP}" width="${LIT_W}" height="${H+LIT_UP}" preserveAspectRatio="none" href="${url}"/>${line?`<path d="${t.path}" transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${s.toFixed(5)})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${((dark?4.5:6)*(home?1:.7)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`:""}${str?`<text x="${x}" y="${base.toFixed(1)}" text-anchor="middle" class="artNum" font-size="${fs.toFixed(1)}" fill="${ink}">${str}</text><text x="${x}" y="${(base+ls+4).toFixed(1)}" text-anchor="middle" class="artLab" font-size="${ls.toFixed(1)}" fill="${ink}">${esc(small)}</text>`:""}</svg>`;
 }
-const LIT_KEYS=["--paper","--card","--glass","--ink","--ink-2","--line","--accent","--ha","--hi","--lit","--rim","--tint"];
-/* put a screen (and its tab bar) in the series' colours; id null takes them off again */
+const LIT_KEYS=["--paper","--card","--glass","--ink","--ink-2","--line","--accent","--ha","--hi","--lit","--rim","--glow-a","--me","--nav"];
+/* put a screen (and its tab bar) in the series' colours; id null takes them off again. The home bar follows the page it is on (syncHomeTabs) */
 function litScreen(el,bar,id){
   el.classList.toggle("lit",id!==null); const v=id===null?{}:litVars(id);
   LIT_KEYS.forEach(k=>v[k]?el.style.setProperty(k,v[k]):el.style.removeProperty(k));
-  if(bar) id===null?bar.style.removeProperty("--nav"):bar.style.setProperty("--nav",isDark()?"#1E2B27":tileColors(id)[0]);
+  if(bar&&(bar.id!=="homeTabs"||el.classList.contains("on"))) litBar(bar,el);
+}
+function litBar(bar,el){ const v=el.style.getPropertyValue("--nav"); v?bar.style.setProperty("--nav",v):bar.style.removeProperty("--nav"); }
+/* the series whose weekend leads Home: it colours the pages that belong to no single race */
+function litBase(){ const c=heroPick(); return c?(weekendSeries(c.t,c.e)[0]||{}).id||"":""; }
+/* a track drawn into a box; and any path as points */
+function litFit(t,x,y,w,h){ const b=trackBox(t), s=Math.min(w/b[2],h/b[3]); return {d:t.path,s,ox:x+(w-b[2]*s)/2-b[0]*s,oy:y+(h-b[3]*s)/2-b[1]*s}; }
+function litPoints({d,s=1,ox=0,oy=0}){ const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); const len=p.getTotalLength(), n=Math.max(24,Math.round(len*s/3)); return Array.from({length:n},(_,i)=>{ const q=p.getPointAtLength(len*i/n); return [q.x*s+ox,q.y*s+oy,len*s/n]; }); }
+/* the colour behind the top of a page (Series, Podium, Leaderboard, Account, Events, Passport), with lines and words drawn on it.
+   lines: drawn, and the colour follows them; without any it follows `field`. text: svg text, coloured by the page. Only Classic; every other style takes it off */
+function litPage(el,bar,id,{lines=[],field="M40 30L230 60",from=60,to=330,glow=.8,w=4.5,text=""}={}){
+  const old=el.querySelector(":scope>.litArt"); if(!isClassic()){ litScreen(el,bar,null); if(old) old.remove(); return; }
+  litScreen(el,bar,id); const dark=isDark(), shape=[from,to,lines.length?lines.map(l=>[l.d,l.ox,l.oy]):field].join("|"), key=[id,dark,w,shape,text].join("|"); if(old&&old.dataset.key===key) return;
+  const {url,H}=litPaint(shape,id,(lines.length?lines:[{d:field}]).flatMap(litPoints),{reach:220,from,to,glow:lines.length?glow:0}), [a,b]=tileColors(id);
+  if(old) old.remove();
+  el.insertAdjacentHTML("afterbegin",`<svg class="litArt" data-dark="${dark}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" aria-hidden="true"><image y="${-LIT_UP}" width="${LIT_W}" height="${H+LIT_UP}" preserveAspectRatio="none" href="${url}"/>${lines.map(({d,s=1,ox=0,oy=0})=>`<path d="${d}" transform="translate(${ox} ${oy}) scale(${s})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${(w*(dark?.8:1)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}<g fill="${dark?"#FFFFFF":a}" class="artTx">${text}</g></svg>`);
+  el.firstElementChild.dataset.key=key;
+}
+/* room above the first words of a page, so they start at y (of 375 wide) whatever the screen's width. 68: the header, 28: the page's side margins */
+const litTop=(y,used=68)=>`padding-top:max(0px,calc((100% + 28px)*${(y/LIT_W).toFixed(4)} - ${used}px))`;
+/* a small track outline in its own series' colour; at night it glows */
+function litMini(t,id){
+  const b=tileColors(id)[1], l=litFit(t,4,4,76,76), dark=isDark();
+  return `<svg class="litMini" viewBox="0 0 84 84" aria-hidden="true"${dark?` style="filter:drop-shadow(0 0 3px ${b}) drop-shadow(0 0 7px ${b}99)"`:""}><path d="${l.d}" transform="translate(${l.ox.toFixed(2)} ${l.oy.toFixed(2)}) scale(${l.s.toFixed(5)})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):"currentColor"}" stroke-width="${((dark?2.4:2.8)/l.s).toFixed(2)}" stroke-linejoin="round"/></svg>`;
 }
 /* the header is clear over the colour, and glass again once you scroll */
-document.addEventListener("scroll",e=>{ const el=e.target===document?document.getElementById("home"):e.target; if(el.id==="home"||el.id==="hubView") el.classList.toggle("scrolled",(e.target===document?scrollY:el.scrollTop)>6); },{passive:true,capture:true});
+document.addEventListener("scroll",e=>{ const page=e.target===document, on=(page?scrollY:e.target.scrollTop)>6; (page?[...document.querySelectorAll(".lit:not(#hubView)")]:[e.target]).forEach(el=>{ if(el.classList.contains("lit")) el.classList.toggle("scrolled",on); }); },{passive:true,capture:true});

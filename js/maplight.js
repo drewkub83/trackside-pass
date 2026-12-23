@@ -39,7 +39,7 @@ function mlGlow(t,color){
 function mapLight(){
   const s=document.getElementById("mapSvg"), P=document.getElementById("pMap"); if(!s||!cur) return;
   let st=document.getElementById("mlVars"); P.classList.toggle("ml",isClassic()); if(!isClassic()){ if(st) st.textContent=""; return; }
-  const t=cur, f=focusAt(t), e=f&&f.first||t.events[t.events.length-1], id=e?(weekendSeries(t,e)[0]||{}).id||"":"", sky=mlSky(), low=sky.el<26&&sky.el>-12;
+  const t=cur, id=trackSeries(t), sky=mlSky(), low=sky.el<26&&sky.el>-12;
   const key=[t.id,id,sky.dull,sky.wet,low?Math.round(sky.el*2):sky.el>0?"day":"night",low?Math.round(sky.az/3):""].join("|"); if(s.dataset.ml===key) return; s.dataset.ml=key;
   const C=mlColors(id,sky), {dark,a,b}=C; if(!st){ st=document.createElement("style"); st.id="mlVars"; document.head.appendChild(st); }
   st.textContent=`#pMap>:is(.map-wrap,.fl){${Object.entries(C.vars).map(([k,v])=>k+":"+v).join(";")}}`;

@@ -89,6 +89,19 @@ function litScreen(el,bar,id){
 function litBar(bar,el){ const v=el.style.getPropertyValue("--nav"); v?bar.style.setProperty("--nav",v):bar.style.removeProperty("--nav"); }
 /* the series whose weekend leads Home: it colours the pages that belong to no single race */
 function litBase(){ const c=heroPick(); return c?(weekendSeries(c.t,c.e)[0]||{}).id||"":""; }
+/* the series that leads a track's next weekend (or its last one) */
+function trackSeries(t){ const f=focusAt(t), e=f&&f.first||t.events[t.events.length-1]; return e?(weekendSeries(t,e)[0]||{}).id||"":""; }
+/* the calendar id ("imsa") for a guide or standings id ("weathertech"); "" when the app has no calendar for it */
+const champOf=sid=>(CHAMPS.find(c=>c.id===sid||c.guide===sid)||{}).id||"";
+/* a sheet or pop-up in the series' colours: one pool of colour at the top that melts into the page (approved by the owner, Dec 23 2026). Classic only.
+   Without an id it takes the series of the track that is open, or of Home. */
+function litSheet(el,id){
+  const on=isClassic(), dark=isDark(), v={}; el.classList.toggle("litS",on);
+  if(on){ id=id||(inDetail()&&cur?trackSeries(cur):litBase()); Object.assign(v,litVars(id,dark)); const [a,b]=tileColors(id), p=v["--paper"], lit=mixHex(p,dark?litDeep(a):b,.62);
+    v["--pool"]=`radial-gradient(130% 300px at 82% -30px,${Array.from({length:17},(_,i)=>{ const u=i/16; return `${mixHex(lit,p,u*u*(3-2*u))} ${(u*100).toFixed(1)}%`; }).join(",")})`;
+    v["--draw"]=dark?v["--accent"]:a; v["--halo"]=dark?b:"transparent"; }
+  LIT_KEYS.concat("--pool","--draw","--halo").forEach(k=>v[k]?el.style.setProperty(k,v[k]):el.style.removeProperty(k));
+}
 /* a track drawn into a box; and any path as points */
 function litFit(t,x,y,w,h){ const b=trackBox(t), s=Math.min(w/b[2],h/b[3]); return {d:t.path,s,ox:x+(w-b[2]*s)/2-b[0]*s,oy:y+(h-b[3]*s)/2-b[1]*s}; }
 function litPoints({d,s=1,ox=0,oy=0}){ const p=document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); const len=p.getTotalLength(), n=Math.max(24,Math.round(len*s/3)); return Array.from({length:n},(_,i)=>{ const q=p.getPointAtLength(len*i/n); return [q.x*s+ox,q.y*s+oy,len*s/n]; }); }

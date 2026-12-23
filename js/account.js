@@ -98,7 +98,7 @@ window.addEventListener("online", () => { if (sbOn() && sbSession()) acctPull();
 const acBox = () => document.getElementById("acBody"), lbBox = () => document.getElementById("lbBody");
 const acctOn = id => { const e = document.getElementById(id); return !!(e && e.classList.contains("on")); };
 function acctScreen(id, html) { try { closeInfo(); } catch (e) {} (id === "account" ? acBox() : lbBox()).innerHTML = html; if (!acctOn(id)) showScreen(id); }
-function acctModal(html) { document.getElementById("infoBody").innerHTML = html; const m = document.getElementById("infoModal"); m.hidden = false; document.body.style.overflow = "hidden"; m.querySelector(".mcard").scrollTop = 0; }
+function acctModal(html) { document.getElementById("infoBody").innerHTML = html; openInfo(); }
 const acctWrap = h => h;
 const acctNews = n => n.type === "friend_accepted" || n.type === "league_joined";   // one-time notices on the Account tab
 const acctBtn = (label, on, cls) => `<button class="btn ${cls || "primary"} acBtn" onclick="${on}">${label}</button>`;

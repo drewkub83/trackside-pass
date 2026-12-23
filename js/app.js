@@ -252,7 +252,7 @@ function raceWeekConfetti(){
 }
 function showRaceWeek(t,e){
   document.getElementById("rwText").textContent=`${e.e} at ${t.short} — ${fmtRange(e)}`;
-  document.getElementById("raceWeekModal").hidden=false; document.body.style.overflow="hidden"; raceWeekConfetti();
+  litSheet(document.querySelector(".rwCard")); document.getElementById("raceWeekModal").hidden=false; document.body.style.overflow="hidden"; raceWeekConfetti();
 }
 function closeRaceWeek(){ document.getElementById("raceWeekModal").hidden=true; document.body.style.overflow=""; }
 function nextIn(c,t){ return t.events.filter(e=>inChamp(c,e)&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; }
@@ -390,10 +390,12 @@ function storylineWeekends(){
   return Object.values(by).sort((a,b)=>a.d.localeCompare(b.d));
 }
 /* a read-only card in the shared info popup. Opening "Sources" from inside it swaps the card, and Back restores it. */
+/* shows the pop-up once #infoBody is filled; id: the series it is about, when it is about one */
+function openInfo(id){ const m=document.getElementById("infoModal"), c=m.querySelector(".mcard"); litSheet(c,id); m.hidden=false; document.body.style.overflow="hidden"; c.scrollTop=0; return m; }
 let infoPrev="", srcStash=[], homeStories=[], hubStories=[];
 function setInfo(html,keepPrev){
   const b=document.getElementById("infoBody"); infoPrev=keepPrev?b.innerHTML:"";
-  b.innerHTML=html; const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0;
+  b.innerHTML=html; openInfo();
 }
 function restoreInfo(){ if(!infoPrev) return closeInfo(); const b=document.getElementById("infoBody"); b.innerHTML=infoPrev; infoPrev=""; document.getElementById("infoModal").querySelector(".mcard").scrollTop=0; }
 /* the long "note: sources" text under What to watch and results, behind one small "Sources" link */
@@ -889,7 +891,7 @@ let fullRes=[];
 function openFullRes(i,extra,noHeadlines){
   const res=fullRes[i]; if(!res) return;
   document.getElementById("infoBody").innerHTML=`<div class="mkick">Final results</div><h3 id="infoTitle">${esc(res.event)}</h3>${extra||""}${!noHeadlines&&headlinesList(res).length?`<div class="wgroup"><h4>Headlines</h4>${headlinesInner(res)}</div>`:""}${res.groups.map(g=>resultGroupHtml(g)).join("")}${sourcesLink(res.note)}<div class="rcpBtns"><button class="btn quiet" onclick="closeInfo()">Close</button></div>`;
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0;
+  openInfo();
 }
 function resultGroupHtml(g,cap){
   if(g.order&&g.order.length){ const list=cap?g.order.slice(0,cap):g.order;
@@ -900,13 +902,20 @@ function resultGroupHtml(g,cap){
    same series as What to watch and shows only the leader of each class; the sheet shows every row. */
 function standingsFor(sid){ return typeof STANDINGS!=="undefined"?STANDINGS.find(s=>s.s===sid):null; }
 function standingsRowHtml(r){ return `<div class="witem"><b>${r.pos}. ${esc(r.who)}</b>${r.pts?`<span>${r.pts} pts</span>`:(r.gap?`<span>${esc(r.gap)}</span>`:"")}</div>`; }
-function openStandings(sid){
+/* Classic: the leader large, then everyone else in one list */
+function standingsLit(std,i){
+  const who=w=>{ const m=/^(.*?)\s*\((.*)\)$/.exec(w); return `<b>${esc(m?m[1]:w)}</b>${m?`<small>${esc(m[2])}</small>`:""}`; }, k=std.classes[i]||std.classes[0], [f,...rest]=k.rows, behind=x=>typeof f.pts==="number"&&typeof x.pts==="number"?+(f.pts-x.pts).toFixed(1):0;
+  return `${std.classes.length>1?`<div class="gmTabs">${std.classes.map((c,j)=>`<button class="gmTab${c===k?" on":""}" onclick="openStandings('${std.s}',${j})">${esc(c.h)}</button>`).join("")}</div>`:""}
+    <div class="stLead"><span>${/season is complete/i.test(std.asOf)?"Champion":"Leader"}${who(f.who)}</span><i>${esc(String(f.pts||""))}</i></div>
+    ${rest.length?`<div class="litBox">${rest.map(x=>`<div class="litRow"><b class="stPos">${x.pos}</b><span>${who(x.who)}</span><i>${esc(String(x.pts||x.gap||""))}${behind(x)>0?`<small>${behind(x)} behind</small>`:""}</i></div>`).join("")}</div>`:""}`;
+}
+function openStandings(sid,cls=0){
   const std=standingsFor(sid); if(!std) return;
   document.getElementById("stName").textContent=watchSeriesName({s:sid})+" standings";
-  document.getElementById("stAsOf").textContent=std.asOf;
-  document.getElementById("stBody").innerHTML=std.classes.map(c=>`<div class="wgroup"><h4>${esc(c.h)}</h4>${c.rows.map(standingsRowHtml).join("")}</div>`).join("")+(std.note?`<p class="wnote">${esc(std.note)}</p>`:"");
+  document.getElementById("stAsOf").textContent=isClassic()?std.asOf.replace(/\d{4}-\d\d-\d\d/g,d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})):std.asOf;
+  document.getElementById("stBody").innerHTML=(isClassic()?standingsLit(std,cls):std.classes.map(c=>`<div class="wgroup"><h4>${esc(c.h)}</h4>${c.rows.map(standingsRowHtml).join("")}</div>`).join(""))+(std.note?`<p class="wnote">${esc(std.note)}</p>`:"");
   cmpA=sid; { const b=document.getElementById("stCmp"); if(b) b.hidden=!(isWide()&&typeof STANDINGS!=="undefined"&&STANDINGS.length>1); }
-  showSheet("shStandings");
+  showSheet("shStandings",champOf(sid));
 }
 /* Compare standings (wide screens only, Dec 1 2026): two series' tables side by side in the right pane, each with its own picker. Opens from the standings sheet; the first series is the one you were reading. */
 let cmpA=null, cmpB=null;
@@ -1016,7 +1025,7 @@ function lapRecordHtml(){
   return `<dd>${esc(r.time)}<span class="lr-who">${esc([r.who,r.car,r.year].filter(Boolean).join(" · "))}${r.note?` — ${esc(r.note)}`:""}</span></dd>`;
 }
 /* Classic: the circuit's page, left-aligned, with the track drawn at the top. The colour is painted when the page is opened (infoLit). */
-function infoLit(){ const f=focusAt(cur), e=f&&f.first||cur.events[cur.events.length-1]; litPage(document.getElementById("pInfo"),null,e?(weekendSeries(cur,e)[0]||{}).id||"":"",{lines:[litFit(cur,150,76,196,180)],from:150,to:380,w:4.6}); }
+function infoLit(){ litPage(document.getElementById("pInfo"),null,trackSeries(cur),{lines:[litFit(cur,150,76,196,180)],from:150,to:380,w:4.6}); }
 function infoHtml(rows,rest){
   const r=cur.lapRecord, R=Array.isArray(r)?r:r?[typeof r==="string"?{time:r}:r]:[], ov=layoutOverrides(), V=cur.pois.map((p,i)=>[applyOv(p,ov[pid(p)]),i]).filter(([p])=>p.k==="view"&&!p.del);
   const view=([p,i])=>`<button class="litRow" onclick="infoShow(${i})"><svg class="inEye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span>${esc(p.n)}</span>${LIT_CHEV}</button>`;
@@ -1486,10 +1495,28 @@ function gameCardHtml(g,chev){
   return `<div class="hubCard hubTap" role="button" onclick="openGame()"><div class="hubCardRow"><div><h4>Pick your podium</h4><div class="hubSessionSub">${line}</div></div>${chev}</div></div>`;
 }
 function openGame(){
-  const g=gameNow(); if(!g) return; gameG=g; gameSel=null; if(!gameCls||!g.classes.some(c=>c.h===gameCls)) gameCls=g.classes[0].h; renderGame(); showSheet("shGame");
+  const g=gameNow(); if(!g) return; gameG=g; gameSel=null; if(!gameCls||!g.classes.some(c=>c.h===gameCls)) gameCls=g.classes[0].h; renderGame(); showSheet("shGame",champOf(g.s));
+}
+/* "Fuoco +2": a car's first driver and how many share it */
+function shortWho(r,sid){ const d=String(entryWho(r,sid).driver||r[1]).split(/\s*\/\s*/).map(x=>x.trim().split(" ").slice(-1)[0]); return d.length>1?`${d[0]} +${d.length-1}`:d[0]; }
+/* Classic: your picks stand on the podium, with one list of cars under it; after the race, what each earned and how it finished (approved by the owner, Dec 23 2026) */
+function renderGameLit(g){
+  const put=(id,h)=>{ document.getElementById(id).innerHTML=h; }, locked=gameLocked(g), sc=gameScore(g), lock=gameLock(g), pk=picksOf(g), c=g.classes.find(x=>x.h===gameCls), mine=pk[c.h]||[], find=n=>c.cars.find(r=>r[0]===n), t=TRACKS.find(x=>x.id===g.t)||cur, nth=["1st","2nd","3rd"];
+  const marks=sc&&sc.per[c.h]||[], gain=sc&&sc.per[c.h+"#"]||[], pd=sc&&gamePodium(sc.res,c.h), pts=n=>`${n} point${n===1?"":"s"}`, thing=SOLO_SERIES.test(g.s)?"driver":"car", full=g.classes.filter(x=>(pk[x.h]||[]).length===3).length;
+  put("gmTitle",sc&&sc.cars?`${pts(sc.pts)} at ${esc(t.short)}`:sc?`The podium at ${esc(t.short)}`:"Pick your podium");
+  put("gmSub",esc(`${watchSeriesName({s:g.s})}${g.label?", "+g.label:""}, `+(sc&&sc.cars?`out of a possible ${sc.max}.`:sc?"the official result.":locked?`${t.short}. Picks are locked, and your score comes after the race.`:`${t.short}. ${g.classes.length>1&&full?`${full} of ${g.classes.length} classes picked. `:""}Picks lock when the race starts${lock?`, ${fmtWhen(lock.start,t.tz).replace(" · "," at ")}`:""}.`)));
+  const tabs=document.getElementById("gmTabs"); tabs.hidden=g.classes.length<2; put("gmTabs",g.classes.map(x=>`<button class="gmTab${x===c?" on":""}" onclick="gameCls='${x.h}';gameSel=null;renderGame()">${esc(x.h)}</button>`).join(""));
+  const line="M20 132H132V92H244V152H355", steps=[[188,92],[76,132],[299,152]].map(([x,y],i)=>{ const n=mine[i], r=n&&find(n), say=(dy,size,s,more="")=>`<text x="${x}" y="${y+dy}" text-anchor="middle" font-size="${size}"${more}>${esc(s)}</text>`;
+    return (r?say(-32,(i?46:58)*(n.length>2?.8:1),n,' font-weight="600" letter-spacing="-2"')+say(-12,14,shortWho(r,g.s)):say(-16,15,locked?"No pick":`Tap a ${thing}`,' opacity=".8"'))+say(26,15,marks[i]?marks[i]==="open"?"Result to come":(gain[i]?"+":"")+pts(gain[i]||0):nth[i]); }).join("");
+  put("gmSlots",`<div class="gmPod"><svg viewBox="0 0 375 192" aria-hidden="true"><path class="halo" d="${line}"/><path class="draw" d="${line}"/>${steps}</svg>${[112,0,224].map((x,i)=>{ const n=mine[i], r=n&&find(n); return `<button class="gmStep${gameSel===i&&n?" sel":""}" style="left:${((20+x)/3.75).toFixed(2)}%" ${locked||(!n&&gameSel===null)?"disabled":""} aria-label="${esc(nth[i]+": "+(r?r[0]+" "+r[1]+(locked?"":", tap to move it"):"empty"))}" onclick="gameSlot(${i})"></button>`; }).join("")}</div>${!locked&&gameSel!==null&&mine[gameSel]?`<button class="gmOut" onclick="gameDrop(${gameSel})">Take ${esc(mine[gameSel])} off the podium</button>`:""}`);
+  if(sc){ const row=(n,i)=>{ const r=find(n)||[n,""], at=mine.indexOf(n); return `<div class="litRow">${i===null?"":`<i class="gmAt">${i+1}</i>`}<span><b>${esc(r[0])}${r[1]?", "+esc(r[1]):""}</b><small>${i===null?"Also on the podium. ":""}${at<0?mine.length?"Not in your picks":"":at===i?"You had this one right":`You had it ${nth[at]}`}</small></span></div>`; };
+    put("gmList",pd?`<h4>How it finished</h4><div class="litBox">${pd.exact.map((n,i)=>n?row(n,i):"").join("")}${pd.extra?pd.podium.slice(1).map(n=>row(n,null)).join(""):""}</div>`:`<p>The result for this class is not in yet.</p>`);
+  } else { const tm=gameTiming(g), probs=gameProbs(g,c.h)||{}, cars=c.cars.slice().sort((a,b)=>(probs[b[0]]||0)-(probs[a[0]]||0)), last=d=>/\//.test(d)?d.split(/\s*\/\s*/).map(x=>x.trim().split(" ").slice(-1)[0]).join(", "):d;
+    put("gmList",`${locked?"":`<p>Favorites first. Long shots are worth more.${tm.label?" "+esc(tm.label)+".":""}</p>`}<div class="litBox">${cars.map(r=>{ const at=mine.indexOf(r[0]), p=probs[r[0]]; return `<button class="litRow" ${locked?"disabled":""} aria-pressed="${at>=0}" onclick="gamePick('${r[0]}')"><b class="gmN">${esc(r[0])}</b><span><b>${esc(r[1])}</b><small>${esc(last(String(r[2]||"")))}</small></span>${at>=0?`<i class="gmAt">${at+1}</i>`:typeof p==="number"?`<i>${gameExact(p,tm.m)} pts<small>${p<10?p.toFixed(1):Math.round(p)}% to win</small></i>`:""}</button>`; }).join("")}</div>`); }
+  put("gmFoot",`<div class="litLinks"><button onclick="openPoints()">How points work</button></div>${esc(g.asOf)}${sc?"":" "+esc(g.oddsAsOf||"The win chances are our own estimate.")}<div class="gmLinks">${accountButtons(g)}</div>${gameRecordHtml(true)}`);
 }
 function renderGame(){
-  const g=gameG; if(!g) return; const locked=gameLocked(g), sc=gameScore(g), lock=gameLock(g), pk=picksOf(g), c=g.classes.find(x=>x.h===gameCls), mine=pk[c.h]||[];
+  const g=gameG; if(!g) return; if(isClassic()) return renderGameLit(g); const locked=gameLocked(g), sc=gameScore(g), lock=gameLock(g), pk=picksOf(g), c=g.classes.find(x=>x.h===gameCls), mine=pk[c.h]||[];
   document.getElementById("gmTitle").textContent=`${watchSeriesName({s:g.s})}: pick your podium`;
   document.getElementById("gmSub").textContent=sc?`Scored against the official result: ${sc.pts} of ${sc.max} points.`:locked?"Picks are locked.":`Tap ${g.classes.length>1?"cars":"drivers"} to fill 1st, 2nd and 3rd${g.classes.length>1?" in each class":""}. Picks lock at the start of the race${lock?`, ${fmtWhen(lock.start,cur.tz)}`:""}.${gameTiming(g).label?" "+gameTiming(g).label+".":""}`;
   const tabsEl=document.getElementById("gmTabs"); tabsEl.hidden=g.classes.length<2;
@@ -1506,7 +1533,7 @@ function renderGame(){
 function gameLine(p){ const f=p/100, v=f>=.5?-100*f/(1-f):100*(1-f)/f, a=Math.abs(v), r=a<1000?Math.round(a/5)*5:Math.round(a/50)*50; return (v<0?"-":"+")+r; }
 function gamePick(n){
   const g=gameG; if(!g||gameLocked(g)) return; const list=(picksOf(g)[gameCls]||[]).slice(), at=list.indexOf(n);
-  if(at>=0){ list.splice(at,1); setPickP(g,gameCls,n,null); } else if(list.length<3){ list.push(n); setPickP(g,gameCls,n,carP(g,gameCls,n)); } else { toast("Remove a pick first (tap it in the slots above)"); return; }
+  if(at>=0){ list.splice(at,1); setPickP(g,gameCls,n,null); } else if(list.length<3){ list.push(n); setPickP(g,gameCls,n,carP(g,gameCls,n)); } else { toast("You have three. Tap one of them again in the list to take it out."); return; }
   savePicks(g,gameCls,list); if(typeof acctAfterPick==="function") acctAfterPick(g,gameCls); renderGame(); if(hubMode) renderHub();
 }
 let gameSel=null;   /* the filled slot picked up to be moved: tap another slot to swap (or an empty one to move there), tap it again to put it down */
@@ -1601,7 +1628,7 @@ function recapHtml(sun,firstTrack){
 }
 function openWkRecap(sun,firstTrack){
   document.getElementById("infoBody").innerHTML=recapHtml(sun,firstTrack||null);
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0;
+  openInfo();
 }
 function recapText(sun){
   const items=recapItems(sun,null), lines=[`Race weekend recap · ${items.length?recapSpan(items):sun}`];
@@ -1824,7 +1851,7 @@ function pointsHtml(){
 }
 function openPoints(){
   document.getElementById("infoBody").innerHTML=pointsHtml();
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0;
+  openInfo();
 }
 /* Podium tab: a game opens as a sheet sliding up over this page (the same sheet the race hub uses, moved into an overlay while it is open), not by going to the race's hub first */
 function gameOverOpen(){ const o=document.getElementById("gameOver"); return !!(o&&!o.hidden); }
@@ -1832,7 +1859,7 @@ function playNow(i){
   const g=(typeof ENTRIES==="undefined"?[]:ENTRIES)[i]; const t=g&&TRACKS.find(x=>x.id===g.t); if(!t) return;
   cur=t; gameG=g; gameSel=null; if(!gameCls||!g.classes.some(c=>c.h===gameCls)) gameCls=g.classes[0].h;
   const o=document.getElementById("gameOver"), sv=document.getElementById("shGame"); if(!o||!sv) return;
-  o.appendChild(sv); sv.hidden=false; renderGame(); o.hidden=false; document.getElementById("gameBd").hidden=false; o.scrollTop=0;
+  o.appendChild(sv); sv.hidden=false; litSheet(o,champOf(g.s)); renderGame(); o.hidden=false; document.getElementById("gameBd").hidden=false; o.scrollTop=0;
 }
 function closeGameOver(){
   const o=document.getElementById("gameOver"), sv=document.getElementById("shGame"), sh=document.getElementById("sheet");
@@ -1857,7 +1884,7 @@ function eventOfGame(g){ const t=TRACKS.find(x=>x.id===g.t), c=CHAMPS.find(x=>x.
 function litPlay(box,games,signed){
   const today=localToday(), openAt=g=>daysBetween(today,g.d)<=goDays(), can=g=>openAt(g)&&!gameLocked(g), recent=x=>openAt(x)&&daysBetween(eventEnd(eventOfGame(x)),today)<=3, g=games.find(can)||games.find(recent)||games.find(x=>!openAt(x))||null;
   const pk=g?picksOf(g):{}, cls=g&&(g.classes.find(c=>(pk[c.h]||[]).length===3)||g.classes.find(c=>(pk[c.h]||[]).length)||g.classes[0]), mine=cls?pk[cls.h]||[]:[], done=g?g.classes.filter(c=>(pk[c.h]||[]).length===3).length:0;
-  const who=n=>{ const r=cls.cars.find(x=>x[0]===n); if(!r) return ""; const d=String(entryWho(r,g.s).driver||r[1]).split(/\s*\/\s*/).map(x=>x.trim().split(" ").slice(-1)[0]); return d.length>1?`${d[0]} +${d.length-1}`:d[0]; };
+  const who=n=>{ const r=cls.cars.find(x=>x[0]===n); return r?shortWho(r,g.s):""; };
   const text=[[188,220,"1st"],[76,274,"2nd"],[299,300,"3rd"]].map(([x,y,w],i)=>{ const n=mine[i], fs=(i?50:66)*(String(n||"").length>2?.8:1); return `${n?`<text x="${x}" y="${y-38}" text-anchor="middle" font-size="${fs}" class="artNum">${esc(n)}</text><text x="${x}" y="${y-15}" text-anchor="middle" font-size="14">${esc(who(n))}</text>`:""}<text x="${x}" y="${y+27}" text-anchor="middle" font-size="15">${w}</text>`; }).join("");
   litPage(document.getElementById("play"),document.getElementById("homeTabs"),g?g.s:litBase(),{lines:[{d:"M20 274H132V220H244V300H355"}],from:330,to:540,text});
   const line=x=>{ const t=TRACKS.find(q=>q.id===x.t), lk=gameLock(x), d=daysBetween(today,x.d)-goDays(), n=x.classes.length, dn=x.classes.filter(c=>(picksOf(x)[c.h]||[]).length===3).length, some=n>1&&dn?`${dn} of ${n} classes picked. `:"";
@@ -2082,7 +2109,7 @@ function openRecapVideo(k){
   const v=RECAPV[decodeURIComponent(k)]; if(!v||!v.id) return;
   const wurl=`https://www.youtube.com/watch?v=${v.id}`; if(v.noEmbed){ openLiveTiming(wurl); return; }
   document.getElementById("infoBody").innerHTML=`<div class="mkick">Race recap</div><h3 id="infoTitle">${esc(v.title||"Highlights")}</h3><div class="liveWrap" data-url="${wurl}"><iframe src="https://www.youtube.com/embed/${esc(v.id)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" onload="try{this.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'https://www.youtube.com')}catch(e){}" title="Race recap" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="rcpBtns"><a class="btn quiet" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">Watch on YouTube</a><button class="btn quiet" onclick="closeInfo()">Close</button></div>`;
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0;
+  openInfo();
 }
 function hubResultsCard(c){
   const {now}=c;
@@ -2435,29 +2462,32 @@ function chipColors(c){   /* a class tag's background, darkened (same hue) until
   return [bg,fg];
 }
 function chipHtml(c){ const [bg,fg]=chipColors(c); return `<i class="cc" style="--c:${bg};--f:${fg}">${c.n}</i>`; }
+/* a series' classes: a card each, or in Classic one list whose rows open */
+function classCards(cars){
+  const more=c=>`<p>${c.text}</p>${c.spot?`<p class="spot"><b>How to spot it:</b> ${c.spot}</p>`:""}`;
+  if(isClassic()) return `<div class="litBox">${cars.map(c=>`<details class="ccRow"><summary class="litRow"><i>${chipHtml(c)}</i><span><b>${c.full}</b><small>${c.type}</small></span>${LIT_CHEV}</summary>${c.pace?`<p>${c.pace}</p>`:""}${more(c)}</details>`).join("")}</div>`;
+  return cars.map(c=>`<div class="ccard"><div class="chead">${chipHtml(c)}<div><strong>${c.full}</strong><small>${c.type}</small></div>${c.pace?`<span class="pace">${c.pace}</span>`:""}</div>${more(c)}</div>`).join("");
+}
 function showInfo(i){
   const s=sessionsResolved()[i], sr=s&&seriesFor(s.n); if(!sr) return;
   const kind=kindOf(s.n), label={practice:"Practice",qualifying:"Qualifying",race:"Race"}[kind];
-  const watch=(sr.watch&&sr.watch[kind])||DEFAULT_WATCH[kind], specials=(sr.specials||[]).filter(x=>x.match.test(s.n)), hit=carsFor(sr,s.n), cl=hit.length?hit:sr.cars, ch=CHAMPS.find(x=>x.guide===sr.id), grp=sr.cars.some(c=>c.m), allBtn=(grp||hit.length<sr.cars.length)&&hit.length&&ch?`<p class="mfine"><button class="btn quiet" onclick="showSeriesInfo('${ch.id}')">All ${esc(ch.name)} ${grp?"groups":"classes"}</button></p>`:"";
+  const watch=(sr.watch&&sr.watch[kind])||DEFAULT_WATCH[kind], specials=(sr.specials||[]).filter(x=>x.match.test(s.n)), hit=carsFor(sr,s.n), cl=hit.length?hit:sr.cars, ch=CHAMPS.find(x=>x.guide===sr.id), grp=sr.cars.some(c=>c.m), allBtn=(grp||hit.length<sr.cars.length)&&hit.length&&ch?`<p class="mfine"><button class="btn quiet" onclick="showSeriesInfo('${ch.id}')">All ${esc(ch.name)} ${grp?"groups":"classes"}</button></p>`:"", classes=`<h4 class="mh">${cl.length>1?"The classes":"The car"}</h4>${classCards(cl)}${allBtn}`;
   document.getElementById("infoBody").innerHTML=`
-    <div class="mhead">${seriesMark(sr.id,84)}<div><div class="mkick">${sr.tag}</div><h3 id="infoTitle">${sr.name}</h3></div></div><p class="mblurb">${sr.blurb}</p>
-    <div class="mnow"><b>${label}: what to watch</b><p>${watch}</p>${specials.map(x=>`<p><b>${x.title}.</b> ${x.text}</p>`).join("")}</div>
-    <h4 class="mh">${cl.length>1?"The classes":"The car"}</h4>
-    ${cl.map(c=>`<div class="ccard"><div class="chead">${chipHtml(c)}<div><strong>${c.full}</strong><small>${c.type}</small></div>${c.pace?`<span class="pace">${c.pace}</span>`:""}</div><p>${c.text}</p>${c.spot?`<p class="spot"><b>How to spot it:</b> ${c.spot}</p>`:""}</div>`).join("")}
-    ${allBtn}${sr.rule?`<div class="mrule"><b>Telling them apart</b><p>${sr.rule}</p></div>`:""}
+    <div class="mhead">${seriesMark(sr.id,84)}<div><div class="mkick">${sr.tag}</div><h3 id="infoTitle">${sr.name}</h3></div></div><p class="mblurb">${sr.blurb}</p>${isClassic()?classes:""}
+    <div class="mnow"><b>${label}: what to watch</b><p>${watch}</p>${specials.map(x=>`<p><b>${x.title}.</b> ${x.text}</p>`).join("")}</div>${isClassic()?"":classes}
+    ${sr.rule?`<div class="mrule"><b>Telling them apart</b><p>${sr.rule}</p></div>`:""}
     <p class="mfine">${sr.fine||"A spectator summary based on IMSA's 2026 class lineup. For official details, see IMSA.com."}</p>`;
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0; m.querySelector(".sclose").focus();
+  openInfo(champOf(sr.id)).querySelector(".sclose").focus();
 }
 function showSeriesInfo(id){
   const c=champ(id), sr=c&&SERIES.find(s=>s.id===c.guide); if(!sr) return;
-  const card=x=>`<div class="ccard"><div class="chead">${chipHtml(x)}<div><strong>${x.full}</strong><small>${x.type}</small></div>${x.pace?`<span class="pace">${x.pace}</span>`:""}</div><p>${x.text}</p>${x.spot?`<p class="spot"><b>How to spot it:</b> ${x.spot}</p>`:""}</div>`;
+  const classes=`<h4 class="mh">${sr.cars.length>1?"The classes":"The car"}</h4>${classCards(sr.cars)}`;
   document.getElementById("infoBody").innerHTML=`
-    <div class="mhead">${seriesMark(sr.id,84)}<div><div class="mkick">${sr.tag}</div><h3 id="infoTitle">${sr.name}</h3></div></div><p class="mblurb">${sr.blurb}</p>
-    <div class="mnow"><b>What to watch</b><p>${(sr.watch&&sr.watch.race)||DEFAULT_WATCH.race}</p>${(sr.specials||[]).map(x=>`<p><b>${x.title}.</b> ${x.text}</p>`).join("")}</div>
-    <h4 class="mh">${sr.cars.length>1?"The classes":"The car"}</h4>${sr.cars.map(card).join("")}
+    <div class="mhead">${seriesMark(sr.id,84)}<div><div class="mkick">${sr.tag}</div><h3 id="infoTitle">${sr.name}</h3></div></div><p class="mblurb">${sr.blurb}</p>${isClassic()?classes:""}
+    <div class="mnow"><b>What to watch</b><p>${(sr.watch&&sr.watch.race)||DEFAULT_WATCH.race}</p>${(sr.specials||[]).map(x=>`<p><b>${x.title}.</b> ${x.text}</p>`).join("")}</div>${isClassic()?"":classes}
     ${sr.rule?`<div class="mrule"><b>Telling them apart</b><p>${sr.rule}</p></div>`:""}
     <p class="mfine">${sr.fine||"A spectator summary. For official details, see the series website."}</p>`;
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0; m.querySelector(".sclose").focus();
+  openInfo(id).querySelector(".sclose").focus();
 }
 function closeInfo(){ document.querySelectorAll("#infoBody iframe").forEach(f=>{ try{ f.src="about:blank"; }catch(e){} f.remove(); });   /* a recap video keeps playing (audio too) behind a hidden popup unless its player is destroyed */
   const m=document.getElementById("infoModal"); if(!m.hidden) slideAway(m,m.querySelector(".mcard")); m.hidden=true; document.body.style.overflow=""; }
@@ -2787,15 +2817,16 @@ const KEEP={med:0,gate:1,cross:2,screen:3,view:3,stand:4,food:5,rest:5,merch:6,i
 const isNearEl=el=>el.classList.contains("near");
 /* bottom sheet */
 let sheetState=null;
-function showSheet(id){ sheetState=id; const s=document.getElementById("sheet"); s.hidden=false; document.getElementById("nearBar").hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=false; s.querySelectorAll(".sv").forEach(v=>v.hidden=(v.id!==id)); s.scrollTop=0; }
+const TALL=["shGame","shStandings","shRes"];   /* Classic: long lists rise over the tab bar */
+function showSheet(id,series){ sheetState=id; const s=document.getElementById("sheet"); litSheet(s,series); s.classList.toggle("tall",TALL.includes(id)); s.hidden=false; document.getElementById("nearBar").hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=false; s.querySelectorAll(".sv").forEach(v=>v.hidden=(v.id!==id)); s.scrollTop=0; }
 function closeSheet(){ sheetState=null; const wasPoi=popI!==null; const s=document.getElementById("sheet"); if(s&&!s.hidden) slideAway(s); if(s) s.hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=true; const nb=document.getElementById("nearBar"); if(nb) nb.hidden=false; popI=null; document.querySelectorAll(".poi.sel").forEach(el=>el.classList.remove("sel")); if(wasPoi) setTimeout(updateHeading,0); const lf=document.getElementById("liveFrame"); if(lf) lf.src=""; closeRadar(); }
 function openLayers(){ if(sheetState==="shLayers") closeSheet(); else showSheet("shLayers"); }
 let popI=null;
 function selectPoi(i){
   const ov=layoutOverrides(); const all=cur.pois.map(p=>applyOv(p,ov[pid(p)])).concat(userStands().map(s=>({k:"food",n:s.n,d:s.w,p:s.p,h:"Added by you",x:s.x,y:s.y}))); const p=all[i]; if(!p) return;
   popI=i; popPoi=p; document.querySelectorAll(".poi").forEach(el=>el.classList.toggle("sel",el.dataset.i==i));
-  document.getElementById("pcDot").style.setProperty("--c",KINDS[p.k].c);
-  document.getElementById("pcName").textContent=p.n; document.getElementById("pcDesc").textContent=p.d||"";
+  document.getElementById("pcDot").style.setProperty("--c",KINDS[p.k].c); document.getElementById("pcDot").innerHTML=isClassic()?`<svg viewBox="-11 -11 22 22" aria-hidden="true"><circle r="9.6" fill="${KINDS[p.k].c}" stroke="#fff" stroke-width="1.4"/><g transform="scale(.74)">${ICON[p.k]}</g></svg>`:"";
+  document.getElementById("pcName").textContent=p.n; const say=(p.d||"").split(/(?<=\.) (?=Position\b)/); document.getElementById("pcDesc").innerHTML=say.map(x=>`<span>${esc(x)}</span>`).join(" ");
   const wm=walkMetresTo(p.x,p.y); const wo=walkOrigin(); const walk=wm!==null?`${Math.max(1,Math.round(wm/80))} min walk from ${wo.l} (${walkLabel(wm)})`:null;
   document.getElementById("pcMeta").innerHTML=[walk,KINDS[p.k].label,(p.k==="rest"&&hasShower(p))?"Showers":null,p.p,p.h].filter(Boolean).map(x=>`<span>${x}</span>`).join("");
   const ed=document.getElementById("pcEdit"); const canEdit=editing&&i<cur.pois.length; ed.hidden=!canEdit; document.getElementById("pcGo").hidden=editing||!cur.route;
@@ -3520,6 +3551,16 @@ function wxEventDays(){       /* the days of the race weekend (or the next event
   const e=nextAt(cur); if(!e) return [];
   return Array.from({length:e.t||1},(_,i)=>addDays(e.d,i));
 }
+/* Classic: the next 12 hours as one line, with the chance of rain standing under it */
+function wxCurve(h,i0){
+  const T=h.temperature_2m.slice(i0,i0+13).map(tv), R=h.precipitation_probability.slice(i0,i0+13).map(v=>v||0), n=T.length-1; if(n<3) return "";
+  const lo=Math.min(...T), span=Math.max(6,Math.max(...T)-lo), X=T.map((_,i)=>14+i*312/n), Y=T.map(v=>78-(v-lo)/span*44), hf=156/n, f=v=>v.toFixed(1), at=i=>i===0?"start":i===n?"end":"middle", marks=[0,3,6,9,12].filter(i=>i<=n), hour=i=>i?hr12(h.time[i0+i]):"Now";
+  const line=X.map((x,i)=>i?`C${f(x-hf)} ${f(Y[i-1])} ${f(x-hf)} ${f(Y[i])} ${f(x)} ${f(Y[i])}`:`M${x} ${f(Y[0])}`).join("");
+  return `<svg class="wxCurve" viewBox="0 0 340 148" role="img" aria-label="${esc(marks.map(i=>`${hour(i)} ${T[i]} degrees, ${R[i]}% rain`).join("; "))}"><defs><linearGradient id="wxFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--draw)" stop-opacity=".22"/><stop offset="1" stop-color="var(--draw)" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line}V112H14Z" fill="url(#wxFill)"/><path class="halo" d="${line}"/><path class="draw" d="${line}"/>
+    ${R.map((r,i)=>r>=10?`<rect x="${f(X[i]-7)}" y="${f(112-r*.34)}" width="14" height="${f(r*.34)}" rx="4"/>`:"").join("")}
+    ${marks.map(i=>`<text x="${f(X[i])}" y="${f(Y[i]-11)}" text-anchor="${at(i)}">${T[i]}°</text><text class="m" x="${f(X[i])}" y="130" text-anchor="${at(i)}">${hour(i)}</text><text class="m" x="${f(X[i])}" y="146" text-anchor="${at(i)}">${i?R[i]+"%":"Rain"}</text>`).join("")}</svg>`;
+}
 function renderWxSheet(){
   const el=document.getElementById("shWx"); if(!el) return;
   if(!wx||!wx.data){ el.innerHTML=`<div class="ptitle"><strong>Weather at ${esc(cur.short)}</strong></div><small style="margin-top:8px">No signal, and no forecast is saved on this phone for ${esc(cur.short)} yet. Open this track once with a connection, for example on hotel Wi-Fi, and its forecast is kept for when you are offline.</small>`; return; } const d=wx.data, c=d.current, h=d.hourly, dl=d.daily;
@@ -3535,13 +3576,19 @@ function renderWxSheet(){
       return `<div class="wd"><small>${wd} ${+x.slice(8)}</small>${wxIcon(dl.weather_code[i],true)}<b>${tv(dl.temperature_2m_max[i])}° <span>${tv(dl.temperature_2m_min[i])}°</span></b><em>${p}% rain</em><em>Wind ${wv(dl.wind_speed_10m_max[i])} ${wu()}</em></div>`; }).join("")+`</div>`; }
   else if(days.length&&days[0]>dl.time[dl.time.length-1]) wk=`<small class="fine">The race weekend is more than two weeks away. Its forecast appears here once it is in range.</small>`;
   const when=new Date(wx.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(" "," ");
+  const src=`${wx.live===false?`No signal. Showing the forecast from ${when}.`:`Updated ${when}.`} ${wx.data._src==="apple"?`Forecast by <a href="https://weatherkit.apple.com/legal-attribution.html" target="_blank" rel="noopener">Apple Weather</a>`:"Forecast by Open-Meteo"}, at the track's location. The rain line is a short-range estimate, so keep an eye on the sky.`;
+  if(isClassic()){ el.innerHTML=`<p class="wxAt">Weather at ${esc(cur.short)}</p><div class="wxBig"><b>${tv(c.temperature_2m)}°</b><span>${cond}<br>Feels like ${tv(c.apparent_temperature)}°</span></div>
+    ${ro?`<p class="wxRain">${ro.text}</p>`:""}${wxCurve(h,i0)}
+    <div class="wxFacts"><div><small>Wind</small>${stats[0].slice(5)}</div><div><small>${today>=0?"Sunset":"Humidity"}</small>${today>=0?tm12(dl.sunset[today]):Math.round(c.relative_humidity_2m)+"%"}</div></div>
+    <div class="pgo"><button class="btn primary" onclick="openRadar()">See the rain radar</button></div>${wk}
+    <small class="fine">Humidity ${Math.round(c.relative_humidity_2m)}%. ${src}</small>`; return; }
   el.innerHTML=`<div class="ptitle"><strong>Weather at ${esc(cur.short)}</strong></div>
     ${ro?`<div class="rainline ${ro.state}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 10.2A6 6 0 0 1 6 13.2C6 9.2 12 3 12 3z"/></svg><div>${ro.text}</div></div>`:""}
     <button class="btn quiet radarBtn" onclick="openRadar()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M12 12 A5 5 0 0 1 17 17 M12 12 A8 8 0 0 1 20 20"/></svg>See the actual rain radar</button>
     <div class="wnow"><span class="wbig">${wxIcon(c.weather_code,c.is_day)}</span><div><div class="wt">${tv(c.temperature_2m)}°</div><small>${cond}. Feels like ${tv(c.apparent_temperature)}°</small></div></div>
     <div class="pmeta">${stats.map(s=>`<span>${s}</span>`).join("")}</div>
     <h4 class="mh">Next 12 hours</h4><div class="whours">${hours}</div>${wk}
-    <small class="fine">${wx.live===false?`No signal. Showing the forecast from ${when}.`:`Updated ${when}.`} ${wx.data._src==="apple"?`Forecast by <a href="https://weatherkit.apple.com/legal-attribution.html" target="_blank" rel="noopener">Apple Weather</a>`:"Forecast by Open-Meteo"}, at the track's location. The rain line is a short-range estimate, so keep an eye on the sky.</small>`;
+    <small class="fine">${src}</small>`;
 }
 function openWeather(){ if(!wx&&!wxFailed) return; if(sheetState==="shWx"){ closeSheet(); return; } renderWxSheet(); showSheet("shWx"); if(!wx||Date.now()-wx.at>WX_TTL) loadWeather(true); }
 setInterval(()=>{ if(cur&&inDetail()&&(!wx||Date.now()-wx.at>WX_TTL)) loadWeather(true); },60000);

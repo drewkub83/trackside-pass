@@ -2403,6 +2403,137 @@ html.wide #pInfo.lit #iLit{padding-top:68px}   /* the pane has no header of its 
 .ml .map-wrap svg .l-track{stroke:var(--dirt)}
 .ml .map-wrap svg .l-track-e{stroke:var(--road-2)}
 
+/* Sheets and pop-ups in Classic (litSheet in js/hometile.js puts .litS and the series' colours on them): a pool of colour at the top that scrolls with the
+   words, one filled button, lists in one box. Words outside a box use --ink, because the pool lies behind them. */
+.litS{--tint:var(--card);--tint-2:var(--card);--glass-edge:var(--rim);color:var(--ink);background:var(--pool) local,var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;scrollbar-width:none}
+.litS::-webkit-scrollbar{display:none}
+.litS.sheet{padding:12px 20px 20px}
+.litS .handle{background:var(--ink);opacity:.25}
+.litS .sclose{width:44px;height:44px;background:var(--card);border:1px solid var(--rim);color:var(--ink)}
+.litS .sclose svg{width:20px;height:20px;stroke-width:1.8}
+.litS .btn{min-height:46px}
+.litS .btn.primary{background:var(--ha);color:var(--hi);box-shadow:none;font-weight:600}
+.litS .btn.quiet{background:var(--card);border:1px solid var(--rim);color:var(--ink)}
+.litS .pgo .btn.primary{min-height:54px;border-radius:27px;font-size:17px}
+.litS .srcLink,.litS :is(.spot,.wnote) b{color:var(--ink)}
+.litS .srcLink{font-size:15px;font-weight:400;text-decoration-thickness:1px}
+.litS :is(.sv,.mcard) a{color:var(--ink)}
+.litS .ptitle{padding-right:56px;gap:14px;margin-top:6px}
+.litS .ptitle strong{font-size:27px;font-weight:600;line-height:1.1;letter-spacing:-.6px;overflow-wrap:break-word;min-width:0}
+.litS .sv>small{color:var(--ink);font-size:15px;margin-top:8px}
+.litS .sv>.fine{font-size:13px;margin-top:16px}
+.litS.mcard h3{font-size:27px;font-weight:600;letter-spacing:-.6px;line-height:1.1;margin:6px 0 8px}
+.litS .mkick{padding:0;background:none;color:var(--ink);font-size:15px;font-weight:400;letter-spacing:0;text-transform:none}
+.litS :is(.mh,.ptH,.lgrp,.wgroup h4,#gmList h4,.gmRecs h4,.spPh h5){font-size:19px;font-weight:600;letter-spacing:-.2px;text-transform:none;color:var(--ink);margin:22px 0 8px}
+.litS :is(.plRules,.mblurb,.mfine,.wnote){color:var(--ink)}
+.litS :is(.mblurb,.plRules){font-size:16px;line-height:1.45}
+.litS :is(.mfine,.wnote,.plRules.fine){font-size:13px}
+.litS .litRow{padding:10px 16px}
+.litS .litRow b{display:block;font-size:16px;font-weight:600;line-height:1.25}
+.litS .litRow>i{flex:none;font-style:normal;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.litS .litRow:disabled{opacity:1}
+/* tabs */
+.litS .gmTabs{flex-wrap:wrap;gap:0;margin:14px 0 0;padding:4px;border-radius:26px;background:var(--card);border:1px solid var(--rim)}
+.litS .gmTabs:is([hidden],:empty){display:none}
+.litS .gmTab{flex:1 0 auto;min-height:44px;padding:0 8px;border-radius:22px;background:none;font-size:15px;font-weight:500}
+.litS .gmTab.on{background:var(--ha);color:var(--hi);font-weight:600}
+/* a badge on the map */
+.litS #shPoi:not([hidden]){display:flex;flex-direction:column}
+.litS #pcFix{order:1;align-self:center;min-height:44px;margin:4px 0 -8px}
+.litS #pcDot{width:52px;height:52px;background:none;border-radius:0}
+.litS #pcName{font-size:24px}
+.litS #pcDesc{font-size:16px;line-height:1.4}
+.litS #pcDesc span{display:block}
+.litS #pcDesc span+span{margin-top:8px;font-size:15px}
+.litS .pmeta{gap:0}
+.litS .pmeta span{padding:0;background:none;color:var(--ink);font-size:15px}
+.litS .pmeta span+span::before{content:", ";white-space:pre}
+.litS .drow small{color:var(--ink)}
+/* weather */
+.wxAt{margin:4px 56px 0 0;font-size:15px}
+.wxBig{display:flex;align-items:baseline;gap:12px;margin-top:2px}
+.wxBig b{font-size:76px;line-height:1;font-weight:500;letter-spacing:-4px}
+.wxBig span{font-size:18px;line-height:1.3}
+.wxRain{margin-top:8px;font-size:16px;font-weight:500}
+.litS .halo{fill:none;stroke:var(--halo);opacity:.3;filter:blur(5px)}
+.litS .draw{fill:none;stroke:var(--draw);stroke-linecap:round;stroke-linejoin:round}
+.wxCurve{display:block;width:100%;max-width:460px;margin:10px auto 0;overflow:visible}
+.wxCurve .halo{stroke-width:7}.wxCurve .draw{stroke-width:2.6}
+.wxCurve rect{fill:#4E86B8;opacity:.75}
+:root[data-theme="dark"] .wxCurve rect{fill:#7FB4E8}
+@media (prefers-color-scheme: dark){:root:not([data-theme]) .wxCurve rect{fill:#7FB4E8}}
+.wxCurve text{fill:var(--ink);font-family:var(--font);font-size:14px;font-weight:500}
+.wxCurve .m{font-size:13px;font-weight:400}
+.wxFacts{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:10px}
+.wxFacts div{padding:10px 0;border-top:1px solid var(--line);font-size:16px;font-weight:500}
+.litS .wxFacts small{font-weight:400;color:var(--ink)}
+.litS .wd{padding:12px 4px;border-radius:18px}
+.litS .wd svg{stroke:var(--ink)}
+.litS .wd em{font-size:12.5px}
+/* standings and results */
+.stLead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin:16px 0 4px;font-size:15px}
+.stLead b{display:block;font-size:22px;font-weight:600;line-height:1.15;letter-spacing:-.4px}
+.litS .stLead small{color:var(--ink)}
+.stLead i{font-style:normal;font-size:40px;font-weight:500;letter-spacing:-1.6px;line-height:1}
+.litS .stPos{flex:none;width:26px;font-size:21px}
+.litS .rsList{gap:0;margin-top:14px;background:var(--card);border:1px solid var(--rim);border-radius:22px;overflow:hidden}
+.litS .rsRow{min-height:62px;padding:9px 14px;border-radius:0;background:none}
+.litS .rsRow+.rsRow{border-top:1px solid var(--line)}
+.litS .rsRow :is(.rsPos,.gmNo){font-weight:600;font-size:16px}
+.litS .rsRow .gmTxt b{font-size:16px}
+.litS .rsRow small{font-size:13px}
+.litS .wgroup{margin:0;padding:0;border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.litS .wgroup .witem{margin:0;padding:12px 16px;font-size:16px;line-height:1.35;background:var(--card)}
+.litS .wgroup .witem span{font-size:15px}
+.litS .wgroup .witem.sub span{color:var(--ink)}
+.litS .wgroup .witem+.witem{border-top:1px solid var(--line)}
+.litS .wgroup h4+.witem{border-radius:22px 22px 0 0}
+.litS .wgroup .witem:last-child{border-radius:0 0 22px 22px}
+.litS .wgroup h4+.witem:last-child{border-radius:22px}
+/* series guide */
+.litS .mhead{display:block;margin:0}
+.litS .mhead>:not(div),.litS .mhead .mkick{display:none}
+.litS .mnow,.litS .mrule{margin:22px 0 0;padding:0;background:none}
+.litS :is(.mnow,.mrule)>b{font-size:19px;letter-spacing:-.2px}
+.litS :is(.mnow,.mrule) p{font-size:16px;line-height:1.45}
+.litS .mnow p b{font-size:inherit}
+.ccRow summary{list-style:none;cursor:pointer}
+.ccRow summary::-webkit-details-marker{display:none}
+.litS .ccRow summary>i{flex:0 0 84px;text-align:left;white-space:nowrap}
+.ccRow .chev{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+.ccRow[open] .chev{transform:rotate(90deg)}
+.ccRow p{padding:0 16px 12px;font-size:15px;line-height:1.45}
+.litS .ccRow p b{font-size:inherit}
+/* podium picks */
+.litS .gmSlots{display:block;max-width:440px;margin:2px auto 0}
+.gmPod{position:relative;margin:0 -20px}
+.gmPod svg{display:block;width:100%;overflow:visible}
+.litS .gmSlots .halo{stroke-width:9}.litS .gmSlots .draw{stroke-width:3.6}
+.litS .gmSlots text{fill:var(--ink);font-family:var(--font)}
+.gmStep{position:absolute;top:0;width:29.9%;height:100%;border-radius:18px;background:none}
+.gmStep.sel{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--draw);z-index:-1}
+.gmPod{isolation:isolate}
+.gmOut{display:block;min-height:44px;margin:0 auto;color:var(--ink);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.litS .gmList{display:block}
+.litS #gmList p{margin:6px 0 0;font-size:16px}
+.litS #gmList h4+.litBox{margin-top:0}
+.litS .gmN{flex:none;width:44px;font-size:21px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.litS .litRow>.gmAt{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--ha);color:var(--hi);font-size:15px}
+.litS #gmFoot{color:var(--ink)}
+.litS #gmFoot .litLinks{margin:0 0 6px;padding:0;text-align:center}
+.litS #gmFoot .litLinks button{min-height:44px;font-size:15px;font-weight:400;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.litS .gmLinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.litS .gmHow{margin:0}
+/* layers, parking lots, race week */
+.litS :is(.chip,.lotrow){min-height:46px;color:var(--ink)}
+.rwCard.litS{border-radius:30px}
+.litS.rwCard .btn{background:var(--ha);color:var(--hi)}
+.litS.rwCard .sclose{position:absolute;float:none;top:54px;right:14px;margin:0}
+/* long lists rise over the tab bar on a phone, and the page behind them dims */
+html:not(.wide) .litS:is(.tall,.gameOver){position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:640px;max-height:90dvh;margin:0 auto;padding-bottom:calc(28px + env(safe-area-inset-bottom));border-radius:32px 32px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+html:not(.wide) .sheetBackdrop:has(+.litS.tall:not([hidden])){position:fixed;z-index:40;background:rgba(10,18,15,.30)}
+html.wide #detail:not([data-wr="map"]) #pMap>.sheet.litS:not([hidden]){background:var(--pool) local,var(--paper)}
+
 /* ---- Race Control, Editorial, Pit Board: Home and the hub (Dec 22 2026, approved by the owner). The countdown stays the big thing; the track has its own place beside it, never behind the text. ---- */
 #hubBody .hubTop .hubSessionName{overflow-wrap:break-word}
 :root[data-style="race"] #hubBody .hubTop .long{font-size:32px}

@@ -60,7 +60,7 @@ function openFeedback(){
     <input class="acIn" id="fbContact" maxlength="80" autocomplete="off" autocapitalize="none" placeholder="Email, if you want a reply (optional)">
     <p class="plRules fine" id="fbMsgNote">The screen you are on and your device type are sent with it. Nothing else.</p>
     <div class="acRow"><button class="btn primary acBtn" id="fbSend" onclick="sendFeedback()">Send</button><button class="btn quiet acBtn" onclick="closeInfo()">Cancel</button></div>`;
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0;
+  openInfo();
 }
 function fbKind(k){ fbKindSel=k; document.querySelectorAll(".fbKind button").forEach((b,i)=>b.classList.toggle("on",["idea","problem","other"][i]===k)); }
 async function sendFeedback(){
@@ -91,7 +91,7 @@ function openCorrection(badge){
     <input class="acIn" id="fixContact" maxlength="80" autocomplete="off" autocapitalize="none" placeholder="Email, if you want a reply (optional)">
     <p class="plRules fine" id="fixNote">Sent with the track and badge. Nothing else.</p>
     <div class="acRow"><button class="btn primary acBtn" id="fixSend" onclick="sendCorrection()">Send</button><button class="btn quiet acBtn" onclick="closeInfo()">Cancel</button></div>`;
-  const m=document.getElementById("infoModal"); m.hidden=false; document.body.style.overflow="hidden"; m.querySelector(".mcard").scrollTop=0;
+  openInfo();
 }
 function fixKind(k){ fixKindSel=k; const kinds=fixBadge?FIX_BADGE:FIX_TRACK; document.querySelectorAll(".fixKind button").forEach((b,i)=>b.classList.toggle("on",kinds[i][0]===k)); }
 async function sendCorrection(){

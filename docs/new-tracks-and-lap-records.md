@@ -30,7 +30,8 @@ Every lap, pit lane and start line was laid over Esri's satellite picture, and g
 - **Fixed, start line:** Bristol, Charlotte, Darlington, Dover, Iowa, Kansas, Las Vegas oval, Martinsville, Milwaukee, North Wilkesboro (no painted line visible: placed at the flag stand), Pocono, Richmond, Texas, Watkins Glen (both).
 - **Fixed, pit lane:** Charlotte, Daytona oval, Iowa, Kansas, Las Vegas oval, Lusail, Martinsville, Phoenix, Richmond (it had traced the grandstand), Talladega, Texas, Valencia (it had traced the garages), WWT.
 - **Fixed, stands:** badges moved onto the stand at 12 tracks, among them Atlanta, Charlotte, Dover, Kansas, Pocono, Talladega and the Nürburgring.
-- **Open, owner decides:** the Nordschleife lap (hand-edited by him) goes through the Mercedes-Arena and skips the Dunlop hairpin. The 24 Hours leaves the arena out. Street circuits: nothing changed; Detroit, Long Beach, Markham, Las Vegas and Arlington draw only part of the pit lane, Adelaide and Beijing have no badges.
+- **Fixed, Nordschleife (owner's yes, same day):** the lap is now the 24 Hours one: OSM way "Variante 24h-Rennen" past the Mercedes-Arena (its mapper calls the link estimated; it follows the asphalt on the satellite picture) and the Grand Prix pieces round the Dunlop hairpin. 25.29 km against the official 25.378 (it was 24.28).
+- **Open, street circuits:** nothing changed; Detroit, Long Beach, Markham, Las Vegas and Arlington draw only part of the pit lane, Adelaide and Beijing have no badges.
 - **Open, walking grid:** three Mandalika stands and Tribuna Ascari Due at Monza sit 35 to 60 m from their stand, because the walking grid cannot reach the stand itself.
 - **Open, no source:** Buenos Aires is drawn from a rendering, about 40 m off, until the rebuilt circuit is mapped. The start lines at Sebring, Istanbul, Lime Rock and Mosport may be up to 80 m off.
 

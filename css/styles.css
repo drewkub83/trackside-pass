@@ -2095,8 +2095,10 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
    floating panels read cleanly over the map and in sun; Increase Contrast also gives them a clear edge. */
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
   *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-  :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab,.mastbar::before,.bar::before){background:var(--paper)!important}
-  :root[data-style="board"] .tabs{background:var(--nav)!important}
+  :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab){background:var(--paper)!important}
+  .mastbar::before,.bar::before,:root[data-style="board"] .mastbar{background:var(--paper)!important}   /* ::before does not work inside :is() */
+  :root[data-style="board"] .tabs{background:#18181A!important}   /* not --nav: that is cream at night, the same colour as the icons */
+  :root[data-style="race"] .mastbar .fab{background:#fff!important}   /* its header is black in both themes, its icons are black */
 }
 @media (prefers-contrast:more){ :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab){border:1px solid var(--ink-2)!important} }
 /* Press feedback on every plain button, at once on touch-down. Opacity only: a transform on press stops a sideways scroller

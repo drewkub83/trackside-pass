@@ -4,12 +4,14 @@
    largest open space. Colour and glow are worked out from the distance to the track, so there are no bands and nothing is blurred live.
    Drawn once per track, series, place and light/dark, then kept. */
 const LIT_W=375, LIT_UP=80;   /* drawing width; the picture scales with the page. LIT_UP: extra colour above it, for the status bar */
-/* [deep: outline and number, main, light, edge] per series; a support series uses its parent's */
+/* [deep: outline and number, main, light, edge] per series; a support series uses its parent's.
+   One matched set (chosen by the owner, Dec 23 2026): one hue per series spread round the colour wheel, close in strength, and the edge is
+   the neighbouring hue, never an unrelated one. A new series takes a free hue between two of these. */
 const TILE_COLORS={
-  imsa:["#17352E","#F2B233","#FCE7B0","#E27C44"], f1:["#3B0D1C","#E5382B","#FFD0BF","#F09A3C"], nascar:["#14284B","#EBC021","#FBEDB0","#E58A3A"],
-  wec:["#0C1F4A","#3F7FE6","#CFE0FF","#45C4D2"], motogp:["#2E1233","#F2780C","#FFDDB8","#EE5A78"], indycar:["#0B3230","#1FAE70","#C6EFD6","#C9CC4A"],
-  gtwce:["#2E1240","#E84A5A","#FFD0CC","#F29A4A"], gtwca:["#1B1D52","#6577E0","#D9DEFF","#C793F2"], gtwcau:["#06302E","#26A898","#C4EDE6","#9CCB5C"],
-  gtwcasia:["#220A40","#A45FE6","#EBDAFF","#F08AB8"], x:["#122833","#6A9DB8","#D5E5EC","#6CC0BE"]};
+  imsa:["#17352E","#EFB740","#FBE7C4","#EF9045"], f1:["#3B0D1C","#E96A5D","#FFDED7","#F3813F"], nascar:["#14284B","#E6CE57","#F2EBC5","#ECA842"],
+  wec:["#0C1F4A","#589FE0","#D0EDFF","#0098BF"], motogp:["#2E1233","#F38F4E","#FFE1CC","#E2715C"], indycar:["#0B3230","#58B47F","#D0F4DC","#78A352"],
+  gtwce:["#2E1240","#E37895","#FFDCE6","#C66BA6"], gtwca:["#1B1D52","#8489DA","#E2E7FF","#6090D8"], gtwcau:["#06302E","#52B8B2","#C4F5F1","#51A383"],
+  gtwcasia:["#220A40","#AD7ECE","#F4E1FF","#857ACE"], x:["#122833","#7DA6B6","#D9EEF6","#69979B"]};
 const TILE_PARENT={f2:"f1",f3:"f1",f1academy:"f1",moto2:"motogp",moto3:"motogp",oreilly:"nascar",trucks:"nascar",gtamerica:"gtwca",igtc:"gtwce"};
 const tileColors=id=>TILE_COLORS[TILE_PARENT[id]||id]||TILE_COLORS.x;
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));

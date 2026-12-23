@@ -30,8 +30,8 @@ function tileRamp(stops){
   return A.map(fromLab);
 }
 /* the colours of the page, as CSS variables on the screen */
-function litVars(id){
-  const dark=isDark(), [a,b,c]=tileColors(id), paper=dark?"#0A100E":mixHex(c,"#FFFFFF",.62);
+function litVars(id,dark=isDark()){
+  const [a,b,c]=tileColors(id), paper=dark?"#0A100E":mixHex(c,"#FFFFFF",.62);
   return dark?{"--paper":paper,"--card":"rgba(255,255,255,.075)","--glass":"rgba(48,58,54,.62)","--ink":"#FFFFFF","--ink-2":"#A9B4AF","--line":"rgba(255,255,255,.10)","--accent":mixHex(b,"#FFFFFF",.3),"--ha":b,"--hi":"#0C0C0D","--lit":litDeep(a),"--rim":"rgba(255,255,255,.09)","--glow-a":"60%","--me":`color-mix(in srgb,${litDeep(a)} 75%,transparent)`,"--nav":"#1E2B27"}
     :{"--paper":paper,"--card":"rgba(255,255,255,.72)","--glass":"rgba(255,255,255,.70)","--ink":a,"--ink-2":mixHex(a,paper,.25),"--line":"rgba(20,30,28,.10)","--accent":mixHex(a,b,.12),"--ha":a,"--hi":"#FFFFFF","--lit":"transparent","--rim":"transparent","--glow-a":"0%","--me":mixHex(c,"#FFFFFF",.1),"--nav":a};
 }

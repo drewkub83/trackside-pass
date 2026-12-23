@@ -499,6 +499,25 @@ function enableLocationOffer(){
     ()=>toast("Location is off. You can allow it in your phone's settings for this app."),{timeout:12000,maximumAge:600000});
 }
 function toggleGoingSeries(i){ const r=serRows[i]; if(!r) return; const on=!isGoing(r.t,r.e); setGoing(r.t,r.e,on); renderSeries(); renderHero(); toast(on?`You're going: ${r.t.short}`:"Removed from your races"); }
+/* Classic: the next race large, then the season as a plain list */
+function litSeries(items){
+  const c=curChamp, el=document.getElementById("series"), x=items[0], today=localToday(), tick=`<svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg>`;
+  litPage(el,null,c.id,x&&x.t?{lines:[litFit(x.t,120,84,226,190)],from:170,to:400,w:4.6}:{});
+  const add=x=>serRows.push({t:x.t,e:x.e})-1; let html="";
+  if(x){ const e=x.e||x.s, live=x.d<=today, n=daysBetween(today,x.d), i=x.t?add(x):-1, go=x.t&&isGoing(x.t,x.e), place=(x.t||x.s).short;
+    html=`<li class="litHero"${x.t?` style="${litTop(296)}" onclick="openTrack('${x.t.id}','series')"`:""}><h3>${esc(e.e)}</h3><p>${e.e.toLowerCase().includes(place.toLowerCase())?"":esc(place)+", "}${esc(longRange(e))}${live?", on now":n===1?", tomorrow":`, in ${n} days`}</p></li>
+    ${x.t?`<li class="srGo"><span>${go?"You're going to this one.":"Going to this one?"}</span><button class="heroGoBtn${go?" on":""}" aria-pressed="${go}" onclick="toggleGoingSeries(${i})">${go?"Going":"I'm going"}</button></li>`:""}`; }
+  else html=`<li class="litHero"><p>No date announced yet.</p></li>`;
+  const rest=items.slice(1); if(rest.length) html+=`<li class="srH">Coming up</li>`;
+  html+=rest.map((r,k)=>{ const e=r.e||r.s, div=e.d.slice(0,4)!==items[k].d.slice(0,4)?`<li class="srH">${e.d.slice(0,4)}</li>`:"";
+    if(!r.t) return div+`<li class="srRow"><div class="srOpen"><i></i><span><b>${esc(r.s.short)}</b>${esc(e.e)}<small>${esc(longRange(e))}, map coming soon</small></span></div></li>`;
+    const i=add(r), go=isGoing(r.t,r.e);
+    return div+`<li class="srRow"><button class="srOpen" onclick="openTrack('${r.t.id}','series')">${litMini(r.t,c.id)}<span><b>${esc(r.t.short)}</b>${esc(e.e)}<small>${esc(longRange(e))}</small></span></button><button class="srTick${go?" on":""}" aria-pressed="${go}" aria-label="${go?"Remove from my races":"I'm going to this race"}" onclick="toggleGoingSeries(${i})">${tick}</button></li>`; }).join("");
+  const tba=c.showAll?TRACKS.filter(t=>!items.some(o=>o.t===t)):[];
+  if(tba.length) html+=`<li class="srH">No date yet</li>`+tba.map(t=>`<li class="srRow"><button class="srOpen" onclick="openTrack('${t.id}','series')">${litMini(t,c.id)}<span><b>${esc(t.short)}</b></span></button></li>`).join("");
+  if(c.guide) html+=`<li class="litBox"><button class="litRow" onclick="showSeriesInfo('${c.id}')"><span>About ${esc(c.name)}<small>The cars and how to follow the racing</small></span>${LIT_CHEV}</button></li>`;
+  return html;
+}
 function renderSeries(){
   const c=curChamp; if(!c) return; const today=localToday(), order=allOrderOf(c);
   document.getElementById("serTitle").innerHTML=`${seriesMark(c.id,34)}<span>${esc(c.name)}</span>`;
@@ -506,6 +525,8 @@ function renderSeries(){
     <div><h2>About ${c.name}</h2><div class="meta">The cars and how to follow the racing</div></div><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li></ul>`:"";
   const items=order.map(({t,e})=>({d:e.d,t,e})).concat(stopsOf(c).map(s=>({d:s.d,s}))).sort((a,b)=>a.d.localeCompare(b.d));
   serRows=[];
+  if(isClassic()){ document.getElementById("trackList").innerHTML=litSeries(items); document.getElementById("serNote").textContent=c.note||""; return; }
+  litPage(document.getElementById("series"),null,"");
   let html=items.map((x,i)=>{ const live=x.d<=today, top=i===0?(live?" top live":" top"):"";
     /* a season rolls over between two consecutive races here (e.g. Petit Le Mans into the next Rolex 24): mark it with a thin divider */
     const div=i>0&&x.d.slice(0,4)!==items[i-1].d.slice(0,4)?`<li class="seasonDiv"><span>${x.d.slice(0,4)} season</span></li>`:"";
@@ -560,7 +581,7 @@ function setWideRight(w){
   const d=document.getElementById("detail"); if(!d) return; d.dataset.wr=w; if(!hubMode){ hubDismissed=false; enterHub(); }
   document.querySelectorAll("#detail .tabs button").forEach(b=>b.classList.toggle("on",(b.dataset.p==="pEvents"&&w==="events")||(b.dataset.p==="pInfo"&&w==="info")||(b.dataset.p==="pPhoto"&&w==="photo")||(b.id==="mapTabBtn"&&w==="map")));
   document.querySelectorAll("#detail .panel:not(#pMap)").forEach(p=>p.classList.toggle("on",(p.id==="pEvents"&&w==="events")||(p.id==="pInfo"&&w==="info")||(p.id==="pPhoto"&&w==="photo")));
-  if(w==="photo"&&typeof renderPhoto==="function") renderPhoto();
+  if(w==="photo"&&typeof renderPhoto==="function") renderPhoto(); if(w==="info") infoLit();
   if(w==="map") requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));      /* the map pane just got its size: refit the track to it */
 }
 /* at the track the right pane opens on the map (the hub on the left already has the sessions); wideTouched stops a late location answer from moving a pane you already chose */
@@ -685,7 +706,7 @@ function tab(btn){
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===btn));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===btn.dataset.p));
   window.scrollTo(0,0); syncMapMode();
-  if(btn.dataset.p==="pPhoto"&&typeof renderPhoto==="function") renderPhoto();
+  if(btn.dataset.p==="pPhoto"&&typeof renderPhoto==="function") renderPhoto(); if(btn.dataset.p==="pInfo") infoLit();
 }
 /* Hub and Map share one panel (pMap) but are two tabs: Hub forces the hub view on (even outside its
    usual geo/date window -- it just shows whatever's accurate, same as the old dev-only preview button),
@@ -772,6 +793,7 @@ function renderMap(){ limits=null; lastTwf=1; lastRzf=1; lastLf=null; document.g
   </svg>`;
   if(mode) refreshMode(false);
   if(typeof spMarkMap==="function") spMarkMap();
+  mapLight();
 }
 /* the "Show on map" sheet: grouped, and only the kinds this track actually has badges for (a kind you are editing
    in, or one that is currently on, always stays so it can be switched off) */
@@ -993,6 +1015,24 @@ function lapRecordHtml(){
   if(Array.isArray(r)) return `<dd class="lrs">${r.map(x=>`<div class="lr"><span class="lr-s">${esc(x.series)}</span>${esc(x.time)}<span class="lr-who">${esc(x.who||"")}</span></div>`).join("")}</dd>`;
   return `<dd>${esc(r.time)}<span class="lr-who">${esc([r.who,r.car,r.year].filter(Boolean).join(" · "))}${r.note?` — ${esc(r.note)}`:""}</span></dd>`;
 }
+/* Classic: the circuit's page, left-aligned, with the track drawn at the top. The colour is painted when the page is opened (infoLit). */
+function infoLit(){ const f=focusAt(cur), e=f&&f.first||cur.events[cur.events.length-1]; litPage(document.getElementById("pInfo"),null,e?(weekendSeries(cur,e)[0]||{}).id||"":"",{lines:[litFit(cur,150,76,196,180)],from:150,to:380,w:4.6}); }
+function infoHtml(rows,rest){
+  const r=cur.lapRecord, R=Array.isArray(r)?r:r?[typeof r==="string"?{time:r}:r]:[], ov=layoutOverrides(), V=cur.pois.map((p,i)=>[applyOv(p,ov[pid(p)]),i]).filter(([p])=>p.k==="view"&&!p.del);
+  const view=([p,i])=>`<button class="litRow" onclick="infoShow(${i})"><svg class="inEye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span>${esc(p.n)}</span>${LIT_CHEV}</button>`;
+  return `<div class="litHero" style="${litTop(278)}"><p>${esc(cur.blurb||"")}</p></div>
+  <div class="inFacts">${rows.filter(x=>x[1]).map(([k,v])=>`<div><span>${k==="Signature section"?"Known for":k==="Location"?"Where":k}</span><b>${esc(String(v))}</b></div>`).join("")}</div>
+  ${R.length?`<h4>Lap record${R.length>1?"s":""}</h4><div class="litBox">${R.map(x=>`<div class="inLap"><b>${esc(x.series||"")}</b><i>${esc(x.time)}</i><small>${esc([x.who,x.car,x.year].filter(Boolean).join(", "))}</small></div>`).join("")}</div>`:""}
+  ${V.length?`<h4>Best views</h4><p class="inSub">Tap one to see it on the map.</p><div class="litBox">${V.slice(0,6).map(view).join("")}${V.length>6?`<details class="inMore"><summary class="litRow">Show ${V.length-6} more</summary>${V.slice(6).map(view).join("")}</details>`:""}</div>`:""}
+  ${rest.length?`<h4>More</h4>${rest.map(([k,v])=>`<details class="inNote"><summary>${k}${LIT_CHEV}</summary><p>${v}</p></details>`).join("")}`:""}
+  <div class="litBox"><button class="litRow" onclick="openCorrection(false)"><span>Something wrong or missing? Tell us</span>${LIT_CHEV}</button></div><p class="inSub">Circuit geometry © OpenStreetMap contributors, ODbL.</p>`;
+}
+/* a best view, from Info to its place on the map */
+function infoShow(i){
+  if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click();
+  setMode("view"); selectPoi(i);
+  setTimeout(()=>{ const p=popPoi; if(!p) return; if(!limits) computeLimits(); const b=view||cur.vb, w=limits?limits.fw/2.2:b[2]/2, h=w*b[3]/b[2]; following=false; animateView([p.x-w/2,p.y-h*.36,w,h],350); },60);
+}
 function renderInfo(){
   document.getElementById("iBlurb").textContent = cur.blurb;
   const facts = cur.facts || {};
@@ -1011,6 +1051,7 @@ function renderInfo(){
   const rest = Object.entries(facts).filter(([k])=>!skip.has(k));
   document.getElementById("iFacts").innerHTML = rest.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("");
   document.querySelector(".moreSect").classList.toggle("hideSect", rest.length===0);
+  document.getElementById("iLit").innerHTML=isClassic()?infoHtml(rows,rest):""; if(!isClassic()||document.getElementById("pInfo").classList.contains("on")) infoLit();
   if(typeof walkStar==="function") walkStar();
 }
 
@@ -1233,11 +1274,12 @@ function onTrackNow(ss,now){ const l=ss.filter(x=>x.start<=now&&now<x.end); retu
 function currentSession(ss,now){ const l=ss.filter(x=>x.start<=now&&now<x.end&&x.end-now>10*60000); return l.length?l[l.length-1]:null; }
 function renderNow(){
   const pill=document.getElementById("nowPill"); const ss=racingOnly(sessionsResolved()), cu=nextAny(); if(!ss.length||!cu||cu.t.id!==cur.id){ pill.hidden=true; return; }
-  const now=new Date(); const live=currentSession(ss,now); const next=ss.find(s=>s.start>now);
+  const now=new Date(), C=isClassic(); const live=currentSession(ss,now); const next=ss.find(s=>s.start>now);
   pill.hidden=false; pill.classList.toggle("live",!!live);
-  if(live){ document.getElementById("nowTag").textContent="ON TRACK"; document.getElementById("nowTxt").textContent=`${shortName(live.n)}${live.est?"":" · ends "+spanTime(live,live.end)}`; }
-  else if(next){ pill.classList.remove("live"); const soon=next.start-now<36e5; document.getElementById("nowTag").textContent="NEXT"; document.getElementById("nowTxt").textContent=`${shortName(next.n)} · ${soon?relTime(next.start-now):fmtWhen(next.start,cur.tz)}`; }
-  else { document.getElementById("nowTag").textContent="DONE"; document.getElementById("nowTxt").textContent=`${cur.eventName||"Event"} weekend is over`; }
+  if(live){ document.getElementById("nowTag").textContent=C?"On track":"ON TRACK"; document.getElementById("nowTxt").textContent=`${shortName(live.n)}${live.est?"":" · ends "+spanTime(live,live.end)}`; }
+  else if(next){ pill.classList.remove("live"); const soon=next.start-now<36e5; document.getElementById("nowTag").textContent=C?"Next":"NEXT"; document.getElementById("nowTxt").textContent=`${shortName(next.n)} · ${soon?relTime(next.start-now):fmtWhen(next.start,cur.tz)}`; }
+  else { document.getElementById("nowTag").textContent=C?"Done":"DONE"; document.getElementById("nowTxt").textContent=`${cur.eventName||"Event"} weekend is over`; }
+  if(C){ const x=document.getElementById("nowTxt"); x.textContent=x.textContent.replace(/ · /g,", "); }
 }
 /* Race Day hub: the landing page of every track (Hub and Map are the first two tabs, sharing one panel). It
    shows whatever is accurate for the moment -- next/live sessions, weather, results, what to watch -- and the
@@ -3339,7 +3381,7 @@ function applyTheme(){
   if(p==="day") t="light"; else if(p==="night") t="dark"; else if(p==="auto") t=sunState().night?"dark":"light";
   if(t) root.setAttribute("data-theme",t); else root.removeAttribute("data-theme");
   const dark=isDark(), m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
-  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#passport")) renderPassport(); if(stale("#friendPass")&&document.getElementById("friendPass").classList.contains("on")) renderPassportFor(ppLastFor);   /* Classic's colours are a picture, so they are redrawn */
+  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#series")) renderSeries(); if(stale("#pInfo")) infoLit(); mapLight(); if(stale("#passport")) renderPassport(); if(stale("#friendPass")&&document.getElementById("friendPass").classList.contains("on")) renderPassportFor(ppLastFor);   /* Classic's colours are a picture, so they are redrawn */
   renderThemeUI(p);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
@@ -3359,7 +3401,7 @@ function applyStyle(){ setTimeout(()=>{ lensInit(); document.querySelectorAll(".
 function renderStyleUI(){ const p=stylePref();
   document.querySelectorAll(".styleSeg").forEach(el=>{ el.innerHTML=STYLES.map(([k,l])=>`<button class="${k===p?"on":""}" aria-pressed="${k===p}" onclick="setStyle('${k}')"><i class="sp sp-${k}"><u></u><u></u></i><span>${l}</span></button>`).join(""); });
   document.querySelectorAll(".styleNote").forEach(el=>el.textContent=p==="race"?"Bold condensed type, a black header with a checkered strip, orange accents.":p==="board"?"Open and bold: one huge signage-style countdown on a field in the series colour, no boxes, hairline rows.":p==="editorial"?"A quiet magazine look: black on off-white, hairline rules, one red accent and a huge countdown.":"The original soft look."); }
-function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); renderChampList(); renderPlay(); if(cur) renderSchedule(); renderPassport(); ["board","account","friendPass"].forEach(id=>litPage(document.getElementById(id),document.getElementById("homeTabs"),"")); }   /* Classic words Home differently */
+function setStyle(k){ try{ localStorage.setItem(STYLE_KEY,k); }catch(e){} applyStyle(); renderHero(); renderHub(); renderPassportCard(); earlyRender(); renderChampList(); renderPlay(); if(cur){ renderSchedule(); renderInfo(); renderMap(); applyView(); } if(curChamp) renderSeries(); renderPassport(); ["board","account","friendPass"].forEach(id=>litPage(document.getElementById(id),document.getElementById("homeTabs"),"")); }   /* Classic words Home differently */
 function setTheme(k){ try{ localStorage.setItem(THEME_KEY,k); }catch(e){} applyTheme(); }
 applyTheme(); setInterval(applyTheme,60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) applyTheme(); });
@@ -3462,6 +3504,7 @@ function rainOutlook(){        /* {state:"now"|"soon"|"none", mins, text, level}
   return {state:"soon",mins,level:lv,text:mins<=5?`${lv[0].toUpperCase()+lv.slice(1)} rain starting in a few minutes.`:`Rain expected in about ${fmtMins(mins)} (${lv}).`};
 }
 function renderWx(){
+  mapLight();
   const b=document.getElementById("wxBtn"); if(!b) return;
   if(!wx||!wx.data||!wx.data.current){
     if(wxFailed){ b.hidden=false; b.classList.add("off"); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.6 4.2 4.2 0 0 0 7 18z"/><path d="M4 4l16 16"/></svg><span>--</span>'; b.setAttribute("aria-label","Weather not available offline"); } else b.hidden=true;

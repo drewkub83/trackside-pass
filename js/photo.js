@@ -228,7 +228,7 @@ function photoLightMode(){
   const tint=mk("lightTint","lightTint"), sun=mk("lightSun","lightSun"), bar=mk("lightBar","lightBar");
   document.getElementById("mapWrap").after(tint,sun); pm.appendChild(bar); pm.classList.add("lightmode");
   sun.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3v7M24 38v7M3 24h7M38 24h7M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5"/><circle cx="24" cy="24" r="10"/></svg>';
-  lightState={t:cur.id,ms:0,key:""}; lightDay(photoDay);
+  lightState={t:cur.id,ms:0,key:""}; mapLight(); lightDay(photoDay);
   /* pull back and lift the circuit so the slider does not cover it */
   if(!isWide()){ if(!limits) computeLimits(); const v=view||cur.vb, w=v[2]*1.18, h=v[3]*1.18; following=false; animateView([v[0]+v[2]/2-w/2,v[1]+v[3]/2-h/2+h*.1,w,h],350); }
   const loop=()=>{ const s=lightState; if(!s) return; const w=document.getElementById("mapWrap");
@@ -270,7 +270,7 @@ function lightDraw(){
   });
 }
 function lightOff(){
-  if(!lightState) return; cancelAnimationFrame(lightState.raf); lightState=null;
+  if(!lightState) return; cancelAnimationFrame(lightState.raf); lightState=null; mapLight();
   ["lightTint","lightSun","lightBar"].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
   document.getElementById("pMap").classList.remove("lightmode"); document.querySelectorAll(".phlr").forEach(e=>e.remove());
   if(mode==="view") setMode(null);

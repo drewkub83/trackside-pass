@@ -2348,6 +2348,61 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 :root:not([data-style])[data-theme="dark"] .ul-card .btn{background:#fff;color:#17352E}
 .lit .ppSec .chev{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
+/* the single-series page, Info and the map in Classic (js/app.js litSeries, infoHtml; js/maplight.js) */
+#series.lit>:is(.sect,#serAbout){display:none}
+#series.lit #trackList{padding:0 14px}
+.srGo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 6px 14px;font-size:16px}
+.srGo .heroGoBtn{min-height:50px;padding:0 24px;font-size:16px}
+.srGo .heroGoBtn:not(.on){background:var(--ha);color:var(--hi)}
+.srH,.lit #iLit h4{font-size:21px;font-weight:600;letter-spacing:-.3px;padding:22px 6px 4px}
+.srRow{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line)}
+.srH+.srRow{border-top:0}
+.srOpen{flex:1;min-width:0;display:grid;grid-template-columns:60px minmax(0,1fr);gap:16px;align-items:center;min-height:86px;padding:12px 0 12px 6px;font:inherit;font-size:15px;line-height:1.3;color:var(--ink);text-align:left}
+.srOpen .litMini{width:60px;height:60px}
+.srOpen b{display:block;font-size:18px;font-weight:600;line-height:1.2;letter-spacing:-.2px;margin-bottom:2px}
+.srOpen small{display:block;font-size:14px;color:var(--ink-2);margin-top:2px}
+.srTick{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--rim);color:var(--ink)}
+.srTick.on{background:var(--ha);color:var(--hi)}
+.srTick svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#series.lit #trackList .litBox{margin-top:22px}
+#pInfo.lit>:not(.bar,.litArt,#iLit,#iFav){display:none}
+#iLit{padding:0 14px}
+#iLit:empty{display:none}
+html.wide #pInfo.lit #iLit{padding-top:68px}   /* the pane has no header of its own there */
+#pInfo.lit #iFav{width:calc(100% - 28px);margin:12px 14px}
+.lit #iLit .litHero p{padding:0;font-size:17px;line-height:1.45;color:var(--ink)}
+.lit #iLit .inSub{padding:0 6px 6px;font-size:14px;color:var(--ink-2)}
+.lit #iLit .litBox+.inSub{padding-top:14px}
+.inFacts{margin:0 6px}
+.inFacts div{display:grid;grid-template-columns:92px 1fr;gap:14px;padding:13px 0;font-size:16px;line-height:1.35}
+.inFacts div+div{border-top:1px solid var(--line)}
+.inFacts span{color:var(--ink-2)}
+.inFacts b{font-weight:500}
+.inLap{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:13px 18px}
+.inLap i{font-style:normal;font-size:24px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.inLap small{grid-column:1/-1}
+.litRow .inEye{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+.inMore .litRow{border-top:1px solid var(--line)}
+.inMore summary{justify-content:center;border-top:0!important;list-style:none}
+.inMore[open] summary{display:none}
+.inNote{margin:0 6px}
+.inNote+.inNote{border-top:1px solid var(--line)}
+.inNote summary{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px;font-weight:500;list-style:none}
+:is(.inMore,.inNote) summary::-webkit-details-marker{display:none}
+.inNote .chev{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;transform:rotate(90deg)}
+.inNote[open] .chev{transform:rotate(-90deg)}
+.lit #iLit .inNote p{padding:0 0 16px;font-size:16px;line-height:1.45;color:var(--ink)}
+.ml .map-wrap{background:var(--grass)}
+.ml .fl :is(.fab,.pill,.nowpill){box-shadow:0 2px 10px rgba(0,0,0,.12);-webkit-backdrop-filter:none;backdrop-filter:none}
+.ml .fl :is(.fab.pin:not(.set),.fab.on,.pill.on){background:var(--ha);color:var(--hi)}
+.ml .fl .fab.pin.set{color:var(--accent)}
+.ml .nowpill .tag{background:var(--ha);color:var(--hi);font-size:14px;letter-spacing:0}
+.ml .map-wrap svg .b-sports_centre{opacity:0}
+.ml .map-wrap svg .l-raceway{opacity:.35}
+.ml .map-wrap svg .l-path{opacity:.28}
+.ml .map-wrap svg .l-track{stroke:var(--dirt)}
+.ml .map-wrap svg .l-track-e{stroke:var(--road-2)}
+
 /* ---- Race Control, Editorial, Pit Board: Home and the hub (Dec 22 2026, approved by the owner). The countdown stays the big thing; the track has its own place beside it, never behind the text. ---- */
 #hubBody .hubTop .hubSessionName{overflow-wrap:break-word}
 :root[data-style="race"] #hubBody .hubTop .long{font-size:32px}

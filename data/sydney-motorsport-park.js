@@ -6,7 +6,7 @@ TRACKS.push({
   "length":"3.93 km (2.442 mi)",
   "opened":null,
   "blurb":"Sydney Motorsport Park, a 3.93 km circuit (the Gardner Grand Prix Circuit) with 11 turns at Eastern Creek, New South Wales, Australia. GT World Challenge Australia visits for its Sydney round in 2027 (July 23-25).",
-  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
+  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities come from OpenStreetMap and published maps, so some may be missing."},
   "tw":3.82,
   "lw":0.462,
   "vb":[-11,-11,830.7,896.6],

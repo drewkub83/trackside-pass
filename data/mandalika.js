@@ -6,7 +6,7 @@ TRACKS.push({
   "length":"4.301 km (2.673 mi)",
   "opened":2021,
   "blurb":"Pertamina Mandalika International Circuit, a 4.301 km circuit, 17 turns at Lombok, Indonesia. MotoGP races here (next: 2027-10-29).",
-  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
+  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities come from OpenStreetMap and published maps, so some may be missing."},
   "tw":4.28,
   "lw":0.517,
   "vb":[0,-217.6,1177.0,1142.4],

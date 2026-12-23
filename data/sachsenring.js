@@ -6,7 +6,7 @@ TRACKS.push({
   "length":"3.671 km (2.281 mi)",
   "opened":1996,
   "blurb":"Sachsenring, a 3.671 km circuit, 13 turns at Hohenstein-Ernstthal, Germany. MotoGP races here (next: 2027-07-09).",
-  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
+  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities come from OpenStreetMap and published maps, so some may be missing."},
   "tw":6.31,
   "lw":0.763,
   "vb":[-478.5,-217.3,1350.2,1350.2],

@@ -6,7 +6,7 @@ TRACKS.push({
   "length":"2.414 km (1.5 mi)",
   "opened":1995,
   "blurb":"Homestead-Miami Speedway, the 1.5-mile oval at Homestead, Florida, opened in 1995. The NASCAR Cup Series races here on Nov 8, 2026, Nov 14, 2027.",
-  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
+  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities come from OpenStreetMap and published maps, so some may be missing."},
   "tw":7.93,
   "lw":0.958,
   "vb":[-310.9,-447.3,1693.7,1693.7],

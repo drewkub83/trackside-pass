@@ -8,7 +8,9 @@
 4. Crossings: walking routes cross the circuit only at `cross` badges, each within 60 m of the circuit path. Find real ones with `find_cross.py`, add with `add_cross.py --write`, never `access=private`.
 5. Every badge is reachable: `walkMetresTo()` from a gate, restroom, food and parking badge reaches at least 98%.
 6. Elevation is baked in only where there is relief.
-7. `node tools/track-data/verify_maps.mjs <id>` reports no problems, and `node tools/validate.js` says ok.
+7. The start line (`sf`, `sfArrow`) sits on the painted line, not on the end of the OpenStreetMap piece, and `pit` is the whole pit lane. Lay both over a satellite picture to check.
+8. A grandstand badge sits on the stand: the centre of a curved stand's outline can fall on the track.
+9. `node tools/track-data/verify_maps.mjs <id>` reports no problems, and `node tools/validate.js` says ok.
 
 **Keep in mind**
 - Place badges from an official or event map fitted to the circuit; check the fit with an overlay. Never guess a facility. Say in the track's `facts` when fan facilities are missing.
@@ -21,6 +23,16 @@
 
 # Details and history
 What was built, why, and what was checked, by topic. Dates are when it was written: where two notes disagree, the later one is true, and the rules above beat both.
+
+## Audit of all 105 maps against satellite pictures (Dec 23 2026)
+Every lap, pit lane and start line was laid over Esri's satellite picture, and grandstand badges over it or against OpenStreetMap's stands. All laps follow the asphalt except those named here.
+- **Fixed, layout:** Aragon used the car hairpin (5.33 km); it now takes the motorcycle link, OSM way "Variante FIM" (5.06 km against the official 5.077).
+- **Fixed, start line:** Bristol, Charlotte, Darlington, Dover, Iowa, Kansas, Las Vegas oval, Martinsville, Milwaukee, North Wilkesboro (no painted line visible: placed at the flag stand), Pocono, Richmond, Texas, Watkins Glen (both).
+- **Fixed, pit lane:** Charlotte, Daytona oval, Iowa, Kansas, Las Vegas oval, Lusail, Martinsville, Phoenix, Richmond (it had traced the grandstand), Talladega, Texas, Valencia (it had traced the garages), WWT.
+- **Fixed, stands:** badges moved onto the stand at 12 tracks, among them Atlanta, Charlotte, Dover, Kansas, Pocono, Talladega and the Nürburgring.
+- **Open, owner decides:** the Nordschleife lap (hand-edited by him) goes through the Mercedes-Arena and skips the Dunlop hairpin. The 24 Hours leaves the arena out. Street circuits: nothing changed; Detroit, Long Beach, Markham, Las Vegas and Arlington draw only part of the pit lane, Adelaide and Beijing have no badges.
+- **Open, walking grid:** three Mandalika stands and Tribuna Ascari Due at Monza sit 35 to 60 m from their stand, because the walking grid cannot reach the stand itself.
+- **Open, no source:** Buenos Aires is drawn from a rendering, about 40 m off, until the rebuilt circuit is mapped. The start lines at Sebring, Istanbul, Lime Rock and Mosport may be up to 80 m off.
 
 ## Lap records (`lapRecord` in `data/<track>.js`)
 A list, one entry per series (per class for IMSA and WEC): the series' **track record on the layout the map draws** -- the fastest lap ever

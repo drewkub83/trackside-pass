@@ -6,7 +6,7 @@ TRACKS.push({
   "length":"5.543 km (3.444 mi)",
   "opened":1998,
   "blurb":"Petronas Sepang International Circuit, a 5.543 km circuit, 15 turns at Sepang, Malaysia. MotoGP races here (next: 2027-10-22).",
-  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities (grandstands, food, restrooms) are not on the map yet: they need the circuit's official fan map."},
+  "facts":{"Signature sections":null,"Venue data":"Circuit, pit lane, roads, buildings and lots from OpenStreetMap. Fan facilities come from OpenStreetMap and published maps, so some may be missing."},
   "tw":4.78,
   "lw":0.578,
   "vb":[0,-328.5,1112.2,1023.1],

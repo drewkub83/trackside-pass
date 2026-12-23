@@ -38,6 +38,19 @@ function walkIntervals(t,e,rec,visits){
   return walkMerge(visits.filter(v=>v.t===t.id&&v.a<a1&&(v.b||now)>a0).map(v=>[Math.max(v.a,a0),Math.min(v.b||now,a1,now)]));
 }
 let walkBusy=null;
+/* the times that count cut at midnight at the track: [[day, [[from, to], ...]], ...] */
+function walkByDay(iv,tz){
+  const out=[]; if(!iv.length) return out; const last=new Date(iv[iv.length-1][1]-1).toLocaleDateString("en-CA",{timeZone:tz});
+  for(let d=new Date(iv[0][0]).toLocaleDateString("en-CA",{timeZone:tz});d<=last;d=addDays(d,1)){ const a=+localToDate(d,"00:00",tz), b=+localToDate(addDays(d,1),"00:00",tz);
+    const cut=iv.map(x=>[Math.max(x[0],a),Math.min(x[1],b)]).filter(x=>x[1]>x[0]); if(cut.length) out.push([d,cut]); }
+  return out;
+}
+/* steps, metres and floors, each day (dd) and together */
+async function walkTotals(P,iv,tz){
+  const r={s:0,m:0,f:0,dd:{}};
+  for(const [d,cut] of walkByDay(iv,tz)){ const x=await P.totals({intervals:cut}), n=[Math.round(x.steps),Math.round(x.meters),Math.round(x.floors)]; r.dd[d]=n; r.s+=n[0]; r.m+=n[1]; r.f+=n[2]; }
+  return r;
+}
 /* reads the arrivals, then works out each weekend that has times: the recent ones again (a watch can hand its steps over late), older ones once */
 function walkRefresh(only){
   if(walkBusy&&!only) return walkBusy;
@@ -48,11 +61,12 @@ function walkRefresh(only){
     TRACKS.forEach(t=>(t.events||[]).forEach(e=>{ if(e.d>localToday()) return; const key=t.id+"|"+e.d; if(only&&key!==only) return; const rec=st.w[key];
       const iv=walkIntervals(t,e,rec,st.visits); if(!iv.length){ if(rec&&!rec.hours&&eventEnd(e)>=recent&&visits) list.push({key,iv:null}); return; }
       if(!only&&rec&&rec.at&&eventEnd(e)<recent) return; list.push({key,iv}); }));
-    for(const x of list){ let r=null; if(x.iv){ try{ r=await P.totals({intervals:x.iv}); }catch(e){ continue; } }
-      const s=walkLoad(), old=s.w[x.key]||{}; if(r) s.w[x.key]=Object.assign({},old,{s:Math.round(r.steps),m:Math.round(r.meters),f:Math.round(r.floors),at:Date.now()}); else delete s.w[x.key]; walkSave(s); }
+    for(const x of list){ let r=null; if(x.iv){ try{ r=await walkTotals(P,x.iv,(TRACKS.find(t=>t.id===x.key.split("|")[0])||{}).tz); }catch(e){ continue; } }
+      const s=walkLoad(), old=s.w[x.key]||{}; if(r) s.w[x.key]=Object.assign({},old,r,{at:Date.now()}); else delete s.w[x.key]; walkSave(s); }
+    if(!only||only==="test") await walkTestCount(P);
     walkBadges();
   };
-  walkBusy=run().catch(()=>{}).then(()=>{ walkBusy=null; }); return walkBusy;
+  walkBusy=run().catch(()=>{}).then(()=>{ walkBusy=null; walkNowDraw(); }); return walkBusy;
 }
 
 /* ---- words and numbers ---- */
@@ -95,6 +109,29 @@ function walkNext(){
 }
 /* one line under the Passport's totals */
 function walkSummary(){ if(!walkPlugin()||!walkLoad().on) return ""; const y=walkYear(+localToday().slice(0,4)); return y.m?`<div class="ppb">Walked ${esc(walkDist(y.m))} at race tracks in ${localToday().slice(0,4)}</div>`:""; }
+/* ---- today and this weekend, on the Race Day hub and on Home while you are at a track (Dec 23 2026) ---- */
+const walkTz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+function walkNow(id){   /* id: only this track */
+  if(!walkPlugin()) return null; const st=walkLoad(); if(!st.on) return null; const out=[];
+  TRACKS.forEach(t=>{ if(id&&t.id!==id) return; const today=new Date().toLocaleDateString("en-CA",{timeZone:t.tz});
+    (t.events||[]).forEach(e=>{ if(e.d>today||eventEnd(e)<today) return; const key=t.id+"|"+e.d, rec=st.w[key];
+      if(rec||walkIntervals(t,e,rec,st.visits).length) out.push({key,t,e,today,rec:rec||{}}); }); });
+  if(!out.length&&!id&&st.test) return {key:"test",test:true,today:new Date().toLocaleDateString("en-CA",{timeZone:walkTz()}),rec:st.testW||{}};
+  return out.sort((a,b)=>b.e.d.localeCompare(a.e.d))[0]||null;   /* two events sharing days saw the same walking: the one that began last */
+}
+let walkAsked=0;
+function walkNowHtml(id){
+  const w=walkNow(id); if(!w) return ""; if(Date.now()-walkAsked>60000){ walkAsked=Date.now(); walkRefresh(w.key); }   /* Health again, at most once a minute */
+  const r=w.rec, d=(r.dd||{})[w.today]||[0,0,0], laps=w.t?walkLapWords(r.m,w.t):"", col=(h,s,m,x)=>`<span><small>${h}</small><b>${s.toLocaleString()}</b><small>steps, ${esc(walkDist(m))}</small>${x?`<small>${x}</small>`:""}</span>`;
+  return `<div class="hubCard hubTap walkNow" role="button" tabindex="0" data-id="${id||""}" onclick="walkDaysOpen()" onkeydown="if(event.key==='Enter')walkDaysOpen()"><h4>${w.test?"Walking in the test circle":"Your walking at the track"}</h4><span class="walkCols">${col("Today",d[0],d[1],d[2]?`${d[2]} floor${d[2]===1?"":"s"}`:"")}${col(w.test?"Since you set it":"This weekend",r.s||0,r.m||0,esc(laps))}</span></div>`;
+}
+function walkNowDraw(){ document.querySelectorAll(".walkNow").forEach(el=>{ const h=walkNowHtml(el.dataset.id); if(h) el.outerHTML=h; else el.remove(); }); const h=document.getElementById("walkHome"); if(h&&!h.firstElementChild) h.innerHTML=walkNowHtml(""); }
+function walkDayRows(dd){ return Object.keys(dd||{}).sort().map(d=>`<div class="walkDay"><span>${esc(new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}))}</span><span><b>${dd[d][0].toLocaleString()}</b> steps, ${esc(walkDist(dd[d][1]))}</span></div>`).join(""); }
+function walkDaysOpen(){
+  const hub=document.querySelector("#detail.on .walkNow"), w=walkNow(hub?hub.dataset.id:""); if(!w) return;
+  setInfo(`<div class="mkick">Walking at the track</div><h3 id="infoTitle">${w.test?"Test circle":esc(w.e.e)}</h3>${walkDayRows(w.rec.dd)||`<p class="plRules">Nothing counted yet. Steps can take a few minutes to arrive from Apple Health, longer from an Apple Watch.</p>`}
+    <p class="plRules">${w.rec.hours?"From the hours you entered.":w.test?"Only the time inside the test circle, since you set it.":"Only the time your phone was at the track."} The Health app shows your whole day, so its number is higher.</p>`);
+}
 /* ---- the card at the top of My races ---- */
 function walkCardHtml(){
   if(!walkPlugin()) return "";
@@ -148,7 +185,7 @@ function walkWeekendHtml(r){
 }
 function walkWeekendBody(r){
   const rec=walkLoad().w[r.key]||{}, days=walkDays(r.e), laps=walkLapWords(rec.m,r.t), [from,to]=rec.hours||["09:00","18:00"], sel=rec.days||days;
-  const line=rec.m>0?`<div class="walkBig">${esc(walkDist(rec.m))}</div><small>${(rec.s||0).toLocaleString()} steps · ${rec.f||0} floors${laps?" · "+esc(laps):""}</small><small>${rec.hours?"From the hours you entered.":"Counted while your phone was at the track."}</small>`
+  const line=rec.m>0?`<div class="walkBig">${esc(walkDist(rec.m))}</div><small>${(rec.s||0).toLocaleString()} steps · ${rec.f||0} floors${laps?" · "+esc(laps):""}</small>${Object.keys(rec.dd||{}).length>1?walkDayRows(rec.dd):""}<small>${rec.hours?"From the hours you entered.":"Counted while your phone was at the track."}</small>`
     :`<small>${rec.at?"No walking found for those times. If that looks wrong, check Health &gt; your profile picture &gt; Apps &gt; Trackside Pass.":"Nothing counted. Add the hours you were there."}</small>`;
   return `<b>Walking at the track</b>${line}
     <details><summary>${rec.hours?"Change hours":"Add or fix hours"}</summary>
@@ -168,14 +205,21 @@ async function walkClearHours(key){ const st=walkLoad(); delete st.w[key]; walkS
 /* ---- developer tools: a small circle where you stand that counts as a track ---- */
 function walkTestHere(on){
   if(!walkPlugin()){ toast("Needs iPhone build 15 or later."); return; }
-  const set=async test=>{ const st=walkLoad(); if(test){ st.test=test; st.on=true; } else delete st.test; walkSave(st); await walkSetup(); if(test){ try{ await walkPlugin().requestHealth(); await walkPlugin().requestLocation(); }catch(e){} } toast(test?"Walking test circle set here.":"Walking test circle removed."); setTimeout(walkTestShow,1500); };
-  if(!on) return set(null); navigator.geolocation.getCurrentPosition(p=>set({lat:p.coords.latitude,lng:p.coords.longitude}),()=>toast("No location."),{timeout:15000,maximumAge:0});
+  const set=async test=>{ const st=walkLoad(); delete st.testW; if(test){ st.test=test; st.on=true; } else delete st.test; walkSave(st); await walkSetup(); if(test){ try{ await walkPlugin().requestHealth(); await walkPlugin().requestLocation(); }catch(e){} } toast(test?"Walking test circle set here.":"Walking test circle removed."); setTimeout(walkTestShow,1500); walkNowDraw(); };
+  if(!on) return set(null); navigator.geolocation.getCurrentPosition(p=>set({lat:p.coords.latitude,lng:p.coords.longitude,from:Date.now()}),()=>toast("No location."),{timeout:15000,maximumAge:0});
+}
+/* the test circle's own count: only since it was set, and never one minute twice */
+async function walkTestCount(P){
+  const st=walkLoad(), now=Date.now(); if(!st.test) return; const from=st.test.from||+localToDate(localToday(),"00:00",walkTz());   /* a circle set before Dec 23 2026 has no start: today only */
+  const iv=walkMerge(st.visits.filter(v=>v.t==="yas-marina").map(v=>[Math.max(v.a,from),v.b||now])); let r; try{ r=await walkTotals(P,iv,walkTz()); }catch(e){ return; }
+  const s=walkLoad(); if(s.test){ s.testW=r; walkSave(s); }
 }
 async function walkTestShow(){
   const P=walkPlugin(), el=document.getElementById("abWalk"); if(!el) return; if(!P){ el.textContent="needs iPhone build 15."; return; }
-  try{ const s=await P.status(), v=(await P.visits()).visits.filter(x=>x.t==="yas-marina"), now=Date.now(); let r=null; if(v.length) r=await P.totals({intervals:v.map(x=>[x.a,x.b||now])});
-    el.textContent=`location ${s.location}; visits ${v.length}${v.length?(v[v.length-1].b?" (left)":" (there now)"):""}${r?`; ${Math.round(r.steps)} steps, ${Math.round(r.meters)} m, ${Math.round(r.floors)} floors`:""}`;
+  try{ const s=await P.status(), v=(await P.visits()).visits.filter(x=>x.t==="yas-marina"), last=v[v.length-1]; await walkRefresh("test"); const r=walkLoad().testW, d=r&&(r.dd[new Date().toLocaleDateString("en-CA",{timeZone:walkTz()})]||[0,0,0]);
+    el.textContent=`location ${s.location}; ${last?(last.b?"left the circle":"in the circle now"):"not in the circle yet"}${r?`; today ${d[0]} steps, ${d[1]} m, ${d[2]} floors; since you set it ${r.s} steps`:""}`; walkNowDraw();
   }catch(e){ el.textContent=String(e&&e.message||e).slice(0,100); }
 }
 setTimeout(()=>{ walkSetup(); walkRefresh(); },3500);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(()=>{ walkSetup(); walkRefresh(); },2000); });
+setInterval(()=>{ if(!document.hidden) walkNowDraw(); },60000);   /* walking while the app stays open */

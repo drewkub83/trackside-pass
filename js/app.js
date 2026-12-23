@@ -444,7 +444,7 @@ function homeOrder(){
   const seriesFirst=seriesFirstDay();
   if(seriesFirst) st.parentNode.insertBefore(se,st); else st.parentNode.insertBefore(se,st.nextSibling);
 }
-function renderHome(){ renderHero(); renderStorylines(); renderRecapHome(); renderSeason(); homeOrder(); renderChampList(); if(curChamp) renderSeries(); if(typeof acctHomeRefresh==="function") acctHomeRefresh(); }
+function renderHome(){ renderHero(); if(typeof walkNowHtml==="function") document.getElementById("walkHome").innerHTML=walkNowHtml(""); renderStorylines(); renderRecapHome(); renderSeason(); homeOrder(); renderChampList(); if(curChamp) renderSeries(); if(typeof acctHomeRefresh==="function") acctHomeRefresh(); }
 /* the soonest unfinished race date for a series, so the home screen list can read "ordered by next race" just like each series' own track list does */
 function champSoonest(c){ const o=orderOf(c)[0], s=stopsOf(c)[0]; return [o&&o.e.d,s&&s.d].filter(Boolean).sort()[0]||"9999-99-99"; }
 /* series order: a fan-set arrangement (dragged in Settings) that overrides the "soonest race" default sort
@@ -1779,8 +1779,8 @@ setTimeout(maybeNews,2500); document.addEventListener("visibilitychange",()=>{ i
 let gameRecYear=0;
 function setGameRecYear(y){ gameRecYear=y; renderPlay(); }
 function gameRecordHtml(lit){   /* lit: Classic's Podium page, one box with the season's total first */
-  const now=new Date().getFullYear(), years=[...new Set((typeof ENTRIES==="undefined"?[]:ENTRIES).map(g=>+g.d.slice(0,4)).filter(y=>gameSeason(y).rows.length))].sort((a,b)=>b-a);
-  const y=years.includes(gameRecYear)?gameRecYear:(years.includes(now)?now:years[0]); if(!y) return ""; const st=gameSeason(y), KEEP=4;
+  const now=new Date().getFullYear(), played=[...new Set((typeof ENTRIES==="undefined"?[]:ENTRIES).map(g=>+g.d.slice(0,4)).filter(y=>gameSeason(y).rows.length))], years=played.length?[...new Set([now,...played])].sort((a,b)=>b-a):[];   /* in January the new season leads, at zero, with last year one tap away */
+  const y=years.includes(gameRecYear)?gameRecYear:years[0]; if(!y) return ""; const st=gameSeason(y), KEEP=4;
   const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
   const row=r=>lit?`<div class="gmRec"><span>${esc(eventOfGame(r.g).e)}<small>${esc(watchSeriesName({s:r.g.s}).replace(/ Powered by.*/,""))}${r.g.label?", "+esc(r.g.label):""}, ${new Date(r.g.d+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"})}</small></span><b>${r.sc.pts}</b></div>`:`<div class="gmRec"><span>${esc(r.name)}${r.g.label?" · "+esc(r.g.label):""}<small>${esc(day(r.g.d))}</small></span><b>${r.sc.pts}/${r.sc.max}</b></div>`;
   const older=st.rows.slice(KEEP), months=[]; older.forEach(r=>{ const k=r.g.d.slice(0,7), m=months[months.length-1]; if(m&&m.k===k) m.rows.push(r); else months.push({k,rows:[r]}); });
@@ -2235,7 +2235,7 @@ function hubBeforeWeekend(c){
 }
 /* ---- the Race Day hub's cards can be moved and hidden: Edit in the hub's top bar. Saved on this phone, the same for every track.
    With no changes and not editing, the cards come out in the default order exactly as before (no wrappers). ---- */
-const HUB_CARDS=[["session","Next on track"],["timing","Live timing"],["actions","Shortcuts"],["recap","Weekend recap"],["friends","Friends here"],["quick","I'm going"],["day","Plan your weekend"],["live","Live results"],["results","Results"],["grid","Qualifying order"],["game","Pick your podium"],["strip","Today's sessions"],["wx","Weather"],["watch","What to watch"],["standings","Standings"],["lastHere","Last time here"],["stream","Watch live"]];
+const HUB_CARDS=[["session","Next on track"],["timing","Live timing"],["actions","Shortcuts"],["walk","Your walking"],["recap","Weekend recap"],["friends","Friends here"],["quick","I'm going"],["day","Plan your weekend"],["live","Live results"],["results","Results"],["grid","Qualifying order"],["game","Pick your podium"],["strip","Today's sessions"],["wx","Weather"],["watch","What to watch"],["standings","Standings"],["lastHere","Last time here"],["stream","Watch live"]];
 let hubEditing=false, hubShownIds=[], hubDragging=false;
 function hubLayout(){ try{ const j=JSON.parse(LSget(K.hubLayout,"{}"))||{}; return {order:Array.isArray(j.order)?j.order:[],hidden:Array.isArray(j.hidden)?j.hidden:[]}; }catch(e){ return {order:[],hidden:[]}; } }
 function hubLayoutSave(l){ LSset(K.hubLayout,JSON.stringify(l)); renderHub(); }
@@ -2352,7 +2352,7 @@ function renderHub(){
   { const foot=hubSessionFoot(inTop&&!lay.hidden.includes("timing")&&fo&&daysBetween(localToday(),fo.d)<=0?timing:null); if(foot&&/<\/div>$/.test(sessionHtml)){ sessionHtml=sessionHtml.replace(/<\/div>$/,foot+"</div>"); wxHtml=""; quickHtml=""; } }   /* Dec 19 2026: weather and "I'm going" ride in the Next on track card */
   const gm=gameNow(), gameHtml=gm?gameCardHtml(gm,chev):"", lv=liveSrc(), liveHtml=lv?liveCardHtml(lv,chev):""; if(lv) liveStart();
   { const o=body.querySelector(".hubStrip"); stripPos=o?o.scrollLeft:null; }
-  body.innerHTML=hubCompose([["session",sessionHtml],["timing",liveTimingHtml],["actions",actionsHtml],["recap",recapHtml2],["friends",hubFriendsCard()+hubGoing()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
+  body.innerHTML=hubCompose([["session",sessionHtml],["timing",liveTimingHtml],["actions",actionsHtml],["walk",typeof walkNowHtml==="function"?walkNowHtml(cur.id):""],["recap",recapHtml2],["friends",hubFriendsCard()+hubGoing()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
   litHub(fo&&fo.first);
   sessEnsure();
   /* keep the Today strip pinned to the live/next session instead of wherever it happens to scroll to --

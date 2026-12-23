@@ -7,7 +7,8 @@
 - A photo's time comes from its own EXIF data; without it say "Time not known", never guess.
 - Show a place for a moment (fireworks, parade) only when a published source gives it (`"at":"<badge id>"`).
 - Walking counts only time at a track and is hidden unless the native `Walk` plugin exists. It is measured in distance and laps, not in viewing spots visited.
-- To test walking away from a track: Developer tools > "Walking test circle here", walk, then "Check walking". Location must be Always.
+- Steps, distance and floors for today and for the weekend show on the Race Day hub (card "Your walking", movable like the others) and on Home while you are at a track; a tap lists each day (`walkNowHtml`, `walkDaysOpen`). Each day is asked from Health on its own and stored in `dd` (track time, cut at midnight); the weekend is their sum. Health is read again at most once a minute.
+- To test walking away from a track: Developer tools > "Walking test circle here", walk. Home then shows the count for the circle. Location must be Always. Only time since the circle was set counts (`test.from`): before Dec 23 2026 the settings line added up every test visit ever, so it read far too high. Check: `node tools/test_walk.mjs`.
 - **Open:** walking against the Health app on the owner's phone; EXIF times through the iPhone photo picker.
 
 # Details and history

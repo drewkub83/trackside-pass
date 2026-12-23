@@ -12,6 +12,7 @@
 - Store the whole classification when the source publishes it.
 - Headlines live in `HEADLINES` at the end of `data/results.js`, never inside a RESULTS entry: the readers rewrite those.
 - Two scored races in one weekend need two game entries, each with `label` and `lockRace`. The first is keyed by the weekend's first day, the second by its last day.
+- The podium season is the calendar year of the event's first day, on the phone (`gameSeason`) and the server (`p_year`): everyone starts at zero on January 1 by itself and nothing is deleted. The Podium page then leads with the new year at zero, last year one tap away.
 - Guide-only series carry `noWatch:true` and get no previews or results from the routines.
 - `data/news.js`: only big, certain stories (title, retirement, cancellation, major ruling) with a free-to-read link. Never a notification.
 - Sites that block automated readers (hsrrace.com, some tracks): try the built-in browser, else ask the owner for the PDF.

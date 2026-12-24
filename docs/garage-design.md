@@ -3,7 +3,7 @@
 A season-long fantasy game: seven drivers from any series, one garage per person, used in every league and in public. The owner approved the screens and one garage per person on Dec 23 2026. Rules marked (proposed) are ours and still need his yes.
 
 # Rules
-- **Garage:** seven drivers for $100, at most two from one home series. Two people may own the same driver.
+- **Garage:** seven drivers for $100, at most two from one home series. All seven places must be filled before the garage can play (owner, Dec 23 2026), so nobody leaves places empty to afford dearer drivers. A part-filled garage is kept as a draft on the phone and scores nothing. A swap is always one out, one in. Two people may own the same driver.
 - **Matchup:** two weeks, Monday to Sunday. Four starts each; a start is one driver in one race he is entered in. A driver starts once per matchup.
 - **Score of a start:** the share of the class beaten, `100 * (cars - position) / (cars - 1)`, rounded. Win 100, last 0, in every series. A driver scores in whatever series or car the start names.
 - **What counts:** Formula 1, MotoGP, NASCAR Cup, IndyCar, IMSA (all four classes), WEC (both), GT World Challenge Europe Pro Cup. A class needs eight cars. Amateur cups and GT World Challenge America stay out: small or weak fields pay easy wins.
@@ -37,7 +37,7 @@ A driver has one id across series (`laurin-heinrich`) with an alias list: 899 na
 - `garage_drivers` (id, name, home series, price, season), `garage_races` (id, series, class, track, start time, matchup), `garage_entries` (race, driver), `garage_results` (race, driver, position, cars, score): written only by the sync job.
 - `garages` (user, season, swaps used), `garage_slots` (user, driver, price paid, from and to matchup), `garage_starts` (user, matchup, driver, race; primary key user, matchup, driver).
 - `league_matchups` (league, matchup, a, b, score a, score b, closed). A null `b` is the league average.
-- Row security on, no direct writes. Functions: `garage_view`, `garage_save` (first garage), `garage_swap`, `garage_starters`, `garage_league`, `garage_public`. Each checks budget, two per series, four starts, lock time and swaps on the server.
+- Row security on, no direct writes. Functions: `garage_view`, `garage_save` (first garage), `garage_swap`, `garage_starters`, `garage_league`, `garage_public`. Each checks seven drivers, budget, two per series, four starts, lock time and swaps on the server.
 - Blocking and account deletion must cover the new tables (`blocks.sql`, cascade).
 - Everything sits behind `garage_open` in `private.config` plus `league_testers`, as leagues did.
 
@@ -57,7 +57,7 @@ Each step is finished only when its check passes.
 3. **Rolex 24 rehearsal** (Jan 28-31). The feed scores the Rolex 24 with no players.
    Check: every class matches the published result by the Wednesday after.
 4. **Server** (February). Tables, functions, the job that writes them.
-   Check: `tools/test_garage.mjs` against a stand-in: budget, two per series, a late start refused, hidden before lock, rotation with odd and even members, a cancelled race, ties, blocked people.
+   Check: `tools/test_garage.mjs` against a stand-in: a garage of six refused, budget, two per series, a late start refused, hidden before lock, rotation with odd and even members, a cancelled race, ties, blocked people.
 5. **Screens** (February). The eight screens, day and night, 320 px and landscape.
    Check: preview and simulator, then the owner's phone.
 6. **Private test** (Mar 1 to Apr 11, three matchups). The owner, his friend and a few others in one league.

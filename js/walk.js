@@ -205,7 +205,7 @@ async function walkClearHours(key){ const st=walkLoad(); delete st.w[key]; walkS
 /* ---- developer tools: a small circle where you stand that counts as a track ---- */
 function walkTestHere(on){
   if(!walkPlugin()){ toast("Needs iPhone build 15 or later."); return; }
-  const set=async test=>{ const st=walkLoad(); delete st.testW; if(test){ st.test=test; st.on=true; } else delete st.test; walkSave(st); await walkSetup(); if(test){ try{ await walkPlugin().requestHealth(); await walkPlugin().requestLocation(); }catch(e){} } toast(test?"Walking test circle set here.":"Walking test circle removed."); setTimeout(walkTestShow,1500); walkNowDraw(); };
+  const set=async test=>{ const st=walkLoad(); delete st.testW; if(test){ st.test=test; st.on=true; } else delete st.test; walkSave(st); await walkSetup(); if(test){ try{ await walkPlugin().requestHealth(); await walkPlugin().requestLocation(); }catch(e){} } toast(test?"Walking test started here.":"Walking test stopped."); setTimeout(walkTestShow,1500); walkNowDraw(); };
   if(!on) return set(null); navigator.geolocation.getCurrentPosition(p=>set({lat:p.coords.latitude,lng:p.coords.longitude,from:Date.now()}),()=>toast("No location."),{timeout:15000,maximumAge:0});
 }
 /* the test circle's own count: only since it was set, and never one minute twice */

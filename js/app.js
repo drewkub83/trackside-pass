@@ -3246,7 +3246,7 @@ async function liveAutoAccept(){
 }
 async function liveTestHere(on){
   const P=liveSessionPlugin(); if(!P||!P.testPlace){ toast("Needs iPhone build 13 or later."); return; }
-  const run=async(c)=>{ await liveAutoSetup(); await P.testPlace(on?{trackId:"yas-marina",lat:c.latitude,lon:c.longitude}:{}); setTimeout(liveStatusShow,1500); toast(on?"Test circle set here (Abu Dhabi times).":"Test circle removed."); };
+  const run=async(c)=>{ await liveAutoSetup(); await P.testPlace(on?{trackId:"yas-marina",lat:c.latitude,lon:c.longitude}:{}); setTimeout(liveStatusShow,1500); toast(on?"Lock screen card test started here (Abu Dhabi times).":"Lock screen card test stopped."); };
   if(!on) return run(); navigator.geolocation.getCurrentPosition(p=>run(p.coords),()=>toast("No location."),{timeout:15000,maximumAge:0});
 }
 async function liveStatusShow(){

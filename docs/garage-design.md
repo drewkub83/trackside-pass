@@ -8,7 +8,7 @@ A season-long fantasy game: seven drivers from any series, one garage per person
 - **Score of a start:** the share of the class beaten, `100 * (cars - position) / (cars - 1)`, rounded. Win 100, last 0, in every series. A driver scores in whatever series or car the start names.
 - **What counts:** Formula 1, MotoGP, NASCAR Cup, IndyCar, IMSA (all four classes), WEC (both), GT World Challenge Europe Pro Cup. A class needs eight cars. Amateur cups and GT World Challenge America stay out: small or weak fields pay easy wins.
 - **Lock:** a start locks when its own race starts and is hidden from everybody else until then. The server decides, never the phone.
-- **Swaps: six per season** (the owner wants a season limit; the number can move after the private test). A swap drops a driver and signs any other who fits the budget. It is not a trade between people: two people may own the same driver. Two per matchup, the first idea, was tested on the 2027 calendar: good garages gained 17% (222 to 259 a matchup), used 23 swaps, and the first garage hardly mattered. With six a season a badly picked garage recovers (177 to 206) and a good one stays ahead (222).
+- **Swaps: six per season** (agreed by the owner to start with; the number can move after the private test). A swap drops a driver and signs any other who fits the budget. It is not a trade between people: two people may own the same driver. Two per matchup, the first idea, was tested on the 2027 calendar: good garages gained 17% (222 to 259 a matchup), used 23 swaps, and the first garage hardly mattered. With six a season a badly picked garage recovers (177 to 206) and a good one stays ahead (222).
 - **Prices** are fixed for the season; a swap uses the money left, counted at the price paid.
 - **League:** each matchup pairs members in a rotation, win-loss record first, season points break a tie. With an odd number, the person left over plays the league's average.
 - **Public:** a table for the matchup and the season (points per matchup played, so a late start is no handicap), and one rival with a similar record. Below 30 active garages the rival is "the average garage".
@@ -42,7 +42,7 @@ A driver has one id across series (`laurin-heinrich`) with an alias list: 899 na
 - Everything sits behind `garage_open` in `private.config` plus `league_testers`, as leagues did.
 
 # App
-- `js/garage.js` (new: `index.html`, `sw.js` SHELL, validate's list): the five drawn screens, plus three still to draw: first visit and building a garage, swapping a driver, a scored matchup.
+- `js/garage.js` (new: `index.html`, `sw.js` SHELL, validate's list): the drawn screens: garage, starters, matchup, league, everyone, building a garage (empty and part filled), swapping a driver, a finished matchup. On a small phone the lists scroll under a fixed button bar. While building, a driver who would leave less than the cheapest price for each open place is greyed out with the reason, and so is a third one from the same series.
 - A garage can be built without an account and is kept on the phone; competing needs a display name.
 - Drivers and prices come from the server and are cached on the phone. Poor signal: the last view shows, and a starter that did not save says so.
 

@@ -1939,7 +1939,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
    floating panels read cleanly over the map and in sun; Increase Contrast also gives them a clear edge. */
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
   *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-  :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab){background:var(--paper)!important}
+  :is(.sheet,.mcard,.alertCard,.lightBar,.pill:not(.on),.nowpill,.fab:not(.on,.pin)){background:var(--paper)!important}   /* lit buttons keep their colour: their icon is as dark as the night page */
   .mastbar::before,.bar::before,:root[data-style="board"] .mastbar{background:var(--paper)!important}   /* ::before does not work inside :is() */
   .mastbar::before,.bar::before{bottom:0!important;-webkit-mask-image:none!important;mask-image:none!important}   /* a clean edge: the faded one let half-hidden text show under the title */
   :root[data-style="board"] .tabs{background:#18181A!important}   /* not --nav: that is cream at night, the same colour as the icons */

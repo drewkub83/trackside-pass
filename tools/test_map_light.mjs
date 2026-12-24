@@ -11,4 +11,6 @@ for(const id of Object.keys(TILE_COLORS)) for(let el=-30;el<=60;el+=el<-10||el>2
 }`,ctx);
 const {worst,where,n}=ctx;
 if(!(worst>=4.5)){ console.error(`map light: street names only ${worst.toFixed(2)}:1 (${where})`); process.exit(1); }
+const solid=/:is\(\.sheet,[^{]*\{background:var\(--paper\)!important\}/.exec(fs.readFileSync(new URL("../css/styles.css",import.meta.url),"utf8"));
+if(!solid||!solid[0].includes(".fab:not(.on,.pin)")||!solid[0].includes(".pill:not(.on)")){ console.error("map light: with Reduce Transparency on, lit map buttons turn into black circles at night"); process.exit(1); }
 console.log(`map light: ok, ${n} checks, lowest ${worst.toFixed(2)}:1 (${where})`);

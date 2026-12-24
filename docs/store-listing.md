@@ -85,8 +85,22 @@ Trackside Pass is an independent fan project. It is not affiliated with or endor
 ```
 - **Graphics:** in ~/Downloads/play-store-assets/ (app icon 512, feature graphic 1024x500, phone screenshots 1080x2160). Screenshots re-made Dec 7 2026 from docs/store-screenshots (padded at the sides to Google Play's 2:1 limit; the old set is in play-store-assets/old).
 
-## Screenshots to take (the one look, day and night, real app screens; store sizes)
-1 Home (the weekend tile and storylines). 2 Race Day hub. 3 Map with walking directions. 4 Pick your podium. 5 Watch screen. 6 Passport or Race Log card. 7 The lock screen card (needs a real phone screenshot). Apple needs 6.9-inch (1320x2868) at least; Google 780x1560 or larger.
+## Screenshots (1.1 set, Dec 23 2026, the new look)
+In `docs/store-screenshots` (6.9 inch, 1320x2868) and `docs/store-screenshots-6.3` (1206x2622); the owner's copies, with a Google Play set (1296x2592), are in ~/Downloads/store-screenshots-1.1. Made with `tools/store_shots.mjs` (how to run it: its header) in a desktop browser, not on a phone.
+1 Home, 2 Race Day hub, 3 Walking directions, 4 Pick your podium, 5 Watch, 6 Photo tab, 7 Passport. Night: 1, 3, 5. Day: 2, 4, 6, 7. Still missing: the lock screen card (needs a real phone screenshot).
+
+## What's new in 1.1 (App Store, ready to paste)
+```
+A new look, by day and by night. Every screen now takes its color from the series and shows the track you are heading to. The map follows the sun, and glows after dark.
+
+Also new:
+- See how far you walk at the track, from Apple Health. The numbers stay on your phone.
+- Sign in with Apple.
+- Season videos now keep the sound of your clips.
+- Been to a race already? Check in with a photo or video you took there.
+- Weekend recaps once the racing is over.
+- A Photo tab with golden hour and the best spots for the light. Turn it on in Settings.
+```
 
 ## Build 15 (walking at the track): extra text for App Store Connect
 Add to the description: "See how far you walk at the track. Turn it on and the app reads your steps, distance and floors from Apple Health (Apple Watch included), only for the time you are at a race track. The numbers stay on your phone."

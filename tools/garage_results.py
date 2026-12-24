@@ -11,7 +11,7 @@ nbcsports.com asks tools to wait 10 seconds between pages.
 Options: --year 2026, --series imsa,wec, --all (read every race again), --sheet <file or address> (IMSA points sheet), --dry-run,
 --missing (for the timed run: a race over 3 days old without a result adds one line to ALERTS.md; a source that is down for one run is no error), --test (self-check, no network).
 Needs node, and PyMuPDF for IMSA and WEC."""
-import sys, os, re, json, datetime, time, html, difflib, unicodedata, subprocess, urllib.request
+import sys, os, re, json, datetime, time, html, difflib, threading, unicodedata, subprocess, urllib.request
 from concurrent.futures import ThreadPoolExecutor as Pool
 A = sys.argv[1:]
 def opt(n, d=None): return A[A.index(n) + 1] if n in A else d
@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dataio as D
 TODAY = datetime.datetime.now(datetime.timezone.utc).date()
 YEAR = int(opt("--year", TODAY.year)); FILE = f"tools/garage/{YEAR}.json"; FRESH = 10
+PDF = threading.Lock()                                      # PyMuPDF must not read two files at once
 STORED = {}                                                 # id -> race, as saved
 
 # ---- one id per driver, whatever a series calls them
@@ -89,7 +90,8 @@ def wec():
         T = {m.group(1): rows for hd, rows in E.tables(E.get(f"/en/race/summary/{rid.group(1)}")) if (m := re.match(r"(Hypercar|LMGT3) results", hd)) and len(rows) > 3}
         if not T: continue
         i = pg.find("ENTRY LIST"); m = re.search(r'href="([^"]*document/download/\d+)"', pg[pg.rfind("<a", 0, i):i]) if i > 0 else None
-        who = {c[0]: c[2].split(" / ") for v in E.read_entry_list(E.get(m.group(1), True)).values() for c in v if c[2]} if m else {}
+        pdf = E.get(m.group(1), True) if m else b""
+        with PDF: who = {c[0]: c[2].split(" / ") for v in E.read_entry_list(pdf).values() for c in v if c[2]} if pdf else {}
         for cls, rows in T.items():
             k = rows[0].index("N°"); nums = [r[k].strip("#") for r in rows[1:]]; lost = [n for n in nums if n not in who]
             if lost and f"wec|{sl}|{cls}" in STORED: print(f"  wec: {sl} {cls}: no crew for {len(lost)} cars in the entry list, the stored order stays"); continue
@@ -114,7 +116,7 @@ IMSA_AT = {"daytona": "Daytona", "sebring": "Sebring", "long-beach": "Long Beach
 PLACE = {350: 1, 320: 2, 300: 3, 280: 4, 260: 5, **{250 - 10 * i: 6 + i for i in range(25)}}
 def read_sheet(data):
     """(year or None, {(class, heading): {position: [names]}}, problems) from a championship points sheet."""
-    import fitz
+    import pymupdf as fitz
     R, bad = {}, []
     for p in fitz.open(stream=data, filetype="pdf"):
         m = re.search(r"Championship (GTP|LMP2|GTDPRO|GTD PRO|GTD) Drivers", p.get_text())
@@ -162,7 +164,8 @@ def imsa():
             if pub and pdf and pub.group(1)[:4] == str(YEAR) and pub.group(1) > best: best = pub.group(1); link = html.unescape(pdf.group(0))
         if not best or best < ran[0]: print(f"  imsa: no points sheet yet for the race of {ran[0]}"); return []
         print("  imsa: sheet", link); data = nbc(link)
-    R, bad = read_sheet(data); at = {v: k for k, v in IMSA_AT.items()}; out = []
+    with PDF: R, bad = read_sheet(data)
+    at = {v: k for k, v in IMSA_AT.items()}; out = []
     for b in bad: print("  imsa:", b)
     for (cls, head), P in R.items():
         t = at.get(head)
@@ -228,7 +231,7 @@ def test():
     r = race("imsa", "2026-01-01", "x", "GTP", [[1, ["A B"]], [2, ["C D"]], [3, ["E F"]], [6, ["G H"]]], "daytona"); assert r["cars"] == 6 and r["id"] == "imsa|daytona|GTP"
     day = lambda n: (TODAY - datetime.timedelta(days=n)).isoformat(); STORED["a"] = {}; assert due("b", day(40)) and due("a", day(9)) and not due("a", day(11))
     assert [PLACE[x] for x in (350, 260, 250, 10)] == [1, 5, 6, 30]
-    import fitz; doc = fitz.open(); p = doc.new_page(width=792, height=612); put = lambda x, y, s: p.insert_text((x, y), s, fontsize=7)   # a small sheet drawn like the real one
+    import pymupdf as fitz; doc = fitz.open(); p = doc.new_page(width=792, height=612); put = lambda x, y, s: p.insert_text((x, y), s, fontsize=7)   # a small sheet drawn like the real one
     put(40, 130, "Championship GTP Drivers"); put(219, 216, "Daytona"); put(268, 216, "Sebring"); put(35, 260, "Pos"); put(58, 260, "Driver"); put(186, 250, "Total")
     for x in (216, 262): put(x - 10, 258, "Qualifying")
     for x in (240, 286): put(x - 6, 258, "Race")

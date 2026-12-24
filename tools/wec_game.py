@@ -63,7 +63,7 @@ def person(line):
     fam = [w for w in parts if w.isupper() and len(w) > 1]
     return cap(" ".join(given + fam), True) if fam else cap(m.group(1), True)
 def read_entry_list(pdf_bytes):
-    import fitz
+    import pymupdf as fitz
     txt = "\n".join(p.get_text() for p in fitz.open(stream=pdf_bytes, filetype="pdf")); lines = [l.strip() for l in txt.split("\n") if l.strip()]
     prov = re.search(r"(PROVISIONAL )?ENTRY LIST( v\d+)?", txt); read_entry_list.provisional = bool(prov and prov.group(1)); read_entry_list.version = (prov.group(2) or "").strip() if prov else ""
     cls = None; cars = {}; i = 0

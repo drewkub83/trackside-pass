@@ -35,8 +35,9 @@ jobs:
           ARGS: ${{ inputs.args || (github.event_name == 'push' && '--year 2026 --all --dry-run') || '--missing' }}
         shell: bash
         run: |
-          python3 tools/garage_results.py $ARGS 2>&1 | tee "$RUNNER_TEMP/log"
+          python3 tools/garage_results.py $ARGS 2>&1 | tee "$RUNNER_TEMP/log" && rc=0 || rc=$?
           echo "::notice title=Garage results::$(tr '\n' ';' < "$RUNNER_TEMP/log" | cut -c1-3000)"
+          exit $rc
       - name: Commit and push
         run: |
           git add tools/garage ALERTS.md

@@ -57,7 +57,8 @@ The home screen has a floating bar (`#homeTabs`, `syncHomeTabs()` / `homeTab()` 
 
 ## Wide screens: two pages side by side (open iPhone Duo, other foldables, tablets)
 **Rules** (the owner's design, approved as a drawing on Dec 24 2026; all of it in `js/wide.js`, layout in the `html.wide` block of `css/styles.css`)
-- `<html class="wide">` is set from `(min-width:700px) and (min-height:520px)`. A regular phone never matches, even sideways, so nothing here reaches it.
+- `<html class="wide">` is set from `(min-width:660px) and (min-height:520px)`, written in both `js/wide.js` and the head of `index.html`. A regular phone never matches, even sideways, so nothing here reaches it.
+- The open Duo has two shapes: sideways 951x669 (safe area 84 on the right) and **upright 669x951 (safe area 82 on the top, pages 334 wide)**. Check both. The first version missed upright and a friend's phone showed one column with strips at the sides (Dec 24 2026). The panes without a header and the pop-ups add `env(safe-area-inset-top)`.
 - The newest page is always on the right, the page you came from on the left. `wideSt` is the list of steps, such as `["home","seriesList","catPage","series"]`. A tap on the right page moves it to the left; a tap on the left page only swaps the right one. The bottom pill starts again from Home.
 - Back works on both sides: right goes back one step, left closes that page and what it opened. Every Back changes what you see.
 - The right side is never empty. Home alone gets the hub of the lead weekend beside it, a hub alone gets the schedule (the map when you are at that track). These are fillers (`wideView()`): they do not count as pages you opened, start no GPS and no usage count.

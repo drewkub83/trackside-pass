@@ -3,7 +3,7 @@
    beside it; a tap on the left page only swaps the right one; the pill starts again beside Home. Home alone has the Race Day hub of its weekend beside it,
    and a track shows its hub on the left with the schedule, map, Info or Photo on the right. Back undoes one step and always changes what you see.
    One background lies behind both pages (#wash) in the newest page's series colours. Nothing here runs on a phone: <html class="wide"> decides. */
-const WIDE_MQ=window.matchMedia("(min-width:700px) and (min-height:520px)"), isWide=()=>WIDE_MQ.matches;
+const WIDE_MQ=window.matchMedia("(min-width:660px) and (min-height:520px)"), isWide=()=>WIDE_MQ.matches;
 const WIDE_EASE="cubic-bezier(.32,.72,0,1)", WIDE_MS=550;
 const wEl=id=>document.getElementById(id);
 let wideSt=["home"];                       /* the steps taken, oldest first: ids of .screen sections */

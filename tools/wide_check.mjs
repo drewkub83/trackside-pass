@@ -1,9 +1,10 @@
 // The open iPhone Duo and tablets (js/wide.js): taps, Back, the sun map, closing and opening, the at-the-track rule and the swipe, in headless Chrome.
-//   node tools/wide_check.mjs <nav|photo|fold|track|swipe> [port]     about 30 seconds each; run two at a time with their own port and CDP_PORT
+//   node tools/wide_check.mjs <nav|photo|fold|track|swipe> [port]     about 30 seconds each; run two at a time with their own port and CDP_PORT; SIZE=669x951 for the Duo held upright (nav, photo)
 // Prints ok or BAD per step and exits 1 on a BAD. The clock is set to the Rolex 24 weekend (fold: a quiet day). Needs Chrome, so it is not one of the test_ files.
 import {launch} from './track-data/headless_chrome.mjs'; import {fileURLToPath} from 'node:url'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
 const R=fileURLToPath(new URL('..',import.meta.url)), T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
-async function open({port,w=951,h=669,sar=84,at='2027-01-30T14:30:00-05:00',th='light',ls={},mobile=true}){
+const [W0,H0]=(process.env.SIZE||"951x669").split("x").map(Number);
+async function open({port,w=W0,h=H0,sar=W0>H0?84:0,at='2027-01-30T14:30:00-05:00',th='light',ls={},mobile=true}){
  http.createServer((q,s)=>{ let p=decodeURIComponent(new URL(q.url,'http://x').pathname); if(p==='/') p='/index.html'; const f=path.join(R,p); if(p==='/sw.js'||!fs.existsSync(f)||fs.statSync(f).isDirectory()){ s.statusCode=404; return s.end(); } s.setHeader('content-type',T[path.extname(f)]||'application/octet-stream'); s.end(fs.readFileSync(f)); }).listen(port,'127.0.0.1');
  const b=await launch(w,h); const size=(w,h,sar)=>Promise.all([b.send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile}),b.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:0,topMax:0,left:0,leftMax:0,right:sar,rightMax:sar,bottom:34,bottomMax:34}})]); const sz=await size(w,h,sar); if(sz[1].error) console.log('inset',JSON.stringify(sz[1].error));
  await b.send('Emulation.setTouchEmulationEnabled',{enabled:true});

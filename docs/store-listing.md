@@ -88,6 +88,7 @@ Trackside Pass is an independent fan project. It is not affiliated with or endor
 ## Screenshots (1.1 set, Dec 23 2026, the new look)
 In `docs/store-screenshots` (6.9 inch, 1320x2868) and `docs/store-screenshots-6.3` (1206x2622); the owner's copies, with a Google Play set (1296x2592), are in ~/Downloads/store-screenshots-1.1. Made with `tools/store_shots.mjs` (how to run it: its header) in a desktop browser, not on a phone.
 1 Home, 2 Race Day hub, 3 Walking directions, 4 Pick your podium, 5 Watch, 6 Photo tab, 7 Passport. Night: 1, 3, 5. Day: 2, 4, 6, 7. Still missing: the lock screen card (needs a real phone screenshot).
+**Which set goes where** (Apple's size page, read Dec 24 2026): the required iPhone slot is "iPhone with Dynamic Island (medium display)", 1206x2622, so upload `iPhone 6.3`. `iPhone 6.9` (1320x2868) only fits the optional "large display" slot; the medium one refuses it.
 iPhone Duo set (Dec 24 2026, optional until April 2027): `iPhone Duo outer` (1398x2034) and `iPhone Duo inner` (2853x2007) in the same Downloads folder, seven each, taken in the iPhone Duo simulator with the app's own screens; the inner set has the full map as 3 instead of directions.
 
 ## What's new in 1.1 (App Store, ready to paste)

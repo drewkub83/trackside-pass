@@ -2590,3 +2590,15 @@ html.wide #infoModal{padding-right:calc(var(--gap2) + 20px + var(--sar))}
 html.wide #detail[data-wr="map"] .sheet{right:calc(10px + var(--sar))}
 /* open: the pages already keep clear of the clock (--wr), and the left half is nowhere near it */
 html.wide .app>.screen:not(#detail),html.wide #detail :is(.hubView,#pEvents,#pInfo,#pPhoto),html.wide #obv{--sar:0px}
+/* the open iPhone Duo held upright (669 x 951, two pages of 334): the clock and camera take a strip off the top, which the panes without a header and the pop-ups must leave free */
+html.wide #pEvents{padding-top:env(safe-area-inset-top)}
+html.wide #pInfo.lit #iLit,html.wide #photoBody{padding-top:calc(env(safe-area-inset-top) + 68px)}
+html.wide #detail:not([data-wr="map"]) #pMap>.sheet:not([hidden]){top:calc(env(safe-area-inset-top) + 12px)}
+html.wide #infoModal{padding-top:calc(env(safe-area-inset-top) + 20px)}
+html.wide #infoModal .mcard{max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
+@media (max-width:760px){
+  html.wide .watchBtn span{display:none} html.wide .watchBtn{width:46px!important;height:46px;justify-content:center;padding:0!important}
+  html.wide .hometabs button{min-width:44px;padding:0 9px} html.wide .hometabs button.on{padding:0 13px 0 11px}
+}
+/* one page on a screen between a phone and that (a small foldable, a Duo with larger display zoom): it fills the width, no strips at the sides */
+@media (min-width:481px) and (max-width:659px) and (min-height:521px){ .app{max-width:none} }

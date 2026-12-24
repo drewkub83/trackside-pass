@@ -941,7 +941,7 @@ html{touch-action:manipulation}
 .hometabs button{padding:0 12px}.hometabs button.on{padding:0 16px 0 14px}
 
 /* Series tab: room under the list for the floating bar */
-#champList{margin-bottom:120px}
+:is(#champList,#catList){margin-bottom:120px}
 
 /* names on the leaderboard and friends list open that player's passport */
 .lbBtn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -1005,37 +1005,61 @@ html.swiping *,html.swiping *::before,html.swiping *::after{-webkit-backdrop-fil
 .ppNone{margin:0 26px 12px;font-size:14px;color:var(--ink-2)}
 .ppSub{margin:6px 26px 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 
-/* ---------- wide screens: an unfolded foldable or a tablet (<html class="wide">, set from a media query in index.html and in js/app.js) ----------
-   Two panes: the left one is the page you are on, the right one shows what you open from it. On a foldable the split lands on the fold. A phone, or a phone held sideways, never gets this. */
-html.wide{--leftw:clamp(340px,50vw,460px);--appw:min(100vw,1180px)}
-html.wide .app{max-width:1180px;height:100dvh;min-height:0;overflow:hidden;display:grid;grid-template-columns:var(--leftw) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-html.wide .app>.screen{grid-row:1;min-height:0;height:100%;overflow-y:auto;overflow-x:hidden}
-html.wide .app>.screen.on{grid-column:1}
-html.wide .app>.screen.on2{display:flex;grid-column:2;border-left:1px solid var(--line)}
-html.wide .app>.screen.on:is(#detail){grid-column:1/-1;overflow:hidden}
-html.wide body.hastabs .screen.on2{padding-bottom:24px}
-html.wide .hometabs{left:calc((100vw - var(--appw))/2 + var(--leftw)/2)}
-.paneHint{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px;text-align:center;color:var(--ink-2);opacity:.8}
-.paneHint p{max-width:24ch;font-size:15px}.paneHint img{opacity:.5}
-/* a track: the Race Day hub stays on the left, the right shows the day's schedule, the map or Info */
-html.wide #detail{position:relative;--hubw:var(--leftw)}
-html.wide #detail #pMap{display:block!important;position:absolute;inset:0;height:auto;min-height:0;padding:0;overflow:hidden}
-html.wide #detail #hubView{display:flex!important;position:absolute;left:0;top:0;bottom:0;width:var(--hubw);z-index:5;background:var(--paper);border-right:1px solid var(--line);overflow-y:auto;padding-bottom:40px}
-html.wide #detail #pMap .map-wrap{left:var(--hubw)}
-html.wide #detail:not([data-wr="map"]) #pMap>.map-wrap,html.wide #detail:not([data-wr="map"]) #pMap>.fl{display:none!important}
+/* ---------- wide screens: an unfolded iPhone Duo or other foldable, a tablet (<html class="wide">; js/wide.js) ----------
+   Two pages of the same width (--pg), so a page that slides from right to left keeps its layout. --wl and --wr: where they start; --half: the fold; --wd: how far a page slides.
+   The pages have no background of their own: #wash lies behind both. A phone, or a phone held sideways, never gets this. */
+html.wide{--appw:min(100vw,1180px);--half:calc(var(--appw)/2);--sal:env(safe-area-inset-left,0px);--pg:min(460px,calc(var(--half) - max(var(--sar),var(--sal))));
+  --wl:calc(var(--sal) + (var(--half) - var(--sal) - var(--pg))/2);--wr:calc(var(--half) + (var(--half) - var(--sar) - var(--pg))/2);--wd:calc(var(--wr) - var(--wl));--gap2:calc((100vw - var(--appw))/2)}
+html.wide .app{max-width:1180px;height:100dvh;min-height:0;overflow:hidden;display:block}
+html.wide .app>.screen{position:absolute;top:0;bottom:0;left:var(--wl);width:var(--pg);min-height:0;overflow-y:auto;overflow-x:hidden}
+html.wide .app>.screen:is(.on,.on2,.wgo){display:flex}
+html.wide .app>.screen.on2{left:var(--wr)}
+html.wide .app>.screen:is(.on2,.wgo):not(#detail){padding-bottom:calc(env(safe-area-inset-bottom) + 108px)}
+html.wide .wgo{pointer-events:none}
+html.wide .screen,html.wide #detail .panel{animation:none!important}
+html.wide .hometabs{left:calc(var(--gap2) + var(--wr) + var(--pg)/2)}
+#wash{display:none}
+html.wide #wash{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--paper)}
+#wash>div{position:absolute;inset:0;opacity:0;transition:opacity .55s ease}#wash>div.on{opacity:1}
+#wash canvas{position:absolute;left:0;top:0;width:100%;height:670px}
+#wideX{position:absolute;width:var(--wd);height:0}
+html.wide .app>.screen.lit,html.wide #detail .lit{background:transparent}
+html.wide .wopen{box-shadow:inset 0 0 0 2px var(--ink)!important;border-radius:22px}
+html.wide:not([data-theme="dark"]) .app>.screen .litArt>path{stroke:var(--ink)}
+/* the glass behind a scrolled header fades out at the sides too: no edge on the shared background */
+html.wide .app>.screen :is(.mastbar,.bar)::before{-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent),linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 calc(100% - 20px),transparent),linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-composite:intersect}
+/* where a swipe back starts */
+#gripEdge,#gripFold{display:none}
+html.wide.wideback :is(#gripEdge,#gripFold){display:block;position:absolute;top:0;bottom:0;left:0;width:20px;z-index:10;touch-action:none}
+html.wide.wideback #gripFold{left:calc(var(--half) - max(16px,min(42px,var(--wr) - var(--wl) - var(--pg))));width:auto;right:calc(var(--half) - 10px)}
+/* a track lies over both halves: hub left; schedule, map, Info or Photo right. data-slot "right": its hub stands beside Home, the rest is off screen; "left": another page is beside the hub */
+html.wide #detail{left:0;width:100%;overflow:visible;pointer-events:none}
+html.wide #detail[data-slot="right"].on2{left:var(--wd)}
+html.wide #detail #pMap{display:block!important;position:absolute;inset:0;height:auto;min-height:0;padding:0;overflow:visible}
+html.wide #detail :is(#hubView,.map-wrap,.fl,.sheet,.lightBar,.panel:not(#pMap),.tabs){pointer-events:auto}
+html.wide #detail #hubView{display:flex!important;position:absolute;left:var(--wl);top:0;bottom:0;width:var(--pg);z-index:5;overflow-y:auto;padding-bottom:40px}
+html.wide #detail[data-slot="right"] #hubView{padding-bottom:calc(env(safe-area-inset-bottom) + 108px)}
+html.wide #detail[data-slot="right"] #hubView .bar>.fab:first-child{visibility:hidden}
+html.wide #detail[data-wl="photo"] #hubView:not(.wgo){display:none!important}
+html.wide #detail[data-wl="photo"] #pPhoto{left:var(--wl)}
+html.wide #detail #pMap .map-wrap{left:var(--half);-webkit-mask-image:linear-gradient(90deg,transparent,#000 46px);mask-image:linear-gradient(90deg,transparent,#000 46px)}
+html.wide #detail:not([data-wr="map"]) #pMap>.map-wrap:not(.wgo),html.wide #detail:not([data-wr="map"]) #pMap>.fl,html.wide #detail[data-slot="left"] :is(.panel:not(#pMap),.tabs,.fl,.map-wrap){display:none!important}
+html.wide #detail #pMap>.map-wrap.wgo{display:block!important}
 html.wide #detail[data-wr="map"] #pMap>.map-wrap{display:block!important}
 html.wide #detail[data-wr="map"] #pMap>.fl{display:flex!important}
-html.wide #detail .fl-tl{display:none!important}
-html.wide #detail .fl-tc{left:calc(var(--hubw) + 68px)}
-html.wide #detail .fl-bl{left:calc(var(--hubw) + 12px)}
-html.wide #detail .fl-bc{left:calc(var(--hubw) + 78px)}
-html.wide #detail .sheet{left:calc(var(--hubw) + 10px)}
-html.wide #detail .sheetBackdrop{left:var(--hubw)}
-html.wide #detail #pEvents,html.wide #detail #pInfo,html.wide #detail #pPhoto{position:absolute;left:var(--hubw);right:0;top:0;bottom:0;overflow-y:auto;overflow-x:hidden;z-index:4;background:var(--paper)}
-html.wide #detail .tabs{left:calc((100vw - var(--appw))/2 + var(--hubw) + (var(--appw) - var(--hubw))/2)}
+html.wide #detail[data-wr] #pMap>.fl.fl-tl{display:none!important}
+html.wide #detail .fl-tc{left:calc(var(--half) + 68px)}
+html.wide #detail .fl-bl{left:calc(var(--half) + 14px)}
+html.wide #detail .fl-bc{left:calc(var(--half) + 80px)}
+html.wide #detail .sheet{left:calc(var(--half) + 12px)}
+html.wide #detail .sheetBackdrop{left:var(--half)}
+html.wide #detail :is(#pEvents,#pInfo,#pPhoto){position:absolute;left:var(--wr);width:var(--pg);top:0;bottom:0;overflow-y:auto;overflow-x:hidden;z-index:4}
+html.wide #detail .panel.wgo{display:block!important}
+html.wide #detail :is(.panel:not(#pMap),.map-wrap,.fl,.tabs){transition:opacity .3s}html.wide #detail[data-slot="right"] :is(.panel:not(#pMap),.map-wrap,.fl,.tabs){opacity:0;pointer-events:none}
+html.wide #detail .tabs{position:absolute;left:calc(var(--wr) + var(--pg)/2)}
 html.wide #detail .tabs #hubTabBtn{display:none}
 html.wide #detail .tabs button[data-p="pEvents"]{order:-1}
-html.wide #detail #pEvents>.bar,html.wide #detail #pInfo>.bar,html.wide #detail #pPhoto>.bar{display:none}
+html.wide #detail :is(#pEvents,#pInfo,#pPhoto)>.bar{display:none}
 
 /* Race Day hub: Edit mode (move and hide cards) */
 .hubView .bar::after{display:none}
@@ -1237,11 +1261,12 @@ html.wide #detail #pEvents>.bar,html.wide #detail #pInfo>.bar,html.wide #detail 
 
 /* Wide screens (unfolded foldable, tablet): everything that is a pop-up sheet or dialog on a phone opens in the RIGHT pane, whatever the right pane is showing
    (Pick your podium, weather, standings, results, the live stream, the recap, session info). The hub stays on the left. On the map the sheets keep their bottom-sheet look. */
-html.wide #detail:not([data-wr="map"]) #pMap>.sheet:not([hidden]){display:block!important;left:var(--hubw);right:0;top:0;bottom:0;width:auto;max-height:none;height:auto;border-radius:0;border-width:0 0 0 1px;z-index:9;padding:22px 22px 110px;overflow-y:auto;overflow-x:hidden;background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+html.wide #detail:not([data-wr="map"]) #pMap>.sheet:not([hidden]){display:block!important;left:calc(var(--wr) + 6px);width:calc(var(--pg) - 12px);right:auto;top:12px;bottom:12px;max-height:none;height:auto;border-radius:28px;z-index:9;padding:22px 22px 40px;overflow-y:auto;overflow-x:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
 html.wide #detail:not([data-wr="map"]) #pMap>.sheet .handle{display:none}
-html.wide #detail:not([data-wr="map"]) #pMap>.sheetBackdrop:not([hidden]){display:block!important;left:var(--hubw);z-index:8;background:rgba(0,0,0,.16)}
+html.wide #detail:not([data-wr="map"]) #pMap>.sheetBackdrop:not([hidden]){display:block!important;pointer-events:auto;z-index:8}
+html.wide #detail:not([data-wr="map"]):has(#sheet:not([hidden])) :is(#pEvents,#pInfo,#pPhoto){opacity:0}
 html.wide #detail .sheet .sclose{position:sticky;float:right;top:0;margin:-6px -6px 6px 8px;z-index:2}
-html.wide #infoModal{left:calc((100vw - var(--appw))/2 + var(--leftw));right:calc((100vw - var(--appw))/2);align-items:center;padding:20px}
+html.wide #infoModal{align-items:center;padding:20px calc(var(--gap2) + 20px) 20px calc(var(--gap2) + var(--half) + 20px)}
 html.wide #infoModal .mcard{max-width:none;max-height:calc(100dvh - 40px);border-bottom:1px solid var(--glass-edge);border-radius:24px}
 
 .fullResLink{margin-top:10px;font-size:14px;font-weight:600;color:var(--accent)}
@@ -1644,15 +1669,6 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .hubActions button.on svg{stroke:#fff}
 
 /* Home, wide screens: the weekend card that leads the right pane */
-.hwCard{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:18px}
-.hwCard small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.hwCard h3{margin:4px 0 2px;font-size:20px;font-weight:600}
-.hwSub{font-size:13px;color:var(--ink-2);margin-bottom:10px}
-.hwRow{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
-.hwRow b{font-weight:500;color:var(--ink-2);white-space:nowrap}.hwRow span{text-align:right}
-.hwRow.live b{color:var(--accent);font-weight:600}
-.hwNone{font-size:13px;color:var(--ink-2);padding:6px 0 4px}
-.hwGo{margin-top:8px;font-size:14px;font-weight:600;color:var(--accent);padding:6px 0}
 
 /* Compare standings (wide screens): two tables side by side */
 .stCmpRow{margin:6px 0 10px}
@@ -1754,7 +1770,7 @@ button.rxChip.empty{opacity:.55}
 .lgPicks .rxRow{justify-content:flex-start;padding:0}
 
 /* the header's soft edge reaches 16px past it: the first series tile starts clear of it */
-#seriesList>#champList{padding-top:var(--tile)}
+:is(#seriesList>#champList,#catList){padding-top:var(--tile)}
 /* a friend's recent weekends line up with the "Stamps earned" heading instead of touching the screen edges */
 #fpRx .lgPicks{margin:0 26px}
 :root[data-style="board"] #fpRx .lgPicks{margin:0 20px}
@@ -1816,8 +1832,8 @@ button.rxChip.empty{opacity:.55}
 .map-wrap svg .poi .phlr.behind{stroke:#2F9E5B}.map-wrap svg .poi .phlr.side{stroke:#F2C230}.map-wrap svg .poi .phlr.eyes{stroke:#E4572E}.map-wrap svg .poi .phlr.dark{stroke:none}
 #pMap.lightmode #nearBar,#pMap.lightmode .fl-bl{display:none}
 #pMap.lightmode .sheet:not([hidden]) ~ .lightBar{display:none}
-html.wide #detail .lightBar{left:calc(var(--hubw) + 10px)}
-html.wide #detail .lightTint{left:var(--hubw)}
+html.wide #detail .lightBar{left:calc(var(--half) + 12px)}
+html.wide #detail .lightTint{left:var(--half);-webkit-mask-image:linear-gradient(90deg,transparent,#000 46px);mask-image:linear-gradient(90deg,transparent,#000 46px)}
 html.wide #detail:not([data-wr="map"]) .lightTint,html.wide #detail:not([data-wr="map"]) .lightSun,html.wide #detail:not([data-wr="map"]) .lightBar{display:none}
 
 /* Dec 17 2026: numbers keep one width (countdowns, times and standings do not jiggle as they change); headlines break evenly with no lone word on the last line; small tap targets get a 44 px touch area without changing how they look */
@@ -2158,10 +2174,10 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .lit .day.on{background:var(--ha)}
 .lit .day.on :is(b,small){color:var(--hi);font-weight:600}
 .lit #schedList:not(:has(.item)){background:var(--card);border:1px solid var(--rim);border-radius:22px;overflow:hidden}
-.lit .sess,.lit .sess.tap{grid-template-columns:86px minmax(0,1fr) 44px;gap:0;min-height:63px;margin:0;padding:9px 10px 9px 18px;border:0;border-radius:0;box-shadow:none;background:none}
+.lit .sess,.lit .sess.tap{grid-template-columns:minmax(86px,max-content) minmax(0,1fr) 44px;gap:0;min-height:63px;margin:0;padding:9px 10px 9px 18px;border:0;border-radius:0;box-shadow:none;background:none}
 .lit .sess+.sess{border-top:1px solid var(--line)}
 .lit .sess::before{display:none}
-.lit .sess .st{font-size:16px;font-weight:600}
+.lit .sess .st{font-size:16px;font-weight:600;padding-right:8px}
 .lit .sess .st small{font-size:13px}
 .lit .sess .sn{font-size:16px;font-weight:500;line-height:1.25}
 .lit .sess .sn small{display:block;font-size:14px;font-weight:400;color:var(--ink-2);margin-top:1px}
@@ -2559,7 +2575,7 @@ html.wide #detail:not([data-wr="map"]) #pMap>.sheet.litS:not([hidden]){backgroun
 
 /* ---- iPhone Duo (Dec 24 2026): the camera, clock and battery sit in the top right corner, and iOS reports 84px of safe area on the RIGHT (closed and open). On every other phone these insets are 0, so nothing here changes. Backgrounds, track art and the map still run to the edge. ---- */
 :root{--sar:env(safe-area-inset-right,0px)}
-html:not(.wide) .screen:not(#detail),html.wide .app>.screen.on2,html:not(.wide) #detail :is(#pEvents,#pInfo,#pPhoto),html.wide #detail :is(#pEvents,#pInfo,#pPhoto){padding-right:var(--sar)}
+html:not(.wide) .screen:not(#detail),html:not(.wide) #detail :is(#pEvents,#pInfo,#pPhoto){padding-right:var(--sar)}
 html:not(.wide) .hubView{padding-right:calc(16px + var(--sar))}
 .fl-tc{right:calc(68px + var(--sar))}
 .fl-r{right:calc(12px + var(--sar))}
@@ -2570,8 +2586,7 @@ html:not(.wide) .hubView{padding-right:calc(16px + var(--sar))}
 /* pop-ups stay below the clock on the closed screen, and clear of it on the open one */
 .mcard{max-height:calc(88dvh - var(--sar))}
 html:not(.wide) .litS:is(.tall,.gameOver){max-height:calc(90dvh - var(--sar)*1.1)}
-html.wide #infoModal{padding-right:calc(20px + var(--sar))}
-html.wide #detail:not([data-wr="map"]) #pMap>.sheet:not([hidden]){padding-right:calc(22px + var(--sar))}
+html.wide #infoModal{padding-right:calc(var(--gap2) + 20px + var(--sar))}
 html.wide #detail[data-wr="map"] .sheet{right:calc(10px + var(--sar))}
-/* open: the left half is nowhere near the clock */
-html.wide .app>.screen.on:not(#detail),html.wide .hubView,html.wide #obv{--sar:0px}
+/* open: the pages already keep clear of the clock (--wr), and the left half is nowhere near it */
+html.wide .app>.screen:not(#detail),html.wide #detail :is(.hubView,#pEvents,#pInfo,#pPhoto),html.wide #obv{--sar:0px}

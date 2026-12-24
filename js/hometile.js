@@ -48,13 +48,13 @@ function litLayout(t,place){
   return memo[place]={s,ox,oy,P,bottom:Y+h,...best};
 }
 const litArt=new Map();
-function litPicture(t,id,place,glow){
+function litPicture(t,id,place,glow,bare){
   const home=place==="home", {P,bottom}=litLayout(t,place);
-  return litPaint(t.id+"|"+place,id,P,home?{reach:190,from:bottom-72,to:bottom+158,glow:glow?1:0}:{reach:210,from:200,to:380,glow:glow?.6:0});
+  return litPaint(t.id+"|"+place,id,P,home?{reach:190,from:bottom-72,to:bottom+158,glow:glow?1:0,bare}:{reach:210,from:200,to:380,glow:glow?.6:0,bare});
 }
-/* the colour around the points P ([x, y, distance to the next]), melting into the page between from and to. glow: size of the light around them at night, 0 for none */
-function litPaint(name,id,P,{reach:day,from,to,glow}){
-  const dark=isDark(), key=[name,TILE_PARENT[id]||id,glow,dark].join("|"); if(litArt.has(key)) return litArt.get(key);
+/* the colour around the points P ([x, y, distance to the next]), melting into the page between from and to. glow: size of the light around them at night, 0 for none. bare: only that light, on nothing (a wide screen has one background behind both pages, js/wide.js) */
+function litPaint(name,id,P,{reach:day,from,to,glow,bare=false}){
+  const dark=isDark(), key=[name,TILE_PARENT[id]||id,glow,dark,bare].join("|"); if(bare&&!(dark&&glow)) return {url:"",H:Math.round(to),id:""}; if(litArt.has(key)) return litArt.get(key);
   const [a,b,c,e]=tileColors(id), paper=litVars(id)["--paper"], pg=hexRgb(paper), deep=litDeep(a);
   const R=tileRamp(dark?[[0,deep],[.4,mixHex(deep,paper,.5)],[1,paper]]:[[0,mixHex(c,"#FFFFFF",.25)],[.1,c],[.5,mixHex(b,c,.12)],[1,e]]), reach=dark?170:day;
   const H=Math.round(to), G=5, gw=Math.ceil(LIT_W/G)+3, gh=Math.ceil((H+LIT_UP)/G)+3;
@@ -71,20 +71,23 @@ function litPaint(name,id,P,{reach:day,from,to,glow}){
   for(let y=0;y<h;y++){ let m=Math.min(1,Math.max(0,(y*2-LIT_UP-from)/(to-from-4))); m=m*m*(3-2*m);
     for(let x=0;x<w;x++){ const gx=x*2/G, gy=y*2/G, i=gx|0, j=gy|0, u=gx-i, v=gy-j, o=j*gw+i, near=((f[o]*(1-u)+f[o+1]*u)*(1-v)+(f[o+gw]*(1-u)+f[o+gw+1]*u)*v)/reach;
       const q=R[Math.min(1024,Math.round(near*1024))], l=Math.min(1,halo[y*w+x])*(1-m), n=Math.random()-.5;   /* half a step of noise hides banding on 8-bit screens */
+      if(bare){ d[p++]=B[0]; d[p++]=B[1]; d[p++]=B[2]; d[p++]=l*255+n; continue; }
       for(let k=0;k<3;k++){ const v0=q[k]+(pg[k]-q[k])*m; d[p++]=v0+l*B[k]*(1-v0/255)+n; } d[p++]=255; } }
   g.putImageData(im,0,0); const out={url:cv.toDataURL(),H,id:"lp"+litArt.size}; litArt.set(key,out); return out;
 }
 /* the painted colour, and its last sliver drawn out to the right of it: only seen on an iPhone Duo, whose clock takes a strip of the right side (css: --sar) */
-const litImage=({url,H,id})=>{ const h=H+LIT_UP; return `<image id="${id}" y="${-LIT_UP}" width="${LIT_W}" height="${h}" preserveAspectRatio="none" href="${url}"/><svg x="${LIT_W-1}" y="${-LIT_UP}" width="100" height="${h}" viewBox="${LIT_W-2} ${-LIT_UP} 1 ${h}" preserveAspectRatio="none"><use href="#${id}"/></svg>`; };
+const litImage=({url,H,id})=>{ if(!url) return ""; const h=H+LIT_UP; return `<image id="${id}" y="${-LIT_UP}" width="${LIT_W}" height="${h}" preserveAspectRatio="none" href="${url}"/><svg x="${LIT_W-1}" y="${-LIT_UP}" width="100" height="${h}" viewBox="${LIT_W-2} ${-LIT_UP} 1 ${h}" preserveAspectRatio="none"><use href="#${id}"/></svg>`; };
 /* the picture behind the top of the page. place "home": big is the number ("" for none), small the words under it. place "hub": line is false when a card covers the spot */
 function litSvg(t,id,place,line,big="",small=""){
-  const dark=isDark(), home=place==="home", {s,ox,oy,r,x,y}=litLayout(t,place), pic=litPicture(t,id,place,line), {H}=pic, [a,b]=tileColors(id), ink=dark?"#FFFFFF":a, str=String(big), fs=Math.min(r*(str.length>2?1.02:1.32),150), ls=Math.max(13,Math.min(17,fs*.2)), base=y+fs*.26;
-  return `<svg class="litArt" data-dark="${dark}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" ${str?`role="img" aria-label="${esc(str+" "+small)}"`:'aria-hidden="true"'}>${litImage(pic)}${line?`<path d="${t.path}" transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${s.toFixed(5)})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${((dark?4.5:6)*(home?1:.7)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`:""}${str?`<text x="${x}" y="${base.toFixed(1)}" text-anchor="middle" class="artNum" font-size="${fs.toFixed(1)}" fill="${ink}">${str}</text><text x="${x}" y="${(base+ls+4).toFixed(1)}" text-anchor="middle" class="artLab" font-size="${ls.toFixed(1)}" fill="${ink}">${esc(small)}</text>`:""}</svg>`;
+  const dark=isDark(), home=place==="home", {s,ox,oy,r,x,y}=litLayout(t,place), pic=litPicture(t,id,place,line,isWide()), {H}=pic, [a,b]=tileColors(id), ink=dark?"#FFFFFF":a, str=String(big), fs=Math.min(r*(str.length>2?1.02:1.32),150), ls=Math.max(13,Math.min(17,fs*.2)), base=y+fs*.26;
+  return `<svg class="litArt" data-dark="${litMode()}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" ${str?`role="img" aria-label="${esc(str+" "+small)}"`:'aria-hidden="true"'}>${litImage(pic)}${line?`<path d="${t.path}" transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${s.toFixed(5)})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${((dark?4.5:6)*(home?1:.7)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`:""}${str?`<text x="${x}" y="${base.toFixed(1)}" text-anchor="middle" class="artNum" font-size="${fs.toFixed(1)}" fill="${ink}">${str}</text><text x="${x}" y="${(base+ls+4).toFixed(1)}" text-anchor="middle" class="artLab" font-size="${ls.toFixed(1)}" fill="${ink}">${esc(small)}</text>`:""}</svg>`;
 }
 const LIT_KEYS=["--paper","--card","--glass","--ink","--ink-2","--line","--accent","--ha","--hi","--lit","--rim","--glow-a","--me","--nav"];
+/* which picture a page needs: day or night, and on a wide screen one without its own background */
+const litMode=el=>String(isDark())+(isWide()&&(!el||el.closest(".app>.screen"))?"w":"");
 /* put a screen (and its tab bar) in the series' colours; id null takes them off again. The home bar follows the page it is on (syncHomeTabs) */
 function litScreen(el,bar,id){
-  el.classList.toggle("lit",id!==null); const v=id===null?{}:litVars(id);
+  el.classList.toggle("lit",id!==null); if(id===null) delete el.dataset.lit; else el.dataset.lit=id; if(id!==null&&litMode(el).endsWith("w")){ wideTint(); return; } const v=id===null?{}:litVars(id);
   LIT_KEYS.forEach(k=>v[k]?el.style.setProperty(k,v[k]):el.style.removeProperty(k));
   if(bar&&(bar.id!=="homeTabs"||el.classList.contains("on"))) litBar(bar,el);
 }
@@ -111,10 +114,10 @@ function litPoints({d,s=1,ox=0,oy=0}){ const p=document.createElementNS("http://
    lines: drawn, and the colour follows them; without any it follows `field`. back: svg drawn under the lines. text: svg text, coloured by the page. Only Classic; every other style takes it off */
 function litPage(el,bar,id,{lines=[],field="M40 30L230 60",from=60,to=330,glow=.8,w=4.5,text="",back=""}={}){
   const old=el.querySelector(":scope>.litArt"); if(!isClassic()){ litScreen(el,bar,null); if(old) old.remove(); return; }
-  litScreen(el,bar,id); const dark=isDark(), shape=[from,to,lines.length?lines.map(l=>[l.d,l.ox,l.oy]):field].join("|"), key=[id,dark,w,shape,back,text].join("|"); if(old&&old.dataset.key===key) return;
-  const pic=litPaint(shape,id,(lines.length?lines:[{d:field}]).flatMap(litPoints),{reach:220,from,to,glow:lines.length?glow:0}), {H}=pic, [a,b]=tileColors(id);
+  litScreen(el,bar,id); const dark=isDark(), shape=[from,to,lines.length?lines.map(l=>[l.d,l.ox,l.oy]):field].join("|"), key=[id,litMode(el),w,shape,back,text].join("|"); if(old&&old.dataset.key===key) return;
+  const pic=litPaint(shape,id,(lines.length?lines:[{d:field}]).flatMap(litPoints),{reach:220,from,to,glow:lines.length?glow:0,bare:litMode(el).endsWith("w")}), {H}=pic, [a,b]=tileColors(id);
   if(old) old.remove();
-  el.insertAdjacentHTML("afterbegin",`<svg class="litArt" data-dark="${dark}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" aria-hidden="true">${litImage(pic)}${back}${lines.map(({d,s=1,ox=0,oy=0})=>`<path d="${d}" transform="translate(${ox} ${oy}) scale(${s})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${(w*(dark?.8:1)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}<g fill="${dark?"#FFFFFF":a}" class="artTx">${text}</g></svg>`);
+  el.insertAdjacentHTML("afterbegin",`<svg class="litArt" data-dark="${litMode(el)}" viewBox="0 ${-LIT_UP} ${LIT_W} ${H+LIT_UP}" aria-hidden="true">${litImage(pic)}${back}${lines.map(({d,s=1,ox=0,oy=0})=>`<path d="${d}" transform="translate(${ox} ${oy}) scale(${s})" fill="none" stroke="${dark?mixHex(b,"#FFFFFF",.3):a}" stroke-width="${(w*(dark?.8:1)/s).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`).join("")}<g fill="${dark?"#FFFFFF":a}" class="artTx">${text}</g></svg>`);
   el.firstElementChild.dataset.key=key;
 }
 /* room above the first words of a page, so they start at y (of 375 wide) whatever the screen's width. 68: the header, 28: the page's side margins */

@@ -61,9 +61,6 @@ html.noboot #boot{display:none}
 <div id="boot" aria-hidden="true"><img src="icons/icon-512.png" alt="" width="150" height="150"><b>Trackside Pass</b><small>Your race day companion</small></div>
 <div class="app">
 
-<!-- the empty right-hand pane on a wide screen (unfolded foldable, tablet) -->
-<section class="screen" id="paneHint"><div class="paneHint"><img src="icons/pin.svg" alt="" width="34" height="46"><p>Open a series, a track or a game on the left and it shows up here.</p></div></section>
-
 <!-- HOME: hero + series -->
 <section class="screen on" id="home">
   <div class="mastbar">
@@ -94,6 +91,12 @@ html.noboot #boot{display:none}
   <ul class="list" id="champList"></ul>
 </section>
 
+<!-- one category of series: a page of its own on a wide screen only (a phone shows it in the list above) -->
+<section class="screen" id="catPage">
+  <div class="bar"><button class="fab" aria-label="Back" onclick="pageBack('catPage','seriesList')"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2" id="catTitle"></h2></div>
+  <ul class="list" id="catList"></ul>
+</section>
+
 <!-- PICK YOUR PODIUM (a tab of the home bar) -->
 <section class="screen" id="play">
   <div class="bar"><h2 class="ptitle2">Pick your podium</h2><button class="fab setbtn" aria-label="Settings" onclick="openSettings()"><svg viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 12h2M12 12h8M4 17h9M19 17h1"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="16" cy="17" r="2.2"/></svg></button></div>
@@ -114,7 +117,7 @@ html.noboot #boot{display:none}
 
 <!-- PASSPORT -->
 <section class="screen" id="passport">
-  <div class="bar"><button class="fab" aria-label="Back" onclick="showScreen(lastTab)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2">Passport</h2>
+  <div class="bar"><button class="fab" aria-label="Back" onclick="pageBack('passport',lastTab)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2">Passport</h2>
     <button class="fab ppmore" aria-label="Backup and restore" onclick="ppMenu()"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
     <div class="ppmenu" id="ppMenu" hidden><button onclick="ppMenu(false);ppBackup()">Copy backup code</button><button onclick="ppMenu(false);ppRestore()">Restore from a code</button><small>Your passport is kept on this phone. A backup code moves it to a new phone.</small></div></div>
   <div class="ppcheck"><button class="btn quiet" id="ppCheckBtn" onclick="passportManual()">Check in here</button><small id="ppStatus"></small><small>Stamps only count at a track, during a race weekend.</small></div>
@@ -134,7 +137,7 @@ html.noboot #boot{display:none}
 
 <!-- WATCH: where to stream -->
 <section class="screen" id="watch">
-  <div class="bar"><button class="fab" aria-label="Back" onclick="showScreen('home')"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2">Watch</h2></div>
+  <div class="bar"><button class="fab" aria-label="Back" onclick="pageBack('watch','home')"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2">Watch</h2></div>
   <div class="acScreen" id="watchBody"></div>
 </section>
 
@@ -275,7 +278,7 @@ html.noboot #boot{display:none}
 
 <!-- SERIES: tracks in order of that series' next race -->
 <section class="screen" id="series">
-  <div class="bar"><button class="fab" aria-label="Back" onclick="showScreen(seriesBack)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2" id="serTitle"></h2></div>
+  <div class="bar"><button class="fab" aria-label="Back" onclick="pageBack('series',seriesBack)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="ptitle2" id="serTitle"></h2></div>
   <div class="sect">Ordered by next race</div>
   <ul class="list" id="trackList"></ul>
   <div class="soon" id="serNote"></div>
@@ -590,6 +593,7 @@ html.noboot #boot{display:none}
 </div>
 <script src="js/native.js"></script>
 <script src="js/hometile.js"></script>
+<script src="js/wide.js"></script>
 <script src="js/flags.js"></script>
 <script src="js/recaps.js"></script>
 <script src="js/maplight.js"></script>

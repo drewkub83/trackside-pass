@@ -96,7 +96,7 @@ window.addEventListener("online", () => { if (sbOn() && sbSession()) acctPull();
 
 /* ---- screens: Account and Leaderboard are full pages (#account, #board) like Passport and Settings; small popups use the shared #infoModal ---- */
 const acBox = () => document.getElementById("acBody"), lbBox = () => document.getElementById("lbBody");
-const acctOn = id => { const e = document.getElementById(id); return !!(e && e.classList.contains("on")); };
+const acctOn = id => { const e = document.getElementById(id); return !!(e && (e.classList.contains("on") || e.classList.contains("on2"))); };
 function acctScreen(id, html) { try { closeInfo(); } catch (e) {} (id === "account" ? acBox() : lbBox()).innerHTML = html; if (!acctOn(id)) showScreen(id); }
 function acctModal(html) { document.getElementById("infoBody").innerHTML = html; openInfo(); }
 const acctWrap = h => h;
@@ -419,7 +419,7 @@ function recapState(now) {
   return done ? { year: done, done: true } : d.getMonth() === 11 ? { year: d.getFullYear(), done: false } : null;
 }
 let rcFrom = "account";   // the screen the recap was opened from (Home's "Your year so far" card or the Account screen): Back returns there, not always to Account
-function rcBack() { showScreen(rcFrom || "account"); }
+function rcBack() { pageBack("recap", rcFrom || "account"); }
 async function openRecap(year) {
   if (!sbOn()) return;
   { const on = document.querySelector(".screen.on"); if (on && on.id !== "recap") rcFrom = on.id; } const y = year || (recapState() || {}).year || new Date().getFullYear(), box = document.getElementById("rcBody");
@@ -487,7 +487,7 @@ async function openPassportOf(id, name) {
     const d = await sbRpc("passport_of", { p_user: id }); renderPassportFor(d); fpReactions(id, d);
   } catch (e) { if (typeof toast === "function") toast(e.status ? e.message : "Offline: a passport needs a signal."); }
 }
-function fpClose() { showScreen(fpBack || "board"); }
+function fpClose() { pageBack("friendPass", fpBack || "board"); }
 /* a friend's latest weekends, each with a reaction row (js/social.js) */
 function fpReactions(id, d) {
   const host = document.getElementById("fpPassport"); if (!host || typeof sgRxHtml !== "function") return;

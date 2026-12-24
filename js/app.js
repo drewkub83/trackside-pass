@@ -309,7 +309,7 @@ function homeAtTrack(t){   /* true only if location is already allowed and you a
   if((atGeo&&atGeo.id===t.id)||AT_TRACK[t.id]===true) return true; if(t.id in AT_TRACK) return false; AT_TRACK[t.id]=false;
   if(!navigator.geolocation||!t.geo||!navigator.permissions||!navigator.permissions.query) return false;
   navigator.permissions.query({name:"geolocation"}).then(p=>{ if(p.state!=="granted") return;
-    navigator.geolocation.getCurrentPosition(pos=>{ const km=haversine(pos.coords.latitude,pos.coords.longitude,(t.geo.n+t.geo.s)/2,(t.geo.w+t.geo.e)/2); if(km<=HUB_RADIUS_KM){ AT_TRACK[t.id]=true; renderHero(); try{ if(isWide()&&document.getElementById("play")&&document.getElementById("play").classList.contains("on2")) renderPlay(); }catch(e){} try{ const d=document.getElementById("detail"); if(isWide()&&cur&&cur.id===t.id&&d&&d.classList.contains("on")&&d.dataset.wr==="events"&&!wideTouched) setWideRight("map"); }catch(e){} } },()=>{},{maximumAge:600000,timeout:8000}); }).catch(()=>{});
+    navigator.geolocation.getCurrentPosition(pos=>{ const km=haversine(pos.coords.latitude,pos.coords.longitude,(t.geo.n+t.geo.s)/2,(t.geo.w+t.geo.e)/2); if(km<=HUB_RADIUS_KM){ AT_TRACK[t.id]=true; renderHero(); try{ wideHome(); }catch(e){} try{ const d=document.getElementById("detail"); if(isWide()&&cur&&cur.id===t.id&&d&&d.classList.contains("on")&&d.dataset.wr==="events"&&!wideTouched){ wideBase="map"; setWideRight("map"); } }catch(e){} } },()=>{},{maximumAge:600000,timeout:8000}); }).catch(()=>{});
   return false;
 }
 function recapWeekends(){
@@ -465,7 +465,7 @@ function setSeriesOrderIds(ids){ LSset(SERIES_ORDER_KEY,JSON.stringify(ids)); }
 function orderedChamps(){ const byId=Object.fromEntries(CHAMPS.map(c=>[c.id,c])); return seriesOrderIds().map(id=>byId[id]).filter(Boolean); }
 function serBar(name){ const t=document.getElementById("serListTitle"), b=document.getElementById("serCatBack"); if(t) t.textContent=name||"Series"; if(b) b.hidden=!name; }
 let serCat=null;   /* the category open on the Series tab (null = the category list) */
-function openSerCat(id){ serCat=id; renderChampList(); const l=document.getElementById("champList"); if(l){ l.classList.remove("catIn"); void l.offsetWidth; l.classList.add("catIn"); } const sc=document.getElementById("seriesList"); if(sc) sc.scrollTop=0; window.scrollTo(0,0); }
+function openSerCat(id){ serCat=id; renderChampList(); if(isWide()){ showScreen("catPage"); return; } const l=document.getElementById("champList"); if(l){ l.classList.remove("catIn"); void l.offsetWidth; l.classList.add("catIn"); } const sc=document.getElementById("seriesList"); if(sc) sc.scrollTop=0; window.scrollTo(0,0); }
 function champCat(c){ return CATS.some(x=>x.id===c.cat)?c.cat:"other"; }
 /* the next race on the right of a Series row (shown by the Pit Board style only) */
 function nxOf(p){ return p&&p.e&&p.t?`<span class="nx"><b>${fmt(p.e.d)}</b><i>${esc(p.t.short)}</i></span>`:""; }
@@ -487,8 +487,11 @@ function renderChampList(){
   /* five or more series across two or more categories: a list of categories, each opening its own series */
   if(ordered.length>=5&&cats.length>=2){
     if(serCat&&!cats.includes(serCat)) serCat=null;
-    if(!serCat) serBar(null);
-    if(serCat){ const ct=CATS.find(x=>x.id===serCat)||{name:"Other series"};
+    if(!serCat||isWide()) serBar(null);
+    if(serCat&&isWide()){   /* a wide screen shows the category on a page of its own, beside the list */
+      document.getElementById("catTitle").textContent=(CATS.find(x=>x.id===serCat)||{name:"Other series"}).name; document.getElementById("catList").innerHTML=ordered.filter(c=>champCat(c)===serCat).map(row).join("");
+      litPage(document.getElementById("catPage"),null,litBase()); }
+    else if(serCat){ const ct=CATS.find(x=>x.id===serCat)||{name:"Other series"};
       el.innerHTML=ordered.filter(c=>champCat(c)===serCat).map(row).join("");
       serBar(ct.name);
       return; }
@@ -573,67 +576,34 @@ document.addEventListener("pointerup",e=>{
   const smooth=!matchMedia("(prefers-reduced-motion:reduce)").matches, to=t=>t.scrollTo({top:0,behavior:smooth?"smooth":"auto"});
   if(el&&el!==document.body) to(el); else if(window.scrollY>0) to(window);
 },{passive:true});
-/* ---- wide screens (an unfolded foldable, a tablet): two panes side by side. The left pane is the page you are on; the right pane shows whatever you open from it.
-   Home keeps Pick your podium on the right until you open something; a track keeps its Race Day hub on the left and the day's schedule (or the map, or Info) on the right.
-   Everything here is off on a phone and on a phone held sideways: <html class="wide"> is set from the same media query in index.html. ---- */
-const WIDE_MQ=window.matchMedia("(min-width:700px) and (min-height:520px)"), isWide=()=>WIDE_MQ.matches;
-let wideLeft="home";
-const WIDE_RIGHT_ONLY=["watch","series","passport","friendPass","recap","settings"];
-function showScreenWide(id){
-  let left=wideLeft, right=null;
-  if(id==="detail") left="detail";
-  else if(HOME_TABS.includes(id)){ left=id; right=id==="home"?"play":"paneHint"; }
-  else if(WIDE_RIGHT_ONLY.includes(id)){ left=HOME_TABS.includes(wideLeft)?wideLeft:"home"; right=id; }
-  else left=id;
-  wideLeft=left;
-  document.querySelectorAll(".screen").forEach(s=>{ const l=s.id===left, r=!!right&&s.id===right&&!l; s.classList.toggle("on",l); s.classList.toggle("on2",r); if(l||r) s.scrollTop=0; });
-  window.scrollTo(0,0); syncMapMode(); syncHomeTabs(left);
-  if(right==="play"&&typeof renderPlay==="function") renderPlay();
-}
 function showScreen(id){
-  if(typeof uTrack==="function") uTrack("screen",id);
-  if(isWide()) return showScreenWide(id);
+  if(typeof uTrack==="function"&&id!=="catPage") uTrack("screen",id);
+  if(isWide()) return wideGo(id);
   document.querySelectorAll(".screen").forEach(s=>{ s.classList.toggle("on",s.id===id); s.classList.remove("on2"); }); window.scrollTo(0,0); syncMapMode(); syncHomeTabs(id);
 }
-/* the track page on a wide screen: which right-hand view is showing ("events" is the day's schedule, then "map" and "info") */
-function setWideRight(w){
-  const d=document.getElementById("detail"); if(!d) return; d.dataset.wr=w; if(!hubMode){ hubDismissed=false; enterHub(); }
-  document.querySelectorAll("#detail .tabs button").forEach(b=>b.classList.toggle("on",(b.dataset.p==="pEvents"&&w==="events")||(b.dataset.p==="pInfo"&&w==="info")||(b.dataset.p==="pPhoto"&&w==="photo")||(b.id==="mapTabBtn"&&w==="map")));
-  document.querySelectorAll("#detail .panel:not(#pMap)").forEach(p=>p.classList.toggle("on",(p.id==="pEvents"&&w==="events")||(p.id==="pInfo"&&w==="info")||(p.id==="pPhoto"&&w==="photo")));
+/* the track page on a wide screen: which view is on the right ("events" is the day's schedule, then "map", "info" and "photo"). left "photo": the Photo list stays beside the map it opened. drag: see wideMove */
+function setWideRight(w,left="",drag=false){
+  const d=document.getElementById("detail"); if(!d) return; wideOpenHub(); if(!hubMode){ hubDismissed=false; enterHub(); }
+  const tab=left||w, was=d.dataset.wr+"|"+(d.dataset.wl||"");
+  const put=()=>{ d.dataset.wr=w; if(left) d.dataset.wl=left; else delete d.dataset.wl;
+    document.querySelectorAll("#detail .tabs button").forEach(b=>b.classList.toggle("on",(b.dataset.p==="pEvents"&&tab==="events")||(b.dataset.p==="pInfo"&&tab==="info")||(b.dataset.p==="pPhoto"&&tab==="photo")||(b.id==="mapTabBtn"&&tab==="map")));
+    document.querySelectorAll("#detail .panel:not(#pMap)").forEach(p=>p.classList.toggle("on",(p.id==="pEvents"&&w==="events")||(p.id==="pInfo"&&w==="info")||(p.id==="pPhoto"&&tab==="photo"))); };
+  if(was===w+"|"+left||d.dataset.slot!=="both") put(); else wideMove(put,w===wideBase||was==="map|photo"?-1:1,drag);
+  if(was!==w+"|"+left) wideTouched=w!==wideBase;
   if(w==="photo"&&typeof renderPhoto==="function") renderPhoto(); if(w==="info") infoLit();
-  if(w==="map") requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));      /* the map pane just got its size: refit the track to it */
+  if(w==="map") requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));      /* the map just got its size: refit the track to it */
 }
-/* at the track the right pane opens on the map (the hub on the left already has the sessions); wideTouched stops a late location answer from moving a pane you already chose */
-let wideTouched=false;
-const wideTab=btn=>{ wideTouched=true; setWideRight(btn.id==="mapTabBtn"?"map":btn.dataset.p==="pInfo"?"info":btn.dataset.p==="pPhoto"?"photo":"events"); };
-/* folding or unfolding while the app is open: what was on the right becomes the screen when you fold, and the right pane fills in when you unfold */
-function onWideChange(){
-  if(document.documentElement.classList.contains("wide")===WIDE_MQ.matches) return;
-  document.documentElement.classList.toggle("wide",WIDE_MQ.matches);
-  const l=document.querySelector(".screen.on"), r=document.querySelector(".screen.on2"), d=document.getElementById("detail");
-  if(WIDE_MQ.matches){
-    const pn=d&&d.querySelector(".panel.on"), w=!pn?"events":pn.id==="pEvents"?"events":pn.id==="pInfo"?"info":pn.id==="pPhoto"?"photo":hubMode?"events":"map";   /* the phone's tab becomes the right-hand view */
-    showScreenWide(l?l.id:"home"); if(d&&d.classList.contains("on")) setWideRight(w);
-  } else {
-    const t=r&&WIDE_RIGHT_ONLY.includes(r.id)?r.id:(l?l.id:"home"); document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on2")); showScreen(t);
-    if(t==="detail"){        /* folding on a track: the right-hand view becomes the tab you are on */
-      const w=d.dataset.wr||"events", id=w==="info"?"pInfo":w==="photo"?"pPhoto":w==="events"?"pEvents":"pMap";
-      d.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===id)); if(w==="map"&&hubMode) exitHub(); else hubTabs();
-      d.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",(w==="events"&&b.dataset.p==="pEvents")||(w==="info"&&b.dataset.p==="pInfo")||(w==="photo"&&b.dataset.p==="pPhoto")||(w==="map"&&b.id==="mapTabBtn")||(w==="events"&&false))); syncMapMode();
-    }
-  }
-  try{ applyView(); }catch(e){}
-}
-WIDE_MQ.addEventListener("change",onWideChange); window.addEventListener("resize",()=>setTimeout(onWideChange,60));
+const wideTab=btn=>{ setWideRight(btn.id==="mapTabBtn"?"map":btn.dataset.p==="pInfo"?"info":btn.dataset.p==="pPhoto"?"photo":"events"); wideTouched=true; };
 /* the home bar (Series, Podium, Leaders, Account) is shown on those four pages only */
 const HOME_TABS=["home","seriesList","play","board","account"];
 let lastTab="home";      /* the last home-bar page you were on: pages opened from one of them (Passport, a track) go back there */
 let playBack="home";     /* where swiping back from the Podium page goes: Home, or Account when you came from its Podium points tile */
 function playFrom(w){ playBack=w; homeTab("play"); }
 function syncHomeTabs(id){
+  if(isWide()) id=wideView()[0]==="detail"&&wideView().length===1?"detail":wideSt.filter(x=>HOME_TABS.includes(x)).pop();
   if(HOME_TABS.includes(id)){ lastTab=id; if(id!=="play") playBack="home"; }
   const nav=document.getElementById("homeTabs"); if(!nav) return; const show=HOME_TABS.includes(id), acc=typeof sbOn==="function"&&sbOn();
-  nav.hidden=!show; document.body.classList.toggle("hastabs",show); if(show) litBar(nav,document.getElementById(id));
+  nav.hidden=!show; document.body.classList.toggle("hastabs",show); if(show&&!isWide()) litBar(nav,document.getElementById(id));
   nav.querySelectorAll("button").forEach(b=>{ const t=b.dataset.t; b.hidden=(t==="board"||t==="account")&&!acc; b.classList.toggle("on",t===id); });
   const pb=nav.querySelector('[data-t="play"]'); if(pb) pb.classList.toggle("dot2",podiumOpen());
 }
@@ -692,16 +662,18 @@ function openTrack(id,from){
   return ensureMap(t).then(()=>{ clearTimeout(slow); if(seq===openSeq) openTrackNow(id,from); },()=>{ clearTimeout(slow);
     toast(navigator.onLine?"Couldn't load this map. Try again.":"This map isn't saved on your phone yet. Connect once to download it."); });
 }
-function openTrackNow(id,from){
-  cur = TRACKS.find(t=>t.id===id); if(typeof uTrack==="function") uTrack("track",id); userPos=null; stopGps(); dropStaleEdits(); syncPois(); backTo=(from==="imsa"?"series":from)||"series";
+function openTrackNow(id,from,beside){   /* beside: a wide screen loads this hub next to Home (wideHome in js/wide.js); nobody opened the track yet */
+  if(isWide()&&!beside&&wideHub===id&&cur&&cur.id===id&&wideSt.length===1){ if(typeof uTrack==="function") uTrack("track",id); wideOpenHub(); wideLoading=true; setWideRight(wideBase); wideLoading=false; checkRaceWeek(); return; }
+  if(isWide()&&!wideLoading){ wideLoading="open"; try{ return openTrackNow(id,from,beside); }finally{ wideLoading=false; } }
+  cur = TRACKS.find(t=>t.id===id); if(!beside&&typeof uTrack==="function") uTrack("track",id); userPos=null; stopGps(); dropStaleEdits(); syncPois(); backTo=(from==="imsa"?"series":from)||"series"; if(!beside) wideHub="";
   document.querySelectorAll(".dn").forEach(el=>el.textContent=cur.short);
   view=null; limits=null; fitted=null; cancelAnim(); schedDay=null; fieldCache=null; parking=false; setMode(null); heading=0; userRot=false; devHeading=null; routePts=null; const _hold=document.getElementById("mapHolder"); if(_hold) _hold.style.transform=""; closeSheet(); setParkingUI(); applyDev(); renderNow(); renderSchedule(); if(editing) toggleEdit(); routeDest=null; renderMap(); renderSpot(); document.getElementById("nearBar").hidden=false; applyView(); renderLegend(); renderFood(); renderEvents(); renderInfo();
-  showScreen("detail");
+  if(!beside){ if(isWide()) wideLoading=false; showScreen("detail"); if(isWide()) wideLoading=true; }
   document.getElementById("mapTabBtn").click();
   window.scrollTo(0,0);
   wx=null; wxToast=null; renderWx(); loadWeather();
   limits=null; view=fitted=clampView(fitView()); applyView(); { const w=document.getElementById("mapWrap"); lastSize=w.clientWidth+"x"+w.clientHeight; }
-  hubFullFor=null; stripUser=false; stripPos=null; stripDown=false; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } if(typeof photoClear==="function") photoClear(); hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } wideTouched=false; if(isWide()) setWideRight(homeAtTrack(cur)?"map":"events"); checkRaceWeek();
+  hubFullFor=null; stripUser=false; stripPos=null; stripDown=false; hubEditing=false; { const eb=document.getElementById("hubEditBtn"); if(eb){ eb.classList.remove("on"); eb.setAttribute("aria-pressed","false"); } } if(typeof photoClear==="function") photoClear(); hubDismissed=false; hubReturn=false; hubMode=false; document.getElementById("pMap").classList.remove("hub-mode"); enterHub(); { const hv=document.getElementById("hubView"); if(hv) hv.scrollTop=0; } if(isWide()){ wideBase=homeAtTrack(cur)?"map":"events"; setWideRight(wideBase); } if(beside) return; checkRaceWeek();
   /* resume live GPS automatically if it's already been allowed before, same consent-respecting check the
      hub and race-week banner use -- never asks cold, only picks back up for someone who already said yes.
      A web page can't keep watchPosition running once the OS fully closes the tab/PWA (no background
@@ -714,6 +686,7 @@ function openTrackNow(id,from){
 function goHome(){
   /* The hub is the root of a track: Map/Events/Info step back to it, and only the hub's own back arrow
      leaves for the track list. (Swiping back does the same.) */
+  if(isWide()){ wideBack("detail"); return; }
   const sc=document.querySelector(".screen.on"), pn=sc&&sc.id==="detail"&&sc.querySelector(".panel.on");
   if(pn&&typeof photoBack==="function"&&photoBack()) return;
   if(pn&&!(hubMode&&pn.id==="pMap")){ if(pn.id==="pMap") backToHub(); else document.getElementById("hubTabBtn").click(); return; }
@@ -1317,7 +1290,7 @@ function hubTabs(){ const pm=document.getElementById("pMap"); if(!pm||!pm.classL
 function enterHub(){ if(typeof lightOff==="function") lightOff(); hubMode=true; hubTabs(); document.getElementById("pMap").classList.add("hub-mode"); document.getElementById("hubView").hidden=false; renderHub(); }
 let hubReturn=false;   /* true while you're on the map because a hub button sent you there: swiping back or the header's back arrow return to the hub. Closing a popup (its own X, or End directions) never does -- that's just dismissing that one popup, not leaving the map, e.g. tapping a POI badge after "Full map" and closing it should leave you on the map, not bounce you back to the hub. */
 function leaveHub(){ if(isWide()){ setWideRight("map"); return; } exitHub(); hubReturn=true; }
-function backToHub(){ if(isWide()) setWideRight("events"); hubReturn=false; clearRoute(); setMode(null); closeSheet(); applyView(); hubDismissed=false; enterHub(); }
+function backToHub(){ if(isWide()) setWideRight(wideBase); hubReturn=false; clearRoute(); setMode(null); closeSheet(); applyView(); hubDismissed=false; enterHub(); }
 /* returns true when it took you back to the hub, so callers can skip their normal back step */
 function hubBack(){ if(typeof photoBack==="function"&&photoFrom&&(isWide()||!hubMode)) return photoBack(); if(!hubReturn||hubMode) return false; const sc=document.querySelector(".screen.on"), pn=sc&&sc.querySelector(".panel.on"); if(!sc||sc.id!=="detail"||!pn||pn.id!=="pMap") return false; if(sheetState==="shLayers"||sheetState==="shGps") return false; backToHub(); return true; }
 function endDirections(){ clearRoute(); }
@@ -1833,19 +1806,9 @@ function closeGameOver(){
   const o=document.getElementById("gameOver"), sv=document.getElementById("shGame"), sh=document.getElementById("sheet");
   if(o) o.hidden=true; const bd=document.getElementById("gameBd"); if(bd) bd.hidden=true;
   if(sv&&sh){ sv.hidden=true; sh.appendChild(sv); }
-  const on=document.querySelector(".screen.on"); if(on&&on.id==="play") renderPlay(); syncHomeTabs(on?on.id:"play");
+  const on=document.querySelector(".screen.on"); if(document.querySelector("#play:is(.on,.on2)")) renderPlay(); syncHomeTabs(on?on.id:"play");
 }
 /* the Podium tab: your season, the games that are open, and what you scored */
-/* Home on a wide screen (unfolded foldable, tablet): the right pane leads with the weekend on the left tile (at the track, the one you are at): the sessions still to come, in track time, with the one on track marked. Away from the track it is the next weekend's first sessions. */
-function homeWeekendHtml(){
-  const c=typeof heroPick==="function"?heroPick():null; if(!c) return "";
-  const {t,e}=c, now=new Date(), at=homeAtTrack(t), end=eventEnd(e), day0=localToDate(e.d,"00:00",t.tz), day1=new Date(+localToDate(end,"00:00",t.tz)+864e5);
-  const all=sessionsOf(t).filter(x=>x.start>=day0&&x.start<day1&&x.end>now).slice(0,6);
-  const row=x=>{ const live=x.start<=now&&now<x.end; return `<div class="hwRow${live?" live":""}"><b>${live?"On track now":esc(fmtWhen(x.start,t.tz))}</b><span>${esc(x.n)}</span></div>`; };
-  return `<div class="hwCard"><small>${at?"You are here":"Up next"}</small><h3>${esc(e.e)}</h3><div class="hwSub">${esc(t.short)} · ${esc(fmtRange(e))}</div>
-    ${all.length?all.map(row).join(""):`<div class="hwNone">${(t.sessions||[]).length?"That weekend's sessions are over.":"Session times are not published yet."}</div>`}
-    <button class="hwGo" onclick="openTrack('${t.id}','home')">Open the weekend &rsaquo;</button></div>`;
-}
 /* the race weekend a game belongs to (the track's name when the calendar has none) */
 function eventOfGame(g){ const t=TRACKS.find(x=>x.id===g.t), c=CHAMPS.find(x=>x.id===g.s), on=t.events.filter(e=>e.d<=g.d&&eventEnd(e)>=g.d); return on.find(e=>c&&inChamp(c,e))||on[0]||{e:t.short,d:g.d}; }
 /* Classic's Podium page: the next game as a podium with your picks standing on it, then any other open games and your season */
@@ -1881,10 +1844,10 @@ function renderPlay(){
     const tap=open&&!locked?` onclick="playNow(${ENTRIES.indexOf(g)})"`:` disabled style="opacity:.7"`;
     return `<button class="plCard" data-s="${g.s}"${tap}><span class="plGo">${locked?"Locked":!open?"Soon":done===n?"Edit":"Pick"}</span><b>${esc(t.short)} · ${esc(watchSeriesName({s:g.s}))}${g.label?" · "+esc(g.label):""}</b><small>${esc(fmtSpan({d:g.d,t:3}))}</small><small>${line}</small></button>`;
   };
-  if(isClassic()&&!(isWide()&&homeWeekendHtml())){ document.querySelector("#play .ptitle2").textContent="Pick your podium"; litPlay(box,games,signed); return; }
+  if(isClassic()){ document.querySelector("#play .ptitle2").textContent="Pick your podium"; litPlay(box,games,signed); return; }
   litPage(document.getElementById("play"),document.getElementById("homeTabs"),litBase());
-  { const tt=document.querySelector("#play .ptitle2"); if(tt) tt.textContent=isWide()&&homeWeekendHtml()?"Your weekend":"Pick your podium"; }
-  box.innerHTML=(isWide()?homeWeekendHtml():"")+`<h3 class="acH">Pick your podium · ${y}</h3>
+  { const tt=document.querySelector("#play .ptitle2"); if(tt) tt.textContent="Pick your podium"; }
+  box.innerHTML=`<h3 class="acH">Pick your podium · ${y}</h3>
     <p class="plRules">Before each race, call the top three drivers or cars from the official entry list. Right place scores 5, a podium finisher in the wrong place 2, more for long shots and for picking early. <a href="#" onclick="openPoints();return false">How points work</a></p>
     <div class="plKick">${y} season</div>
     <div class="plTotal"><div><b>${st.pts}</b><small>points in ${y}</small></div><div><b>${st.rows.length}</b><small>weekend${st.rows.length===1?"":"s"} played</small></div></div>
@@ -2327,7 +2290,7 @@ function hubPostHtml(c,post){
 function litHub(e){
   const v=document.getElementById("hubView"), bar=document.querySelector("#detail .tabs"), old=v.querySelector(".litArt"), on=isClassic(), sid=on?e&&(weekendSeries(cur,e)[0]||{}).id||"":null, lead=on&&!!document.querySelector("#hubBody>.hubTop.lead:first-child");
   litScreen(v,bar,sid); v.classList.toggle("leads",lead);
-  const key=on?[cur.id,sid,lead,isDark()].join("|"):""; if((old?old.dataset.key:"")===key) return; if(old) old.remove(); if(!on) return;
+  const key=on?[cur.id,sid,lead,litMode(v)].join("|"):""; if((old?old.dataset.key:"")===key) return; if(old) old.remove(); if(!on) return;
   v.insertAdjacentHTML("afterbegin",litSvg(cur,sid,"hub",lead)); v.firstElementChild.dataset.key=key;
   const k=(litLayout(cur,"hub").bottom+2)/LIT_W; v.style.setProperty("--fl",`calc(${(k*100).toFixed(2)}% + ${(k*44-86).toFixed(1)}px)`);   /* room for the track beside the name */
 }
@@ -2960,7 +2923,7 @@ function panTo(v){ view=clampView(v); fitted=null; if(!panRaf) panRaf=requestAni
       pinch=null; drag=null; settle(); } },{passive:true});
 })();
 
-renderHome(); syncHomeTabs("home"); if(isWide()) showScreenWide("home");
+renderHome(); syncHomeTabs("home"); if(isWide()){ wideShow(); wideHome(); }
 /* launch screen (see #boot in index.html): only on a fresh launch (the app was closed; a reload or coming back from the background keeps the session, so the flag in sessionStorage hides it), held until 1.6 s after page start so the logo can be seen, then fades */
 { const b=document.getElementById("boot"); if(b){ if(document.documentElement.classList.contains("noboot")){ b.remove(); } else { const wait=Math.max(0,1600-performance.now()); setTimeout(()=>{ b.classList.add("off"); setTimeout(()=>b.remove(),600); },wait); } } }
 checkRaceWeek(); setTimeout(maybeWeekendRecap,1500); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) setTimeout(maybeWeekendRecap,800); });
@@ -3357,7 +3320,7 @@ function settingsLit(){
   const dark=isDark(), a=tileColors(litBase())[0], y=x=>158-46*Math.sin(x/375*2*Math.PI), wave=Array.from({length:76},(_,i)=>`${i?"L":"M"}${i*5} ${y(i*5).toFixed(1)}`).join("");
   litPage(st,null,litBase(),{lines:[{d:wave}],from:170,to:380,w:3,glow:.5,text:`<path d="M0 158H375" stroke="${dark?"#fff":a}" opacity=".3"/><g fill="${dark?"#FFD98A":"#E8862E"}" opacity="${dark?.45:1}"><circle cx="70" cy="${y(70).toFixed(1)}" r="28" opacity=".25"/><circle cx="70" cy="${y(70).toFixed(1)}" r="17"/></g><path transform="translate(305 ${y(305).toFixed(1)})" d="M5 -17A17 17 0 1 0 17 6A14 14 0 0 1 5 -17z" fill="${dark?"#fff":a}" opacity="${dark?1:.55}"/>`});
 }
-function settingsBack(){ const st=document.getElementById("settings"); if(st&&st.dataset.view!=="list"){ settingsList(); return; } showScreen(lastTab); }
+function settingsBack(){ const st=document.getElementById("settings"); if(st&&st.dataset.view!=="list"){ settingsList(); return; } pageBack("settings",lastTab); }
 function openSettings(){
  settingsList(); applyDev(); { const h=document.getElementById("hapRow"); if(h) h.hidden=!("vibrate" in navigator); }
  renderAutoSw(); renderRemSw(); renderPickSw(); renderRainSw(); renderCheckinSw(); renderThemeUI(); renderUnitsUI(); renderAccessUI(); renderAlertSw(); renderSettingsMore(); if(typeof renderPhotoSw==="function") renderPhotoSw(); renderMyRaces(); renderAbout(); if(typeof acctSettingsRender==="function") acctSettingsRender(); showScreen("settings"); }
@@ -3391,8 +3354,12 @@ function applyTheme(){
   if(p==="day") t="light"; else if(p==="night") t="dark"; else if(p==="auto") t=sunState().night?"dark":"light";
   if(t) root.setAttribute("data-theme",t); else root.removeAttribute("data-theme");
   const dark=isDark(), m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",dark?"#151A18":"#F0EEE8");
-  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==String(dark); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")) renderChampList(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#series")) renderSeries(); if(stale("#pInfo")) infoLit(); if(stale("#pPhoto")) renderPhoto(); if(stale("#obv")) obRender(); if(stale("#watch")) renderWatch(); if(stale("#settings")) settingsLit(); mapLight(); if(stale("#passport")) renderPassport(); if(stale("#friendPass")&&document.getElementById("friendPass").classList.contains("on")) renderPassportFor(ppLastFor);   /* Classic's colours are a picture, so they are redrawn */
+  litRedraw();
   renderThemeUI(p);
+}
+/* Classic's colours are pictures: draw again the ones made for the other light, or for the other half of a folding phone */
+function litRedraw(){
+  const stale=q=>{ const art=document.querySelector(q+" .litArt"); return art&&art.dataset.dark!==litMode(art.parentNode); }; if(stale("#home")) renderHero(); if(stale("#hubView")) renderHub(); if(stale("#seriesList")||stale("#catPage")) renderChampList(); wideTint(); if(stale("#play")) renderPlay(); if(stale("#board")) boardRender(); if(stale("#account")) acctLit(); if(stale("#pEvents")) renderSchedule(); if(stale("#series")) renderSeries(); if(stale("#pInfo")) infoLit(); if(stale("#pPhoto")) renderPhoto(); if(stale("#obv")) obRender(); if(stale("#watch")) renderWatch(); if(stale("#settings")) settingsLit(); mapLight(); if(stale("#passport")) renderPassport(); if(stale("#friendPass")&&document.getElementById("friendPass").classList.contains("on")) renderPassportFor(ppLastFor);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
 function renderThemeUI(p){
@@ -3627,6 +3594,7 @@ function swipeBack(){
   if(gameOverOpen()){ closeGameOver(); return; }
   if(hubBack()) return;
   const sh=document.getElementById("sheet"); if(sh&&!sh.hidden){ closeSheet(); return; }
+  if(isWide()){ wideStepBack(); return; }
   const sc=document.querySelector(".screen.on"); if(!sc||sc.id==="home") return;
   if(sc.id==="seriesList"&&serCat){ openSerCat(null); return; }
   if(sc.id==="play"&&playBack!=="home"){ const w=playBack; playBack="home"; showScreen(w); return; }
@@ -3650,7 +3618,7 @@ function swipeTarget(){
   const sw=on=>document.documentElement.classList.toggle("swiping",on);   /* while a screen is dragged aside, nothing may scroll or widen the page (iOS shrinks the whole page to fit it) */
   const reset=()=>{ if(el){ el.style.transition=""; el.style.transform=""; el.style.boxShadow=""; el.style.willChange=""; } el=null; dragging=false; sw(false); };
   document.addEventListener("touchstart",e=>{
-    const t=e.touches[0]; armed=e.touches.length===1&&t.clientX<=22; sx=t.clientX; sy=t.clientY; t0=Date.now();
+    const t=e.touches[0]; armed=e.touches.length===1&&t.clientX<=22&&!isWide();   /* wide screens have their own (js/wide.js) */ sx=t.clientX; sy=t.clientY; t0=Date.now();
     if(armed){ el=swipeTarget(); if(!el) armed=false; }
   },{passive:true});
   document.addEventListener("touchmove",e=>{

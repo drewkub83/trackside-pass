@@ -38,7 +38,7 @@
   const c=window.Capacitor; if(!(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==="android")) return;
   const A=c.Plugins&&c.Plugins.App; if(!A||!A.addListener) return;
   const open=id=>{ const e=document.getElementById(id); return !!(e&&!e.hidden); };
-  const atRoot=()=>{ const sc=document.querySelector(".screen.on"); return (!sc||sc.id==="home")&&!open("infoModal")&&!open("sheet"); };
+  const atRoot=()=>{ const sc=document.querySelector(".screen.on"); return (isWide()?!wideStep():!sc||sc.id==="home")&&!open("infoModal")&&!open("sheet"); };
   A.addListener("backButton",()=>{ if(atRoot()) A.exitApp(); else if(typeof swipeBack==="function") swipeBack(); });
 })();
 

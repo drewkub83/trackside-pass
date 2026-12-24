@@ -76,7 +76,7 @@ function photoSpots(){ const ov=layoutOverrides(); return cur.pois.map((p,i)=>({
 let photoFrom=null;
 function photoShow(i){
   const y=window.scrollY, box=document.getElementById("pPhoto"), by=box?box.scrollTop:0;
-  if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click();
+  if(isWide()){ if(photoFrom) photoClear(); setWideRight("map","photo"); } else document.getElementById("mapTabBtn").click();
   photoFrom={y,by};
   setMode(cur.pois[i]&&cur.pois[i].k==="view"?"view":null); selectPoi(i);
   setTimeout(()=>photoFocus(i),60);      /* once the map has its size */
@@ -231,9 +231,9 @@ function lightTint(el){
   let i=1; while(el>T[i][0]) i++; const a=T[i-1], b=T[i], u=(el-a[0])/(b[0]-a[0]); return [1,2,3,4].map(k=>a[k]+(b[k]-a[k])*u);
 }
 function photoLightMode(){
-  if(!cur||!cur.geo||!photoOn()) return; if(lightState){ photoExitLight(); return; }
+  if(!cur||!cur.geo||!photoOn()) return; if(lightState){ photoExitLight(); return; } if(isWide()&&photoFrom) photoClear();
   const fromList=document.getElementById("pPhoto").classList.contains("on"), box=document.getElementById("pPhoto"), back={y:window.scrollY,by:box.scrollTop};
-  if(fromList){ if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click(); }
+  if(fromList){ if(isWide()) setWideRight("map","photo"); else document.getElementById("mapTabBtn").click(); }
   closeSheet(); if(parking) toggleParking(); setMode("view"); applyView();
   if(fromList) photoFrom=back;
   const days=photoDays(); if(!days.includes(photoDay)) photoDay=photoStartDay(days);

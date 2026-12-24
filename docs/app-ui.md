@@ -12,6 +12,10 @@
 - Finished races without a result share one card, "Finished, results to come", one line per series. A series whose results are never added shows only its timing link, for 6 hours.
 - The recap card needs at least one check-in that year. Only the first race in a series list says "Next up", and names there are never cut off.
 
+**iPhone Duo**
+- iOS reports 84px of safe area on the RIGHT (camera, clock, battery), closed (466x678) and open sideways (951x669, two panes); open and upright (669x951) it is 82px on top and one column. Anything placed at the right edge uses `--sar` (css, last Duo block); on other phones it is 0. The track art keeps to the narrower width and its color runs on to the edge (`litImage` in `js/hometile.js`).
+- Check a layout change closed and open in the iPhone Duo simulator (Dec 24 2026: checked there, not on a real Duo).
+
 **Watch screen**
 - List only what can really be watched, and link to the actual video, never to a channel and never "sometimes".
 - US broadcasters live in `WATCH_TV`. **Recheck them before each season.** Outside the US show free YouTube streams only.

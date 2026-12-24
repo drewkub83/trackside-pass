@@ -2556,3 +2556,22 @@ html.wide #detail:not([data-wr="map"]) #pMap>.sheet.litS:not([hidden]){backgroun
 .walkCols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.walkCols>span{min-width:0}
 .walkCols b{display:block;font-size:30px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}.walkCols small{display:block;font-size:14px;line-height:1.35;color:var(--ink-2)}
 .walkDay{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:15px;border-top:1px solid var(--line)}
+
+/* ---- iPhone Duo (Dec 24 2026): the camera, clock and battery sit in the top right corner, and iOS reports 84px of safe area on the RIGHT (closed and open). On every other phone these insets are 0, so nothing here changes. Backgrounds, track art and the map still run to the edge. ---- */
+:root{--sar:env(safe-area-inset-right,0px)}
+html:not(.wide) .screen:not(#detail),html.wide .app>.screen.on2,html:not(.wide) #detail :is(#pEvents,#pInfo,#pPhoto),html.wide #detail :is(#pEvents,#pInfo,#pPhoto){padding-right:var(--sar)}
+html:not(.wide) .hubView{padding-right:calc(16px + var(--sar))}
+.fl-tc{right:calc(68px + var(--sar))}
+.fl-r{right:calc(12px + var(--sar))}
+.alertCard{right:calc(14px + var(--sar))}
+#obv{padding-right:var(--sar)}
+/* the track art keeps to the same width as the words under it; only its soft color runs on to the edge */
+.litArt{width:calc(100% - var(--sar));margin-top:calc(var(--sar)*.21333 - 21.333%);overflow:visible;clip-path:inset(0 calc(var(--sar)*-1) 0 0)}   /* past its edge: the drawn-out sliver (litImage in js/hometile.js) */
+/* pop-ups stay below the clock on the closed screen, and clear of it on the open one */
+.mcard{max-height:calc(88dvh - var(--sar))}
+html:not(.wide) .litS:is(.tall,.gameOver){max-height:calc(90dvh - var(--sar)*1.1)}
+html.wide #infoModal{padding-right:calc(20px + var(--sar))}
+html.wide #detail:not([data-wr="map"]) #pMap>.sheet:not([hidden]){padding-right:calc(22px + var(--sar))}
+html.wide #detail[data-wr="map"] .sheet{right:calc(10px + var(--sar))}
+/* open: the left half is nowhere near the clock */
+html.wide .app>.screen.on:not(#detail),html.wide .hubView,html.wide #obv{--sar:0px}

@@ -175,4 +175,4 @@ def main():
         if PRINT: print(text)
         key = f'  {{ t:{js(track)}, d:{js(race["_appday"])}, s:"indycar"'
         if replace_entry("data/entries.js", lambda t: t.startswith(key), text): print("  entries: written" if not (DRY or PRINT) else "  entries: would write")
-main()
+if __name__ == "__main__": main()

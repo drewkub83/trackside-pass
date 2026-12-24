@@ -52,6 +52,7 @@ Keep this table current: add or change a row whenever something automatic change
 |---|---|---|
 | Cloudflare timer (`worker/index.js`) | starts `race-weekend.yml` on GitHub (secret `GH_DISPATCH_TOKEN`) | every 30 min Thu, every 10 min Fri-Mon |
 | GitHub `race-weekend.yml` | `tools/auto_update.py`: every series reader, results, standings, Pick your podium entries. Keep it under 60 s | started by the timer; own schedule as backup |
+| GitHub `garage-results.yml` | `tools/garage_results.py`: finishing orders with driver names for the planned garage game, into `tools/garage/<year>.json` (not served) | every 3 h Fri-Wed |
 | GitHub `standings.yml` | GT World Europe standings | Mon 09:17 |
 | GitHub `sync-games.yml` | games and results to Supabase | every 6 h, and after data changes |
 | GitHub `feedback-digest.yml` | feedback and player reports by email; `tools/health_check.mjs` emails if the timer, the updates or the site stop | 13:00 (with health check) and 01:00 |

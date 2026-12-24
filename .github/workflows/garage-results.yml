@@ -1,0 +1,48 @@
+# Finishing orders with driver names for "Your garage" (tools/garage_results.py, docs/garage-design.md): seven series into tools/garage/<year>.json.
+# Its own job, so race-weekend.yml stays fast. The site never reads the file, so the commit skips the Cloudflare build.
+name: Garage results
+on:
+  push:                       # a changed reader is tried on every source at once, without saving
+    branches: [main]
+    paths: ["tools/garage_results.py", ".github/workflows/garage-results.yml"]
+  schedule:
+    - cron: "41 */3 * * 5,6,0,1,2,3"
+  workflow_dispatch:
+    inputs:
+      args:
+        description: "Options, e.g. --year 2026 --all --dry-run"
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: garage-results
+  cancel-in-progress: false
+jobs:
+  results:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Install the PDF reader (IMSA points sheet, WEC entry lists)
+        run: pip install --quiet pymupdf
+      - name: Self-check
+        run: python3 tools/garage_results.py --test
+      - name: Read the results
+        env:
+          ARGS: ${{ inputs.args || (github.event_name == 'push' && '--year 2026 --all --dry-run') || '--missing' }}
+        shell: bash
+        run: |
+          python3 tools/garage_results.py $ARGS 2>&1 | tee "$RUNNER_TEMP/log"
+          echo "::notice title=Garage results::$(tr '\n' ';' < "$RUNNER_TEMP/log" | cut -c1-3000)"
+      - name: Commit and push
+        run: |
+          git add tools/garage ALERTS.md
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Garage results: automatic update [skip ci]"
+          git pull --rebase origin main
+          git push origin main

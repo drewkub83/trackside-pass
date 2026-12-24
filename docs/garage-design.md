@@ -1,4 +1,4 @@
-# Your garage: design and build plan (Dec 23 2026; nothing built yet)
+# Your garage: design and build plan (Dec 23 2026; step 1 built, nothing in the app yet)
 
 A season-long fantasy game: seven drivers from any series, one garage per person, used in every league and in public. The owner approved the screens and one garage per person on Dec 23 2026. Rules marked (proposed) are ours and still need his yes.
 
@@ -8,7 +8,7 @@ A season-long fantasy game: seven drivers from any series, one garage per person
 - **Score of a start:** the share of the class beaten, `100 * (cars - position) / (cars - 1)`, rounded. Win 100, last 0, in every series. A driver scores in whatever series or car the start names.
 - **What counts:** Formula 1, MotoGP, NASCAR Cup, IndyCar, IMSA (all four classes), WEC (both), GT World Challenge Europe Pro Cup. A class needs eight cars. Amateur cups and GT World Challenge America stay out: small or weak fields pay easy wins.
 - **Lock:** a start locks when its own race starts and is hidden from everybody else until then. The server decides, never the phone.
-- **Swaps (proposed): six per season.** Two per matchup, the first idea, was tested on the 2027 calendar: good garages gained 17% (222 to 259 a matchup), used 23 swaps, and the first garage hardly mattered. With six a season a badly picked garage recovers (177 to 206) and a good one stays ahead (222).
+- **Swaps: six per season** (the owner wants a season limit; the number can move after the private test). A swap drops a driver and signs any other who fits the budget. It is not a trade between people: two people may own the same driver. Two per matchup, the first idea, was tested on the 2027 calendar: good garages gained 17% (222 to 259 a matchup), used 23 swaps, and the first garage hardly mattered. With six a season a badly picked garage recovers (177 to 206) and a good one stays ahead (222).
 - **Prices** are fixed for the season; a swap uses the money left, counted at the price paid.
 - **League:** each matchup pairs members in a rotation, win-loss record first, season points break a tie. With an odd number, the person left over plays the league's average.
 - **Public:** a table for the matchup and the season (points per matchup played, so a late start is no handicap), and one rival with a similar record. Below 30 active garages the rival is "the average garage".
@@ -17,7 +17,7 @@ A season-long fantasy game: seven drivers from any series, one garage per person
 
 # Pick your podium
 - The Podium tab becomes **Garage** with a garage icon (owner, Dec 23 2026).
-- Podium stays as a quick call on the Race Day hub only (proposed): no tab, no league table. It works without an account and its data already runs by itself. Past picks and `games` rows stay.
+- Podium stays as a quick call on the Race Day hub only, for that weekend's series: no tab, no place on the Leaders page and no league table (owner agreed, Dec 23 2026). It works without an account and its data already runs by itself. Past picks and `games` rows stay.
 - Few people played it in December 2026, a month with few races (numbers: owner stats, not here, the repo is public). Look again on Jul 1 2027 and remove it if it is still quiet.
 - Nobody sees the change until the garage opens to everyone: testers get the Garage tab, all others keep Podium.
 
@@ -25,9 +25,9 @@ A season-long fantasy game: seven drivers from any series, one garage per person
 | Series | Finishing order with driver names | State |
 |---|---|---|
 | Formula 1, NASCAR, MotoGP, IndyCar | the services our readers already use | full orders fetched for 2025 and 2026 |
-| WEC | fiawec.com race summary plus car pages for line-ups | works; line-ups are per season, so take each race's entry list instead |
+| WEC | fiawec.com race summary plus that race's entry list for the crews | works; a race whose list is gone falls back on the season's car page |
 | GT World Challenge Europe | series site, names in the results | works |
-| IMSA | race points in the championship sheet NBC Sports links after each race; points give the class position | works from a laptop; the address must be found per race, and the sheet says provisional |
+| IMSA | race points in the championship sheet NBC Sports links after each race; points give the class position | the job finds it from nbcsports.com/imsa-on-nbc-sports (10 seconds between pages, as the site asks); the sheet says provisional and holds the whole season |
 
 Never read IMSA/Alkamel timing, imsa.com (blocks tools), DriverDB (terms forbid bulk use) or racing-reference (blocks tools).
 
@@ -49,8 +49,9 @@ A driver has one id across series (`laurin-heinrich`) with an alias list: 899 na
 # Build order
 Each step is finished only when its check passes.
 
-1. **Results feed** (January). `tools/garage_results.py`, one reader per series, in its own GitHub job so `race-weekend.yml` stays under 60 seconds.
-   Check: it rebuilds the 2026 orders and matches the draft data; all seven sources answer from GitHub's computers, not only from a laptop.
+1. **Results feed** (built Dec 23 2026). `tools/garage_results.py` writes `tools/garage/<year>.json` in its own GitHub job, `garage-results.yml`. A race is read again for 10 days, then left alone. A race with no order after 3 days gets one line in `ALERTS.md`.
+   Checked: 165 class races of 2026 rebuilt. Six series agree with the draft data in all 3,455 places; WEC in 272 of 288, the other 16 being crews that changed during the season, where the race's own entry list is right.
+   Open: INDYCAR gives both Milwaukee races the same date; eight 2026 IMSA races have no date, because the app no longer holds those events.
 2. **Drivers and 2027 prices** (January, after seats are announced). Move the ranking scripts from the notes into `tools/`, put drivers in their 2027 seats, leave out those without one.
    Check: the budget tests again; the owner reads the top 50.
 3. **Rolex 24 rehearsal** (Jan 28-31). The feed scores the Rolex 24 with no players.

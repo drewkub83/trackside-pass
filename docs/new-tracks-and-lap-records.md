@@ -94,7 +94,7 @@ Every track has a walking grid (`route`). Three things make Directions actually 
   Canada), `apply_elev.py <id>` bakes it in. Only worth it where the terrain has relief; flat tracks (Daytona, Sebring,
   Indianapolis road course and oval) are skipped on purpose.
 - **Check:** in the browser console, from a gate / restroom / food / parking badge, `walkMetresTo()` should reach >= 98% of a
-  track's badges. Don't bump a track's `rev` for this: it wipes the user's own badge edits.
+  track's badges. Don't bump a track's `rev` for this: it wipes the user's own badge edits. Badge edits made in the app live only on that phone: the owner sends them with Layers > Edit badges > Copy layout, and they go into the track's file by badge id. He placed 11 spots at Road Atlanta and The Kink at Daytona himself (Dec 24 2026): do not move them back to a fan guide's position.
 
 **Map corrections (Nov 26 2026):** a badge's sheet has "Something wrong here?" and the Info tab has "Something wrong or missing on this map? Tell us" (`openCorrection`, `sendCorrection` in `js/usage.js`). They send through the same `send_feedback()` as the feedback form (kind `problem`, no schema change; shares its 5 notes a day limit) with `ctx.badge`/`ctx.track`/`ctx.fix`; `tools/feedback_digest.mjs` shows the badge in the daily email. Nothing on the map changes until a person checks the note and edits the track file. Your own added stands have no button.
 

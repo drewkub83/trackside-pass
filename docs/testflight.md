@@ -7,7 +7,7 @@
 4. The owner archives and uploads in Xcode (section 2) and submits for review. Never tell him a build is tested on a phone until he says so.
 5. Keep the App Privacy answers equal to `ios/App/App/PrivacyInfo.xcprivacy` and `privacy.html`.
 
-**To test on build 18 before submitting 1.1:** walking against the Health app; Sign in with Apple (Hide My Email only); season video with a clip that has sound; photo check-in with a video (a photo works, Dec 21 2026).
+**Build 18 on the owner's iPhone (his report, Dec 24 2026):** walking, Sign in with Apple, season video with clip sound, photo check-in and the Photo tab all work. Not reported: deleting a Hide My Email test account; check-in with a video.
 
 # Setup and build history
 

@@ -153,7 +153,7 @@ function gaAdd() {
   s.got.push([d.id, d.p]); if (!gaSave(s)) return; ga.sel = null; ga.more = 40; gaRender(); if (s.got.length === GR.size) scrollTo(0, 0);
 }
 function gaDrop(id) { const s = gaState(); if (s.full) return; s.got = s.got.filter(x => x[0] !== id); if (gaSave(s)) { ga.sel = null; gaRender(); } }
-function gaStart() { const s = gaState(); if (s.got.length !== GR.size) return; s.full = 1; if (gaSave(s)) gaGo("home"); }
+function gaStart() { const s = gaState(); if (s.got.length !== GR.size) return; s.full = 1; if (gaSave(s)) gaGo(ga.lid ? "friends" : "home"); }
 
 function gaHome(s) {
   const m = s.m, races = gaRaces(m), got = gaGot(s), st = s.starts[m], head = `Matchup ${m + 1} of ${ga.data.matchups.length}`; if (s.shown[m]) return gaDone(s);
@@ -258,7 +258,7 @@ async function gaOnline() {
   let v = await gaCall("garage_view"); if (v === undefined) return;
   if (v) { if (!confirm("Your account already has a garage. Use that one on this phone?")) return; }
   else { if (Object.keys(gaState().shown).length && !confirm("The replay starts again at matchup 1. Your seven drivers come along, your scores so far do not.")) return; v = await gaCall("garage_save", { p_drivers: gaState().got.map(x => x[0]) }); if (!v) return; }
-  if (gaTake(v)) { ga.synced = true; ga.leagues = null; gaRender(); gaLeagues(); }
+  if (gaTake(v)) { ga.synced = true; ga.leagues = null; ga.lid ? gaOpen(ga.lid) : gaRender(); gaLeagues(); }
 }
 async function gaNewLeague() { const n = prompt("Name your league (3 to 24 characters)"), r = n && await gaCall("create_league", { p_name: n }); if (r) { await gaLeagues(); gaOpen(r.id); } }
 async function gaJoin() { const c = prompt("Enter the 8 character league code"), r = c && await gaCall("join_league", { p_code: c.trim() }); if (r) { await gaLeagues(); gaOpen(r.id); } }
@@ -270,6 +270,8 @@ function gaFriends(s) {
   return ["Play friends", (ga.leagues.length ? `<div class="gaList">${ga.leagues.map(l => gaRow(l.name, `${l.members} member${l.members === 1 ? "" : "s"}`, LIT_CHEV, { tap: `gaOpen('${l.id}')` })).join("")}</div>` : `<p class="gaP">Start a league and send your friend the invite. Every matchup pairs you with someone in it; with an odd number, one of you meets the average garage.</p>`)
     + gaBtn("Start a league", "gaNewLeague()") + gaLink("Join with a code", "gaJoin()") + back];
 }
+/* an invite link was taken (js/leagues.js): straight to that league, or to the step still missing (seven drivers, play online), which then leads there */
+function gaInvited(id) { ga.lid = id; homeTab("play"); const s = gaState(); if (!s.full) return; if (s.on !== gaUid()) return gaGo("friends"); gaOpen(id); gaLeagues(); }
 function gaOpen(id) { ga.lid = id; ga.lm = gaState().m; gaGo("league"); gaPull(); }
 function gaMatch(m) { ga.lm = m; gaRender(); gaPull(); }
 async function gaPull() {

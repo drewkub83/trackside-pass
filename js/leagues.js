@@ -17,7 +17,7 @@ function lgForget() { try { localStorage.removeItem(K.leagueJoin); } catch (e) {
 async function lgTryJoin() {
   const code = lgPending(); if (!code || lg.joining || !sbOn() || !sbSession() || !acct.profile) return;
   lg.joining = true;
-  try { const r = await sbRpc("join_league", { p_code: code }); lgForget(); toast(r.status === "already" ? `You are already in ${r.name}` : `You joined ${r.name}`); await lgRefresh(); await openBoard(); boardScope("leagues"); lgOpen(r.id); }
+  try { const r = await sbRpc("join_league", { p_code: code }); lgForget(); toast(r.status === "already" ? `You are already in ${r.name}` : `You joined ${r.name}`); if (typeof gaOn === "function" && gaOn()) gaInvited(r.id); else { await lgRefresh(); await openBoard(); boardScope("leagues"); lgOpen(r.id); } }
   catch (e) { if (e.status) { lgForget(); toast(e.message); } }
   lg.joining = false;
 }

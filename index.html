@@ -269,6 +269,7 @@ html.noboot #boot{display:none}
     </div>
     <div class="litBox" id="devBox" hidden>
       <div class="setBlk"><b>Developer</b><small style="margin:0 0 4px">Live Activity: <span id="abLive">…</span></small><small style="margin:0 0 8px">By itself: <span id="abAuto">…</span></small><small style="margin:0 0 8px">Walking: <span id="abWalk">…</span></small><div class="abAct"><button class="btn quiet" onclick="walkTestHere(true)">Test walking here</button><button class="btn quiet" onclick="walkTestShow()">Check walking</button><button class="btn quiet" onclick="walkTestHere(false)">Stop walking test</button></div><div class="abAct"><button class="btn quiet" onclick="liveTestHere(true)">Test lock screen card here</button><button class="btn quiet" onclick="liveTestHere(false)">Stop card test</button><button class="btn quiet" onclick="liveStatusShow()">Check card</button><small>Lock screen card: a 200 m circle round this spot counts as a track, with the Abu Dhabi timetable, for two days. Close the app, go at least 500 m away, and come back.</small></div></div>
+      <div class="setBlk"><b>Garage beta</b><div class="abAct"><button class="btn quiet" id="gaSwitch" onclick="gaToggle()">Turn the garage on</button><small>The fantasy garage takes the place of the Podium tab on this phone. Nobody else sees it.</small></div></div>
       <div class="setBlk"><b>Race week</b><div class="abAct"><button class="btn quiet" onclick="previewRaceWeek()">Play the green flags</button><small>What you see once per race week, when you arrive at the track.</small></div></div>
           <div class="setBlk"><b>Pretend I'm at a track</b><small style="margin:0 0 8px">For testing alerts and the Live Activity from home. Opens that track's hub on launch and shows its next session on the lock screen. The Passport still uses your real location.</small><select id="fakeAtSel" class="fakeSel" onchange="setFakeAt(this.value)"></select></div>
           <div class="setBlk"><b>Screen</b><small class="scrinfo" id="scrInfo" style="margin:0 0 12px;white-space:pre-line;font-variant-numeric:tabular-nums"></small></div>
@@ -604,6 +605,7 @@ html.noboot #boot{display:none}
 <div class="sheet gameOver" id="gameOver" hidden><div class="handle"></div><button class="sclose" onclick="closeGameOver()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <script src="js/avatar.js"></script>
 <script src="js/leagues.js"></script>
+<script src="js/garage.js"></script>
 <script src="js/social.js"></script>
 <script src="js/passport.js"></script>
 <script src="js/cards.js"></script>

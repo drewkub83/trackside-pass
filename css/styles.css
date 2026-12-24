@@ -2602,3 +2602,57 @@ html.wide #infoModal .mcard{max-height:calc(100dvh - env(safe-area-inset-top) - 
 }
 /* one page on a screen between a phone and that (a small foldable, a Duo with larger display zoom): it fills the width, no strips at the sides */
 @media (min-width:481px) and (max-width:659px) and (min-height:521px){ .app{max-width:none} }
+
+/* Your garage (js/garage.js; hidden beta). Rows on the page itself, no cards: the drawings approved Dec 23 2026 */
+.ga{padding:0 10px}
+.gaTop h3{margin:0;font-size:27px;font-weight:500;letter-spacing:-.02em;line-height:1.15}
+.gaTop p{margin:4px 0 0;font-size:16px;line-height:1.4;color:var(--ink-2)}
+.ga .btn.primary{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:18px 0 0;border-radius:26px;background:var(--ha);color:var(--hi);font-size:17px;font-weight:500;box-shadow:none}
+.ga .btn.primary:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 16%,var(--paper));color:var(--ink-2)}
+.gaP{margin:14px 0 0;font-size:17px;line-height:1.4}
+.gaSmall{margin:14px 0 0;font-size:14px;line-height:1.35;color:var(--ink-2);text-align:center}
+.gaMoney{text-align:center;min-height:112px}
+.gaMoney b{display:block;font-size:84px;font-weight:500;letter-spacing:-.03em;line-height:.8}
+.gaMoney span{display:block;margin-top:16px;font-size:16px}
+.gaGot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}
+.gaGot button{min-height:44px;padding:0 8px;font-size:16px;font-weight:500}
+.gaGot+.gaSmall{margin-top:0}
+.gaPills{display:flex;gap:8px;overflow-x:auto;margin:18px -24px 0;padding:0 24px;scrollbar-width:none}
+.gaPills::-webkit-scrollbar{display:none}
+.gaPills button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);font-size:15px;color:var(--ink)}
+.gaPills button[aria-pressed="true"]{background:var(--ha);color:var(--hi);border-color:transparent}
+.gaList{margin-top:10px}
+.gaRow{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 0;text-align:left;font-size:17px;line-height:1.2;color:var(--ink)}
+.gaRow+.gaRow,.gaEnd{border-top:1px solid var(--line)}
+.gaRow>span{flex:1;min-width:0}
+.gaRow small,.gaPick small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--ink-2)}
+.gaRow>b{flex:none;font-size:21px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.gaRow.on{font-weight:600}
+.gaRow.on>b{border-radius:16px;padding:4px 10px;margin-right:-10px;background:var(--ha);color:var(--hi)!important}
+.gaRow.off{opacity:.5}
+.gaRow .chev{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gaBar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:2;margin-top:14px;text-align:center}
+.gaBar::before{content:"";position:absolute;z-index:-1;inset:-26px -24px -110px;background:linear-gradient(transparent,var(--paper) 26px);pointer-events:none}
+.ga .gaBar .btn{margin:0}
+html.wide .gaBar{bottom:0}
+html.wide .gaBar::before{inset:-26px -24px;-webkit-mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 30px,#000 calc(100% - 26px),transparent);background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.gaBar small{display:block;margin-top:8px;font-size:15px;color:var(--ink-2)}
+.gaPicks{margin-top:8px}
+.gaPick{display:flex;align-items:center;gap:4px;min-height:78px;font-size:17px;line-height:1.2;color:var(--ink-2)}
+.gaPick+.gaPick{border-top:1px solid var(--line)}
+.gaPick.on{color:var(--ink);font-weight:500}
+.gaPick>span{flex:1;min-width:0}
+.gaPick button{flex:none;width:74px;padding:6px 0;text-align:center}
+.gaPick button svg{display:block;width:64px;height:48px;margin:0 auto}
+.gaPick button small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gaPick button[aria-pressed="true"] small{color:var(--ink);font-weight:500}
+.gaScore{display:flex;align-items:flex-end;gap:12px}
+.gaScore b{font-size:88px;font-weight:500;letter-spacing:-.045em;line-height:.8}
+.gaScore span{font-size:17px;line-height:1.15;max-width:9em}
+.gaChart{height:0;padding-top:34%}
+.gaTwo{display:flex;gap:18px}
+.gaTwo>div{flex:1;min-width:0}
+.gaTwo b{display:block;margin:4px 0 6px;font-size:23px;font-weight:500;letter-spacing:-.02em;line-height:1.12}
+.gaTwo small{display:block;font-size:14px;line-height:1.3;color:var(--ink-2)}
+.gaTwo .off b{color:var(--ink-2)}
+.ga .litLinks{justify-content:center}

@@ -101,8 +101,9 @@ function wideHome(){
   if(!t){ wideHub=""; if(!wideNone){ wideNone=true; wideShow(); } return; }
   if(wideHub===t.id&&cur&&cur.id===t.id) return;
   const put=()=>{ wideWait=false; if(wideSt.length>1||!isWide()) return; wideNone=false; wideLoading=true; try{ openTrackNow(t.id,"home",true); }finally{ wideLoading=false; } wideHub=t.id; wideShow(); };
-  if(t.mapReady&&!wideRun.length){ put(); return; }
-  if(!wideWait){ wideWait=true; Promise.all([ensureMap(t),new Promise(r=>setTimeout(r,wideRun.length?WIDE_MS:0))]).then(put,()=>{ wideWait=false; wideNone=true; if(wideSt.length===1&&isWide()) wideShow(); }); }
+  const early=document.readyState==="loading";   /* at the start: the map needs photo.js, which loads after this file */
+  if(t.mapReady&&!wideRun.length&&!early){ put(); return; }
+  if(!wideWait){ wideWait=true; Promise.all([ensureMap(t),early&&new Promise(r=>addEventListener("DOMContentLoaded",r,{once:true})),new Promise(r=>setTimeout(r,wideRun.length?WIDE_MS:0))]).then(put,()=>{ wideWait=false; wideNone=true; if(wideSt.length===1&&isWide()) wideShow(); }); }
 }
 /* the hub beside Home was used: it becomes the page you are on, and takes both halves */
 function wideOpenHub(){ if(!wideLoading&&isWide()&&wideSt.length===1&&wideView()[1]==="detail"){ wideSt=["home","detail"]; if(homeAtTrack(cur)){ wideBase="map"; startGps(true); } wideShow(); } }

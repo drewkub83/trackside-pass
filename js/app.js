@@ -25,6 +25,8 @@ const K={
   distUnits:"paddock:distUnits",     /* distance units (imperial / metric) */
   haptics:"paddock:haptics",       /* vibration on/off */
   awake:"paddock:awake",         /* keep the screen awake */
+  garage:"paddock:garage",       /* your garage in the beta: drivers, starters, swaps (js/garage.js) */
+  garageBeta:"paddock:garageBeta",   /* the hidden garage beta is switched on */
   dev:"paddock:dev",           /* developer tools on */
   accessRoutes:"paddock:accessRoutes",  /* avoid unmarked / wooded ground in walking directions (Settings) */
   auto:"paddock:auto",          /* open straight at the track when you arrive */
@@ -605,7 +607,7 @@ function syncHomeTabs(id){
   const nav=document.getElementById("homeTabs"); if(!nav) return; const show=HOME_TABS.includes(id), acc=typeof sbOn==="function"&&sbOn();
   nav.hidden=!show; document.body.classList.toggle("hastabs",show); if(show&&!isWide()) litBar(nav,document.getElementById(id));
   nav.querySelectorAll("button").forEach(b=>{ const t=b.dataset.t; b.hidden=(t==="board"||t==="account")&&!acc; b.classList.toggle("on",t===id); });
-  const pb=nav.querySelector('[data-t="play"]'); if(pb) pb.classList.toggle("dot2",podiumOpen());
+  const pb=nav.querySelector('[data-t="play"]'); if(pb) pb.classList.toggle("dot2",!(typeof gaOn==="function"&&gaOn())&&podiumOpen());
 }
 /* a quiet dot on the Podium tab while a game is open and you have not finished your picks */
 /* Pit Board's glass lens: a pill that glides between the tabs (springy), magnifies the icon under it and shows rainbow edges while it moves.
@@ -1830,6 +1832,7 @@ function litPlay(box,games,signed){
 }
 const LIT_CHEV=`<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 function renderPlay(){
+  if(typeof gaOn==="function"&&gaOn()) return gaRender();   /* the hidden garage beta (js/garage.js) */
   const box=document.getElementById("playBody"); if(!box) return;
   const y=new Date().getFullYear(), st=gameSeason(y), today=localToday(), signed=typeof sbSession==="function"&&sbSession()&&typeof sbOn==="function"&&sbOn();
   const games=(typeof ENTRIES==="undefined"?[]:ENTRIES).filter(g=>TRACKS.some(x=>x.id===g.t)&&!gameResult(g)).sort((x,z)=>x.d.localeCompare(z.d));
@@ -2605,7 +2608,7 @@ setTimeout(()=>{ liveAutoSetup(); },2500); setTimeout(()=>{ liveAutoOffer(); },9
 /* developer unlock (prototype stand-in for an editor role) */
 let devTaps=0, devTimer=null;
 function isDev(){ try{ return localStorage.getItem(K.dev)==="1"||location.hash==="#dev"; }catch(e){ return location.hash==="#dev"; } }
-function applyDev(){ const on=isDev(); const b=document.getElementById("editBtn"); if(b) b.hidden=!on; if(!on&&editing) toggleEdit(); const hb=document.getElementById("hubPreviewBtn"); if(hb) hb.hidden=!on; const db=document.getElementById("devBox"); if(db) db.hidden=!on; if(typeof rlRender==="function") rlRender().catch(()=>{}); }   /* the season-card preview button is developer-only */
+function applyDev(){ const on=isDev(); const b=document.getElementById("editBtn"); if(b) b.hidden=!on; if(!on&&editing) toggleEdit(); const hb=document.getElementById("hubPreviewBtn"); if(hb) hb.hidden=!on; const db=document.getElementById("devBox"); if(db) db.hidden=!on; if(typeof gaTab==="function") gaTab(); if(typeof rlRender==="function") rlRender().catch(()=>{}); }   /* the season-card preview button is developer-only */
 function devTap(){ devTaps++; clearTimeout(devTimer); devTimer=setTimeout(()=>devTaps=0,1500);
   if(devTaps>=7){ devTaps=0; devToggle(); } }
 /* in the phone apps only a tester account can switch them on (App Store: no hidden features for the public); the website is as before */
@@ -3597,6 +3600,7 @@ function swipeBack(){
   if(isWide()){ wideStepBack(); return; }
   const sc=document.querySelector(".screen.on"); if(!sc||sc.id==="home") return;
   if(sc.id==="seriesList"&&serCat){ openSerCat(null); return; }
+  if(sc.id==="play"&&typeof gaBack==="function"&&gaBack()) return;
   if(sc.id==="play"&&playBack!=="home"){ const w=playBack; playBack="home"; showScreen(w); return; }
   if(["seriesList","play","board","account"].includes(sc.id)){ showScreen("home"); return; }
   /* the detail screen's tabs are Hub/Map/Events/Info: one swipe from Map/Events/Info goes back to the hub, and a

@@ -1,6 +1,13 @@
-# Your garage: design and build plan (Dec 23 2026; step 1 built, nothing in the app yet)
+# Your garage: design and build plan (Dec 23 2026; step 1 built; hidden beta in the app since Dec 24 2026)
 
 A season-long fantasy game: seven drivers from any series, one garage per person, used in every league and in public. The owner approved the screens and one garage per person on Dec 23 2026. Rules marked (proposed) are ours and still need his yes.
+
+# Beta, hidden (built Dec 24 2026)
+- `js/garage.js` with the approved screens: build, garage home, starters, results, swap; day, night, wide. Seen only with the developer tools on (tester accounts) AND "Garage beta" on in Settings, About, Developer (`gaOn()`, `K.garageBeta`); then the Podium tab becomes Garage. Everyone else keeps Podium and the data file is never loaded. The repo and the site's files are public, so hidden means not shown in the app, not secret.
+- It replays four real matchups, Sep 14 to Nov 8 2026: `data/garage-beta.json`, written by `tools/garage_beta.py` from `tools/garage/2026.json` and the draft prices in `tools/garage/prices-draft.json`. Those prices already know the 2026 results: testing only.
+- The opponent is "the average garage": 300 random legal garages of $90 to $100, each starting its four best drivers.
+- Garage, starters and scores stay on the phone (`K.garage`). No server, leagues or head to head yet (Server section below). Race locks do not exist in a replay.
+- Rules and data are checked by `tools/test_garage.mjs`.
 
 # Rules
 - **Garage:** seven drivers for $100, at most two from one home series. All seven places must be filled before the garage can play (owner, Dec 23 2026), so nobody leaves places empty to afford dearer drivers. A part-filled garage is kept as a draft on the phone and scores nothing. A swap is always one out, one in. Two people may own the same driver.

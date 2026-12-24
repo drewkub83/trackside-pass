@@ -67,7 +67,7 @@ Keep this table current: add or change a row whenever something automatic change
 Routines send one notification only when they cannot do their job, and log it in `ALERTS.md`. News, results and schedules never trigger one. The routines read this file by section name ("Accuracy rule", "Event schedules", "What to watch, every week", "Live streams on the hub"): keep those headings.
 
 ## Code map
-- `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `cards.js` (every share card), `hometile.js` (Classic's colours and track picture on Home and the hub), `wide.js` (two pages side by side on an open iPhone Duo or a tablet), `walk.js`, `native.js`, `usage.js`. Other small files in `js/` are stamp art.
+- `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `cards.js` (every share card), `hometile.js` (Classic's colours and track picture on Home and the hub), `wide.js` (two pages side by side on an open iPhone Duo or a tablet), `walk.js`, `garage.js` (hidden fantasy garage beta), `native.js`, `usage.js`. Other small files in `js/` are stamp art.
 - `data/<track>.js`: one track's events, sessions, badges, facts (small, loaded at start). `data/maps/<track>.js`: its base map, walking grid, elevation (large, loaded on opening). Edit events and badges in the first; let `tools/track-data/build_route.py` load/save handle both. Keep `base`, `route` and `elev` out of the light file.
 - `data/series.js` guides, `champs.js` calendars and series list, `standings.js`, `results.js` (+ `HEADLINES`), `entries.js` podium game, `watch.js`, `news.js`. Each file's header comment gives its shape.
 - `worker/` and `netlify/functions/`: the server (`/api/*`). It runs on Cloudflare; "netlify" is only the folder's old name.
@@ -95,7 +95,7 @@ Routines send one notification only when they cannot do their job, and log it in
 | Building or fixing a track map, badges, crossings, lap records | `docs/new-tracks-and-lap-records.md` |
 | What was done for one series or one track, and what is still open | `docs/series-and-track-notes.md` (search it by name) |
 | Race Log, share cards, season cards, videos, photo check-in | `docs/race-log.md` |
-| Your garage, the fantasy game (planned, not built) | `docs/garage-design.md` |
+| Your garage, the fantasy game (hidden beta) | `docs/garage-design.md` |
 | Stamps and badges | `docs/passport-stamps.md` |
 | Photographer tab, spot photos, walking | `docs/photo-and-walking.md` |
 | Accounts, friends, leagues, push, rain alerts, weather, subscription | `docs/accounts-and-push.md`, `docs/leagues-design.md` |

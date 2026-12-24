@@ -12,6 +12,13 @@
 - Every push kind has its own off switch in Settings.
 - Leagues are open to everyone (`leagues_open=1`). Developer tools unlock only for accounts in `league_testers`.
 - **Subscription:** free through the Rolex 24 (Jan 28-31 2027), then a subscription; earlier users get their first paid year free. Before charging: Paid Apps Agreement, in-app purchase on both stores, commercial terms of Open-Meteo and RainViewer, and the free year in the terms.
+- **Early users come first (owner, Dec 24 2026: a priority, "I don't want to create any headache for the people who were willing to take a chance with us").** Nothing is charged or locked until every line below is true and tested:
+  1. The free year is written down per account on the server (one `free_until` date for all early accounts, granted in one go before the first charge), counted from the day charging starts, not from the day they joined. Who is early: the EARLIEST of `auth.users.created_at` (every account has it) and the `early_access` row. Start from `auth.users`: some accounts have no `early_access` row and some have no profile (seen on the live system Dec 24 2026), so the query in the footer of `supabase/first_seen.sql` misses people.
+  2. When in doubt, the app stays open: no signal, a server or store error, an unreadable date, or an app version too old to ask must never show the paywall. It shows only when the server or store positively says the person is new.
+  3. Signed-out iPhones are recognised by Apple's first-install date (`AppTransaction.originalPurchaseDate`). NOT BUILT: needs a small native plugin, so a store build that people have before the switch.
+  4. Signed-out Android phones are known only by `paddock:firstSeen` on the phone, which a reinstall or a new phone loses. Get them signed in before the switch, honour that date when they sign in later, and give the owner a way to grant a free year by hand to anyone who writes in.
+  5. No card is asked for the free year and it never turns into a charge by itself. People are told 30 and 7 days before it ends.
+  6. Rehearse on test accounts: early signed in, early signed out, reinstalled, new phone, second phone, offline at the track, brand-new user, last day of the free year.
 
 # Details and history
 What was built, why, and what was checked, by topic. Dates are when it was written: where two notes disagree, the later one is true, and the rules above beat both.

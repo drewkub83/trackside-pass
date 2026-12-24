@@ -37,7 +37,7 @@ async function sbVerify(email, token) { const j = await sbJson("/auth/v1/verify"
 const asPlugin = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AppleSignIn) || null;
 async function sbApple(idToken, nonce) { const j = await sbJson("/auth/v1/token?grant_type=id_token", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ provider: "apple", id_token: idToken, nonce }) }); sbStore(sbShape(j)); return j; }
 async function sbSignOut() { const s = sbSession(); try { const t = localStorage.getItem(K.pushToken); if (t && s) await sbRpc("unregister_push_token", { p_token: t }); } catch (e) {}   // this phone stops getting this account's pushes
-  sbStore(null); try { localStorage.removeItem(K.acctHint); } catch (e) {} if (s) fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + s.access_token } }).catch(() => {}); }
+  sbStore(null); try { localStorage.removeItem(K.acctHint); localStorage.removeItem(K.myPhoto); } catch (e) {} if (s) fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + s.access_token } }).catch(() => {}); }
 
 /* ---- the profile (display name, invite code) kept for offline display ---- */
 let acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "", busy: false, step: "email", email: "", loaded: false };
@@ -302,7 +302,7 @@ function acctShare() {
   if (navigator.share) navigator.share({ title: "Trackside Pass", text }).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { acct.msg = "Copied. Paste it into a message."; acctRender(); }).catch(() => {});
 }
-async function acctOut() { await sbSignOut(); acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "You are signed out. Your picks stay on this phone.", busy: false, step: "email", email: "", loaded: true }; acctBadge(); acctRender(); }
+async function acctOut() { await sbSignOut(); acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "You are signed out. Your picks stay on this phone.", busy: false, step: "email", email: "", loaded: true }; acctBadge(); acctHomeRefresh(); acctRender(); }
 /* Apple requires that deleting the account also cancels Sign in with Apple. The Apple step happens once, at sign-in: the edge function apple-revoke
    swaps Apple's one-time code for Apple's token and keeps it in a locked table (supabase/apple_tokens.sql); at deletion it takes it back out and
    revokes it, so deleting needs no second Apple sheet. Both are best effort and never block signing in or deleting. */
@@ -618,7 +618,7 @@ function acctHomeRefresh() {
   if (typeof syncHomeTabs === "function") { const on = document.querySelector(".screen.on"); syncHomeTabs(on ? on.id : "home"); }
   if (!t) return;
   const nm = (hintGet() || {}).display_name, ini = t.querySelector(".acIni"), ic = t.querySelector(".acIcon"), show = !!(signed && nm);
-  if (ini && ic) { ini.hidden = !show; ic.style.display = show ? "none" : ""; ini.textContent = nm ? nm[0].toUpperCase() : ""; }
+  if (ini && ic) { ini.classList.remove("avIni"); ini.hidden = !show; ic.style.display = show ? "none" : ""; ini.textContent = nm ? nm[0].toUpperCase() : ""; }
   if (typeof avBar === "function") avBar();
   t.setAttribute("aria-label", show ? `Account: ${nm}` : "Account");
 }

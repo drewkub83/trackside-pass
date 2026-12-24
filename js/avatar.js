@@ -23,11 +23,19 @@ function liverySvg(id, letter, px) {
 /* what is known about each player's look: {avatar: "livery:id" | null, photo_v: number | null}; photos are fetched as blobs (they need the sign-in) and kept for the session */
 const AV = { info: {}, photo: {}, asking: false };
 const avSelf = () => { try { return (sbSession() || {}).uid || null; } catch (e) { return null; } };
+/* a small copy of your own photo stays on this phone (dropped at sign-out), so the bottom bar wears it from the first moment, also without signal */
+const avMine = () => acct.profile || (avSelf() && typeof hintGet === "function" ? hintGet() : null) || {};
+function avKept(key) { try { const k = JSON.parse(localStorage.getItem(K.myPhoto) || "null"); return k && k.key === key ? k.url : null; } catch (e) { return null; } }
+async function avKeep(key, blob) {
+  try { const im = await createImageBitmap(blob), cv = document.createElement("canvas"); cv.width = cv.height = 192; cv.getContext("2d").drawImage(im, 0, 0, 192, 192);
+    localStorage.setItem(K.myPhoto, JSON.stringify({ key, url: cv.toDataURL("image/jpeg", 0.8) })); } catch (e) {}   // no room or no canvas: it is downloaded again next time
+}
 function avLook(uid, name, px) {                         // the inner HTML of an avatar: photo, colour scheme or the letter
-  let me = uid === "me" || uid === avSelf(); const i = me ? { avatar: (acct.profile || {}).avatar, photo_v: (acct.profile || {}).photo_v } : AV.info[uid] || {};
-  const real = me ? avSelf() : uid, url = i.photo_v ? AV.photo[real + "|" + i.photo_v] : null;
+  let me = uid === "me" || uid === avSelf(); const i = me ? avMine() : AV.info[uid] || {};
+  const real = me ? avSelf() : uid, url = i.photo_v ? AV.photo[real + "|" + i.photo_v] || (me && avKept(real + "|" + i.photo_v)) : null;
   if (url) return `<img src="${url}" alt="" width="${px}" height="${px}">`;
-  const m = /^livery:([a-z0-9]+)$/.exec(i.avatar || ""); if (m && LIVERIES.some(x => x.id === m[1])) return liverySvg(m[1], avInitial(name), px);
+  const m = !(me && i.photo_v) && /^livery:([a-z0-9]+)$/.exec(i.avatar || "");   /* your photo is on its way: the letter, never the old colours */
+  if (m && LIVERIES.some(x => x.id === m[1])) return liverySvg(m[1], avInitial(name), px);
   return `<b class="avL" style="font-size:${Math.round(px * .46)}px">${avEsc(avInitial(name))}</b>`;
 }
 function avatarHtml(uid, name, px) {
@@ -52,14 +60,15 @@ function avHydrate() {                                    // fill in every avata
 }
 async function avFetch(uid, v) {
   try { const t = await sbToken(), r = await fetch(`${SB.url}/storage/v1/object/authenticated/avatars/${uid}.jpg`, { headers: { apikey: SB.key, Authorization: "Bearer " + t } });
-    if (r.ok) AV.photo[uid + "|" + v] = URL.createObjectURL(await r.blob()); else delete AV.photo[uid + "|" + v]; } catch (e) { delete AV.photo[uid + "|" + v]; }
+    if (r.ok) { const b = await r.blob(); AV.photo[uid + "|" + v] = URL.createObjectURL(b); if (uid === avSelf()) avKeep(uid + "|" + v, b); } else delete AV.photo[uid + "|" + v]; } catch (e) { delete AV.photo[uid + "|" + v]; }
 }
 /* anything drawn later (lists, the hub, the friend page) is filled in by looking at the page whenever it changes */
 new MutationObserver(m => { if (m.some(x => [...x.addedNodes].some(n => n.nodeType === 1 && (n.matches(".av") || n.querySelector(".av"))))) avHydrate(); }).observe(document.documentElement, { childList: true, subtree: true });
 /* the Account tab in the bottom bar wears your picture once you have chosen one */
 function avBar() {
-  const t = document.getElementById("acctTab"), ini = t && t.querySelector(".acIni"), p = acct && acct.profile; if (!ini || !p || !(p.avatar || p.photo_v)) return;
+  const t = document.getElementById("acctTab"), ini = t && t.querySelector(".acIni"), p = avMine(); if (!ini || !(p.avatar || p.photo_v)) return;
   ini.hidden = false; const ic = t.querySelector(".acIcon"); if (ic) ic.style.display = "none"; ini.classList.add("avIni"); ini.innerHTML = avLook("me", p.display_name, 24);
+  const u = avSelf(), key = u + "|" + p.photo_v; if (u && p.photo_v && !(key in AV.photo) && !avKept(key)) { AV.photo[key] = null; avFetch(u, p.photo_v).then(() => { if (AV.photo[key]) avBar(); }); }
 }
 
 /* ---- choosing: Account > your picture ---- */
@@ -79,7 +88,7 @@ function openAvatarPicker() {
     <p class="plRules fine" id="avMsg"></p>`);
 }
 async function avChoose(val) {
-  try { await avSave({ avatar: val || null }); openAvatarPicker(); acctRender(); avBar(); } catch (e) { avErr(e); }
+  try { await avSave({ avatar: val || null }); openAvatarPicker(); acctRender(); acctHomeRefresh(); } catch (e) { avErr(e); }
 }
 /* the photo is cropped to a square and shrunk to 512 px on the phone, shown for a yes first ("Choose another" opens the library again:
    the phone's own picker gives no clear way back once a photo is tapped), then sent */
@@ -104,12 +113,12 @@ async function avUsePhoto() {
     const t = await sbToken(), uid = sbSession().uid;
     const r = await fetch(`${SB.url}/storage/v1/object/avatars/${uid}.jpg`, { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "3600" }, body: p.blob });
     if (!r.ok) throw new Error(r.status === 413 ? "That photo is too big." : "The photo could not be saved (" + r.status + ").");
-    const v = Date.now(); await avSave({ photo_v: v }); AV.photo[uid + "|" + v] = p.url; avPending = null;
+    const v = Date.now(); await avSave({ photo_v: v }); AV.photo[uid + "|" + v] = p.url; avKeep(uid + "|" + v, p.blob); avPending = null;
     openAvatarPicker(); acctRender(); avBar();
   } catch (e) { avErr(e); }
 }
 async function avRemovePhoto() {
-  try { const t = await sbToken(); await fetch(`${SB.url}/storage/v1/object/avatars/${sbSession().uid}.jpg`, { method: "DELETE", headers: { apikey: SB.key, Authorization: "Bearer " + t } }); await avSave({ photo_v: null }); openAvatarPicker(); acctRender(); avBar(); }
+  try { const t = await sbToken(); await fetch(`${SB.url}/storage/v1/object/avatars/${sbSession().uid}.jpg`, { method: "DELETE", headers: { apikey: SB.key, Authorization: "Bearer " + t } }); await avSave({ photo_v: null }); localStorage.removeItem(K.myPhoto); openAvatarPicker(); acctRender(); acctHomeRefresh(); }
   catch (e) { avErr(e); }
 }
 async function avDeleteMine() { try { const t = await sbToken(); await fetch(`${SB.url}/storage/v1/object/avatars/${sbSession().uid}.jpg`, { method: "DELETE", headers: { apikey: SB.key, Authorization: "Bearer " + t } }); } catch (e) {} }

@@ -59,6 +59,7 @@ const K={
   picks:"paddock:picks",         /* Pick your podium picks, with the win chance and timing bonus banked per pick (_p, _m) */
   session:"paddock:session",       /* the signed-in session (js/account.js): tokens, never exported in backups */
   unsynced:"paddock:unsynced",     /* picks changed on this phone that the server has not received yet */
+  myPhoto:"paddock:myPhoto",      /* {key:"<account id>|<photo version>", url}: a small copy of your own profile photo for the bottom bar (js/avatar.js) */
   acctHint:"paddock:acct",         /* the profile (name, invite code) kept for offline display */
   notifSeen:"paddock:notifSeen",   /* the newest friend notification already announced on this phone */
   pushToken:"paddock:pushToken",   /* this phone's push token (iPhone/Android app) */

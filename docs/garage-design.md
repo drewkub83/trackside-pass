@@ -6,7 +6,10 @@ A season-long fantasy game: seven drivers from any series, one garage per person
 - `js/garage.js` with the approved screens: build, garage home, starters, results, swap; day, night, wide. Seen only with the developer tools on (tester accounts) AND "Garage beta" on in Settings, About, Developer (`gaOn()`, `K.garageBeta`); then the Podium tab becomes Garage. Everyone else keeps Podium and the data file is never loaded. The repo and the site's files are public, so hidden means not shown in the app, not secret.
 - It replays four real matchups, Sep 14 to Nov 8 2026: `data/garage-beta.json`, written by `tools/garage_beta.py` from `tools/garage/2026.json` and the draft prices in `tools/garage/prices-draft.json`. Those prices already know the 2026 results: testing only.
 - The opponent is "the average garage": 300 random legal garages of $90 to $100, each starting its four best drivers.
-- Garage, starters and scores stay on the phone (`K.garage`). No server, leagues or head to head yet (Server section below). Race locks do not exist in a replay.
+- Garage, starters and scores stay on the phone (`K.garage`) until the person taps "Play friends", "Play online with these seven". Then the garage lives in the account (`on` in `K.garage`): the replay starts again at matchup 1, every change goes to the server first and only then to the phone, and without a signal it says it was not saved.
+- Play friends: leagues are the Pick your podium leagues (same create, code and invite). A league shows the head to head of a matchup, starters side by side, and the table. A player sees an opponent's starters and scores only for matchups both have run; the table counts only matchups the viewer has run. Alone or odd one out: the average garage.
+- There is no lock by race start in a replay: a matchup locks when its player runs it.
+- To let someone in: `league_testers` (how: top of `supabase/leagues.sql`), then developer tools, then the garage switch on their phone.
 - Rules and data are checked by `tools/test_garage.mjs`.
 
 # Rules
@@ -41,6 +44,7 @@ Never read IMSA/Alkamel timing, imsa.com (blocks tools), DriverDB (terms forbid 
 A driver has one id across series (`laurin-heinrich`) with an alias list: 899 names were matched for the draft and 25 needed an alias.
 
 # Server (Supabase, `supabase/garage.sql`, copied into `schema.sql`)
+**Built and live since Dec 24 2026 for the replay (season `replay-2026`):** that file is the truth. Still to come with the 2027 season: start times and the lock by race start, entries before a race is run, the sync job, `garage_public`, matchups that close by themselves, the league's own average. The list below is the plan for all of it.
 - `garage_drivers` (id, name, home series, price, season), `garage_races` (id, series, class, track, start time, matchup), `garage_entries` (race, driver), `garage_results` (race, driver, position, cars, score): written only by the sync job.
 - `garages` (user, season, swaps used), `garage_slots` (user, driver, price paid, from and to matchup), `garage_starts` (user, matchup, driver, race; primary key user, matchup, driver).
 - `league_matchups` (league, matchup, a, b, score a, score b, closed). A null `b` is the league average.

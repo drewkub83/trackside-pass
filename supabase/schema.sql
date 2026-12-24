@@ -1892,3 +1892,239 @@ do $$ begin
   perform cron.schedule('timer-log-cleanup', '40 9 * * *', $cron$ delete from cron.job_run_details where start_time < now() - interval '7 days' $cron$);
 exception when others then raise notice 'timer-log-cleanup not scheduled: %', sqlerrm;
 end $$;
+
+-- ---------------------------------------------------------------- the garage (Dec 24 2026; design: docs/garage-design.md)
+-- The fantasy garage, one per person and season, and its head to head inside the leagues of leagues.sql. HIDDEN: only testers
+-- (public.league_testers) can use it until private.config has garage_open = '1'. Everything goes through the functions below; no table
+-- is readable or writable by the app. Safe to run again. Run it AFTER leagues.sql and blocks.sql. The same block is in schema.sql.
+-- The season 'replay-2026' plays real 2026 races again. A replay has no race starts to lock at, so a matchup locks when its player runs it,
+-- and an opponent's starters show only to someone who has run that matchup too.
+-- shortcut: no lock by race start and no pushes, until the 2027 season is loaded (step 4 of the plan).
+--
+--   Load or refresh a season (owner, SQL Editor): select net.http_get('https://tracksidepass.com/data/garage-beta.json');  then, a few seconds later,
+--     select public._garage_load('replay-2026', (select content::jsonb from net._http_response where id = THE_NUMBER_IT_GAVE));
+--   Open to all: insert into private.config values ('garage_open', '1') on conflict (key) do update set value = '1';
+
+create table if not exists public.garage_drivers (
+  season text not null, id text not null, name text not null, home text not null, price int not null check (price > 0),
+  primary key (season, id)
+);
+create table if not exists public.garage_matchups (
+  season text not null, n int not null, d_from date not null, d_to date not null, avg int not null,   -- avg: the average garage's score
+  primary key (season, n)
+);
+create table if not exists public.garage_races (
+  season text not null, id text not null, matchup int not null, d date not null, cars int not null check (cars >= 8),
+  primary key (season, id), foreign key (season, matchup) references public.garage_matchups(season, n)
+);
+create table if not exists public.garage_results (
+  season text not null, race text not null, driver text not null, pos int not null check (pos >= 1),
+  primary key (season, race, driver),
+  foreign key (season, race) references public.garage_races(season, id), foreign key (season, driver) references public.garage_drivers(season, id)
+);
+create table if not exists public.garages (
+  user_id uuid not null references auth.users(id) on delete cascade, season text not null,
+  swaps int not null default 0 check (swaps between 0 and 6), made_at timestamptz not null default now(),
+  primary key (user_id, season)
+);
+create table if not exists public.garage_slots (
+  user_id uuid not null, season text not null, driver text not null, paid int not null, place int not null check (place between 1 and 7),
+  primary key (user_id, season, driver), unique (user_id, season, place),
+  foreign key (user_id, season) references public.garages(user_id, season) on delete cascade,
+  foreign key (season, driver) references public.garage_drivers(season, id)
+);
+create table if not exists public.garage_starts (
+  user_id uuid not null, season text not null, matchup int not null, driver text not null, race text not null,
+  primary key (user_id, season, matchup, driver),   -- a driver starts once per matchup
+  foreign key (user_id, season) references public.garages(user_id, season) on delete cascade,
+  foreign key (season, race, driver) references public.garage_results(season, race, driver)
+);
+create table if not exists public.garage_runs (   -- a matchup its player has run: locked for good, with its score
+  user_id uuid not null, season text not null, matchup int not null, score int not null, run_at timestamptz not null default now(),
+  primary key (user_id, season, matchup),
+  foreign key (user_id, season) references public.garages(user_id, season) on delete cascade,
+  foreign key (season, matchup) references public.garage_matchups(season, n)
+);
+create table if not exists public.league_matchups (   -- who met whom, kept from the moment one of them has run, so that someone joining later cannot change it
+  league_id uuid not null references public.leagues(id) on delete cascade, season text not null, matchup int not null,
+  a uuid not null references auth.users(id) on delete cascade, b uuid not null references auth.users(id) on delete cascade,
+  primary key (league_id, season, matchup, a), check (a < b)
+);
+do $$ declare t text; begin
+  foreach t in array array['garage_drivers','garage_matchups','garage_races','garage_results','garages','garage_slots','garage_starts','garage_runs','league_matchups'] loop
+    execute format('alter table public.%I enable row level security', t);   -- no policies on purpose
+    execute format('revoke all on public.%I from anon, authenticated', t);
+  end loop;
+end $$;
+
+create or replace function public._garage_can(uid uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from private.config where key = 'garage_open' and value = '1') or exists (select 1 from public.league_testers where user_id = uid)
+$$;
+create or replace function public._garage_season() returns text language sql stable security definer set search_path = public as $$
+  select coalesce((select value from private.config where key = 'garage_season'), 'replay-2026')
+$$;
+
+-- the file of tools/garage_beta.py into the tables (owner only)
+create or replace function public._garage_load(p_season text, j jsonb) returns text language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.garage_drivers select p_season, d->>0, d->>1, d->>2, (d->>3)::int from jsonb_array_elements(j->'drivers') d
+    on conflict (season, id) do update set name = excluded.name, home = excluded.home, price = excluded.price;
+  insert into public.garage_matchups select p_season, n - 1, (m->>'from')::date, (m->>'to')::date, (select round(sum(v::numeric)) from jsonb_each_text(m->'avg') x(k, v))
+    from jsonb_array_elements(j->'matchups') with ordinality z(m, n)
+    on conflict (season, n) do update set d_from = excluded.d_from, d_to = excluded.d_to, avg = excluded.avg;
+  insert into public.garage_races select p_season, r->>'id', m.n, (r->>'d')::date, (r->>'cars')::int from jsonb_array_elements(j->'races') r
+    join public.garage_matchups m on m.season = p_season and (r->>'d')::date between m.d_from and m.d_to
+    on conflict (season, id) do update set matchup = excluded.matchup, d = excluded.d, cars = excluded.cars;
+  insert into public.garage_results select p_season, r->>'id', j->'drivers'->(i::int)->>0, (f->>0)::int
+    from jsonb_array_elements(j->'races') r, jsonb_array_elements(r->'r') f, jsonb_array_elements_text(f->1) i
+    on conflict (season, race, driver) do update set pos = excluded.pos;
+  return (select count(*) from public.garage_drivers where season = p_season) || ' drivers, ' || (select count(*) from public.garage_races where season = p_season) || ' races, '
+      || (select count(*) from public.garage_results where season = p_season) || ' results';
+end $$;
+
+-- who may play, once per call: signed in, has a name, is a tester (or the garage is open)
+create or replace function public._garage_uid() returns uuid language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Sign in first' using errcode = '28000'; end if;
+  if not public._garage_can(uid) then raise exception 'The garage is not open yet' using errcode = '42501'; end if;
+  if not exists (select 1 from public.profiles where id = uid) then raise exception 'Choose your name first' using errcode = '22023'; end if;
+  return uid;
+end $$;
+
+-- the rules of a garage, whatever changed it: seven drivers, $100, two per home series
+create or replace function public._garage_check(uid uuid, p_season text) returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if (select count(*) from public.garage_slots where user_id = uid and season = p_season) <> 7 then raise exception 'A garage has seven drivers' using errcode = '22023'; end if;
+  if (select sum(paid) from public.garage_slots where user_id = uid and season = p_season) > 100 then raise exception 'That is over your $100' using errcode = '22023'; end if;
+  if exists (select 1 from public.garage_slots s join public.garage_drivers d on d.season = s.season and d.id = s.driver where s.user_id = uid and s.season = p_season group by d.home having count(*) > 2)
+    then raise exception 'At most two drivers from one series' using errcode = '22023'; end if;
+end $$;
+
+create or replace function public._garage_state(uid uuid, s text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('season', s, 'swaps', g.swaps,
+    'got', (select jsonb_agg(jsonb_build_array(driver, paid) order by place) from public.garage_slots where user_id = uid and season = s),
+    'starts', coalesce((select jsonb_object_agg(matchup, x) from (select matchup, jsonb_object_agg(driver, race) x from public.garage_starts where user_id = uid and season = s group by matchup) q), '{}'::jsonb),
+    'run', coalesce((select jsonb_agg(matchup order by matchup) from public.garage_runs where user_id = uid and season = s), '[]'::jsonb))
+  from public.garages g where g.user_id = uid and g.season = s
+$$;
+create or replace function public.garage_view() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._garage_uid();
+begin return public._garage_state(uid, public._garage_season()); end $$;   -- null: no garage yet
+
+create or replace function public.garage_save(p_drivers text[]) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._garage_uid(); s text := public._garage_season();
+begin
+  if cardinality(p_drivers) is distinct from 7 or (select count(distinct x) from unnest(p_drivers) x) <> 7 then raise exception 'A garage has seven drivers' using errcode = '22023'; end if;
+  insert into public.garages(user_id, season) values (uid, s) on conflict do nothing;
+  if not found then raise exception 'You already have a garage' using errcode = '22023'; end if;
+  insert into public.garage_slots select uid, s, d.id, d.price, x.n from unnest(p_drivers) with ordinality x(id, n) join public.garage_drivers d on d.season = s and d.id = x.id;
+  perform public._garage_check(uid, s);
+  return public._garage_state(uid, s);
+end $$;
+
+create or replace function public.garage_swap(p_out text, p_in text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._garage_uid(); s text := public._garage_season(); g public.garages; pr int;
+begin
+  select * into g from public.garages where user_id = uid and season = s for update;
+  if g.user_id is null then raise exception 'Build your garage first' using errcode = '22023'; end if;
+  if g.swaps >= 6 then raise exception 'You have used your six swaps' using errcode = '22023'; end if;
+  select price into pr from public.garage_drivers where season = s and id = p_in;
+  if pr is null or exists (select 1 from public.garage_slots where user_id = uid and season = s and driver = p_in) then raise exception 'That driver cannot come in' using errcode = '22023'; end if;
+  update public.garage_slots set driver = p_in, paid = pr where user_id = uid and season = s and driver = p_out;
+  if not found then raise exception 'That driver is not in your garage' using errcode = '22023'; end if;
+  perform public._garage_check(uid, s);
+  update public.garages set swaps = swaps + 1 where user_id = uid and season = s;
+  delete from public.garage_starts t where t.user_id = uid and t.season = s and t.driver = p_out
+    and not exists (select 1 from public.garage_runs r where r.user_id = uid and r.season = s and r.matchup = t.matchup);
+  return public._garage_state(uid, s);
+end $$;
+
+-- the starters of the matchup you are in ({driver: race}); p_run locks it and scores it
+create or replace function public.garage_starters(p_matchup int, p_starts jsonb, p_run boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._garage_uid(); s text := public._garage_season(); n int;
+begin
+  perform 1 from public.garages where user_id = uid and season = s for update;
+  if not found then raise exception 'Build your garage first' using errcode = '22023'; end if;
+  if p_matchup is distinct from (select count(*)::int from public.garage_runs where user_id = uid and season = s) or not exists (select 1 from public.garage_matchups where season = s and garage_matchups.n = p_matchup)
+    then raise exception 'That matchup is locked' using errcode = '22023'; end if;
+  if jsonb_typeof(p_starts) is distinct from 'object' then raise exception 'Pick up to four starters' using errcode = '22023'; end if;
+  select count(*) into n from jsonb_each_text(p_starts); if n not between 1 and 4 then raise exception 'Pick up to four starters' using errcode = '22023'; end if;
+  delete from public.garage_starts where user_id = uid and season = s and matchup = p_matchup;
+  insert into public.garage_starts select uid, s, p_matchup, x.driver, x.race from jsonb_each_text(p_starts) x(driver, race)
+    join public.garage_slots g on g.user_id = uid and g.season = s and g.driver = x.driver
+    join public.garage_races r on r.season = s and r.id = x.race and r.matchup = p_matchup
+    join public.garage_results e on e.season = s and e.race = x.race and e.driver = x.driver;
+  if (select count(*) from public.garage_starts where user_id = uid and season = s and matchup = p_matchup) <> n then raise exception 'One of those drivers is not in that race' using errcode = '22023'; end if;
+  if p_run then
+    insert into public.garage_runs(user_id, season, matchup, score)
+      select uid, s, p_matchup, sum(floor(100.0 * (r.cars - e.pos) / (r.cars - 1) + .5)) from public.garage_starts t
+      join public.garage_races r on r.season = s and r.id = t.race join public.garage_results e on e.season = s and e.race = t.race and e.driver = t.driver
+      where t.user_id = uid and t.season = s and t.matchup = p_matchup;
+    -- in each league my opponent is now fixed (nobody to meet: nothing is kept, so someone who joins later can still be mine)
+    insert into public.league_matchups select l.league_id, s, p_matchup, least(uid, o.opp), greatest(uid, o.opp) from public.league_members l
+      cross join lateral public._garage_opponent(l.league_id, s, p_matchup, uid) o(opp)
+      where l.user_id = uid and o.opp is not null
+      on conflict do nothing;
+  end if;
+  return public._garage_state(uid, s);
+end $$;
+
+-- who uid meets in a league in one matchup: the kept pair (unless they left without running), else the rotation (circle method) among those not yet in one.
+-- null: the average garage. Only members with a garage take part.
+create or replace function public._garage_opponent(p_league uuid, s text, p_matchup int, uid uuid) returns uuid language plpgsql stable security definer set search_path = public as $$
+declare ids uuid[]; o uuid; n int; me int; j int; k int;
+begin
+  select case when a = uid then b else a end into o from public.league_matchups where league_id = p_league and season = s and matchup = p_matchup and uid in (a, b);
+  if o is not null then
+    if public._league_member(p_league, o) or exists (select 1 from public.garage_runs r where r.user_id = o and r.season = s and r.matchup = p_matchup) then return o; end if;
+    return null;
+  end if;
+  select array_agg(m.user_id order by m.joined_at, m.user_id) into ids from public.league_members m join public.garages g on g.user_id = m.user_id and g.season = s
+    where m.league_id = p_league and not exists (select 1 from public.league_matchups x where x.league_id = p_league and x.season = s and x.matchup = p_matchup and m.user_id in (x.a, x.b));
+  n := coalesce(cardinality(ids), 0); me := array_position(ids, uid) - 1; if me is null or n < 2 then return null; end if;
+  if n % 2 = 1 then n := n + 1; end if;   -- the odd place at the end is the average garage
+  k := n - 1;
+  if me = k then for j in 0..k - 1 loop if (2 * j - p_matchup) % k = 0 then return ids[j + 1]; end if; end loop; return null; end if;
+  j := (((p_matchup - me) % k) + k) % k; if j = me then j := k; end if;
+  return ids[j + 1];   -- past the end of the list: null, the average garage
+end $$;
+
+-- one league: my match in p_matchup (default: the one I am in) and the table. Nobody sees another's starters or score of a matchup they have not run themselves.
+create or replace function public.garage_league(p_league uuid, p_matchup int default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._garage_uid(); s text := public._garage_season(); l public.leagues; mine int; m int; opp uuid; last int; tbl jsonb;
+begin
+  if not public._league_member(p_league, uid) then raise exception 'You are not in that league' using errcode = '42501'; end if;
+  select * into l from public.leagues where id = p_league; select count(*) into mine from public.garage_runs where user_id = uid and season = s; select max(n) into last from public.garage_matchups where season = s;
+  m := least(greatest(coalesce(p_matchup, mine), 0), last); opp := public._garage_opponent(p_league, s, m, uid); if opp is not null and public._blocked(uid, opp) then opp := null; end if;
+  with who as (select x.user_id, p.display_name, exists (select 1 from public.garages g where g.user_id = x.user_id and g.season = s) as has
+                 from public.league_members x join public.profiles p on p.id = x.user_id where x.league_id = p_league and not public._blocked(uid, x.user_id)),
+  games as (select w.user_id, r.score, case when o.opp is null then mm.avg else ro.score end as other from who w join public.garage_runs r on r.user_id = w.user_id and r.season = s
+              join public.garage_matchups mm on mm.season = s and mm.n = r.matchup cross join lateral public._garage_opponent(p_league, s, r.matchup, w.user_id) o(opp)
+              left join public.garage_runs ro on ro.user_id = o.opp and ro.season = s and ro.matchup = r.matchup
+              where r.matchup < mine),
+  tot as (select w.*, count(g.other) filter (where g.score > g.other) as won, count(g.other) filter (where g.score < g.other) as lost, count(g.other) filter (where g.score = g.other) as drawn, coalesce(sum(g.score), 0) as points
+            from who w left join games g on g.user_id = w.user_id group by w.user_id, w.display_name, w.has)
+  select jsonb_agg(jsonb_build_object('user_id', user_id, 'name', display_name, 'has', has, 'won', won, 'lost', lost, 'drawn', drawn, 'points', points, 'is_me', user_id = uid)
+           order by won * 2 + drawn desc, points desc, lower(display_name)) into tbl from tot;
+  return jsonb_build_object('id', l.id, 'name', l.name, 'code', l.code, 'matchup', m, 'mine', mine, 'table', coalesce(tbl, '[]'::jsonb),
+    'opp', (select jsonb_build_object('user_id', p.id, 'name', p.display_name,
+        'run', exists (select 1 from public.garage_runs r where r.user_id = opp and r.season = s and r.matchup = m),
+        'starts', case when mine > m then (select jsonb_object_agg(t.driver, t.race) from public.garage_starts t where t.user_id = opp and t.season = s and t.matchup = m
+                    and exists (select 1 from public.garage_runs r where r.user_id = opp and r.season = s and r.matchup = m)) end) from public.profiles p where p.id = opp));
+end $$;
+
+-- only while a season is a replay: throw the garage away and start again (finished pairs of mine go too)
+create or replace function public.garage_reset() returns void language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._garage_uid(); s text := public._garage_season();
+begin
+  if s not like 'replay-%' then raise exception 'A season cannot be started over' using errcode = '42501'; end if;
+  delete from public.league_matchups where season = s and uid in (a, b);
+  delete from public.garages where user_id = uid and season = s;
+end $$;
+
+revoke all on function public._garage_can(uuid), public._garage_season(), public._garage_load(text, jsonb), public._garage_uid(), public._garage_check(uuid, text), public._garage_state(uuid, text),
+  public._garage_opponent(uuid, text, int, uuid), public.garage_view(), public.garage_save(text[]), public.garage_swap(text, text), public.garage_starters(int, jsonb, boolean),
+  public.garage_league(uuid, int), public.garage_reset() from public, anon, authenticated;
+grant execute on function public.garage_view(), public.garage_save(text[]), public.garage_swap(text, text), public.garage_starters(int, jsonb, boolean),
+  public.garage_league(uuid, int), public.garage_reset() to authenticated;

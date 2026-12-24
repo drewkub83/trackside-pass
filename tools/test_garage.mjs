@@ -1,7 +1,7 @@
 // The garage's rules (js/garage.js, docs/garage-design.md), its replay data and its switch. node tools/test_garage.mjs
 import fs from "node:fs"; import vm from "node:vm"; import assert from "node:assert";
 const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), src = read("js/garage.js"), c = vm.createContext({}), cut = src.indexOf("/* ---- state ---- */"); assert.ok(cut > 0);
-vm.runInContext(src.slice(0, cut) + ";Object.assign(globalThis,{GR,GR_SERIES,grWhyNot,grSpent,grScore,grPlace,grStartsOk,grScores,grLast})", c);
+vm.runInContext(src.slice(0, cut) + ";Object.assign(globalThis,{GR,GR_SERIES,grWhyNot,grSpent,grScore,grPlace,grStartsOk,grScores,grLast,grFrom})", c);
 const D = (id, s, p) => ({ id, s, p }), g = [D("a", "f1", 30), D("b", "f1", 20), D("c", "imsa", 10), D("d", "imsa", 10), D("e", "wec", 10)];
 
 // building: 80 spent, 20 left, two places open, the cheapest driver costs 4
@@ -18,6 +18,11 @@ const R = [{ id: "r1", d: "2026-10-02", cars: 10, r: [[1, ["a", "z"]], [2, ["c"]
 assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1" }, six)); assert.ok(!ok({ z: "r1" })); assert.ok(!ok({ c: "r0" })); assert.ok(!ok({ a: "nope" })); assert.ok(!ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1" }));
 assert.deepEqual(Array.from(c.grScores({ c: "r1", a: "r0" }, R), x => x.id + x.pts), ["a67", "c89"]);
 assert.deepEqual(["Dries Vanthoor", "Kelvin van der Linde", "António Félix da Costa", "Ricky Stenhouse Jr.", "Paul di Resta"].map(c.grLast), ["Vanthoor", "van der Linde", "da Costa", "Stenhouse", "di Resta"]);
+
+// the garage kept in the account: the matchup just run stays on screen, another phone or account starts at the open one, never past the last
+const F = (run, old) => c.grFrom({ got: [["a", 30]], swaps: 2, starts: { 0: { a: "r1" } }, run }, "me", old, 3), M = (run, old) => F(run, old).m;
+assert.deepEqual([M([], {}), M([0], { on: "me", m: 0 }), M([0], { on: "me", m: 1 }), M([0], {}), M([0, 1], { on: "me", m: 0 }), M([0], { on: "you", m: 0 }), M([0, 1, 2, 3], {})], [0, 0, 1, 1, 2, 1, 3]);
+assert.equal(JSON.stringify(F([0], {})), JSON.stringify({ got: [["a", 30]], full: 1, swaps: 2, m: 1, starts: { 0: { a: "r1" } }, shown: { 0: 1 }, on: "me" }));
 
 // the replay data: tracks the app has, one place per driver per race, fair prices
 const j = JSON.parse(read("data/garage-beta.json")); assert.equal(j.matchups.length, 4); assert.equal(new Set(j.drivers.map(d => d[0])).size, j.drivers.length);

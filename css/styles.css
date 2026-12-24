@@ -2656,3 +2656,20 @@ html.wide .gaBar::before{inset:-26px -24px;-webkit-mask-image:linear-gradient(tr
 .gaTwo small{display:block;font-size:14px;line-height:1.3;color:var(--ink-2)}
 .gaTwo .off b{color:var(--ink-2)}
 .ga .litLinks{justify-content:center}
+.gaRow i{flex:none;width:16px;font-style:normal;color:var(--ink-2)}
+.gaRow em{flex:none;font-style:normal;font-size:16px}
+.gaRow.me{font-weight:600}
+.gaVs{display:flex;justify-content:space-between;gap:16px;margin-top:26px}
+.gaVs>div{min-width:0}
+.gaVs b{display:block;font-size:76px;font-weight:500;letter-spacing:-.045em;line-height:.8}
+.gaVs span{display:block;margin-top:14px;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.gaVs>div+div,.gaSides>div+div{text-align:right}
+.gaSides{display:flex;gap:16px;margin-top:14px}
+.gaSides>div{flex:1;min-width:0}
+.gaSides>div>div{min-height:112px;margin-top:12px;font-size:16px;line-height:1.2}
+.gaSides>div>div>div{display:flex;align-items:center;gap:12px}
+.gaSides>div+div>div>div{flex-direction:row-reverse}
+.gaSides svg{flex:none;width:66px;height:54px}
+.gaSides b{font-size:36px;font-weight:500;letter-spacing:-.04em;line-height:1}
+.gaSides small{display:block;margin-top:2px;font-size:14px;color:var(--ink-2)}
+.gaSides>div>div>div{margin-bottom:6px}

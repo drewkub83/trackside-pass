@@ -1,0 +1,79 @@
+# Your garage: design and build plan (Dec 23 2026; nothing built yet)
+
+A season-long fantasy game: seven drivers from any series, one garage per person, used in every league and in public. The owner approved the screens and one garage per person on Dec 23 2026. Rules marked (proposed) are ours and still need his yes.
+
+# Rules
+- **Garage:** seven drivers for $100, at most two from one home series. Two people may own the same driver.
+- **Matchup:** two weeks, Monday to Sunday. Four starts each; a start is one driver in one race he is entered in. A driver starts once per matchup.
+- **Score of a start:** the share of the class beaten, `100 * (cars - position) / (cars - 1)`, rounded. Win 100, last 0, in every series. A driver scores in whatever series or car the start names.
+- **What counts:** Formula 1, MotoGP, NASCAR Cup, IndyCar, IMSA (all four classes), WEC (both), GT World Challenge Europe Pro Cup. A class needs eight cars. Amateur cups and GT World Challenge America stay out: small or weak fields pay easy wins.
+- **Lock:** a start locks when its own race starts and is hidden from everybody else until then. The server decides, never the phone.
+- **Swaps (proposed): six per season.** Two per matchup, the first idea, was tested on the 2027 calendar: good garages gained 17% (222 to 259 a matchup), used 23 swaps, and the first garage hardly mattered. With six a season a badly picked garage recovers (177 to 206) and a good one stays ahead (222).
+- **Prices** are fixed for the season; a swap uses the money left, counted at the price paid.
+- **League:** each matchup pairs members in a rotation, win-loss record first, season points break a tie. With an odd number, the person left over plays the league's average.
+- **Public:** a table for the matchup and the season (points per matchup played, so a late start is no handicap), and one rival with a similar record. Below 30 active garages the rival is "the average garage".
+- **Edge cases (proposed):** entered but did not start scores 0; a cancelled race can be replaced until the matchup's last race starts, otherwise it scores 50; a matchup closes Wednesday 16:00 UTC and later corrections do not change it.
+- No cash prizes. The page strangers see holds display name, picture, starters after lock, and scores. `show_global` off keeps a person out of the public side.
+
+# Pick your podium
+- The Podium tab becomes **Garage** with a garage icon (owner, Dec 23 2026).
+- Podium stays as a quick call on the Race Day hub only (proposed): no tab, no league table. It works without an account and its data already runs by itself. Past picks and `games` rows stay.
+- Few people played it in December 2026, a month with few races (numbers: owner stats, not here, the repo is public). Look again on Jul 1 2027 and remove it if it is still quiet.
+- Nobody sees the change until the garage opens to everyone: testers get the Garage tab, all others keep Podium.
+
+# Data the server needs
+| Series | Finishing order with driver names | State |
+|---|---|---|
+| Formula 1, NASCAR, MotoGP, IndyCar | the services our readers already use | full orders fetched for 2025 and 2026 |
+| WEC | fiawec.com race summary plus car pages for line-ups | works; line-ups are per season, so take each race's entry list instead |
+| GT World Challenge Europe | series site, names in the results | works |
+| IMSA | race points in the championship sheet NBC Sports links after each race; points give the class position | works from a laptop; the address must be found per race, and the sheet says provisional |
+
+Never read IMSA/Alkamel timing, imsa.com (blocks tools), DriverDB (terms forbid bulk use) or racing-reference (blocks tools).
+
+A driver has one id across series (`laurin-heinrich`) with an alias list: 899 names were matched for the draft and 25 needed an alias.
+
+# Server (Supabase, `supabase/garage.sql`, copied into `schema.sql`)
+- `garage_drivers` (id, name, home series, price, season), `garage_races` (id, series, class, track, start time, matchup), `garage_entries` (race, driver), `garage_results` (race, driver, position, cars, score): written only by the sync job.
+- `garages` (user, season, swaps used), `garage_slots` (user, driver, price paid, from and to matchup), `garage_starts` (user, matchup, driver, race; primary key user, matchup, driver).
+- `league_matchups` (league, matchup, a, b, score a, score b, closed). A null `b` is the league average.
+- Row security on, no direct writes. Functions: `garage_view`, `garage_save` (first garage), `garage_swap`, `garage_starters`, `garage_league`, `garage_public`. Each checks budget, two per series, four starts, lock time and swaps on the server.
+- Blocking and account deletion must cover the new tables (`blocks.sql`, cascade).
+- Everything sits behind `garage_open` in `private.config` plus `league_testers`, as leagues did.
+
+# App
+- `js/garage.js` (new: `index.html`, `sw.js` SHELL, validate's list): the five drawn screens, plus three still to draw: first visit and building a garage, swapping a driver, a scored matchup.
+- A garage can be built without an account and is kept on the phone; competing needs a display name.
+- Drivers and prices come from the server and are cached on the phone. Poor signal: the last view shows, and a starter that did not save says so.
+
+# Build order
+Each step is finished only when its check passes.
+
+1. **Results feed** (January). `tools/garage_results.py`, one reader per series, in its own GitHub job so `race-weekend.yml` stays under 60 seconds.
+   Check: it rebuilds the 2026 orders and matches the draft data; all seven sources answer from GitHub's computers, not only from a laptop.
+2. **Drivers and 2027 prices** (January, after seats are announced). Move the ranking scripts from the notes into `tools/`, put drivers in their 2027 seats, leave out those without one.
+   Check: the budget tests again; the owner reads the top 50.
+3. **Rolex 24 rehearsal** (Jan 28-31). The feed scores the Rolex 24 with no players.
+   Check: every class matches the published result by the Wednesday after.
+4. **Server** (February). Tables, functions, the job that writes them.
+   Check: `tools/test_garage.mjs` against a stand-in: budget, two per series, a late start refused, hidden before lock, rotation with odd and even members, a cancelled race, ties, blocked people.
+5. **Screens** (February). The eight screens, day and night, 320 px and landscape.
+   Check: preview and simulator, then the owner's phone.
+6. **Private test** (Mar 1 to Apr 11, three matchups). The owner, his friend and a few others in one league.
+   Check: three matchups close by themselves on Wednesday with no hand correction.
+7. **Leagues open** (from Apr 12). The tab becomes Garage for everyone, Podium moves to the hub, one push when a matchup closes, one reminder before the first lock (both follow the existing switches).
+8. **Public side** (when step 7 has run cleanly for two matchups). Table and rival; the average garage as rival below 30 garages.
+
+A step that fails its check moves the dates; the season does not have to start on Mar 1, because the public table uses points per matchup.
+
+# What needs the owner
+- A yes on the (proposed) rules above.
+- Reading the prices once in January (step 2).
+- Trying the screens on his phone (step 5) and inviting the testers (step 6).
+- A garage drawing only if he wants his own artwork; the tab icon is a simple geometric one.
+- No store build and no new cost expected.
+
+# Risks
+- **IMSA sheet:** one publisher's link. If it is missing by Wednesday, the job writes to `ALERTS.md` and the matchup waits up to a week.
+- **Few accounts** so far. Leagues of friends must carry the game at first; the public side will look empty if it opens early.
+- **Sports cars are hard to predict**, so their prices will be wrong more often. That is part of the game, not a bug.

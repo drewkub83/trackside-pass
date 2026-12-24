@@ -94,6 +94,7 @@ Routines send one notification only when they cannot do their job, and log it in
 | Building or fixing a track map, badges, crossings, lap records | `docs/new-tracks-and-lap-records.md` |
 | What was done for one series or one track, and what is still open | `docs/series-and-track-notes.md` (search it by name) |
 | Race Log, share cards, season cards, videos, photo check-in | `docs/race-log.md` |
+| Your garage, the fantasy game (planned, not built) | `docs/garage-design.md` |
 | Stamps and badges | `docs/passport-stamps.md` |
 | Photographer tab, spot photos, walking | `docs/photo-and-walking.md` |
 | Accounts, friends, leagues, push, rain alerts, weather, subscription | `docs/accounts-and-push.md`, `docs/leagues-design.md` |

@@ -1030,7 +1030,7 @@ function infoHtml(rows,rest){
 function infoShow(i){
   if(isWide()) setWideRight("map"); else document.getElementById("mapTabBtn").click();
   setMode("view"); selectPoi(i);
-  setTimeout(()=>{ const p=popPoi; if(!p) return; if(!limits) computeLimits(); const b=view||cur.vb, w=limits?limits.fw/2.2:b[2]/2, h=w*b[3]/b[2]; following=false; animateView([p.x-w/2,p.y-h*.36,w,h],350); },60);
+  setTimeout(()=>{ const p=popPoi; if(!p) return; if(!limits) computeLimits(); const b=view||cur.vb, w=limits?limits.fw/2.2:b[2]/2, h=w*b[3]/b[2]; following=false; updateCompass(); animateView([p.x-w/2,p.y-h*.36,w,h],350); },60);
 }
 function renderInfo(){
   document.getElementById("iBlurb").textContent = cur.blurb;
@@ -1232,8 +1232,8 @@ function toggleWalking(){
   const b=document.getElementById("dirWalk"); if(b) b.textContent=following?"Stop following":"Start walking";
   updateHeading();
 }
-/* the compass needle (only while the map is not pointing north; tap = back to north) */
-function updateCompass(){ const b=document.getElementById("compassBtn"); if(!b) return; const hh=((heading%360)+360)%360, off=Math.min(hh,360-hh)>1; b.hidden=!off; const sv=b.querySelector("svg"); if(sv) sv.style.transform=`rotate(${-heading}deg)`; }
+/* the compass needle (while the map is not pointing north, and all the time while following a route, so the buttons under it do not jump when you turn past north; tap = back to north) */
+function updateCompass(){ const b=document.getElementById("compassBtn"); if(!b) return; const hh=((heading%360)+360)%360, off=Math.min(hh,360-hh)>1; b.hidden=!off&&!following; const sv=b.querySelector("svg"); if(sv) sv.style.transform=`rotate(${-heading}deg)`; }
 function mapNorth(){ userRot=false; if(following) toggleWalking(); else updateHeading(); }
 function updateHeading(){
   if(!following&&userRot){ updateCompass(); return; }

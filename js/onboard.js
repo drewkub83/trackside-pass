@@ -9,12 +9,12 @@ const OB_TICK = `<i class="obTick">${obIcon('<path d="M5 12.5l4.5 4.5L19 7.5"/>'
 /* step: the track drawn on it, the series that colours it, and the room its picture takes (of 375 wide) */
 const OB_ART = { welcome: ["daytona", "imsa", 330], series: ["", "f1", 0], features: ["spa-francorchamps", "gtwce", 212], track: ["indianapolis", "indycar", 262], account: ["", "motogp", 296] };
 const obSteps = () => ["welcome", "series", "features", "track"].concat(typeof SB !== "undefined" && SB && SB.url ? "account" : []);
-const obCount = () => CHAMPS.filter(c => !c.viaSupport && followed(c)).length;
+const obCount = () => CHAMPS.filter(c => !c.optIn && followed(c)).length;
 const obSwitch = (id, on, name, text, tap) => `<div class="litRow"><span><b>${name}</b><small>${text}</small></span><button class="sw${on ? " on" : ""}" id="${id}" role="switch" aria-checked="${on}" aria-label="${name}" onclick="${tap}"><i></i></button></div>`;
 function obHtml(name) {
   switch (name) {
     case "welcome": return `<h2>Welcome to Trackside Pass</h2><p class="obLead">Maps, session times, weather and walking directions for race weekends. Made to use at the track, even with no signal.</p>`;
-    case "series": return `<h2>What do you follow?</h2><p class="obLead">Home shows the next race of each.</p><div class="litBox">${CHAMPS.filter(c => !c.viaSupport).map(c => { const o = allOrderOf(c)[0];
+    case "series": return `<h2>What do you follow?</h2><p class="obLead">Home shows the next race of each.</p><div class="litBox">${CHAMPS.filter(c => !c.optIn).map(c => { const o = allOrderOf(c)[0];
       return `<button class="litRow" role="switch" aria-checked="${followed(c)}" data-c="${c.id}" onclick="obFollow(this.dataset.c)">${o ? litMini(o.t, c.id) : ""}<span><b>${esc(c.name)}</b><small>${o ? `Next: ${esc(o.t.short)}` : esc(c.full || "")}</small></span>${OB_TICK}</button>`; }).join("")}</div>`;
     case "features": return `<h2>Your day, start to finish</h2><div class="litBox">${[
       ["Get there", "Your gate, parking and seat, with walking directions", '<path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>'],

@@ -27,7 +27,7 @@ Work through every box in order. A box is done when it is checked, or marked "do
 ## 4. Automation (what runs by itself)
 - [ ] If the series has data of its own: one `tools/<series>_update.py` (calendar, sessions, results, standings) plus one line in `tools/auto_update.py` (runs every few minutes Thu-Mon from `race-weekend.yml`). Add it to `netlify/functions/session.mjs` too and set `sess` in `data/series.js`, so the hub shows unofficial results and qualifying at once.
 - [ ] `<series>_game.py` for Pick your podium ONLY after a backtest; otherwise `gameManual:true` and entries by hand.
-- [ ] No reader? It is covered by the cloud routines: What to watch dispatcher (hourly), Results (hourly Fri-Mon :57), Sunday standings refresh (its series list in the routine prompt), Schedule check (3 weeks out; also finds free streams). Check each routine's prompt names the series if it lists them. _(claude.ai/code/routines)_
+- [ ] No reader? It is covered by the cloud routines: What to watch dispatcher and Results (both started when something is due, `tools/start_routines.mjs`), Sunday standings refresh (its series list in the routine prompt), Schedule check (3 weeks out; also finds free streams). Check each routine's prompt names the series if it lists them. _(claude.ai/code/routines)_
 - [ ] `tools/due_updates.js` / `due_schedules.js` list the new series correctly (run both; no crash, no false 'due' rows).
 - [ ] Add a row to the "What runs by itself" table in CLAUDE.md for anything automatic that was added.
 

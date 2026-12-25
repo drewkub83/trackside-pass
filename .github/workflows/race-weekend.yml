@@ -10,7 +10,7 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
-  actions: read   # tools/start_results_routine.mjs asks when the previous run was
+  actions: read   # tools/start_routines.mjs asks when the previous run was
 concurrency:
   group: data-updates
   cancel-in-progress: false
@@ -45,9 +45,10 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node tools/sync_games.mjs
-      - name: Start the Claude results routine if a session just ended
+      - name: Start the Claude routines that have something to do
         if: always()
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RESULTS_ROUTINE_TOKEN: ${{ secrets.RESULTS_ROUTINE_TOKEN }}
-        run: node tools/start_results_routine.mjs
+          WATCH_ROUTINE_TOKEN: ${{ secrets.WATCH_ROUTINE_TOKEN }}
+        run: node tools/start_routines.mjs

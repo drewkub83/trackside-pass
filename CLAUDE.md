@@ -50,7 +50,8 @@ Keep this table current: add or change a row whenever something automatic change
 
 | Where | What | When (UTC) |
 |---|---|---|
-| Cloudflare timer (`worker/index.js`) | starts `race-weekend.yml` on GitHub (secret `GH_DISPATCH_TOKEN`) | every 30 min Thu, every 10 min Fri-Mon |
+| Cloudflare timer (`worker/index.js`) | starts `race-weekend.yml` on GitHub (secret `GH_DISPATCH_TOKEN`) | every 10 min Thu, every 5 min Fri-Mon, every 10 min Tue 00-06 |
+| `/api/session` (Cloudflare, `netlify/functions/session.mjs`) | "Qualifying order" and "Unofficial results" on the hub, straight from the series: F1, F2, F3, F1 Academy, IndyCar, INDY NXT, NASCAR (three series), MotoGP, WEC, Carrera Cup | on demand, every 45 s while a hub is open |
 | GitHub `race-weekend.yml` | `tools/auto_update.py`: every series reader, results, standings, Pick your podium entries. Keep it under 60 s | started by the timer; own schedule as backup |
 | GitHub `garage-results.yml` | `tools/garage_results.py`: finishing orders with driver names for the planned garage game, into `tools/garage/<year>.json` (not served) | every 3 h Fri-Wed |
 | GitHub `standings.yml` | GT World Europe standings | Mon 09:17 |

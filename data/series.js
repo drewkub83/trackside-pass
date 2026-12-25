@@ -323,7 +323,7 @@ const SERIES = [
     fine:"A spectator summary from fiawec.com and the Monza provisional entry list (version 1, Oct 20, 2026). For official details, see fiawec.com."
   },
   {
-    id:"motogp", rq:"^(?!.*Moto[23]\\b)", rc:"UC8pYaQzbBBXg9GIOHRvTmDQ", autoResults:true, match:/MotoGP/i, timing:"https://www.motogp.com/en/live",
+    id:"motogp", sess:"motogp", rq:"^(?!.*Moto[23]\\b)", rc:"UC8pYaQzbBBXg9GIOHRvTmDQ", autoResults:true, match:/MotoGP/i, timing:"https://www.motogp.com/en/live",
     name:"MotoGP", tag:"Motorcycle road racing's top class",
     blurb:"MotoGP is the world championship of motorcycle road racing: purpose-built prototype bikes (nothing you can buy) ridden by about 22 of the fastest riders on earth, on permanent road circuits and a few street tracks. Every weekend has two races, a short Sprint on Saturday and the full-distance Grand Prix on Sunday, and both score championship points. Moto2 and Moto3, the two smaller classes, race at the same events.",
     cars:[
@@ -340,7 +340,7 @@ const SERIES = [
     fine:"A spectator summary from motogp.com (what a race weekend looks like, the Sprint and points explainers, the 2027 regulations announcement) and the series' own results service (the five manufacturers and the Sprint and race points). For official details, see motogp.com."
   },
   {
-    id:"nascar", rq:"Cup Series Highlights", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", autoResults:true, match:/NASCAR/i, timing:"https://www.nascar.com/followlive/",
+    id:"nascar", sess:"nascar", rq:"Cup Series Highlights", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", autoResults:true, match:/NASCAR/i, timing:"https://www.nascar.com/followlive/",
     name:"NASCAR Cup Series", tag:"Stock cars, ovals and a few road courses",
     blurb:"The NASCAR Cup Series is American stock car racing's top series: up to 40 identical-looking cars racing wheel to wheel, mostly on oval tracks from short bullrings to the huge Daytona and Talladega superspeedways, plus a few road courses. The 2027 season has 36 points races from the Daytona 500 in February to the Championship at Homestead-Miami in November, with the non-points Clash and All-Star Race on top.",
     cars:[
@@ -357,7 +357,7 @@ const SERIES = [
     fine:"A spectator summary based on NASCAR's 2027 schedule release (Aug 26, 2026) and published reports of the Next Gen car and the 2026 Chase format. For official details, see nascar.com."
   },
   {
-    id:"oreilly", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", rq:"O'Reilly Auto Parts Series Highlights", match:/O'Reilly Auto Parts/i, timing:"https://www.nascar.com/followlive/",
+    id:"oreilly", sess:"oreilly", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", rq:"O'Reilly Auto Parts Series Highlights", match:/O'Reilly Auto Parts/i, timing:"https://www.nascar.com/followlive/",
     name:"NASCAR O'Reilly Auto Parts Series", tag:"Stock cars, one step below the Cup Series",
     blurb:"NASCAR's second-tier national series (it used to be called the Xfinity Series): about 38 stock cars racing wheel to wheel, usually at the same tracks and on the same weekends as the Cup Series, often on Saturday. Many drivers are young talent on their way up, mixed with veterans and a few Cup stars. The 2026 season has 33 races and ends with the championship race at Homestead-Miami on Nov 7.",
     cars:[
@@ -374,7 +374,7 @@ const SERIES = [
     fine:"A spectator summary from NASCAR's own race data (nascar.com, read Oct 29, 2026: 2026 calendar, field sizes and car makes), the 2026 Chase format announcement and NASCAR's November 2025 rule release. For official details, see nascar.com."
   },
   {
-    id:"trucks", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", rq:"Craftsman Truck Series Highlights", match:/Craftsman Truck/i, timing:"https://www.nascar.com/followlive/",
+    id:"trucks", sess:"trucks", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", rq:"Craftsman Truck Series Highlights", match:/Craftsman Truck/i, timing:"https://www.nascar.com/followlive/",
     name:"NASCAR Craftsman Truck Series", tag:"Pickup-truck racing",
     blurb:"NASCAR's truck series: about 36 race-prepared pickup trucks, often the weekend's first race. The 2026 season has 25 races and ends with the championship race at Homestead-Miami on Nov 6.",
     cars:[
@@ -413,7 +413,7 @@ const SERIES = [
     fine:"A spectator summary based on F1 Academy's own 2026 beginner's guide (f1academy.com). For official details, see f1academy.com."
   },
   {
-    id:"indynxt", noWatch:true, autoResults:true, rc:"UCy1F61QvUUQXAXi2Voa_fUw", rq:"INDY NXT", match:/INDY NXT/i, timing:"https://racecontrol.indycar.com/",
+    id:"indynxt", sess:"indynxt", noWatch:true, autoResults:true, rc:"UCy1F61QvUUQXAXi2Voa_fUw", rq:"INDY NXT", match:/INDY NXT/i, timing:"https://racecontrol.indycar.com/",
     name:"INDY NXT by Firestone", tag:"The last step before IndyCar",
     blurb:"INDY NXT is the official development series of the NTT INDYCAR SERIES and races on the same weekends. It began in 1986 and was formerly known as Indy Lights. Every driver has the same car, so results come down to the drivers and the teams.",
     cars:[

@@ -2081,7 +2081,7 @@ function hubResultsCard(c){
       return `<div class="hubCard${more?" hubTap":""}"${more?` role="button" tabindex="0" onclick="openFullRes(${idx})" onkeydown="if(event.key==='Enter')openFullRes(${idx})"`:""}><h4>How it finished</h4><div class="hubSeries">${seriesMark(sr.id,24)}${esc(sr.name)}</div>${res.groups.map(g=>resultGroupHtml(g,5)).join("")}${more?`<div class="fullResLink">Full results &rsaquo;</div>`:""}</div>`+hubHeadlinesCard(res)+hubVideoCard(sr,jr.d); }
     /* no result yet: one line in a shared card. A series whose results are never added (noWatch) only gets its timing link, for 6 hours */
     const never=sr.noWatch&&!sr.autoResults, late=now-jr.end>6*3600000; if(never&&(late||!tl)) return "";
-    waits.push(`<div class="hubWaitRow"><div>${esc(sr.name)}<small>${never?"Results are not added here":late?"Not published yet":sr.autoResults?"Usually here within the hour":"Usually here within two hours"}</small></div>${tl?`<button onclick="openLiveTiming('${tl.url}')">Timing &rsaquo;</button>`:""}</div>`);
+    waits.push(`<div class="hubWaitRow"><div>${esc(sr.name)}<small>${never?"Results are not added here":late?"Not published yet":sr.id==="f1"?"Often takes a few hours":sr.autoResults?"Usually here within the hour":"Usually here within two hours"}</small></div>${tl?`<button onclick="openLiveTiming('${tl.url}')">Timing &rsaquo;</button>`:""}</div>`);
     return "";
   }).join("");
   if(waits.length) resultsHtml+=`<div class="hubCard"><h4>Finished, results to come</h4>${waits.join("")}</div>`;
@@ -2089,7 +2089,7 @@ function hubResultsCard(c){
   return resultsHtml;
 }
 /* ---- Qualifying order and unofficial results from a series' results feed ----
-   A series with `sess` in data/series.js (Formula 1 so far) has a feed (netlify/functions/session.mjs, the Jolpica F1 API) that the hub reads while it is open: after qualifying
+   A series with `sess` in data/series.js has a feed (netlify/functions/session.mjs) that the hub reads while it is open: after qualifying
    the "Qualifying order" card shows the top five and opens the full list; right after a race, "Unofficial results" shows the classification until our own data/results.js
    entry (the official one) exists. The last answer is kept on the phone so the cards still show with no signal. The hub builders register what they need in sessWant. */
 const sessCache={}, SESS_POLL_MS=45000, sessAsked={}; let sessTimer=null, sessWant={}, sessOpen=null;

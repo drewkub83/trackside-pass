@@ -69,7 +69,9 @@ def calendar(year, series=1):
     return sorted((d.get(f"series_{series}") or []), key=lambda r: r["race_date"])
 def finished(r, race):
     rows = [x for x in (race or {}).get("results") or [] if x.get("finishing_position")]
-    return rows if len(rows) >= 25 and r.get("actual_laps") else None
+    # a race time and a winning margin: NASCAR fills in lap counts before a race is run (seen on a 2027 race, Dec 2026)
+    over = re.search(r"[1-9]", (race or {}).get("total_race_time") or "") and race.get("margin_of_victory")
+    return rows if len(rows) >= 25 and r.get("actual_laps") and over else None
 def history(years):
     """Every finished Cup points race of the given years, oldest first: {date, track, kind, rows:[{name,num,fin,start}]}."""
     out = []

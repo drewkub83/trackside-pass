@@ -1,7 +1,8 @@
 /* Qualifying order and race classification for a race weekend, read from the series' own published results and returned as small JSON:
    Formula 1 from the Jolpica F1 API (api.jolpi.ca, an Ergast-compatible mirror of the FIA's published results), IndyCar from INDYCAR's results service
    (www.indycar.com/api/results, the one tools/indycar_update.py uses), F1 Academy from the series' own results pages (their embedded page data says whether a result is
-   official), Porsche Carrera Cup North America from the series' results page (porschecarreracup.us/results), FIA Formula 2 and Formula 3 from their race pages, the FIA World Endurance Championship from fiawec.com's session results pages (one list per class). The app uses it for the Race Day hub's "Starting grid" card and for "Unofficial results" in the minutes
+   official), Porsche Carrera Cup North America from the series' results page (porschecarreracup.us/results), FIA Formula 2 and Formula 3 from their race pages, the FIA World Endurance Championship from fiawec.com's session results pages (one list per class),
+   NASCAR (Cup, O'Reilly, Trucks) from the weekend files nascar.com's race pages use, MotoGP from its results service, INDY NXT from INDYCAR's service. The app uses it for the Race Day hub's "Starting grid" card and for "Unofficial results" in the minutes
    before our own data/results.js entry (written by tools/f1_update.py) exists. It only fetches that one host; the answer is cached for 30 s so many
    phones cost one request. GET /api/session?s=f1&date=2026-10-25 (the race day in the track's own time zone; the race is matched within one day,
    because Jolpica dates a night race by its UTC day). Nothing is stored. */
@@ -13,6 +14,9 @@ const day = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))
 /* the same short names and team names as tools/f1_update.py (and formula1.com), so the cards read like our own results */
 const TEAMS = { "Red Bull": "Red Bull Racing", "RB F1 Team": "Racing Bulls", "Alpine F1 Team": "Alpine", "Haas F1 Team": "Haas", "Cadillac F1 Team": "Cadillac" }, NAMES = { "Andrea Kimi Antonelli": "Kimi Antonelli" };
 const team = (n) => TEAMS[n] || n, who = (d) => { const n = `${d.givenName} ${d.familyName}`; return NAMES[n] || n; };
+
+/* the items on `date`, else on the nearest day within one */
+const near = (list, dateOf, date) => { const gap = (x) => Math.abs(day(dateOf(x)) - day(date)), best = Math.min(...list.map(gap)); return best <= 1 ? list.filter((x) => gap(x) === best) : []; };
 
 const HEAD = { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "public, max-age=20", "netlify-cdn-cache-control": "public, max-age=30, stale-while-revalidate=60" };
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEAD });
@@ -39,23 +43,23 @@ async function f1(date) {
 /* IndyCar: the season's events and their sessions come from SeasonDropDown, each session's classification from EventsSessionDetails. A session's date is only in its
    details, so the date -> event map is built once (all race sessions of the year, in parallel) and kept for 30 minutes. Qualifying: "Combined Qualifying" when it exists,
    else the qualifying session with the most cars (an oval's single session, the Indy 500's days). */
-const INDY = "https://www.indycar.com/api/results/", INDY_SID = "b856a4f1-e85c-4fac-8c36-fd58d962227a";
+const INDY = "https://www.indycar.com/api/results/", INDY_SID = { indycar: "b856a4f1-e85c-4fac-8c36-fd58d962227a", indynxt: "09341e09-3216-4f89-a45f-db697d72ee13" };
 const iget = async (path) => { try { const r = await fetch(INDY + path, { headers: UA }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
 const mdy = (v) => { const [m, d, y] = String(v).split("/").map(Number); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; };
 const lap = (v) => (v ? String(v).replace(/^0+(?=\d:)/, "").replace(/^00:/, "").replace(/^0(?=\d:)/, "").replace(/(\.\d{3})\d+$/, "$1") : "");
 const clock = (v) => (v ? String(v).replace(/^0(?=\d:)/, "").replace(/^00:/, "").replace(/(\.\d{3})\d+$/, "$1") : "");
-async function indycarEvents(year) {
-  const c = (globalThis.__indy ||= {});
-  if (c[year] && Date.now() - c[year].t < 30 * 60000) return c[year].list;
-  const seasons = await iget(`SeasonDropDown?id=${INDY_SID}`), yr = seasons && seasons.find((x) => x.Year === year);
+async function indycarEvents(s, year) {
+  const c = (globalThis.__indy ||= {}), ck = s + year;
+  if (c[ck] && Date.now() - c[ck].t < 30 * 60000) return c[ck].list;
+  const seasons = await iget(`SeasonDropDown?id=${INDY_SID[s]}`), yr = seasons && seasons.find((x) => x.Year === year);
   if (!yr) return null;
   const list = (await Promise.all(yr.Events.map(async (ev) => { const race = ev.Sessions.find((x) => x.SessionName === "Race"); if (!race) return null; const d = await iget(`EventsSessionDetails?id=${race.EventsSessionID}`); return d && d.SessionDate ? { ev, raceId: race.EventsSessionID, date: mdy(d.SessionDate) } : null; }))).filter(Boolean);
-  c[year] = { t: Date.now(), list }; return list;
+  c[ck] = { t: Date.now(), list }; return list;
 }
-async function indycar(date) {
-  const list = await indycarEvents(date.slice(0, 4));
+async function indycar(s, date) {
+  const list = await indycarEvents(s, date.slice(0, 4));
   if (!list) return reply({ error: "INDYCAR results unreachable" }, 502);
-  const hit = list.find((x) => Math.abs(day(x.date) - day(date)) <= 1);
+  const hit = near(list, (x) => x.date, date)[0];   // the nearest day: INDY NXT races on Saturday and Sunday as two events
   if (!hit) return reply({ error: "no race on that day" }, 404);
   const qs = hit.ev.Sessions.filter((x) => /qualif/i.test(x.SessionName));
   const qd = await Promise.all(qs.map(async (x) => ({ x, d: await iget(`EventsSessionDetails?id=${x.EventsSessionID}`) })));
@@ -63,7 +67,7 @@ async function indycar(date) {
   const rd = await iget(`EventsSessionDetails?id=${hit.raceId}`), rrec = rd && rd.records && rd.records.filter((x) => x.PositionFinish);
   const who2 = (x) => x.DriverName || `${x.FirstName} ${x.LastName}`;
   return reply({
-    s: "indycar", season: date.slice(0, 4), race: hit.ev.EventName, date: hit.date, fetchedAt: new Date().toISOString(),
+    s, season: date.slice(0, 4), race: hit.ev.EventName, date: hit.date, fetchedAt: new Date().toISOString(),
     qualifying: qBest ? qBest.d.records.filter((x) => x.PositionFinish).sort((a, b) => a.PositionFinish - b.PositionFinish).map((x) => ({ pos: x.PositionFinish, num: x.CarNumber, name: who2(x), team: x.TeamName, time: lap(x.BestLapTime) || (x.SpeedAvgFormatted ? `${x.SpeedAvgFormatted} mph` : "") })) : null,
     result: rrec && rrec.length ? rrec.sort((a, b) => a.PositionFinish - b.PositionFinish).map((x) => {
       const diff = /^\d/.test(x.Difference || "") ? "+" + String(x.Difference).replace(/^0(?=\d:)/, "").replace(/^00:/, "").replace(/(\.\d{3})\d+$/, "$1") : x.LapsDown > 0 && x.LapsComplete > 0 ? `+${x.LapsDown} lap${x.LapsDown > 1 ? "s" : ""}` : "";
@@ -72,6 +76,48 @@ async function indycar(date) {
   });
 }
 
+
+/* NASCAR: the weekend file of the race page (practice and qualifying runs, and the race classification), never the live feed. The race counts as finished only when the file has a total race
+   time and a margin of victory: NASCAR fills in lap counts before a race is run. `inspection_complete` is NASCAR's own word that the result stands. */
+const NAS = "https://cf.nascar.com/cacher/", NAS_SERIES = { nascar: 1, oreilly: 2, trucks: 3 };
+const jget = async (url) => { try { const r = await fetch(url, { headers: UA }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
+async function nascar(s, date, name) {
+  const n = NAS_SERIES[s], year = date.slice(0, 4), cal = await jget(`${NAS}${year}/race_list_basic.json`);
+  if (!cal) return reply({ error: "NASCAR race list unreachable" }, 502);
+  const same = near(cal[`series_${n}`] || [], (r) => r.race_date, date).sort((a, b) => a.race_id - b.race_id), no = +(/\b([1-9])\b/.exec(name) || [])[1];
+  const race = same.length > 1 ? same[no - 1] : same[0];   // two races on one day (the Daytona Duels): by number, or not at all
+  if (!race) return reply({ error: "no race on that day" }, 404);
+  const f = await jget(`${NAS}${year}/${n}/${race.race_id}/weekend-feed.json`), w = f && f.weekend_race && f.weekend_race[0];
+  if (!w) return reply({ error: "not published yet" }, 404);
+  const pos = (rows) => (rows || []).filter((x) => x.finishing_position > 0).sort((a, b) => a.finishing_position - b.finishing_position);
+  const rows = pos(w.results), done = /[1-9]/.test(w.total_race_time || "") && !!w.margin_of_victory && rows.length >= 20, teams = new Map((w.results || []).map((x) => [x.car_number, x.team_name]));
+  /* qualifying in rounds (Daytona): the final round's order first, then whoever only ran round 1 */
+  const seen = new Set(), q = (f.weekend_runs || []).filter((x) => x.run_type === 2).sort((a, b) => /final/i.test(b.run_name) - /final/i.test(a.run_name)).flatMap((x) => pos(x.results)).filter((x) => !seen.has(x.car_number) && seen.add(x.car_number));
+  const gap = (x) => (x.finishing_position === 1 ? w.total_race_time : x.finishing_status && x.finishing_status !== "Running" ? x.finishing_status : x.diff_laps ? `+${Math.abs(x.diff_laps)} lap${Math.abs(x.diff_laps) > 1 ? "s" : ""}` : x.diff_time ? `+${(Math.abs(x.diff_time) / 1000).toFixed(3)}` : "");   // diff_time is in thousandths
+  return reply({
+    s, season: year, race: sp(race.race_name), date, fetchedAt: new Date().toISOString(),
+    qualifying: q.length ? q.map((x, i) => ({ pos: i + 1, num: x.car_number, name: x.driver_name, team: teams.get(x.car_number) || "", time: x.best_lap_time > 0 ? x.best_lap_time.toFixed(3) : "" })) : null,
+    result: done ? rows.map((x) => ({ pos: String(x.finishing_position), num: x.car_number, name: x.driver_fullname, team: x.team_name, grid: x.starting_position ? String(x.starting_position) : "", time: gap(x), status: "", laps: String(x.laps_completed ?? "") })) : null, resultOfficial: done ? !!w.inspection_complete : undefined,
+  });
+}
+
+/* MotoGP: the results service motogp.com is drawn from. The order for the grid is Qualifying 2, then whoever went out in Qualifying 1; the Sprint and the Grand Prix are told apart by the session's name. */
+const MOTO = "https://api.pulselive.motogp.com/motogp/v1/results/", MOTO_CAT = "e8c110ad-64aa-4e8e-8a86-f2f152f6a942";
+async function motogp(date, name) {
+  const year = +date.slice(0, 4), season = ((await jget(MOTO + "seasons")) || []).find((x) => x.year === year);
+  const evs = season && (await jget(`${MOTO}events?seasonUuid=${season.id}&isFinished=true`)); if (!evs) return reply({ error: "MotoGP results unreachable" }, 502);
+  const ev = evs.find((e) => !e.test && e.date_start <= date && date <= e.date_end); if (!ev) return reply({ error: "no round on that day" }, 404);
+  const ss = ((await jget(`${MOTO}sessions?eventUuid=${ev.id}&categoryUuid=${MOTO_CAT}`)) || []).filter((x) => x.status === "FINISHED");
+  const order = async (x) => ((x && ((await jget(`${MOTO}session/${x.id}/classification?test=false`)) || {}).classification) || []).slice().sort((a, b) => (a.position || 99) - (b.position || 99));
+  const [r, q2, q1] = await Promise.all([ss.find((x) => x.type === (/^sprint/i.test(name) ? "SPR" : "RAC")), ss.find((x) => x.type === "Q" && x.number === 2), ss.find((x) => x.type === "Q" && x.number === 1)].map(order));
+  const who = (x) => ({ num: String(x.rider.number), name: x.rider.full_name, team: x.team.name }), top = new Set(q2.map((x) => x.rider.number)), lapT = (v) => String(v || "").replace(/^0/, "");
+  const g = (x) => (x.position === 1 ? x.time || "" : !x.position ? "Not classified" : +(x.gap && x.gap.lap) ? `+${x.gap.lap} lap${+x.gap.lap > 1 ? "s" : ""}` : x.gap && x.gap.first ? "+" + x.gap.first : "");
+  return reply({
+    s: "motogp", season: String(year), race: sp(ev.name).toLowerCase().replace(/(^|\s)(?!of |the |and |de )\S/g, (c) => c.toUpperCase()), date, fetchedAt: new Date().toISOString(),
+    qualifying: q2.length ? [...q2, ...q1.filter((x) => !top.has(x.rider.number))].map((x, i) => ({ pos: i + 1, ...who(x), time: lapT(x.best_lap && x.best_lap.time) })) : null,
+    result: r.filter((x) => x.position).length >= 10 ? r.map((x) => ({ pos: x.position ? String(x.position) : "", ...who(x), grid: "", time: g(x), status: "", laps: String(x.total_laps ?? "") })) : null,
+  });
+}
 
 /* F1 Academy: every results page (/Racing-Series/Results?raceid=N) carries the whole season's race list and that round's sessions as page data, with a flag for official results.
    The race is found by date; the race session by name ("Opening Race", "Reverse Grid Race", "Feature Race") or, failing that, by day; the qualifying order is "Qualifying 1"
@@ -201,8 +247,10 @@ export default async (req) => {
   const u = new URL(req.url), s = (u.searchParams.get("s") || "").toLowerCase(), date = u.searchParams.get("date") || "";
   if (!/^20\d\d-\d\d-\d\d$/.test(date)) return reply({ error: "bad date" }, 400);
   if (s === "f1") return f1(date);
-  if (s === "indycar") return indycar(date);
+  if (s === "indycar" || s === "indynxt") return indycar(s, date);
   const name = u.searchParams.get("name") || "", track = (u.searchParams.get("track") || "").toLowerCase();
+  if (NAS_SERIES[s]) return nascar(s, date, name);
+  if (s === "motogp") return motogp(date, name);
   if (s === "f1academy") return f1academy(date, name);
   if (s === "carrera") return carrera(date, name, track);
   if (s === "f2" || s === "f3") return fia(s, date, name, track);

@@ -61,7 +61,7 @@ Keep this table current: add or change a row whenever something automatic change
 | GitHub `validate.yml` | validate and all `tools/test_*.mjs` | every push |
 | Supabase cron | pick reminders (Thu 16:00), rain alerts (5 min), lock screen cards (1 min), league results (10 min), timer logs older than 7 days deleted (daily 09:40) | |
 | Claude routine "What to watch dispatcher" | previews, IMSA and GT Australia/Asia entry lists, breaking news | hourly :20, Thu-Mon |
-| Claude routine "Results" | results without a reader (IMSA mainly), headlines | hourly :57, Fri-Mon |
+| Claude routine "Results" | results without a reader (IMSA mainly), unofficial F1 results and qualifying and IMSA qualifying (`data/unofficial.json`), headlines | when a session has ended (started by `race-weekend.yml`, secret `RESULTS_ROUTINE_TOKEN`), and hourly :57, Fri-Mon |
 | Claude routine "Schedule check" | missing session times, 3 weeks ahead | Tue 03:00 |
 | Claude routine "Sunday standings refresh" | IMSA and support, NASCAR, Carrera Cup, F1 Academy | Mon 00:00 |
 
@@ -70,7 +70,7 @@ Routines send one notification only when they cannot do their job, and log it in
 ## Code map
 - `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `cards.js` (every share card), `hometile.js` (Classic's colours and track picture on Home and the hub), `wide.js` (two pages side by side on an open iPhone Duo or a tablet), `walk.js`, `garage.js` (hidden fantasy garage beta), `native.js`, `usage.js`. Other small files in `js/` are stamp art.
 - `data/<track>.js`: one track's events, sessions, badges, facts (small, loaded at start). `data/maps/<track>.js`: its base map, walking grid, elevation (large, loaded on opening). Edit events and badges in the first; let `tools/track-data/build_route.py` load/save handle both. Keep `base`, `route` and `elev` out of the light file.
-- `data/series.js` guides, `champs.js` calendars and series list, `standings.js`, `results.js` (+ `HEADLINES`), `entries.js` podium game, `watch.js`, `news.js`. Each file's header comment gives its shape.
+- `data/series.js` guides, `champs.js` calendars and series list, `standings.js`, `results.js` (+ `HEADLINES`), `entries.js` podium game, `watch.js`, `news.js`, `unofficial.json` (orders from race reports, shown on the hub only). Each file's header comment gives its shape.
 - `worker/` and `netlify/functions/`: the server (`/api/*`). It runs on Cloudflare; "netlify" is only the folder's old name.
 - `supabase/`: the database. `schema.sql` contains a copy of every other `.sql` file: change both.
 - `ios/`, `android/`: the native shells and plugins.
@@ -84,7 +84,7 @@ Routines send one notification only when they cannot do their job, and log it in
 - Preview looks old? Unregister the service worker and clear caches. The preview server is "trackside", localhost:8080.
 - Podium scoring exists twice, `gameScore()` in `js/app.js` and SQL in `supabase/schema.sql`: change both. Never delete a `games` row; people's picks go with it.
 - Never raise a track's `rev` casually: it wipes people's own badge edits.
-- The lock screen card's rule exists twice, `liveActivitySync` in `js/app.js` and `liveState` in `supabase/functions/push/index.ts`: change both. So does the rule that joins a 24 hour race split at midnight (`joinHalves` / `trackPlan`).
+- The lock screen card's rule exists twice, `liveActivitySync` in `js/app.js` and `liveState` in `supabase/functions/push/index.ts`: change both. So does the rule for a session inside two overlapping events (`eventOfSession` in `js/app.js`, `homeOf` in `tools/due_updates.js`), and the one that joins a 24 hour race split at midnight (`joinHalves` / `trackPlan`).
 - Running a Gradle build inside this iCloud-synced folder can fail with "Duplicate resources": see `docs/native-apps.md`.
 
 ## Docs: open the one that matches the task

@@ -18,4 +18,12 @@ web["/1/1/weekend-feed"] = run({ total_race_time: "3:20:00", margin_of_victory: 
 web = { race_list_basic: { series_1: [{ race_id: 7, race_date: "2027-02-11T19:00:00", race_name: "A" }, { race_id: 8, race_date: "2027-02-11T21:00:00", race_name: "B" }] }, "/7/weekend-feed": run({}), "/8/weekend-feed": run({}) };
 assert.equal((await ask("s=nascar&date=2027-02-11&name=Duel%202%20-%20NASCAR")).race, "B"); assert.ok((await ask("s=nascar&date=2027-02-11&name=Race%20-%20NASCAR")).error, "no number: no guess");
 
+/* data/unofficial.json fills only what the feed does not have */
+const env = { ASSETS: { fetch: async () => new Response(JSON.stringify({ "weathertech|2027-01-30|qualifying": { race: "Rolex 24", at: "2027-01-28T21:00:00Z", rows: [{ pos: 1, name: "A", cls: "GTP" }] }, "f1|2027-03-07|result": { race: "Report", at: "2027-03-07T07:00:00Z", rows: [{ pos: 1, name: "B" }] }, "f1|2027-03-07|qualifying": { race: "Report", at: "2027-03-06T07:00:00Z", rows: [{ pos: 1, name: "wrong" }] } })) } };
+const askE = async (q) => session(new Request("https://x/api/session?" + q), env); web = {};
+let r2 = await askE("s=weathertech&date=2027-01-30"); d = await r2.json(); assert.equal(r2.status, 200); assert.equal(d.qualifying[0].name, "A"); assert.equal(d.result, null); assert.ok(d.qualifyingAt);
+assert.equal((await askE("s=weathertech&date=2027-03-20")).status, 404, "nothing written: still no answer");
+const F = { MRData: { RaceTable: { Races: [{ round: "1", raceName: "Feed GP", date: "2027-03-07" }] } } }, Q = { MRData: { RaceTable: { Races: [{ QualifyingResults: [{ position: "1", number: "81", Driver: { givenName: "O", familyName: "P" }, Constructor: { name: "McLaren" }, Q3: "1:15" }] }] } } };
+web = { "2027.json": F, "1/qualifying.json": Q, "1/results.json": { MRData: { RaceTable: { Races: [] } } } };
+d = await (await askE("s=f1&date=2027-03-07")).json(); assert.equal(d.race, "Feed GP"); assert.equal(d.qualifying[0].name, "O P", "the feed wins"); assert.equal(d.qualifyingAt, undefined); assert.equal(d.result[0].name, "B", "the report fills the gap");
 console.log("session feed: all passed");

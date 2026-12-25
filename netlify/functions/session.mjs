@@ -225,10 +225,22 @@ async function wec(date, name, track) {
   });
 }
 
-export default async (req) => {
+/* data/unofficial.json: the order the "Results" routine wrote from two published race reports, for F1 (whose feed is hours late) and IMSA (no feed). It only fills what the feed does not have yet. */
+async function withReports(s, date, env, req, res) {
+  const d = await res.json(); if (d.qualifying && d.result) return reply(d);
+  let own = {}; try { own = await (await env.ASSETS.fetch(new URL("/data/unofficial.json", req.url))).json(); } catch (_) { /* no file: the feed's answer stands */ }
+  let out = d;
+  for (const f of ["qualifying", "result"]) { const x = own[`${s}|${date}|${f}`]; if (!x || d[f]) continue;
+    if (out.error) out = { s, season: date.slice(0, 4), race: x.race, date, fetchedAt: x.at, qualifying: null, result: null };
+    out[f] = x.rows; out[f + "At"] = x.at; }
+  return reply(out, out.error ? res.status : 200);
+}
+
+export default async (req, env) => {
   const u = new URL(req.url), s = (u.searchParams.get("s") || "").toLowerCase(), date = u.searchParams.get("date") || "";
   if (!/^20\d\d-\d\d-\d\d$/.test(date)) return reply({ error: "bad date" }, 400);
-  if (s === "f1") return f1(date);
+  if (s === "f1") return withReports(s, date, env, req, await f1(date));
+  if (s === "weathertech") return withReports(s, date, env, req, reply({ error: "no feed for this series" }, 404));
   if (s === "indycar" || s === "indynxt") return indycar(s, date);
   const name = u.searchParams.get("name") || "", track = (u.searchParams.get("track") || "").toLowerCase();
   if (NAS_SERIES[s]) return nascar(s, date, name);

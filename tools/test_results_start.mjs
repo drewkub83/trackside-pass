@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+/* When the Claude results routine is started (tools/start_results_routine.mjs) and what counts as due (tools/due_updates.js). No network.
+   Run: node tools/test_results_start.mjs   (exit 0 = all passed) */
+import assert from "node:assert";
+import { execFileSync } from "node:child_process";
+import { crossed, MARKS } from "./start_results_routine.mjs";
+const due = (now) => JSON.parse(execFileSync(process.execPath, ["tools/due_updates.js", "--results", "--now", now], { encoding: "utf8" })).due;
+const T = Date.parse, end = "2027-01-28T20:25:00Z", item = [{ why: "unofficial", sessions: [{ ended: end }] }];
+
+/* a whole day of 5 minute checks starts the routine once per mark, however the checks fall */
+let n = 0; for (let t = T(end) - 36e5; t < T(end) + 864e5; t += 3e5 + 7) if (crossed(item, t - 3e5 - 7, t).length) n++;
+assert.equal(n, MARKS.unofficial.length);
+
+/* Rolex 24: qualifying is due once its last class is over; the race is one race, not two halves, and autographs and fan walks are never races */
+const rolex = (now) => due(now).filter((x) => x.t === "daytona" && x.s === "weathertech");
+assert.equal(rolex("2027-01-28T20:20:00Z").length, 0, "GTP qualifying still running");
+const q = rolex("2027-01-28T20:40:00Z"); assert.deepEqual(q.map((x) => x.key), ["weathertech|2027-01-30|qualifying"]); assert.match(q[0].howto, /TWO independent/);
+assert.equal(rolex("2027-01-29T21:00:00Z").length, 0, "the autograph session is not a race");
+assert.equal(rolex("2027-01-31T06:00:00Z").length, 0, "midnight is not the end of the race");
+assert.deepEqual(rolex("2027-01-31T19:10:00Z").map((x) => [x.why, x.sessions[0].n]), [["results", "Rolex 24 At Daytona"]]);
+
+/* the HSR event of the same days does not double the work */
+const watch = JSON.parse(execFileSync(process.execPath, ["tools/due_updates.js", "--now", "2027-01-24T19:10:00Z"], { encoding: "utf8" })).due.filter((x) => x.t === "daytona" && x.s === "weathertech" && x.d > "2027-01-25" && x.why === "entries");
+assert.deepEqual(watch.map((x) => x.d), ["2027-01-28"]);
+
+/* Formula 1, final 2026 round: the result is in, so nothing is asked for */
+assert.equal(due("2026-12-06T15:30:00Z").filter((x) => x.s === "f1" && /result$/.test(x.key || "")).length, 0);
+console.log("results start: all passed");

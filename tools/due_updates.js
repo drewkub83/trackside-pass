@@ -2,7 +2,7 @@
 /* Lists the "What to watch" updates that are due right now, for every series in the app (the schedule is the only input).
    Run by the recurring cloud routine (see CLAUDE.md "What to watch, every week"); prints JSON and exits 0, with {"due":[]} when nothing is due.
      node tools/due_updates.js [--now 2026-10-23T20:00:00Z] [--hours 48] [--ahead 8] [--text] [--results]
-   Without --results it lists preview/after items (the "What to watch" routine); with --results only the "results" items
+   Without --results it lists preview/after items (the "What to watch" routine); with --results only the "results", "headlines" and "unofficial" items
    (the "Results" routine, see CLAUDE.md).
    A due item is one (track, event, series) with the reason:
      "preview"     the series races at this track within --ahead days and has no entry at all for the event
@@ -44,13 +44,24 @@ function at(d, hm, tz) {
   let t = guess - off(guess); t = guess - off(t); return new Date(t);
 }
 const stamp = w => w.at ? new Date(w.at) : w.from ? new Date(w.from + "T00:00:00Z") : new Date(w.d + "T00:00:00Z");
+/* two events of a track can overlap (Rolex 24 week: HSR and IMSA list the same days): a session belongs to the one that names its series and no other ("HSR Classic at the Rolex 24" names both), else one that names or supports it, else the first. Same rule in js/app.js eventOfSession */
+const homeOf = (t, s, sr) => { const rank = e => sr.match.test(`${e.s} ${e.e}`) ? (SERIES.some(x => x !== sr && x.match.test(`${e.s} ${e.e}`)) ? 1 : 2) : (e.support || []).some(x => sr.match.test(x)) ? 1 : 0; return (t.events || []).filter(e => s.d >= e.d && s.d <= addDays(e.d, (e.t || 1) - 1)).sort((a, b) => rank(b) - rank(a))[0]; };
 /* the series' most recent finished event: its last race and when it ended (for "refresh") */
 const REFRESH_WAIT_H = 6, REFRESH_DAYS = 7, prevEvent = {};
 for (const t of tracks) for (const ev of t.events || []) {
   const end = addDays(ev.d, (ev.t || 1) - 1), races = {};
-  for (const s of (t.sessions || []).filter(x => x.d >= ev.d && x.d <= end)) { const sr = seriesFor(s.n); if (!sr || kindOf(s.n) !== "race") continue; const st = at(s.d, s.s, t.tz), en = s.e ? at(s.d, s.e, t.tz) : new Date(st.getTime() + 3600e3); if (!races[sr.id] || en > races[sr.id].end) races[sr.id] = { end: en, t: t.id, d: ev.d, event: ev.e }; }
+  for (const s of (t.sessions || []).filter(x => !x.fan && x.d >= ev.d && x.d <= end)) { const sr = seriesFor(s.n); if (!sr || kindOf(s.n) !== "race" || homeOf(t, s, sr) !== ev) continue; const st = at(s.d, s.s, t.tz), en = s.e ? at(s.d, s.e, t.tz) : new Date(st.getTime() + 3600e3); if (!races[sr.id] || en > races[sr.id].end) races[sr.id] = { end: en, t: t.id, d: ev.d, event: ev.e }; }
   for (const [id, r] of Object.entries(races)) if (r.end < NOW && (!prevEvent[id] || r.end > prevEvent[id].end)) prevEvent[id] = r;
 }
+const UNOFFICIAL = JSON.parse(fs.readFileSync(path.join(ROOT, "data/unofficial.json"), "utf8"));
+/* instructions carried by an "unofficial" item: the hub's "Unofficial results" and "Qualifying order" for the series whose own feed is late (F1) or absent (IMSA) */
+const UNOFFICIAL_HOWTO = (key, imsa) => `Fans at the track are waiting for this order; it is shown as unofficial until the official one replaces it. `
+  + (imsa ? "" : `First WebFetch https://tracksidepass.com/api/session?s=f1&date=${key.split("|")[1]} : if its "${key.split("|")[2]}" is already a list, write nothing for this item. `)
+  + `Find TWO independent published reports of THIS session (right year, track, session), for example racer.com, ${imsa ? "sportscar365.com, imsa.com news, motorsportweek.com, racingnews365.com, the-race.com" : "the-race.com, crash.net, racingnews365.com, autosport.com, espn.com"}, motorsport.com. NEVER use live timing (IMSA/Alkamel scoring, Formula 1 timing), formula1.com, FIA documents, Wikipedia, social media or forums. `
+  + `Write only the positions, from 1 without a gap, that BOTH reports give the same way${imsa ? ", per class (GTP, LMP2, GTD PRO, GTD; positions count from 1 inside each class; the overall order is not needed; name = the driver who set the time, or the drivers the reports name)" : " (fewer than 3: write nothing)"}. If they differ only because the newer one states a penalty or disqualification, use the newer order as far as a second report confirms it. Never guess or fill in. Take ${imsa ? "car number and team from the reports" : "car number and team from this season's newest f1 entry in data/results.js or data/entries.js; leave num out when it is not there"}. `
+  + `Add ONE entry to the JSON object in data/unofficial.json: "${key}": {"race":"<short event name>","at":"<UTC now from date -u, like 2027-03-07T07:12:00Z>","sources":["<site: article title>","<second site: article title>"],"rows":[{"pos":1,"num":"<car>","name":"<driver>","team":"<team>","time":"<lap time or gap, only if both reports agree>"${imsa ? ',"cls":"<class>"' : ""}}, ...]}. `
+  + `Remove entries whose date is more than 14 days old. Run node tools/validate.js, commit data/unofficial.json with the message "Unofficial: ${key} (recurring routine)", pull --rebase, push. If two reports are not out yet, write NOTHING: another run is started later. Touch nothing in data/results.js for this item.`;
+const HOURS_PART = /\s*[—–-]\s*hours? (\d+).*$/i;   // a 24 hour race is listed in two halves split at midnight: one race here, as in js/app.js joinHalves
 const ENTRIES = load("data/entries.js", "ENTRIES"), gameSeen = new Set();
 /* instructions carried by an "entries" item of a series that is NOT IMSA (the routine prompt's "entries" paragraph is written for IMSA's four classes): GT World Challenge Australia and Asia */
 function GT_HOWTO(sr, games) {
@@ -61,9 +72,12 @@ function GT_HOWTO(sr, games) {
 const due = [];
 for (const t of tracks) {
   for (const ev of t.events || []) {
-    const end = addDays(ev.d, (ev.t || 1) - 1), sess = (t.sessions || []).filter(s => s.d >= ev.d && s.d <= end);
+    const end = addDays(ev.d, (ev.t || 1) - 1), sess = (t.sessions || []).filter(s => !s.fan && s.d >= ev.d && s.d <= end);
     const bySeries = {};
-    for (const s of sess) { const sr = seriesFor(s.n); if (!sr) continue; const st = at(s.d, s.s, t.tz); (bySeries[sr.id] = bySeries[sr.id] || { sr, list: [] }).list.push({ n: s.n, kind: kindOf(s.n), start: st, end: s.e ? at(s.d, s.e, t.tz) : new Date(st.getTime() + 3600e3) }); if (s.e && s.e <= s.s) bySeries[sr.id].list.at(-1).end = new Date(bySeries[sr.id].list.at(-1).end.getTime() + 86400e3); }
+    for (const s of sess) { const sr = seriesFor(s.n); if (!sr || homeOf(t, s, sr) !== ev) continue; const st = at(s.d, s.s, t.tz);
+      const half = HOURS_PART.exec(s.n), name = s.n.replace(HOURS_PART, ""), first = half && half[1] !== "1" && ((bySeries[sr.id] || {}).list || []).find(x => x.n === name);
+      if (first) { first.end = at(s.d, s.e, t.tz); continue; }
+      (bySeries[sr.id] = bySeries[sr.id] || { sr, list: [] }).list.push({ n: name, d: s.d, kind: kindOf(s.n), start: st, end: s.e ? at(s.d, s.e, t.tz) : new Date(st.getTime() + 3600e3) }); if (s.e && s.e <= s.s) bySeries[sr.id].list.at(-1).end = new Date(bySeries[sr.id].list.at(-1).end.getTime() + 86400e3); }
     for (const { sr, list } of Object.values(bySeries)) {
       list.sort((a, b) => a.start - b.start);
       if (!sr.autoResults) {          // races whose result nobody has written yet
@@ -71,6 +85,13 @@ for (const t of tracks) {
         const missing = races.filter((x, i) => NOW - x.end >= 20 * 60e3 && NOW - x.end <= HOURS * 3600e3 &&
           !res.some(r => r.race ? r.race === x.n : i === races.length - 1));
         if (missing.length) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "results", sessions: missing.map(x => ({ n: x.n, kind: x.kind, ended: x.end.toISOString() })) });
+      }
+      if (sr.id === "f1" || sr.id === "weathertech") {   // unofficial order from race reports, from 10 minutes after the session until 6 hours after it (qualifying: until the race starts)
+        const imsa = sr.id === "weathertech", races = list.filter(x => x.kind === "race"), gp = races.at(-1), quali = list.filter(x => x.kind === "qualifying" && !/sprint/i.test(x.n)), lastQ = quali.sort((a, b) => a.end - b.end).at(-1);
+        const add = (x, day, field) => { const key = [sr.id, day, field].join("|"); if (NOW - x.end >= 10 * 60e3 && NOW - x.end <= 6 * 3600e3 && !UNOFFICIAL[key] && !due.some(y => y.key === key)) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "unofficial", key, howto: UNOFFICIAL_HOWTO(key, imsa), sessions: [{ n: x.n, kind: x.kind, ended: x.end.toISOString() }] }); };
+        if (gp && lastQ && gp.start > NOW) add(lastQ, gp.d, "qualifying");
+        /* a sprint weekend has two results: the Sprint's under the first day, the Grand Prix's under the last */
+        if (!imsa) races.forEach((x, i) => { const rd = races.length > 1 && i === races.length - 1 ? end : ev.d; if (!RESULTS.some(r => r.t === t.id && r.s === sr.id && r.d === rd)) add(x, x.d, "result"); });
       }
       /* headlines: the race's result is in data/results.js but has no `headlines` yet (2 to 72 hours after the last race of the series that weekend, so the race reports are out) */
       { const rEnds = list.filter(x => x.kind === "race").map(x => +x.end), lastEnd = rEnds.length ? Math.max(...rEnds) : 0;
@@ -100,7 +121,7 @@ for (const t of tracks) {
     }
   }
 }
-{ const keep = due.filter(x => (x.why === "results" || x.why === "headlines") === RESULTS_ONLY); due.length = 0; due.push(...keep); }
+{ const keep = due.filter(x => (x.why === "results" || x.why === "headlines" || x.why === "unofficial") === RESULTS_ONLY); due.length = 0; due.push(...keep); }
 due.sort((a, b) => a.d.localeCompare(b.d) || a.s.localeCompare(b.s));
 if (process.argv.includes("--text")) { console.log(`now ${NOW.toISOString()}: ${due.length} due`); for (const x of due) console.log(`- ${x.t} ${x.d} ${x.s} (${x.why}): ${x.sessions.map(s => s.n).join("; ")}`); }
 else console.log(JSON.stringify({ now: NOW.toISOString(), due }, null, 1));

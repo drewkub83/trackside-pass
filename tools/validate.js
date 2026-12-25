@@ -120,6 +120,18 @@ if (!fontLink || !sw.includes(fontLink)) err("fonts: the <link> in index.html an
   }
 }
 
+/* data/unofficial.json (written by the Results routine from race reports): a wrong shape would show a broken card at the track */
+try {
+  for (const [k, x] of Object.entries(JSON.parse(read("data/unofficial.json")))) {
+    const bad = (m) => err(`data/unofficial.json ${k}: ${m}`);
+    if (!/^(f1|weathertech)\|20\d\d-\d\d-\d\d\|(qualifying|result)$/.test(k)) bad("bad key");
+    if (!x.race || !/^20\d\d-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(x.at || "")) bad("needs race and at (UTC)");
+    if (!Array.isArray(x.sources) || new Set(x.sources).size < 2) bad("needs two different sources");
+    const next = {}, seen = new Set(); if (!Array.isArray(x.rows) || x.rows.length < 3) { bad("needs at least 3 rows"); continue; }
+    for (const r of x.rows) { const c = r.cls || ""; next[c] = (next[c] || 0) + 1; if (+r.pos !== next[c]) bad(`${c} position ${r.pos} is not ${next[c]}`); if (!r.name || seen.has(r.name)) bad(`missing or repeated name at ${c} ${r.pos}`); seen.add(r.name); }
+  }
+} catch (e) { err("data/unofficial.json: " + e.message); }
+
 /* a leftover merge marker is not an error to a browser, but it silently cancels the next CSS rule (it broke the Info page Oct 15 - Dec 22 2026) */
 for (const f of ["css/styles.css", "index.html", "sw.js"]) if (/^(<{7}|={7}|>{7})( |$)/m.test(read(f))) err(`${f}: leftover merge marker (<<<<<<<, ======= or >>>>>>>)`);
 

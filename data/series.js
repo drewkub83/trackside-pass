@@ -323,7 +323,7 @@ const SERIES = [
     fine:"A spectator summary from fiawec.com and the Monza provisional entry list (version 1, Oct 20, 2026). For official details, see fiawec.com."
   },
   {
-    id:"motogp", sess:"motogp", rq:"^(?!.*Moto[23]\\b)", rc:"UC8pYaQzbBBXg9GIOHRvTmDQ", autoResults:true, match:/MotoGP/i, timing:"https://www.motogp.com/en/live",
+    id:"motogp", rq:"^(?!.*Moto[23]\\b)", rc:"UC8pYaQzbBBXg9GIOHRvTmDQ", autoResults:true, match:/MotoGP/i, timing:"https://www.motogp.com/en/live",
     name:"MotoGP", tag:"Motorcycle road racing's top class",
     blurb:"MotoGP is the world championship of motorcycle road racing: purpose-built prototype bikes (nothing you can buy) ridden by about 22 of the fastest riders on earth, on permanent road circuits and a few street tracks. Every weekend has two races, a short Sprint on Saturday and the full-distance Grand Prix on Sunday, and both score championship points. Moto2 and Moto3, the two smaller classes, race at the same events.",
     cars:[

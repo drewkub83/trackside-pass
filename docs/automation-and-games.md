@@ -21,6 +21,7 @@
 - Two routes. `/api/session` (series with `sess` in `data/series.js`) shows "Unofficial results" and "Qualifying order" on the hub within about a minute of the series publishing. The GitHub job then writes `data/results.js`, which scores the games. A new series with a results service gets both.
 - NASCAR: a race is over only when the weekend file has a race time and a winning margin. Lap counts are filled in beforehand.
 - From Oct 24 to Dec 6, F1 results reached `data/results.js` 33 minutes to 5 hours after the race (usually 3 hours or more): Jolpica is the lag, not our timer. F2 took 1 to 2 hours, MotoGP and NASCAR up to a few hours while GitHub's own slow schedule still ran.
+- MotoGP's results service refuses Cloudflare's servers every time (tried Dec 25 2026) but answers GitHub's, so MotoGP has only the GitHub job: Sunday's race, no Sprint or qualifying card.
 - Not usable for F1: formula1.com (its guidelines forbid using results data "through scraping or any other means"), the FIA's PDF sheets, live timing, OpenF1. A published race report is the only faster source.
 
 **When results are late:** read `data/latency.log`, then check the Cloudflare timer, then the reader's own output in the GitHub run.

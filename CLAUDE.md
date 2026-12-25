@@ -61,7 +61,7 @@ Keep this table current: add or change a row whenever something automatic change
 | GitHub `validate.yml` | validate and all `tools/test_*.mjs` | every push |
 | Supabase cron | pick reminders (Thu 16:00), rain alerts (5 min), lock screen cards (1 min), league results (10 min), timer logs older than 7 days deleted (daily 09:40) | |
 | Claude routine "What to watch dispatcher" | previews, IMSA and GT Australia/Asia entry lists, breaking news | hourly :20, Thu-Mon |
-| Claude routine "Results" | results without a reader (IMSA mainly), unofficial F1 results and qualifying and IMSA qualifying (`data/unofficial.json`), headlines | when a session has ended (started by `race-weekend.yml`, secret `RESULTS_ROUTINE_TOKEN`), and hourly :57, Fri-Mon |
+| Claude routine "Results" | results without a reader (IMSA mainly), unofficial F1 results and qualifying and IMSA qualifying (`data/unofficial.json`), headlines | when a session has ended (started by `race-weekend.yml`, secret `RESULTS_ROUTINE_TOKEN`); backup every 6 h at :57, Fri-Mon |
 | Claude routine "Schedule check" | missing session times, 3 weeks ahead | Tue 03:00 |
 | Claude routine "Sunday standings refresh" | IMSA and support, NASCAR, Carrera Cup, F1 Academy | Mon 00:00 |
 

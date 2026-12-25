@@ -1342,7 +1342,7 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 @media (prefers-color-scheme: dark){:root[data-style="board"]:not([data-theme="light"]){--paper:#0B0B0C;--card:#151517;--ink:#F5F2EB;--ink-2:#9A978E;--line:rgba(245,242,235,.16);--glass:rgba(30,30,32,.7);--glass-strong:rgba(21,21,23,.96);--glass-edge:rgba(245,242,235,.10);--tint:rgba(245,242,235,.08);--tint-2:rgba(245,242,235,.08);--accent:#FF7A4D;--accent-2:#FFA07E;--nav:#F5F2EB}}
 :root[data-style="board"][data-theme="dark"]{--paper:#0B0B0C;--card:#151517;--ink:#F5F2EB;--ink-2:#9A978E;--line:rgba(245,242,235,.16);--glass:rgba(30,30,32,.7);--glass-strong:rgba(21,21,23,.96);--glass-edge:rgba(245,242,235,.10);--tint:rgba(245,242,235,.08);--tint-2:rgba(245,242,235,.08);--accent:#FF7A4D;--accent-2:#FFA07E;--nav:#F5F2EB}
 :root[data-style="board"][data-wk="imsa"]{--wk:#F7B21B}
-:root[data-style="board"][data-wk="indycar"]{--wk:#31D58C}
+:root[data-style="board"][data-wk="indycar"],:root[data-style="board"][data-wk="indynxt"],:root[data-style="board"][data-wk="usfpro2000"],:root[data-style="board"][data-wk="usf2000"],:root[data-style="board"][data-wk="usfjuniors"]{--wk:#31D58C}
 :root[data-style="board"][data-wk="f1"],:root[data-style="board"][data-wk="f2"],:root[data-style="board"][data-wk="f3"],:root[data-style="board"][data-wk="f1academy"]{--wk:#FF4B3E}
 :root[data-style="board"][data-wk="motogp"],:root[data-style="board"][data-wk="moto2"],:root[data-style="board"][data-wk="moto3"]{--wk:#FF8A24}
 :root[data-style="board"][data-wk="nascar"],:root[data-style="board"][data-wk="oreilly"],:root[data-style="board"][data-wk="trucks"]{--wk:#FFD23F}
@@ -1580,7 +1580,7 @@ textarea.acIn{min-height:110px;resize:vertical;line-height:1.4}
 .heroRecap .rcWin .rcTeam{display:block;margin-top:3px;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.3;opacity:.7}
 
 :root[data-style="board"] :is(.heroRecap,.scard)[data-s="imsa"]{--rc:#F7B21B}
-:root[data-style="board"] :is(.heroRecap,.scard)[data-s="indycar"]{--rc:#31D58C}
+:root[data-style="board"] :is(.heroRecap,.scard)[data-s="indycar"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="indynxt"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="usfpro2000"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="usf2000"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="usfjuniors"]{--rc:#31D58C}
 :root[data-style="board"] :is(.heroRecap,.scard)[data-s="f1"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="f2"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="f3"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="f1academy"]{--rc:#FF4B3E}
 :root[data-style="board"] :is(.heroRecap,.scard)[data-s="motogp"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="moto2"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="moto3"]{--rc:#FF8A24}
 :root[data-style="board"] :is(.heroRecap,.scard)[data-s="nascar"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="oreilly"],:root[data-style="board"] :is(.heroRecap,.scard)[data-s="trucks"]{--rc:#FFD23F}
@@ -1722,7 +1722,7 @@ html.wide .hubActions button.on{background:var(--accent);color:#fff}html.wide .h
 :root:not([data-style]) .mastbar h1{font-size:27px;white-space:nowrap;letter-spacing:-.3px}
 :root:not([data-style]) :is(.hero,.scard){--hc:#4E7C94}
 :root:not([data-style]) :is(.hero,.scard)[data-s="imsa"]{--hc:#E8A400}
-:root:not([data-style]) :is(.hero,.scard)[data-s="indycar"]{--hc:#1FAE70}
+:root:not([data-style]) :is(.hero,.scard):is([data-s="indycar"],[data-s="indynxt"],[data-s="usfpro2000"],[data-s="usf2000"],[data-s="usfjuniors"]){--hc:#1FAE70}
 :root:not([data-style]) :is(.hero,.scard)[data-s="f1"],:root:not([data-style]) :is(.hero,.scard)[data-s="f2"],:root:not([data-style]) :is(.hero,.scard)[data-s="f3"],:root:not([data-style]) :is(.hero,.scard)[data-s="f1academy"]{--hc:#E8392D}
 :root:not([data-style]) :is(.hero,.scard)[data-s="motogp"],:root:not([data-style]) :is(.hero,.scard)[data-s="moto2"],:root:not([data-style]) :is(.hero,.scard)[data-s="moto3"]{--hc:#F2780C}
 :root:not([data-style]) :is(.hero,.scard)[data-s="nascar"],:root:not([data-style]) :is(.hero,.scard)[data-s="oreilly"],:root:not([data-style]) :is(.hero,.scard)[data-s="trucks"]{--hc:#E0B000}

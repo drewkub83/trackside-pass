@@ -27,7 +27,7 @@ VENUES = {
  "phoenix": (r"Phoenix|Desert Diamond|Good Ranchers", 2018), "arlington": (r"Arlington", 2026), "mid-ohio": (r"Mid-Ohio", 2010), "road-america": (r"Road America", 2016),
  # added Nov 6 2026: these venues were missing, so their results, standings and lap records were never imported automatically
  "wwt-raceway": (r"Bommarito|World Wide Technology|Gateway", 2010), "portland": (r"Portland", 2018), "milwaukee-mile": (r"Milwaukee|Makers and Fixers", 2010),
- "markham": (r"Markham", 2026), "barcelona-catalunya": (r"Barcelona", 2027),
+ "markham": (r"Markham", 2026), "barcelona-catalunya": (r"Barcelona", 2027), "kansas": (r"Kansas", 2027),
 }
 _seen = {}   # pages already read in this run
 def get(path):

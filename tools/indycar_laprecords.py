@@ -45,6 +45,7 @@ VENUES = {
  "portland": (r"Portland", 2018),
  "milwaukee-mile": (r"Milwaukee|Makers and Fixers", 2010),
  "markham": (r"Markham", 2026),
+ "kansas": (r"Kansas", 2027),
 }
 def best(tracks, top=5):
     rows = [r for r in json.load(open(F)) if r.get("top")]

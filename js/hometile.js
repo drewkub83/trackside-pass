@@ -12,7 +12,7 @@ const TILE_COLORS={
   wec:["#0C1F4A","#589FE0","#D0EDFF","#0098BF"], motogp:["#2E1233","#F38F4E","#FFE1CC","#E2715C"], indycar:["#0B3230","#58B47F","#D0F4DC","#78A352"],
   gtwce:["#2E1240","#E37895","#FFDCE6","#C66BA6"], gtwca:["#1B1D52","#8489DA","#E2E7FF","#6090D8"], gtwcau:["#06302E","#52B8B2","#C4F5F1","#51A383"],
   gtwcasia:["#220A40","#AD7ECE","#F4E1FF","#857ACE"], x:["#122833","#7DA6B6","#D9EEF6","#69979B"]};
-const TILE_PARENT={f2:"f1",f3:"f1",f1academy:"f1",moto2:"motogp",moto3:"motogp",oreilly:"nascar",trucks:"nascar",gtamerica:"gtwca",igtc:"gtwce"};
+const TILE_PARENT={f2:"f1",f3:"f1",f1academy:"f1",moto2:"motogp",moto3:"motogp",oreilly:"nascar",trucks:"nascar",gtamerica:"gtwca",indynxt:"indycar",usfpro2000:"indycar",usf2000:"indycar",usfjuniors:"indycar",igtc:"gtwce"};
 const tileColors=id=>TILE_COLORS[TILE_PARENT[id]||id]||TILE_COLORS.x;
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 /* OKLab: mixing in it keeps the middle of a blend clean */

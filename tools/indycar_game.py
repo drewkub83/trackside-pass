@@ -28,7 +28,7 @@ ROAD = dict(c0=10.0, c1=8.0, a=0.20); OVAL = dict(c0=8.0, c1=6.0, a=0.15)
 VENUES = {
  "st-petersburg": r"St\.? ?Pete", "long-beach": r"Long Beach", "barber": r"Barber|Alabama", "indianapolis": r"^GMR Grand Prix$|^Sonsio Grand Prix$|Angie.s List Grand Prix|^INDYCAR Grand Prix$|^Grand Prix Of Indianapolis$|^Gallagher Grand Prix$",
  "indianapolis-oval": r"Indianapolis 500|Indy 500", "detroit": r"Detroit", "laguna-seca": r"Laguna Seca|Monterey", "phoenix": r"Phoenix|Desert Diamond|Good Ranchers", "arlington": r"Arlington",
- "mid-ohio": r"Mid-Ohio", "road-america": r"Road America", "portland": r"Portland", "milwaukee-mile": r"Milwaukee|Makers and Fixers", "wwt-raceway": r"Bommarito|World Wide Technology|Gateway", "barcelona-catalunya": r"Barcelona",
+ "mid-ohio": r"Mid-Ohio", "road-america": r"Road America", "portland": r"Portland", "milwaukee-mile": r"Milwaukee|Makers and Fixers", "wwt-raceway": r"Bommarito|World Wide Technology|Gateway", "barcelona-catalunya": r"Barcelona", "markham": r"Markham", "kansas": r"Kansas",
 }
 def get(path):
     for _ in range(3):
@@ -132,7 +132,7 @@ def build(race, history, track):
     cars_txt = ",\n".join("        [" + ", ".join(js(v) for v in r) + "]" for r in out)
     return qual, len(out), (f'  {{ t:{js(track)}, d:{js(race["_appday"])}, s:"indycar",{lab} oddsAsOf:{js(odds)}, asOf:{js(as_of)},\n    classes:[\n      {{ h:"Race", cars:[\n{cars_txt}\n      ] }}\n    ],\n    note:{js(note)} }}')
 
-OVAL_TRACKS = {"indianapolis-oval", "phoenix", "wwt-raceway", "milwaukee-mile"}
+OVAL_TRACKS = {"indianapolis-oval", "phoenix", "wwt-raceway", "milwaukee-mile", "kansas"}
 def app_events(today):
     """INDYCAR weekends in the app that start within 8 days or are under way: [{t, d, n, e}] (the app's calendar drives this, because INDYCAR's service has no race to read before its schedule is loaded)."""
     js_txt = """const fs=require('fs');const skip=['champs.js','series.js','results.js','entries.js','standings.js','watch.js','news.js'];const out=[];

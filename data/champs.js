@@ -10,7 +10,7 @@
    stops: venues that are on the series schedule but have no map yet. They show in that series' list as "Map coming soon"
           and disappear from here automatically once a track with the same id is added to data/.
    showAll: also list every other venue in the app as "date to be announced" (IMSA does this).
-   Sources: INDYCAR.com (2027 schedule: Phase One Aug 12, Phase Two Oct 23, 2026), IMSA.com, SRO America (provisional 2027 calendar, June 26, 2026),
+   Sources: INDYCAR.com (2027 schedule: Phase One Aug 12, Phase Two Oct 23, 2026, Kansas added Nov 24), IMSA.com, SRO America (provisional 2027 calendar, June 26, 2026),
    GT World Challenge Europe (gt-world-challenge-europe.com calendar, checked Oct 7, 2026). */
 /* the day schedules, lists of cars and drivers to watch and support races were last checked (shown in Settings). Update it whenever they are refreshed. */
 const DATA_UPDATED = "2026-12-14";
@@ -30,7 +30,7 @@ const CHAMPS = [
   { id:"imsa", cat:"endurance", region:"na", name:"IMSA", tile:"IMSA", full:"WeatherTech SportsCar Championship", match:/IMSA/i, skip:/test/i, guide:"weathertech",
     note:"Every venue on the 2027 IMSA WeatherTech schedule, including the Long Beach and Detroit street circuits and Canadian Tire Motorsport Park (Mid-Ohio and Lime Rock are Pilot Challenge weekends only)." },
   { id:"indycar", cat:"openwheel", region:"na", name:"IndyCar", tile:"INDY", full:"NTT INDYCAR SERIES", match:/INDYCAR/i, guide:"indycar",
-    note:"The full 2027 season: 17 races, announced in two phases (Aug 12 and Oct 23, 2026). Race weekends run Friday to Sunday (Milwaukee has a race on both Saturday and Sunday). Session times come once INDYCAR publishes them; venues without a map show Map coming soon.",
+    note:"The full 2027 season: 18 races, announced in two phases (Aug 12 and Oct 23, 2026), with Kansas Speedway (May 8, shared with NASCAR) added on Nov 24. Race weekends run Friday to Sunday (Milwaukee has a race on both Saturday and Sunday). Session times come once INDYCAR publishes them; venues without a map show Map coming soon.",
     stops:[
       { id:"st-petersburg", short:"St. Petersburg", place:"St. Petersburg, Florida", kind:"Street circuit", e:"Firestone Grand Prix of St. Petersburg", d:"2027-03-05", t:3 },
       { id:"arlington",     short:"Arlington",      place:"Arlington, Texas",        kind:"Street circuit", e:"Java House Grand Prix of Arlington",     d:"2027-03-19", t:3 },
@@ -105,6 +105,14 @@ const CHAMPS = [
     note:"Support series at FIA WEC weekends for LMP1, LMP2 and LMGTE cars from 2006 to 2020. It races at Monza in 2026. Its 2027 weekends have not been published round by round yet." },
   { id:"gt3revival", guide:"gt3revival", cat:"historic", region:"eu", name:"GT3 Revival Series", tile:"REV", full:"GT3 Revival Series", match:/GT3 Revival/i, viaSupport:true, optIn:true, parent:"gtwce",
     note:"GT3 cars from the 2006-2013 era, at the 24 Hours of Spa weekend." },
+  { id:"indynxt", cat:"openwheel", region:"na", name:"INDY NXT", tile:"NXT", full:"INDY NXT by Firestone", match:/INDY NXT/i, viaSupport:true, optIn:true, parent:"indycar", guide:"indynxt",
+    note:"The last step before IndyCar. 2027 (indynxt.com, checked Dec 25, 2026): 15 races at 11 IndyCar weekends, from St. Petersburg (Mar 7) to a Laguna Seca finale (Sep 4-5). Barber, Road America, Mid-Ohio and Laguna Seca have two races each." },
+  { id:"usfpro2000", cat:"openwheel", region:"na", name:"USF Pro 2000", tile:"PRO", full:"USF Pro 2000 Presented by Continental Tire", match:/USF Pro 2000/i, viaSupport:true, optIn:true, parent:"indycar", guide:"usfpro2000",
+    note:"The step below INDY NXT. 2027 (usfpro2000.com, checked Dec 25, 2026): with IndyCar at St. Petersburg, Indianapolis (road course), Road America, Mid-Ohio, Portland, Markham and Milwaukee. It also races at Lucas Oil Indianapolis Raceway Park (May 27-29), which is not in the app, and ends at Road America on its own weekend (Sep 30-Oct 3)." },
+  { id:"usf2000", cat:"openwheel", region:"na", name:"USF2000", tile:"USF2K", full:"USF2000 Presented by Continental Tire", match:/USF2000/i, viaSupport:true, optIn:true, parent:"indycar", guide:"usf2000",
+    note:"The second step of the USF Pro Championships ladder. 2027 (usf2000.com, checked Dec 25, 2026): with IndyCar at St. Petersburg, Indianapolis (road course), Mid-Ohio, Portland, Markham and Laguna Seca. It also races at Lucas Oil Indianapolis Raceway Park (May 27-28), which is not in the app, and ends at Road America on its own weekend (Sep 30-Oct 3)." },
+  { id:"usfjuniors", cat:"openwheel", region:"na", name:"USF Juniors", tile:"USFJR", full:"USF Juniors Presented by Continental Tire", match:/USF Juniors/i, viaSupport:true, optIn:true, parent:"indycar", guide:"usfjuniors",
+    note:"The first step of the USF Pro Championships ladder. 2027 (usfjuniors.com, checked Dec 25, 2026): Mid-Ohio (Jun 11-13, with IMSA), then with IndyCar at Road America, Portland and Laguna Seca. It also races at Lime Rock with NASCAR trucks (Jul 8-10) and ends at Road America on its own weekend (Sep 30-Oct 3)." },
   { id:"f2", cat:"openwheel", region:"world", name:"Formula 2", tile:"F2", full:"FIA Formula 2 Championship", match:/Formula 2/i, viaSupport:true, optIn:true, parent:"f1", guide:"f2",
     note:"The last step before Formula 1, at 14 Grand Prix weekends. 2026 ends at Qatar and Abu Dhabi. 2027 (FIA, Oct 2026): Bahrain, Jeddah, Melbourne, Montreal (subject to contract), Monaco, Silverstone, Spielberg, Monza, Madrid, Baku, Istanbul, Mexico City, Qatar and Abu Dhabi." },
   { id:"f3", cat:"openwheel", region:"world", name:"Formula 3", tile:"F3", full:"FIA Formula 3 Championship", match:/Formula 3/i, viaSupport:true, optIn:true, parent:"f1", guide:"f3",

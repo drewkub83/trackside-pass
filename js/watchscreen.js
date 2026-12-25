@@ -10,12 +10,14 @@ const TV={apple:{n:"Apple TV",u:"https://tv.apple.com/",app:"videos://"},peacock
   espn:{n:"ESPN",u:"https://www.espn.com/watch/",app:"sportscenter://"},max:{n:"HBO Max",u:"https://www.hbomax.com/sports"},f1tv:{n:"F1 TV",u:"https://f1tv.formula1.com/page/395/home"},f1tva:{n:"F1 TV",u:"https://f1tv.formula1.com/page/395/home"}};
 /* series -> [broadcaster, the kinds of session it carries]. Races only unless more has been published. IMSA support series: races only (owner). */
 const WATCH_TV={f1:["apple","pqr"],f1academy:["apple","pqr"],f2:["f1tva","qr"],f3:["f1tva","qr"],supercup:["f1tv","pqr"],weathertech:["peacock","qr"],pilot:["peacock","r"],vp:["peacock","r"],mx5:["peacock","r"],
-  indycar:["fox","r"],nascar:["nascar","r"],oreilly:["cw","r"],trucks:["foxs","r"],motogp:["espn","r"],wec:["max","qr"]};
+  indycar:["fox","r"],indynxt:["foxs","pqr"],nascar:["nascar","r"],oreilly:["cw","r"],trucks:["foxs","r"],motogp:["espn","r"],wec:["max","qr"]};
 /* free on YouTube: how each series names its videos (shared channels carry several series). A series not here is never looked up. Checked Dec 3 2026: SRO, its support
    series, GT3 Revival and Intercontinental stream on GT World; HSR on IMSA's channel (first, priority) or its own. */
 const WATCH_YT={weathertech:/WeatherTech Championship/i,pilot:/Pilot Challenge/i,vp:/VP Racing/i,mx5:/MX-?5/i,carrera:/Carrera Cup/i,lambo:/Super Trofeo/i,hsr:/HSR/i,
   gtwca:/GT World Challenge America/i,gtwce:/GT World Challenge(?! (America|Asia|Australia))/i,gtwcasia:/GT World Challenge Asia/i,gtwcau:/GT World Challenge Australia/i,
   gt4a:/GT4 America/i,gta:/\bGT America/i,tca:/TC America/i,grcup:/GR Cup/i,gt2europe:/GT2 Europe/i,gt4europe:/GT4 Europe/i,mclarentrophy:/McLaren Trophy/i,gt3revival:/GT3 Revival/i,legendsle:/Legends|Le Mans Classic/i,
+  /* the three USF series share one channel; a title that names none of them ("All Three Series") covers each */
+  usfpro2000:/USF Pro 2000|^(?!.*USF ?(Pro 2000|2000|Juniors))/i,usf2000:/USF ?2000|^(?!.*USF ?(Pro 2000|2000|Juniors))/i,usfjuniors:/USF Juniors|^(?!.*USF ?(Pro 2000|2000|Juniors))/i,
   igtc:/Intercontinental GT|Indianapolis 8|Bathurst 12|Suzuka 1000|Gulf 12/i};
 /* extra channels the Watch screen asks, ahead of the one in data/series.js (checked on their Live tabs Dec 3 2026): IMSA streams its support series (Pilot, VP, MX-5,
    Super Trofeo, Carrera Cup) and WeatherTech QUALIFYING; MX-5 also streams on RACER's channel (data/series.js). WeatherTech RACES are Peacock in the US, so a

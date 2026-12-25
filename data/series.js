@@ -413,6 +413,70 @@ const SERIES = [
     fine:"A spectator summary based on F1 Academy's own 2026 beginner's guide (f1academy.com). For official details, see f1academy.com."
   },
   {
+    id:"indynxt", noWatch:true, rc:"UCy1F61QvUUQXAXi2Voa_fUw", rq:"INDY NXT", match:/INDY NXT/i, timing:"https://racecontrol.indycar.com/",
+    name:"INDY NXT by Firestone", tag:"The last step before IndyCar",
+    blurb:"INDY NXT is the official development series of the NTT INDYCAR SERIES and races on the same weekends. It began in 1986 and was formerly known as Indy Lights. Every driver has the same car, so results come down to the drivers and the teams.",
+    cars:[
+      {n:"IL-15", full:"Dallara IL-15", type:"Open-wheel, one car for everyone", c:"#1F6F4A", fg:"#FFFFFF", pace:"Very fast",
+       text:"A Dallara chassis with a 2.0-liter turbocharged four-cylinder engine from AER, making 450 hp plus 50 more with push-to-pass. It runs on Firestone tires and tops 210 mph on speedways.",
+       spot:"The cars look similar to IndyCars. They are all the same shape, so tell them apart by number and team colors."}
+    ],
+    watch:{
+      practice:"Drivers learn the track and teams set up the cars. On single-race road and street weekends the last practice also decides the qualifying groups.",
+      qualifying:"On single-race road and street weekends the field is split into two groups with 10 minutes each. On ovals each car runs alone, and the time of two laps together counts.",
+      race:"Drivers can use push-to-pass for extra power. On a two-race weekend, each driver's best qualifying lap sets the grid for Race 1 and the second-best lap sets Race 2."
+    },
+    fine:"A spectator summary from indynxt.com's own guide to the series and the car. For official details, see indynxt.com."
+  },
+  {
+    id:"usfpro2000", noWatch:true, yt:"UCmBaJqxGBm3_1K2MS7npc7g", rq:"USF Pro 2000", match:/USF Pro 2000/i, timing:"https://www.usfpro2000.com/results/live-timing",
+    name:"USF Pro 2000", tag:"The step below INDY NXT",
+    blurb:"The third step of the USF Pro Championships, the ladder that leads to INDY NXT and IndyCar. The champion wins a scholarship to move up to INDY NXT. Every driver has the same car.",
+    cars:[
+      {n:"IP-22", full:"Tatuus IP-22", type:"Open-wheel, one car for everyone", c:"#2B5FA8", fg:"#FFFFFF", pace:"Fast",
+       text:"A Tatuus chassis with a 2.0-liter engine built by Elite Engines, race-tuned for this series. It weighs 1,146 lb, runs on Continental tires and tops 165 mph.",
+       spot:"USF Juniors, USF2000 and USF Pro 2000 share the same base chassis and look alike, so check the schedule for which series is out, then follow the car numbers."}
+    ],
+    watch:{
+      practice:"Drivers learn the track and teams set up the cars.",
+      qualifying:"Qualifying sets the grid.",
+      race:"Every driver has the same car, so results come down to the driver and the team. A weekend has one to three races."
+    },
+    fine:"A spectator summary from the series' own 2027 pages and car specifications (usfpro2000.com). For official details, see usfpro2000.com."
+  },
+  {
+    id:"usf2000", noWatch:true, yt:"UCmBaJqxGBm3_1K2MS7npc7g", rq:"USF2000", match:/USF2000/i, timing:"https://www.usf2000.com/results/live-timing",
+    name:"USF2000", tag:"The second step of the ladder",
+    blurb:"The second step of the USF Pro Championships, the ladder that leads to INDY NXT and IndyCar. The champion wins a scholarship to move up to USF Pro 2000. Every driver has the same car.",
+    cars:[
+      {n:"USF-22", full:"Tatuus USF-22", type:"Open-wheel, one car for everyone", c:"#8A4B9E", fg:"#FFFFFF", pace:"Fast",
+       text:"A Tatuus chassis with a 2.0-liter engine built by Elite Engines. It weighs 1,102 lb, runs on Continental tires and reaches 145 mph.",
+       spot:"USF Juniors, USF2000 and USF Pro 2000 share the same base chassis and look alike, so check the schedule for which series is out, then follow the car numbers."}
+    ],
+    watch:{
+      practice:"Drivers learn the track and teams set up the cars.",
+      qualifying:"Qualifying sets the grid.",
+      race:"Every driver has the same car, so results come down to the driver and the team. A weekend has one to three races."
+    },
+    fine:"A spectator summary from the series' own 2027 pages and car specifications (usf2000.com). For official details, see usf2000.com."
+  },
+  {
+    id:"usfjuniors", noWatch:true, yt:"UCmBaJqxGBm3_1K2MS7npc7g", rq:"USF Juniors", match:/USF Juniors/i, timing:"https://www.usfjuniors.com/results/live-timing",
+    name:"USF Juniors", tag:"The first step of the ladder",
+    blurb:"The entry level of the USF Pro Championships, the ladder that leads to INDY NXT and IndyCar. It began in 2022 for young drivers who need more experience, and the champion wins a scholarship to move up to USF2000. Every driver has the same car.",
+    cars:[
+      {n:"JR-23", full:"Tatuus JR-23", type:"Open-wheel, one car for everyone", c:"#B5652A", fg:"#FFFFFF", pace:"Quick",
+       text:"A Tatuus chassis with the same 2.0-liter engine as USF2000, but its own restrictor plates and engine settings. It weighs 1,102 lb, runs on Continental tires and reaches 135 mph.",
+       spot:"USF Juniors, USF2000 and USF Pro 2000 share the same base chassis and look alike, so check the schedule for which series is out, then follow the car numbers."}
+    ],
+    watch:{
+      practice:"Drivers learn the track and teams set up the cars.",
+      qualifying:"Qualifying sets the grid.",
+      race:"Every driver has the same car, so results come down to the driver and the team. A weekend has one to three races."
+    },
+    fine:"A spectator summary from the series' own 2027 pages and car specifications (usfjuniors.com). For official details, see usfjuniors.com."
+  },
+  {
     id:"f2", sess:"f2", match:/Formula 2/i, timing:"https://www.fiaformula2.com/livetiming/index.html",
     name:"Formula 2", tag:"The last step before Formula 1",
     blurb:"The FIA Formula 2 Championship races on Formula 1 weekends and is the last step on the ladder before Formula 1. Every team runs the same car, so results come down to the drivers and the teams. A weekend has practice, qualifying, a Sprint Race and a Feature Race.",

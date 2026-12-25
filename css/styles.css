@@ -1940,12 +1940,16 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
   *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   :is(.sheet,.mcard,.alertCard,.lightBar,.pill:not(.on),.nowpill,.fab:not(.on,.pin)){background:var(--paper)!important}   /* lit buttons keep their colour: their icon is as dark as the night page */
-  .mastbar::before,.bar::before,:root[data-style="board"] .mastbar{background:var(--paper)!important}   /* ::before does not work inside :is() */
-  .mastbar::before,.bar::before{bottom:0!important;-webkit-mask-image:none!important;mask-image:none!important}   /* a clean edge: the faded one let half-hidden text show under the title */
   :root[data-style="board"] .tabs{background:#18181A!important}   /* not --nav: that is cream at night, the same colour as the icons */
   :root[data-style="race"] .mastbar .fab{background:#fff!important}   /* its header is black in both themes, its icons are black */
 }
 @media (prefers-contrast:more){ :is(.sheet,.mcard,.alertCard,.lightBar,.pill,.nowpill,.fab){border:1px solid var(--ink-2)!important} }
+/* the top bar: Increase Contrast alone keeps it translucent (the owner, Dec 25 2026); Reduce Transparency, last so it wins, fills it with a clean edge */
+@media (prefers-contrast:more){ .mastbar::before,.bar::before{-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important} }
+@media (prefers-reduced-transparency:reduce){
+  .mastbar::before,.bar::before,:root[data-style="board"] .mastbar{background:var(--paper)!important}   /* ::before does not work inside :is() */
+  .mastbar::before,.bar::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;bottom:0!important;-webkit-mask-image:none!important;mask-image:none!important}   /* a clean edge: the faded one let half-hidden text show under the title */
+}
 /* Press feedback on every plain button, at once on touch-down. Opacity only: a transform on press stops a sideways scroller
    inside the element from sliding on iPhone (see .hubTap). :where keeps it weaker than any opacity a button sets itself. */
 :where(button,.btn,[role="button"]):where(:active):where(:not(:disabled,.hero,.track-row,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard)){opacity:.6}   /* the listed ones already shrink on press */

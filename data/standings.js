@@ -419,5 +419,26 @@ const STANDINGS = [
         { pos:5, who:"Christian Eckes", pts:2308, gap:"-163; finished 2nd in the finale." }
       ] }
     ],
-    note:"(no automatic reader) Source: Yahoo Sports' final championship standings table and Speedway Media's title recap (both Nov 6-7, 2026, via web search; direct fetch of nascar.com was blocked in this environment); the two sources agree on the 83-point Honeycutt-Riggs margin, but only Yahoo's table gave the full point totals below -- an older Jayski snapshot with the pre-Homestead totals (2403/2383) turned up in the same searches, so these post-race numbers are from the one source and worth a second check if seen again." }
+    note:"(no automatic reader) Source: Yahoo Sports' final championship standings table and Speedway Media's title recap (both Nov 6-7, 2026, via web search; direct fetch of nascar.com was blocked in this environment); the two sources agree on the 83-point Honeycutt-Riggs margin, but only Yahoo's table gave the full point totals below -- an older Jayski snapshot with the pre-Homestead totals (2403/2383) turned up in the same searches, so these post-race numbers are from the one source and worth a second check if seen again." },
+  { s:"indynxt", asOf:"Current after the Grand Prix of Monterey Race 2; the season is complete.",
+    classes:[
+      { h:"Drivers", rows:[
+        { pos:1, who:"Nikita Johnson", pts:585, gap:"2 wins" },
+        { pos:2, who:"Enzo Fittipaldi", pts:556, gap:"4 wins" },
+        { pos:3, who:"Tymek Kucharczyk", pts:551, gap:"2 wins" },
+        { pos:4, who:"Max Taylor", pts:470, gap:"1 win" },
+        { pos:5, who:"Lochie Hughes", pts:453, gap:"1 win" },
+        { pos:6, who:"Alessandro de Tullio", pts:442, gap:"2 wins" },
+        { pos:7, who:"JM Correa", pts:389 },
+        { pos:8, who:"Myles Rowe", pts:388, gap:"1 win" },
+        { pos:9, who:"Jack Beeton", pts:382 },
+        { pos:10, who:"Max Garcia", pts:381, gap:"1 win" },
+        { pos:11, who:"Josh Pierson", pts:364, gap:"1 win" },
+        { pos:12, who:"Matteo Nannini", pts:362, gap:"2 wins" },
+        { pos:13, who:"Seb Murray", pts:306 },
+        { pos:14, who:"Bryce Aron", pts:298 },
+        { pos:15, who:"Niels Koolen", pts:268 }
+      ] }
+    ],
+    note:"(automatic update) Source: INDYNXT.com official championship standings, read 2026-12-25; wins are the official wins column." }
 ];

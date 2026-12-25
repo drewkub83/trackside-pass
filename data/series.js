@@ -413,7 +413,7 @@ const SERIES = [
     fine:"A spectator summary based on F1 Academy's own 2026 beginner's guide (f1academy.com). For official details, see f1academy.com."
   },
   {
-    id:"indynxt", noWatch:true, rc:"UCy1F61QvUUQXAXi2Voa_fUw", rq:"INDY NXT", match:/INDY NXT/i, timing:"https://racecontrol.indycar.com/",
+    id:"indynxt", noWatch:true, autoResults:true, rc:"UCy1F61QvUUQXAXi2Voa_fUw", rq:"INDY NXT", match:/INDY NXT/i, timing:"https://racecontrol.indycar.com/",
     name:"INDY NXT by Firestone", tag:"The last step before IndyCar",
     blurb:"INDY NXT is the official development series of the NTT INDYCAR SERIES and races on the same weekends. It began in 1986 and was formerly known as Indy Lights. Every driver has the same car, so results come down to the drivers and the teams.",
     cars:[

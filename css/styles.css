@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* title + Settings stay pinned to the top while the rest of the home screen scrolls under them */
 .mastbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 18px 10px 24px}
 /* glass behind the title: tiles that scroll under it are blurred and the blur fades out at the bottom edge, so there is no hard block */
-.mastbar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-16px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--paper) 50%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+.mastbar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-16px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--paper) 16%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
 .mastbar h1{font-size:34px;font-weight:300;letter-spacing:-.5px}
 .mast p{color:var(--ink-2);margin-top:4px;max-width:34ch;font-size:15px}
 .hero{display:block;width:calc(100% - 28px);margin:16px 14px 8px;padding:22px 22px 20px;text-align:left;position:relative;overflow:hidden;border-radius:34px;background:linear-gradient(135deg,var(--hero-a),var(--hero-b) 55%,var(--hero-c));box-shadow:var(--shadow);border:1px solid var(--glass-edge)}
@@ -218,7 +218,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .map-wrap.editing .poi .sc>circle:nth-child(2),.map-wrap.editing .poi .sc>.pillbg{stroke:var(--yellow);stroke-width:2.5}
 .map-wrap.placing,.map-wrap.adding{cursor:crosshair}
 .bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:12px;padding:max(14px,calc(env(safe-area-inset-top) + 10px)) 14px 8px}
-.bar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-16px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--paper) 50%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+.bar::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-16px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--paper) 16%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
 .bar .ptitle2{font-size:24px;font-weight:400}
 .map-note{padding:10px 24px 0;color:var(--ink-2);font-size:13px}
 .map-wrap svg [class^="b-"]{fill:var(--field)}   /* any kind of area without its own colour below (commercial, industrial): otherwise SVG paints it black */

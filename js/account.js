@@ -290,6 +290,7 @@ async function acctPoll(announce) {
   if (fresh.length) {
     try { localStorage.setItem(K.notifSeen, String(fresh[fresh.length - 1].id)); } catch (e) {}
     if (announce !== false && typeof toast === "function") fresh.forEach(n => toast(n.type === "league_joined" ? `${n.name} joined your league` : n.type === "friend_request" ? `${n.name} sent you a friend request` : n.type === "friend_checkin" ? `${n.name} checked in at ${(TRACKS.find(t => t.id === n.track) || {}).short || "a track"}` : `${n.name} accepted your friend request`));
+    if (typeof gaJoined === "function" && fresh.some(n => n.type === "league_joined")) gaJoined();
   }
   if (acctOn("account")) { const f = document.getElementById("acFind"); if (!(f && f.value)) { acct.friends = await sbRpc("my_friends").catch(() => acct.friends); acctRender(); } }   // new requests show up without leaving the page (not while you are typing a search)
 }
@@ -330,7 +331,8 @@ function pushWire(P) {
   if (pushWired) return; pushWired = true;
   P.addListener("registration", async t => { try { await sbRpc("register_push_token", { p_token: t.value, p_platform: window.Capacitor.getPlatform() }); localStorage.setItem(K.pushToken, t.value); } catch (e) {} });
   P.addListener("registrationError", e => console.log("push registration failed", e && e.error));
-  P.addListener("pushNotificationReceived", () => acctPoll(false));                                   // the app is open: refresh the inbox and the red dot
+  /* the app is open, so the phone shows nothing itself: the inbox announces its own notices, any other push (rain, league result, picks) is shown here */
+  P.addListener("pushNotificationReceived", n => { acctPoll(); if (n && n.body && !/^(friend_|league_joined)/.test((n.data || {}).type || "")) toast(n.body); });
   P.addListener("pushNotificationActionPerformed", a => { const d = (a && a.notification && a.notification.data) || {}; if (d.type === "pick_reminder" && typeof playFrom === "function") playFrom("home"); else if ((d.type === "league_result" || d.type === "league_joined") && typeof lgFromPush === "function") lgFromPush(); else if ((d.type === "rain_alert" || d.type === "friend_checkin") && d.track && typeof openTrack === "function") openTrack(d.track, "home"); else { acctPoll(false); openAccount(); } });   // tapped from the lock screen: the picks, or the requests
 }
 /* returns "on" | "off" (not asked yet or switched off) | "denied" (blocked in the phone's settings) | "unavailable" (web, or not signed in) */

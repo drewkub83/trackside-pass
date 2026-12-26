@@ -10,6 +10,7 @@
 - Location and photos stay on the phone. The server learns only which track, for check-ins and the lock screen card. Update `privacy.html` in the same commit when that changes.
 - The bottom bar shows your own photo from the first moment: a 192 px copy stays on the phone (`K.myPhoto`, dropped at sign-out and when the photo is removed). While a photo is on its way it shows your letter, never the old colours. `tools/test_avatar.mjs` checks this.
 - Every push kind has its own off switch in Settings.
+- A push that arrives while the app is open is not shown by the phone: `pushNotificationReceived` in `js/account.js` shows it as a line in the app (until Dec 26 2026 it was silent and marked as seen).
 - Leagues are open to everyone (`leagues_open=1`). Developer tools unlock only for accounts in `league_testers`.
 - **Subscription:** free through the Rolex 24 (Jan 28-31 2027), then a subscription; earlier users get their first paid year free. Before charging: Paid Apps Agreement, in-app purchase on both stores, commercial terms of Open-Meteo and RainViewer, and the free year in the terms.
 - **Early users come first (owner, Dec 24 2026: a priority, "I don't want to create any headache for the people who were willing to take a chance with us").** Nothing is charged or locked until every line below is true and tested:

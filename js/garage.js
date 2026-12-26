@@ -154,7 +154,7 @@ function gaRender() {
   const [title, html] = { build: gaBuild, home: gaHome, pick: gaPick, swap: gaSwap, friends: gaFriends, league: gaLeague }[ga.view](s); h.textContent = title; box.innerHTML = `<div class="ga">${html}</div>`;
 }
 /* a new view starts at its top; a tap inside a view stays where it was */
-function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; ga.more = 40; gaRender(); scrollTo(0, 0); document.getElementById("play").scrollTop = 0; }
+function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; ga.more = 40; if (v === "friends" && gaUid()) gaLeagues(); gaRender(); scrollTo(0, 0); document.getElementById("play").scrollTop = 0; }
 function gaBack() { if (ga.podium || !gaTabOn() || !["pick", "swap", "friends", "league"].includes(ga.view)) return false; gaGo(ga.view === "league" ? "friends" : "home"); return true; }
 
 function gaBuild(s) {
@@ -277,6 +277,8 @@ async function gaSync() { if (ga.ev || gaUid() !== gaState().on) return; const w
 async function gaLeagues() {
   const r = await gaCall("my_leagues", { p_year: new Date().getFullYear() }, true); ga.lerr = r ? "" : "Your leagues need a signal."; if (r) ga.leagues = r.leagues; if (gaTabOn()) gaRender();
 }
+/* someone joined (js/account.js acctPoll): the member count and an open league */
+function gaJoined() { if (!gaTabOn() || !ga.leagues) return; gaLeagues(); if (ga.view === "league") gaPull(); }
 async function gaOnline() {
   let v = await gaCall("garage_view"); if (v === undefined) return;
   if (v) { if (!confirm("Your account already has a garage. Use that one on this phone?")) return; }

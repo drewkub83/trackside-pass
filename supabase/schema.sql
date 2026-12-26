@@ -2160,3 +2160,72 @@ revoke all on function public._garage_can(uuid), public._garage_season(), public
   public.garage_league(uuid, int), public.garage_reset() from public, anon, authenticated;
 grant execute on function public.garage_view(), public.garage_save(text[]), public.garage_swap(text, text), public.garage_starters(int, jsonb, boolean),
   public.garage_league(uuid, int), public.garage_reset() to authenticated;
+
+-- ---------------------------------------------------------------- the Rolex 24 garage (Dec 26 2026; design: docs/garage-design.md)
+-- One race, seven drivers for $100, one per car, changed freely until the green flag. The field and its result are the file data/rolex-garage.json,
+-- which tools/sync_games.mjs copies here; the app works the scores out from the same file, so the server only checks a garage, locks it and hides it.
+-- HIDDEN: testers only until private.config has event_open = '1'. lock_at null is a replay: a garage locks when its player runs the race.
+--   Open to all: insert into private.config values ('event_open', '1') on conflict (key) do update set value = '1';   (leagues need leagues_open too)
+create table if not exists public.garage_events (id text primary key, lock_at timestamptz, data jsonb not null, updated_at timestamptz not null default now());
+create table if not exists public.garage_event_picks (
+  event text not null references public.garage_events(id), user_id uuid not null references auth.users(id) on delete cascade,
+  drivers text[] not null check (cardinality(drivers) = 7), run boolean not null default false, saved_at timestamptz not null default now(),
+  primary key (event, user_id)
+);
+alter table public.garage_events enable row level security; alter table public.garage_event_picks enable row level security;   -- no policies on purpose
+revoke all on public.garage_events, public.garage_event_picks from anon, authenticated;
+
+create or replace function public._event_uid() returns uuid language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Sign in first' using errcode = '28000'; end if;
+  if not exists (select 1 from private.config where key = 'event_open' and value = '1') and not exists (select 1 from public.league_testers where user_id = uid)
+    then raise exception 'The garage is not open yet' using errcode = '42501'; end if;
+  if not exists (select 1 from public.profiles where id = uid) then raise exception 'Choose your name first' using errcode = '22023'; end if;
+  return uid;
+end $$;
+create or replace function public._event_state(uid uuid, p_event text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('lock', e.lock_at, 'locked', case when e.lock_at is null then coalesce(p.run, false) else now() >= e.lock_at end, 'drivers', to_jsonb(p.drivers))
+  from public.garage_events e left join public.garage_event_picks p on p.event = e.id and p.user_id = uid where e.id = p_event
+$$;
+create or replace function public.event_view(p_event text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._event_uid();
+begin return public._event_state(uid, p_event); end $$;
+
+create or replace function public.event_save(p_event text, p_drivers text[], p_run boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._event_uid(); e public.garage_events; n int; cars int; cost int;
+begin
+  select * into e from public.garage_events where id = p_event;
+  if e.id is null then raise exception 'That race is not open' using errcode = '22023'; end if;
+  if e.lock_at is not null and clock_timestamp() >= e.lock_at then raise exception 'The race has started, so garages are locked' using errcode = '22023'; end if;
+  if cardinality(p_drivers) is distinct from 7 then raise exception 'A garage has seven drivers' using errcode = '22023'; end if;
+  select count(*), count(distinct d->>4), sum((d->>3)::int) into n, cars, cost from jsonb_array_elements(e.data->'drivers') d where d->>0 = any(p_drivers) and (d->>4)::int >= 0;
+  if n <> 7 then raise exception 'One of those drivers is not in the race' using errcode = '22023'; end if;
+  if cars <> 7 then raise exception 'Only one driver from each car' using errcode = '22023'; end if;
+  if cost > 100 then raise exception 'That is over your $100' using errcode = '22023'; end if;
+  insert into public.garage_event_picks(event, user_id, drivers, run) values (p_event, uid, p_drivers, p_run and e.lock_at is null)
+    on conflict (event, user_id) do update set drivers = excluded.drivers, run = excluded.run, saved_at = now() where not garage_event_picks.run or e.lock_at is not null;
+  if not found then raise exception 'You have run this race, so your garage is locked' using errcode = '22023'; end if;
+  return public._event_state(uid, p_event);
+end $$;
+
+-- one league: who has a garage, and their seven once the race has started (in a replay: once both have run it)
+create or replace function public.event_league(p_league uuid, p_event text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._event_uid(); e public.garage_events; l public.leagues; mine boolean;
+begin
+  if not public._league_member(p_league, uid) then raise exception 'You are not in that league' using errcode = '42501'; end if;
+  select * into l from public.leagues where id = p_league; select * into e from public.garage_events where id = p_event;
+  if e.id is null then raise exception 'That race is not open' using errcode = '22023'; end if;
+  mine := (public._event_state(uid, p_event)->>'locked')::boolean;
+  return jsonb_build_object('id', l.id, 'name', l.name, 'code', l.code, 'locked', mine, 'table', (
+    select jsonb_agg(jsonb_build_object('name', p.display_name, 'is_me', m.user_id = uid, 'has', k.user_id is not null,
+        'drivers', case when m.user_id = uid or (mine and (e.lock_at is not null or k.run)) then to_jsonb(k.drivers) end) order by lower(p.display_name))
+      from public.league_members m join public.profiles p on p.id = m.user_id left join public.garage_event_picks k on k.user_id = m.user_id and k.event = p_event
+      where m.league_id = p_league and not public._blocked(uid, m.user_id)));
+end $$;
+create or replace function public.event_reset(p_event text) returns void language plpgsql security definer set search_path = public as $$   -- a replay only
+declare uid uuid := public._event_uid();
+begin delete from public.garage_event_picks k using public.garage_events e where e.id = k.event and e.lock_at is null and k.event = p_event and k.user_id = uid; end $$;
+
+revoke all on function public._event_uid(), public._event_state(uuid, text), public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_reset(text) from public, anon, authenticated;
+grant execute on function public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_reset(text) to authenticated;

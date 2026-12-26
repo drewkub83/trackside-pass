@@ -38,12 +38,21 @@ jobs:
           python3 tools/garage_results.py $ARGS 2>&1 | tee "$RUNNER_TEMP/log" && rc=0 || rc=$?
           echo "::notice title=Garage results::$(tr '\n' ';' < "$RUNNER_TEMP/log" | cut -c1-3000)"
           exit $rc
+      - name: Rolex 24 garage (entry list before the race, finishing order after it; nothing until the 2027 field has been started by hand)
+        if: github.event_name != 'push'
+        run: python3 tools/garage_rolex.py --test && python3 tools/garage_rolex.py --auto
       - name: Commit and push
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
-          git add tools/garage ALERTS.md
+          git add tools/garage ALERTS.md data/rolex-garage.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Garage results: automatic update [skip ci]"
+          # the site serves data/, so a changed Rolex field must deploy; the server gets it straight away
+          if git diff --cached --quiet -- data; then site=""; skip=" [skip ci]"; else site=1; skip=""; fi
+          git commit -m "Garage results: automatic update$skip"
           git pull --rebase origin main
           git push origin main
+          if [ -n "$site" ]; then node tools/sync_games.mjs; fi

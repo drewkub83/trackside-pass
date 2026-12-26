@@ -7,14 +7,16 @@
 /* ---- rules ---- */
 const GR = { size: 7, money: 100, perSeries: 2, starts: 4, swaps: 6 };
 const GR_SERIES = { f1: "Formula 1", nascar: "NASCAR", motogp: "MotoGP", indycar: "IndyCar", imsa: "IMSA", wec: "World Endurance", gtwce: "GT World Europe" };
-/* why driver d cannot join the garage: "" when he can. got: [{id, s, p price paid}], money: what is left, cheapest: the lowest price there is */
+/* why driver d cannot join the garage: "" when he can. got: [{id, s, p price paid}], money: what is left, cheapest: the lowest price there is.
+   In a one-race garage (js/rolex.js) drivers have a car, one per car, and cheapest is a function: the least money that fills the other places */
 function grWhyNot(d, got, money, cheapest) {
   const open = GR.size - got.length - 1;
   if (got.some(x => x.id === d.id)) return "In your garage";
   if (open < 0) return "Your garage is full";
-  if (got.filter(x => x.s === d.s).length >= GR.perSeries) return `You have two from ${GR_SERIES[d.s]}`;
+  if (d.car !== undefined) { if (d.car < 0) return "Not racing"; const m = got.find(x => x.car === d.car); if (m) return `Shares a car with ${grLast(m.n)}`; }
+  else if (got.filter(x => x.s === d.s).length >= GR.perSeries) return `You have two from ${GR_SERIES[d.s]}`;
   if (d.p > money) return `$${d.p - money} over your budget`;
-  if (money - d.p < open * cheapest) return `Leaves too little for the other ${open === 1 ? "driver" : open}`;
+  if (money - d.p < (typeof cheapest === "function" ? cheapest([...got, d], open) : open * cheapest)) return `Leaves too little for the other ${open === 1 ? "driver" : open}`;
   return "";
 }
 const grSpent = got => got.reduce((a, x) => a + x.p, 0);
@@ -42,11 +44,11 @@ function grFrom(v, uid, old, last) {
 }
 
 /* ---- state ---- */
-const ga = { data: null, err: "", view: "home", series: "", q: "", more: 40, sel: null, out: null, pick: {}, leagues: null, lid: null, lm: 0, lv: {}, lerr: "", busy: false, writes: 0 };
+const ga = { data: null, err: "", view: "home", series: "", q: "", more: 40, sel: null, out: null, pick: {}, leagues: null, lid: null, lm: 0, lv: {}, lerr: "", ev: true, sets: {}, podium: false, busy: false, writes: 0 };
 const gaOn = () => { try { return isDev() && localStorage.getItem(K.garageBeta) === "1"; } catch (e) { return false; } };
 /* {got: [[id, price paid]], full: 1 once the seven are confirmed, swaps, m: matchup, starts: {m: {driver: race}}, shown: {m: 1}, on: the account it is kept in} */
-function gaState() { let s = null; try { s = JSON.parse(localStorage.getItem(K.garage)); } catch (e) {} return Object.assign({ got: [], full: 0, swaps: 0, m: 0, starts: {}, shown: {} }, s); }
-function gaSave(s) { try { localStorage.setItem(K.garage, JSON.stringify(s)); return true; } catch (e) { toast("This phone's storage is full, so that was not saved."); return false; } }
+function gaState() { if (ga.ev) return rxState(); let s = null; try { s = JSON.parse(localStorage.getItem(K.garage)); } catch (e) {} return Object.assign({ got: [], full: 0, swaps: 0, m: 0, starts: {}, shown: {} }, s); }
+function gaSave(s) { try { localStorage.setItem(ga.ev ? K.rolex : K.garage, JSON.stringify(s)); return true; } catch (e) { toast("This phone's storage is full, so that was not saved."); return false; } }
 const gaD = id => ga.data.by[id], gaGot = s => s.got.map(([id, p]) => ({ ...gaD(id), p })), gaT = r => TRACKS.find(t => t.id === r.t);
 const gaRaces = m => { const x = ga.data.matchups[m]; return ga.data.races.filter(r => r.d >= x.from && r.d <= x.to); };
 const gaMine = (id, m) => gaRaces(m).filter(r => grPlace(r, id));
@@ -54,14 +56,18 @@ const gaWhere = r => gaT(r).short + (r.l ? ", " + r.l : ""), gaDay = d => new Da
 const gaSpan = m => { const x = ga.data.matchups[m]; return `${gaDay(x.from)} to ${gaDay(x.to)}, ${x.to.slice(0, 4)}`; };
 const gaNth = n => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
 const gaSum = L => L.reduce((a, x) => a + x.pts, 0), gaAvg = m => Math.round(Object.values(ga.data.matchups[m].avg).reduce((a, b) => a + b, 0)), GA_N = ["no", "one", "two", "three", "four", "five", "six", "seven"];
-async function gaLoad() {
-  if (ga.data || ga.loading) return; ga.loading = true;
+async function gaLoad(again) {
+  const ev = ga.ev; if ((ga.data && !again) || ga.loading) return; ga.loading = true; ga.at = Date.now();
   try {
-    const r = await fetch("data/garage-beta.json"); if (!r.ok) throw 0; const j = await r.json(), D = j.drivers.map(([id, n, s, p]) => ({ id, n, s, p }));
-    j.races.forEach(x => { x.r = x.r.map(([pos, who]) => [pos, who.map(i => D[i].id)]); });
-    ga.data = { ...j, drivers: D, by: Object.fromEntries(D.map(d => [d.id, d])), cheapest: Math.min(...D.map(d => d.p)) }; ga.err = "";
-  } catch (e) { ga.err = "The garage needs a signal the first time."; }
-  ga.loading = false; if (gaOn()) gaRender();
+    const r = await fetch(ev ? "data/rolex-garage.json" : "data/garage-beta.json"); if (!r.ok) throw 0; const j = await r.json(); let d;
+    if (ev) d = rxData(j);
+    else {
+      const D = j.drivers.map(([id, n, s, p]) => ({ id, n, s, p })); j.races.forEach(x => { x.r = x.r.map(([pos, who]) => [pos, who.map(i => D[i].id)]); });
+      d = { ...j, drivers: D, by: Object.fromEntries(D.map(d => [d.id, d])), cheapest: Math.min(...D.map(d => d.p)) };
+    }
+    ga.sets[ev ? "ev" : "season"] = d; if (ga.ev === ev) { ga.data = d; ga.err = ""; }
+  } catch (e) { if (!ga.data) ga.err = "The garage needs a signal the first time."; }
+  ga.loading = false; if (gaTabOn()) gaRender();
 }
 
 /* ---- colour: every series in the picture lights its own part of the page, and they melt into each other without an edge ---- */
@@ -115,7 +121,7 @@ const gaBtn = (label, tap, off) => `<button class="btn primary" ${off ? "disable
 const gaBar = (html, under = "") => `<div class="gaBar">${html}${under ? `<small>${esc(under)}</small>` : ""}</div>`;
 const gaTop = (y, html) => `<div class="gaTop" style="${litTop(y)}">${html}</div>`;
 const gaLink = (label, tap) => `<div class="litLinks"><button onclick="${tap}">${label}</button></div>`;
-const gaPills = first => `<input id="gaQ" type="search" placeholder="Search drivers" aria-label="Search drivers" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(ga.q)}" oninput="gaFind(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><div class="gaPills" role="group" aria-label="Series">${[["", first], ...Object.entries(GR_SERIES)].map(([s, n]) => `<button data-s="${s}" aria-pressed="${!ga.q.trim() && ga.series === s}" onclick="gaSeries('${s}')">${n}</button>`).join("")}</div>`;
+const gaPills = first => `<input id="gaQ" type="search" placeholder="Search drivers" aria-label="Search drivers" autocomplete="off" autocorrect="off" enterkeyhint="search" value="${esc(ga.q)}" oninput="gaFind(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><div class="gaPills" role="group" aria-label="Series">${[["", first], ...Object.entries(ga.data.names || GR_SERIES)].map(([s, n]) => `<button data-s="${s}" aria-pressed="${!ga.q.trim() && ga.series === s}" onclick="gaSeries('${s}')">${n}</button>`).join("")}</div>`;
 function gaSeries(s) { const at = document.querySelector(".gaPills"), x = at ? at.scrollLeft : 0; ga.series = s; ga.q = ""; ga.sel = null; ga.more = 40; gaRender(); const now = document.querySelector(".gaPills"); if (now) now.scrollLeft = x; }
 /* typing changes only the list, so the keyboard stays open. It looks in every series, whatever button was on */
 function gaFind(q) {
@@ -127,7 +133,7 @@ function gaMore() { ga.more += 60; gaRender(); }
 function gaList(got, money, note, fits) {
   const why = d => grWhyNot(d, got, money, ga.data.cheapest);
   ga.list = () => {
-    const q = ga.q.trim(); let L = ga.data.drivers.filter(d => d.id !== ga.out && (q ? grFind(q, d.n) : !got.some(x => x.id === d.id) && (ga.series ? d.s === ga.series : !fits || !why(d))));
+    const q = ga.q.trim(); let L = ga.data.drivers.filter(d => d.id !== ga.out && (q ? d.car !== -1 && grFind(q, d.find || d.n) : !got.some(x => x.id === d.id) && (ga.series ? d.s === ga.series : (!fits && d.car !== -1) || !why(d))));
     if (q || ga.series) L = L.filter(d => !why(d)).concat(L.filter(why));
     const most = ga.series ? L.length : ga.more, rows = L.slice(0, most).map(d => { const w = why(d); return gaRow(d.n, w || note(d), "$" + d.p, { s: d.s, tap: `gaSel('${d.id}')`, off: !!w, on: ga.sel === d.id }); }).join("");
     return `<div class="gaList">${rows || `<p class="gaP">${q ? "No driver by that name." : "Nobody fits. Try another series."}</p>`}</div>${L.length > most ? gaLink("Show more", "gaMore()") : ""}`;
@@ -138,15 +144,16 @@ function gaSel(id) { const at = document.querySelector(".gaPills"), x = at ? at.
 
 /* ---- screens ---- */
 function gaRender() {
-  const box = document.getElementById("playBody"), h = document.querySelector("#play .ptitle2"); if (!box) return;
+  const box = document.getElementById("playBody"), h = document.querySelector("#play .ptitle2"); if (!box || ga.podium) return;
   if (!ga.data) { h.textContent = "Garage"; gaArt([]); box.innerHTML = `<div class="ga"><p class="gaP">${esc(ga.err || "Loading…")}</p>${ga.err ? gaBtn("Try again", "ga.err='';gaRender()") : ""}</div>`; if (!ga.err) gaLoad(); return; }
+  if (ga.ev) { const [t, x] = rxRender(); h.textContent = t; box.innerHTML = `<div class="ga">${x}</div>`; return; }
   if (!ga.synced && gaState().on) { ga.synced = true; gaSync().then(() => gaState().on && gaLeagues()); }   /* once per start: another phone may have moved on */
   const s = gaState(); if (!s.full) ga.view = "build"; else if (ga.view === "build") ga.view = "home";
   const [title, html] = { build: gaBuild, home: gaHome, pick: gaPick, swap: gaSwap, friends: gaFriends, league: gaLeague }[ga.view](s); h.textContent = title; box.innerHTML = `<div class="ga">${html}</div>`;
 }
 /* a new view starts at its top; a tap inside a view stays where it was */
 function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; ga.more = 40; gaRender(); scrollTo(0, 0); document.getElementById("play").scrollTop = 0; }
-function gaBack() { if (!gaOn() || !["pick", "swap", "friends", "league"].includes(ga.view)) return false; gaGo(ga.view === "league" ? "friends" : "home"); return true; }
+function gaBack() { if (ga.podium || !gaTabOn() || !["pick", "swap", "friends", "league"].includes(ga.view)) return false; gaGo(ga.view === "league" ? "friends" : "home"); return true; }
 
 function gaBuild(s) {
   const got = gaGot(s), left = GR.money - grSpent(got), open = GR.size - got.length, r = 138, pt = t => { const a = Math.PI * (1 - t); return [187.5 + r * Math.cos(a), 240 - r * Math.sin(a)]; };
@@ -154,11 +161,12 @@ function gaBuild(s) {
   let at = 0; const items = got.map(d => { const a = at / 100 + .007, b = (at += d.p) / 100 - .007; return [d.s, along(a, b, 60), line(a, b, isDark() ? gaStroke(d.s) : gaInk(d.s), 5)]; });
   if (!at) items.push(["motogp", along(0, 1, 160), ""]);
   gaArt(items, { from: 230, to: 430, reach: isDark() ? 165 : 280, extra: at < 99 ? line(at / 100 + (at ? .007 : 0), 1, "var(--ink)", at ? 2 : 3.4, at ? .22 : .5) : "" });
-  const n = id => gaMine(id, 0).length, racing = got.filter(x => n(x.id)).length, d = ga.sel && gaD(ga.sel), say = open ? `${at ? "left " : ""}for ${GA_N[open]} driver${open > 1 ? "s" : ""}` : "left, and your garage is full";
+  const ev = ga.ev, n = id => gaMine(id, 0).length, racing = ev ? 0 : got.filter(x => n(x.id)).length, d = ga.sel && gaD(ga.sel), say = open ? `${at ? "left " : ""}for ${GA_N[open]} driver${open > 1 ? "s" : ""}` : "left, and your garage is full";
   const chosen = got.map(x => `<button style="color:${gaInk(x.s)}" onclick="gaDrop('${x.id}')" aria-label="Take ${esc(x.n)} out, $${x.p} back">${esc(grLast(x.n))} $${x.p}</button>`).join("");
-  return ["Build your garage", gaTop(152, `<div class="gaMoney"><b>$${left}</b><span>${say}</span></div>`)
-    + (chosen ? `<div class="gaGot">${chosen}</div><p class="gaSmall">Tap a name to take that driver out</p>` : `<p class="gaP">Any driver, any series. They score for you wherever they race, and the closer to the front, the more. At most two from one series.</p>`)
-    + (open ? gaPills(got.length ? "Fits" : "All") + `<p class="gaSmall">Races counted: ${gaSpan(0)}, your first matchup</p>` + gaList(got, left, x => `${GR_SERIES[x.s]}, ${n(x.id) || "no"} race${n(x.id) === 1 ? "" : "s"}`, got.length > 0) + (d ? gaBar(gaBtn(`Add ${grLast(d.n)} for $${d.p}`, "gaAdd()")) : "")
+  return [ev ? "Rolex 24 garage" : "Build your garage", gaTop(152, `<div class="gaMoney"><b>$${left}</b><span>${say}</span></div>`)
+    + (chosen ? `<div class="gaGot">${chosen}</div><p class="gaSmall">Tap a name to take that driver out</p>` : `<p class="gaP">${ev ? "Seven drivers, one from each car. The more of their class they beat at the end, the more they score for you." : `Any driver, any series. They score for you wherever they race, and the closer to the front, the more. At most two from one series.`}</p>`) + (ev ? rxNote(s) : "")
+    + (open ? gaPills(got.length ? "Fits" : "All") + (ev ? "" : `<p class="gaSmall">Races counted: ${gaSpan(0)}, your first matchup</p>`) + gaList(got, left, x => ev ? x.sub : `${GR_SERIES[x.s]}, ${n(x.id) || "no"} race${n(x.id) === 1 ? "" : "s"}`, got.length > 0) + (d ? gaBar(gaBtn(`Add ${grLast(d.n)} for $${d.p}`, "gaAdd()")) : "")
+      : ev ? `<p class="gaP">These seven race for you. ${ga.data.lock ? "You can change them until the race starts." : ""}</p>` + gaBtn("Save these seven", "gaStart()")
       : `<p class="gaP">These seven race for you all season. You can swap a driver six times.</p><p class="gaP">${racing === 7 ? "All seven race" : `${GA_N[racing][0].toUpperCase() + GA_N[racing].slice(1)} of the seven ${racing === 1 ? "races" : "race"}`} in your first matchup, ${gaSpan(0)}.</p>` + gaBtn("Start with these seven", "gaStart()"))];
 }
 function gaAdd() {
@@ -166,7 +174,7 @@ function gaAdd() {
   s.got.push([d.id, d.p]); if (!gaSave(s)) return; ga.sel = null; ga.q = ""; ga.more = 40; gaRender(); if (s.got.length === GR.size) scrollTo(0, 0);
 }
 function gaDrop(id) { const s = gaState(); if (s.full) return; s.got = s.got.filter(x => x[0] !== id); if (gaSave(s)) { ga.sel = null; gaRender(); } }
-function gaStart() { const s = gaState(); if (s.got.length !== GR.size) return; s.full = 1; if (gaSave(s)) gaGo(ga.lid ? "friends" : "home"); }
+function gaStart() { if (ga.ev) return rxSave(); const s = gaState(); if (s.got.length !== GR.size) return; s.full = 1; if (gaSave(s)) gaGo(ga.lid ? "friends" : "home"); }
 
 function gaHome(s) {
   const m = s.m, races = gaRaces(m), got = gaGot(s), st = s.starts[m], head = `Matchup ${m + 1} of ${ga.data.matchups.length}`; if (s.shown[m]) return gaDone(s);
@@ -180,7 +188,7 @@ function gaHome(s) {
     + `<div class="gaList">${L.map(x => gaRow(gaD(x.id).n, `${gaWhere(x.race)}, ${gaDay(x.race.d)}`, "–", { s: x.race.s })).join("")}</div>` + gaLink("Change starters", "gaOpenPick()") + gaFoot(s)];
 }
 const gaFoot = (s, label = "Swap a driver") => `<div class="gaList gaEnd">${gaRow(label, `${GR.swaps - s.swaps} of ${GR.swaps} swaps left`, LIT_CHEV, { tap: "gaGo('swap')", off: s.swaps >= GR.swaps })}${gaRow("Play friends", s.on ? (ga.leagues || []).map(l => l.name).join(", ") || "Start a league or join one" : "Head to head, on the same races", LIT_CHEV, { tap: "gaGo('friends')" })}</div>` + gaBeta();
-const gaBeta = () => `<p class="gaSmall">Beta: real 2026 results, draft prices, ${gaState().on ? "kept in your account" : "only on this phone"}.</p>` + gaLink("Start over", "gaAgain()");
+const gaBeta = () => gaLink("The Rolex 24 garage", "gaMode(true)") + `<p class="gaSmall">Beta: real 2026 results, draft prices, ${gaState().on ? "kept in your account" : "only on this phone"}.</p>` + gaLink("Start over", "gaAgain()");
 async function gaAgain() {
   const on = gaState().on; if (!confirm(on ? "Empty this garage and start over? Its scores go too, also in your leagues." : "Empty this garage and start over? Its scores go too.")) return;
   if (on && gaUid() === on && await gaCall("garage_reset") === undefined) return;
@@ -263,9 +271,9 @@ async function gaSend(name, args) {
   if (ga.busy) return false; if (gaUid() !== gaState().on) { toast("Sign in with the account this garage is kept in."); return false; }
   const v = await gaCall(name, args); if (v) return gaTake(v); await gaSync(); return false;
 }
-async function gaSync() { if (gaUid() !== gaState().on) return; const w = ga.writes, v = await gaCall("garage_view", {}, true); if (v !== undefined && w === ga.writes) { gaTake(v); if (gaOn()) gaRender(); } }
+async function gaSync() { if (ga.ev || gaUid() !== gaState().on) return; const w = ga.writes, v = await gaCall("garage_view", {}, true); if (v !== undefined && w === ga.writes && !ga.ev) { gaTake(v); if (gaTabOn()) gaRender(); } }
 async function gaLeagues() {
-  const r = await gaCall("my_leagues", { p_year: new Date().getFullYear() }, true); ga.lerr = r ? "" : "Your leagues need a signal."; if (r) ga.leagues = r.leagues; if (gaOn()) gaRender();
+  const r = await gaCall("my_leagues", { p_year: new Date().getFullYear() }, true); ga.lerr = r ? "" : "Your leagues need a signal."; if (r) ga.leagues = r.leagues; if (gaTabOn()) gaRender();
 }
 async function gaOnline() {
   let v = await gaCall("garage_view"); if (v === undefined) return;
@@ -277,20 +285,21 @@ async function gaNewLeague() { const n = prompt("Name your league (3 to 24 chara
 async function gaJoin() { const c = prompt("Enter the 8 character league code"), r = c && await gaCall("join_league", { p_code: c.trim() }); if (r) { await gaLeagues(); gaOpen(r.id); } }
 function gaFriends(s) {
   gaArt([gaField("motogp"), gaField("wec", 150)], { from: 110, to: 330, glow: false }); const back = gaLink("Back to your garage", "gaGo('home')"), say = (h, p, b) => ["Play friends", `<p class="gaP">${h}</p><p class="gaP">${p}</p>${b}${back}`];
-  if (!gaUid()) return say("Meet a friend head to head: your four starters against theirs, on the same races.", "Sign in and choose a name first, so your friend knows who they are up against.", gaBtn("Sign in", "openAccount()"));
-  if (s.on !== gaUid()) return say("Meet a friend head to head: your four starters against theirs, on the same races.", "Your garage moves into your account with these seven drivers, and the replay starts at matchup 1 so everyone runs the same races.", gaBtn("Play online with these seven", "gaOnline()"));
+  if (!gaUid()) return say(ga.ev ? "Your seven against your friends' seven, in the same race." : "Meet a friend head to head: your four starters against theirs, on the same races.", "Sign in and choose a name first, so your friend knows who they are up against.", gaBtn("Sign in", "openAccount()"));
+  if (!ga.ev && s.on !== gaUid()) return say(ga.ev ? "Your seven against your friends' seven, in the same race." : "Meet a friend head to head: your four starters against theirs, on the same races.", "Your garage moves into your account with these seven drivers, and the replay starts at matchup 1 so everyone runs the same races.", gaBtn("Play online with these seven", "gaOnline()"));
   if (!ga.leagues) { if (!ga.lerr) return ["Play friends", `<p class="gaP">Loading…</p>${back}`]; return ["Play friends", `<p class="gaP">${ga.lerr}</p>${gaBtn("Try again", "ga.lerr='';gaRender();gaLeagues()")}${back}`]; }
-  return ["Play friends", (ga.leagues.length ? `<div class="gaList">${ga.leagues.map(l => gaRow(l.name, `${l.members} member${l.members === 1 ? "" : "s"}`, LIT_CHEV, { tap: `gaOpen('${l.id}')` })).join("")}</div>` : `<p class="gaP">Start a league and send your friend the invite. Every matchup pairs you with someone in it; with an odd number, one of you meets the average garage.</p>`)
+  return ["Play friends", (ga.leagues.length ? `<div class="gaList">${ga.leagues.map(l => gaRow(l.name, `${l.members} member${l.members === 1 ? "" : "s"}`, LIT_CHEV, { tap: `gaOpen('${l.id}')` })).join("")}</div>` : `<p class="gaP">Start a league and send your friends the invite. ${ga.ev ? "The highest score wins it." : "Every matchup pairs you with someone in it; with an odd number, one of you meets the average garage."}</p>`)
     + gaBtn("Start a league", "gaNewLeague()") + gaLink("Join with a code", "gaJoin()") + back];
 }
 /* an invite link was taken (js/leagues.js): straight to that league, or to the step still missing (seven drivers, play online), which then leads there */
-function gaInvited(id) { ga.lid = id; homeTab("play"); const s = gaState(); if (!s.full) return; if (s.on !== gaUid()) return gaGo("friends"); gaOpen(id); gaLeagues(); }
-function gaOpen(id) { ga.lid = id; ga.lm = gaState().m; gaGo("league"); gaPull(); }
+function gaInvited(id) { ga.lid = id; ga.podium = false; homeTab("play"); if (ga.ev) { if (ga.data && !gaState().full) return; gaOpen(id); gaLeagues(); return; } const s = gaState(); if (!s.full) return; if (s.on !== gaUid()) return gaGo("friends"); gaOpen(id); gaLeagues(); }
+function gaOpen(id) { ga.lid = id; ga.lm = ga.ev ? "rx" : gaState().m; ga.who = null; gaGo("league"); gaPull(); }
 function gaMatch(m) { ga.lm = m; gaRender(); gaPull(); }
 async function gaPull() {
-  const id = ga.lid, m = ga.lm, key = id + m, v = await gaCall("garage_league", { p_league: id, p_matchup: m }, true);
+  if (ga.ev && !ga.data) return;   // js/rolex.js asks again once the field is here
+  const id = ga.lid, m = ga.lm, key = id + m, v = await (ga.ev ? gaCall("event_league", { p_league: id, p_event: ga.data.id }, true) : gaCall("garage_league", { p_league: id, p_matchup: m }, true));
   if (v) ga.lv[key] = v; else if (!ga.lv[key]) ga.lv[key] = { err: ga.said === "No signal" ? "This league needs a signal." : ga.said || "That did not load." };
-  if (gaOn() && ga.view === "league" && ga.lid === id && ga.lm === m) gaRender();
+  if (gaTabOn() && ga.view === "league" && ga.lid === id && ga.lm === m) gaRender();
 }
 /* one side of a head to head: the starts in the order they were run */
 const gaSide = (L, show) => L.map(x => {
@@ -316,10 +325,12 @@ function gaLeague(s) {
 const GA_ICON = '<svg viewBox="0 0 24 24"><path d="M3 21V9.5L12 4l9 5.5V21M7 21v-8.5h10V21M7 15.5h10M7 18.2h10"/></svg>';
 let gaPodium = "";
 function gaTab() {   /* the tab is Garage or Podium */
-  const b = document.querySelector('#homeTabs [data-t="play"]'), sw = document.getElementById("gaSwitch"), on = gaOn(); if (sw) sw.textContent = on ? "Turn the garage off" : "Turn the garage on"; if (!b) return;
+  const b = document.querySelector('#homeTabs [data-t="play"]'), sw = document.getElementById("gaSwitch"), on = gaTabOn(); if (sw) sw.textContent = gaOn() ? "Turn the garage off" : "Turn the garage on"; if (!b) return;
   if (!gaPodium) gaPodium = b.innerHTML; if (b.dataset.ga === String(on)) return;
   if (on || b.dataset.ga) b.innerHTML = on ? GA_ICON + "Garage" : gaPodium; b.dataset.ga = on;
   if (!on) document.querySelector("#play .ptitle2").textContent = "Pick your podium";
 }
-function gaToggle() { const on = !gaOn(); try { on ? localStorage.setItem(K.garageBeta, "1") : localStorage.removeItem(K.garageBeta); } catch (e) {} gaTab(); renderPlay(); toast(on ? "The Podium tab is now Garage." : "The Podium tab is back."); }
+/* a tap on the tab: the garage, also when Pick your podium was opened from it */
+function gaNav() { ga.podium = false; homeTab("play"); }
+function gaToggle() { ga.podium = false; const on = !gaOn(); try { on ? localStorage.setItem(K.garageBeta, "1") : localStorage.removeItem(K.garageBeta); } catch (e) {} gaTab(); renderPlay(); toast(on ? "The Podium tab is now Garage." : "The Podium tab is back."); }
 gaTab();

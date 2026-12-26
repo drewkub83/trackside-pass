@@ -53,9 +53,9 @@ Keep this table current: add or change a row whenever something automatic change
 | Cloudflare timer (`worker/index.js`) | starts `race-weekend.yml` on GitHub (secret `GH_DISPATCH_TOKEN`) | every 10 min Thu, every 5 min Fri-Mon, every 10 min Tue 00-06 |
 | `/api/session` (Cloudflare, `netlify/functions/session.mjs`) | "Qualifying order" and "Unofficial results" on the hub, straight from the series: F1, F2, F3, F1 Academy, IndyCar, INDY NXT, NASCAR (three series), WEC, Carrera Cup | on demand, every 45 s while a hub is open |
 | GitHub `race-weekend.yml` | `tools/auto_update.py`: every series reader, results, standings, Pick your podium entries. Keep it under 60 s | started by the timer; own schedule as backup |
-| GitHub `garage-results.yml` | `tools/garage_results.py`: finishing orders with driver names for the planned garage game, into `tools/garage/<year>.json` (not served) | every 3 h Fri-Wed |
+| GitHub `garage-results.yml` | `tools/garage_results.py`: finishing orders with driver names for the planned garage game, into `tools/garage/<year>.json` (not served); `tools/garage_rolex.py --auto`: field and result of the Rolex 24 garage, into `data/rolex-garage.json` | every 3 h Fri-Wed |
 | GitHub `standings.yml` | GT World Europe standings | Mon 09:17 |
-| GitHub `sync-games.yml` | games and results to Supabase | every 6 h, and after data changes |
+| GitHub `sync-games.yml` | games, results and the Rolex 24 garage's field to Supabase | every 6 h, and after data changes |
 | GitHub `feedback-digest.yml` | feedback and player reports by email; `tools/health_check.mjs` emails if the timer, the updates or the site stop | 13:00 (with health check) and 01:00 |
 | GitHub `owner-report.yml` | App Store downloads, Meta ad spend, Monday check-in email | 12:30 daily |
 | GitHub `validate.yml` | validate and all `tools/test_*.mjs` | every push |
@@ -68,7 +68,7 @@ Keep this table current: add or change a row whenever something automatic change
 Routines send one notification only when they cannot do their job, and log it in `ALERTS.md`. News, results and schedules never trigger one. The routines read this file by section name ("Accuracy rule", "Event schedules", "What to watch, every week", "Live streams on the hub"): keep those headings.
 
 ## Code map
-- `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `cards.js` (every share card), `hometile.js` (Classic's colours and track picture on Home and the hub), `wide.js` (two pages side by side on an open iPhone Duo or a tablet), `walk.js`, `garage.js` (hidden fantasy garage beta), `native.js`, `usage.js`. Other small files in `js/` are stamp art.
+- `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `cards.js` (every share card), `hometile.js` (Classic's colours and track picture on Home and the hub), `wide.js` (two pages side by side on an open iPhone Duo or a tablet), `walk.js`, `garage.js` (hidden fantasy garage beta), `rolex.js` (its one-race Rolex 24 version, also hidden), `native.js`, `usage.js`. Other small files in `js/` are stamp art.
 - `data/<track>.js`: one track's events, sessions, badges, facts (small, loaded at start). `data/maps/<track>.js`: its base map, walking grid, elevation (large, loaded on opening). Edit events and badges in the first; let `tools/track-data/build_route.py` load/save handle both. Keep `base`, `route` and `elev` out of the light file.
 - `data/series.js` guides, `champs.js` calendars and series list, `standings.js`, `results.js` (+ `HEADLINES`), `entries.js` podium game, `watch.js`, `news.js`, `unofficial.json` (orders from race reports, shown on the hub only). Each file's header comment gives its shape.
 - `worker/` and `netlify/functions/`: the server (`/api/*`). It runs on Cloudflare; "netlify" is only the folder's old name.

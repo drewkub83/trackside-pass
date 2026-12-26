@@ -39,4 +39,20 @@ assert.ok(j.matchups.every(m => j.races.filter(r => r.d >= m.from && r.d <= m.to
 // hidden: both switches are needed, and either one alone shows nothing
 const on = (dev, beta) => { const x = vm.createContext({ isDev: () => dev, localStorage: { getItem: () => beta }, K: { garageBeta: "k" } }); return vm.runInContext(src.match(/const gaOn = .*/)[0] + ";gaOn()", x); };
 assert.deepEqual([on(true, "1"), on(true, null), on(false, "1"), on(false, null)], [true, false, false, false]);
+
+// the Rolex 24 garage (js/rolex.js): its file, one driver per car, money for the other places, scores, the lock
+const rx = read("js/rolex.js"), rj = JSON.parse(read("data/rolex-garage.json")), x = vm.createContext({ gaOn: () => false });
+vm.runInContext(src.slice(0, cut) + rx.slice(0, rx.indexOf("/* ---- state:")) + ";Object.assign(globalThis,{rxData,rxScores,rxLocked,grWhyNot,gaTabOn,RX_OPEN})", x);
+const rd = x.rxData(rj), inn = rd.drivers.filter(d => d.car >= 0), crew = {}; inn.forEach(d => (crew[d.car] = crew[d.car] || []).push(d));
+assert.equal(new Set(rd.drivers.map(d => d.id)).size, rd.drivers.length); assert.equal(Object.keys(crew).length, rj.cars.length); assert.equal(x.gaTabOn(), x.RX_OPEN);
+for (const [i, c] of Object.entries(crew)) assert.ok(c.every(d => d.p === c[0].p && d.p >= 4 && d.p <= 30 && d.cls === rj.cars[i][2]), "a crew shares one price and one class");
+if (rj.order) assert.deepEqual(Object.values(rj.order).flat().sort((a, b) => a - b), rj.cars.map((_, i) => i)); if (rj.id === "rolex-2027") assert.ok(rj.lock);
+const T = x.rxData({ cars: [["1", "One", "GTP"], ["2", "Two", "GTP"], ["", "", "GTD"], ...Array.from({ length: 6 }, (_, i) => ["9" + i, "T", "GTD"])], order: { GTP: [1, 0], GTD: [2] },
+  drivers: [["a", "Al Ab", "GTP", 40, 0], ["b", "Bo Bb", "GTP", 40, 0], ["c", "Cy Cc", "GTP", 50, 1], ["z", "Zed Out", "GTD", 9, -1], ["d", "Di Dd", "GTD", 4, 2], ...Array.from({ length: 6 }, (_, i) => ["e" + i, "E " + i, "GTD", 5 + i, 3 + i])] }), t = id => T.by[id];
+assert.equal(x.grWhyNot(t("b"), [t("a")], 60, T.cheapest), "Shares a car with Ab"); assert.equal(x.grWhyNot(t("z"), [], 100, T.cheapest), "Not racing");
+assert.equal(T.cheapest([], 3), 4 + 5 + 6); assert.equal(T.cheapest([t("d")], 2), 5 + 6);
+assert.equal(x.grWhyNot(t("c"), [t("a")], 80, T.cheapest), ""); assert.match(x.grWhyNot(t("c"), [t("a")], 79, T.cheapest), /too little/);   // 50, then five places for 4+5+6+7+8
+assert.deepEqual(Array.from(x.rxScores(["a", "c", "z", "gone", "e0"], T), s => s.id + s.pos + "/" + s.pts), ["c1/100", "a2/0", "z0/0", "gone0/0", "e00/0"]);
+assert.match(t("a").sub, /GTP, No\. 1 One/); assert.equal(t("z").sub, "Not racing");
+const at = "2027-01-30T18:40:00Z", ms = Date.parse(at); assert.deepEqual([x.rxLocked({}, { lock: at }, ms - 1), x.rxLocked({}, { lock: at }, ms), x.rxLocked({ run: 1 }, { lock: null }), x.rxLocked({}, { lock: null })], [false, true, true, false]);
 console.log("test_garage: ok");

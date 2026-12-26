@@ -2,6 +2,31 @@
 
 A season-long fantasy game: seven drivers from any series, one garage per person, used in every league and in public. The owner approved the screens and one garage per person on Dec 23 2026. Rules marked (proposed) are ours and still need his yes.
 
+# Rolex 24 garage (built Dec 26 2026, hidden)
+One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of Jan 30-31 2027 if it is right; the season garage follows in spring.
+
+**Rules**
+- $100, seven drivers from the entry list, **one per car** (owner). Any driver entered, whatever the home series. No starters, no swaps, no season.
+- A crew shares its result, so a crew shares its price: otherwise the cheapest teammate would always be the right pick.
+- Score of a driver: the share of the class beaten, as in the season (win 100, last 0); at most 700. Not in the finishing order: 0.
+- Changed freely until the green flag (Jan 30, 13:40 in Daytona, 18:40 UTC). A driver who leaves the entry list before that is replaced for nothing; the app asks for it. If nobody acts he scores 0. The server decides the lock and hides everybody's seven until then.
+- A league is a table of the members' scores. Beside your own score stands the average garage (300 random legal ones).
+
+**Parts**
+- `js/rolex.js`: screens. Building screen and leagues are those of `js/garage.js`; `ga.ev` says which garage is on screen.
+- `data/rolex-garage.json`: field, prices, lock, finishing order. Made by `tools/garage_rolex.py` (commands in its header).
+- Last block of `supabase/garage.sql`: `garage_events`, `garage_event_picks`, `event_*`. `tools/sync_games.mjs` copies the file into it. The app works the scores out from the file.
+- Testers get it first in the Garage tab, now with the 2026 race to replay (its prices know the result: testing only). "The season garage" and "Pick your podium" are lines at the bottom; `playFrom()` opens the podium page from anywhere.
+- `garage-results.yml` runs `--auto` every 3 hours: it follows entry list changes before the race and brings in the points sheet after it, once `--entries` has been run by hand the first time.
+- Checked by `tools/test_garage.mjs` and `garage_rolex.py --test`. The SQL was checked on the real database inside a transaction that was undone.
+
+**Until the race**
+1. A rehearsal of the clock lock with the owner and his friend: `--replay --lock <UTC time>`, push.
+2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.
+3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` in `js/rolex.js`, and `event_open` and `leagues_open` = '1' in `private.config` (the second opens leagues to everybody). Not in the ads before that.
+4. After the finish: the full class orders that two published race reports agree on into `tools/garage/rolex-order.json` ({class: [car numbers]}), then `--settle`: shown as provisional. The points sheet replaces it by itself. **Open:** nobody writes that file by itself yet.
+5. After the race week: `RX_OPEN = false`, or the season garage.
+
 # Beta, hidden (built Dec 24 2026)
 - `js/garage.js` with the approved screens: build, garage home, starters, results, swap; day, night, wide. Seen only with the developer tools on (tester accounts) AND "Garage beta" on in Settings, About, Developer (`gaOn()`, `K.garageBeta`); then the Podium tab becomes Garage. Everyone else keeps Podium and the data file is never loaded. The repo and the site's files are public, so hidden means not shown in the app, not secret.
 - It replays four real matchups, Sep 14 to Nov 8 2026: `data/garage-beta.json`, written by `tools/garage_beta.py` from `tools/garage/2026.json` and the draft prices in `tools/garage/prices-draft.json`. Those prices already know the 2026 results: testing only.

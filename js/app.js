@@ -26,6 +26,7 @@ const K={
   haptics:"paddock:haptics",       /* vibration on/off */
   awake:"paddock:awake",         /* keep the screen awake */
   garage:"paddock:garage",       /* your garage in the beta: drivers, starters, swaps (js/garage.js) */
+  rolex:"paddock:rolex",         /* your Rolex 24 garage (js/rolex.js) */
   garageBeta:"paddock:garageBeta",   /* the hidden garage beta is switched on */
   dev:"paddock:dev",           /* developer tools on */
   accessRoutes:"paddock:accessRoutes",  /* avoid unmarked / wooded ground in walking directions (Settings) */
@@ -602,14 +603,14 @@ const wideTab=btn=>{ setWideRight(btn.id==="mapTabBtn"?"map":btn.dataset.p==="pI
 const HOME_TABS=["home","seriesList","play","board","account"];
 let lastTab="home";      /* the last home-bar page you were on: pages opened from one of them (Passport, a track) go back there */
 let playBack="home";     /* where swiping back from the Podium page goes: Home, or Account when you came from its Podium points tile */
-function playFrom(w){ playBack=w; homeTab("play"); }
+function playFrom(w){ playBack=w; if(typeof ga!=="undefined") ga.podium=true; homeTab("play"); }   /* Pick your podium itself, also where the tab is the garage */
 function syncHomeTabs(id){
   if(isWide()) id=wideView()[0]==="detail"&&wideView().length===1?"detail":wideSt.filter(x=>HOME_TABS.includes(x)).pop();
   if(HOME_TABS.includes(id)){ lastTab=id; if(id!=="play") playBack="home"; }
   const nav=document.getElementById("homeTabs"); if(!nav) return; const show=HOME_TABS.includes(id), acc=typeof sbOn==="function"&&sbOn();
   nav.hidden=!show; document.body.classList.toggle("hastabs",show); if(show&&!isWide()) litBar(nav,document.getElementById(id));
   nav.querySelectorAll("button").forEach(b=>{ const t=b.dataset.t; b.hidden=(t==="board"||t==="account")&&!acc; b.classList.toggle("on",t===id); });
-  const pb=nav.querySelector('[data-t="play"]'); if(pb) pb.classList.toggle("dot2",!(typeof gaOn==="function"&&gaOn())&&podiumOpen());
+  const pb=nav.querySelector('[data-t="play"]'); if(pb) pb.classList.toggle("dot2",!(typeof gaTabOn==="function"&&gaTabOn())&&podiumOpen());
 }
 /* a quiet dot on the Podium tab while a game is open and you have not finished your picks */
 /* Pit Board's glass lens: a pill that glides between the tabs (springy), magnifies the icon under it and shows rainbow edges while it moves.
@@ -1622,7 +1623,7 @@ function recapHtml(sun,firstTrack){
     <p class="plRules">${items.length} result${items.length===1?"":"s"} from the series you follow.${games.length?` Your picks scored <b>${pts}</b> of ${mx} this weekend${st.rows.length>1?`, and <b>${st.pts}</b> in ${y}`:""}.`:""}</p>
     ${items.map(recapSection).join("")}
     ${nx?`<p class="plRules rcpSeason">Next up: <b>${esc(nx.t.short)}</b>, ${esc(fmtRange(nx.e))}.</p>`:""}
-    <div class="rcpBtns"><button class="btn primary" onclick="shareRecap('${sun}')">Share</button><button class="btn quiet" onclick="shareRecapCard('${sun}')">Share card</button><button class="btn quiet" onclick="closeInfo();homeTab('play')">My picks</button></div>`;
+    <div class="rcpBtns"><button class="btn primary" onclick="shareRecap('${sun}')">Share</button><button class="btn quiet" onclick="shareRecapCard('${sun}')">Share card</button><button class="btn quiet" onclick="closeInfo();playFrom('home')">My picks</button></div>`;
 }
 function openWkRecap(sun,firstTrack){
   document.getElementById("infoBody").innerHTML=recapHtml(sun,firstTrack||null);
@@ -1719,7 +1720,7 @@ function weekendRecapHtml(rows){
     return `<div class="rcpGame"><div class="rcpHead"><b>${esc(t?t.short:g.t)} · ${esc(watchSeriesName({s:g.s}))}</b><span>${sc.pts} of ${sc.max}</span></div>${win?`<small>Winner: ${esc(win)}</small>`:""}${cls}</div>`; };
   return `<div class="mkick">Race weekend recap</div><h3 id="infoTitle">You scored ${total} point${total===1?"":"s"}</h3><p class="plRules">${rows.length>1?`Across ${rows.length} races, out of ${max} possible.`:`Out of ${max} possible.`} Scored against the official result.</p>${rows.map(block).join("")}
     <p class="plRules rcpSeason">Your ${y} season: <b>${st.pts}</b> points over ${st.rows.length} weekend${st.rows.length===1?"":"s"}.</p>
-    <div class="rcpBtns"><button class="btn primary" onclick="closeInfo();homeTab('play')">See my season</button><button class="btn quiet" onclick="closeInfo()">Close</button></div>`;
+    <div class="rcpBtns"><button class="btn primary" onclick="closeInfo();playFrom('home')">See my season</button><button class="btn quiet" onclick="closeInfo()">Close</button></div>`;
 }
 function maybeWeekendRecap(){
   if(recapShowing) return; const m=document.getElementById("infoModal"), rw=document.getElementById("raceWeekModal"); if(!m||!m.hidden||(rw&&!rw.hidden)) return;
@@ -1834,7 +1835,7 @@ function litPlay(box,games,signed){
 }
 const LIT_CHEV=`<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 function renderPlay(){
-  if(typeof gaOn==="function"&&gaOn()) return gaRender();   /* the hidden garage beta (js/garage.js) */
+  if(typeof gaTabOn==="function"&&gaTabOn()&&!ga.podium) return gaRender();   /* the garage (js/garage.js, js/rolex.js): hidden, for testers */
   const box=document.getElementById("playBody"); if(!box) return;
   const y=new Date().getFullYear(), st=gameSeason(y), today=localToday(), signed=typeof sbSession==="function"&&sbSession()&&typeof sbOn==="function"&&sbOn();
   const games=(typeof ENTRIES==="undefined"?[]:ENTRIES).filter(g=>TRACKS.some(x=>x.id===g.t)&&!gameResult(g)).sort((x,z)=>x.d.localeCompare(z.d));
@@ -3164,7 +3165,7 @@ async function schedulePickReminders(ask){
   let display=(await LN.checkPermissions()).display; if(display!=="granted"&&ask) display=(await LN.requestPermissions()).display; if(display!=="granted") return;
   await LN.schedule({notifications:out.slice(0,20)});
 }
-(function(){ const LN=nativeNotifier(); if(LN&&LN.addListener) LN.addListener("localNotificationActionPerformed",a=>{ const x=a&&a.notification&&a.notification.extra; if(x&&x.watch&&typeof openWatch==="function"&&!(atTrackNow&&atTrackNow.id===x.track)) openWatch(); else if(x&&x.play) homeTab("play"); else if(x&&x.recap) openWkRecap(x.recap); else if(x&&x.track){ const pr=openTrack(x.track,"home"); if(x.photo&&pr&&pr.then) pr.then(()=>{ const b=document.getElementById("photoTabBtn"); if(b&&!b.hidden) tab(b); }); } }); })();
+(function(){ const LN=nativeNotifier(); if(LN&&LN.addListener) LN.addListener("localNotificationActionPerformed",a=>{ const x=a&&a.notification&&a.notification.extra; if(x&&x.watch&&typeof openWatch==="function"&&!(atTrackNow&&atTrackNow.id===x.track)) openWatch(); else if(x&&x.play) playFrom("home"); else if(x&&x.recap) openWkRecap(x.recap); else if(x&&x.track){ const pr=openTrack(x.track,"home"); if(x.photo&&pr&&pr.then) pr.then(()=>{ const b=document.getElementById("photoTabBtn"); if(b&&!b.hidden) tab(b); }); } }); })();
 /* ---- Live Activity (iPhone app, Nov 2026): the lock screen and Dynamic Island card for the session at the track you are AT, and only there.
    The native side (ios/App/App/LiveSessionPlugin.swift, ios/App/TracksideLive) draws it; this decides when it exists. It is started and refreshed
    only while the phone's location puts it at a track (whereAmI) and ended when it does not, so at home there is never one. A session is shown from 45

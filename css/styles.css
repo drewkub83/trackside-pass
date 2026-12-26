@@ -2666,6 +2666,8 @@ html.wide .gaBar::before{inset:-26px -24px;-webkit-mask-image:linear-gradient(tr
 .gaRow i{flex:none;width:16px;font-style:normal;color:var(--ink-2)}
 .gaRow em{flex:none;font-style:normal;font-size:16px}
 .gaRow.me{font-weight:600}
+.gaIn{padding:0 0 10px 16px}
+.gaIn .gaRow{min-height:48px;font-size:16px;padding:4px 0}
 .gaVs{display:flex;justify-content:space-between;gap:16px;margin-top:26px}
 .gaVs>div{min-width:0}
 .gaVs b{display:block;font-size:76px;font-weight:500;letter-spacing:-.045em;line-height:.8}

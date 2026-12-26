@@ -1,7 +1,7 @@
 // The garage's rules (js/garage.js, docs/garage-design.md), its replay data and its switch. node tools/test_garage.mjs
 import fs from "node:fs"; import vm from "node:vm"; import assert from "node:assert";
 const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), src = read("js/garage.js"), c = vm.createContext({}), cut = src.indexOf("/* ---- state ---- */"); assert.ok(cut > 0);
-vm.runInContext(src.slice(0, cut) + ";Object.assign(globalThis,{GR,GR_SERIES,grWhyNot,grSpent,grScore,grPlace,grStartsOk,grScores,grLast,grFrom})", c);
+vm.runInContext(src.slice(0, cut) + ";Object.assign(globalThis,{GR,GR_SERIES,grWhyNot,grSpent,grScore,grPlace,grStartsOk,grScores,grLast,grFrom,grFind})", c);
 const D = (id, s, p) => ({ id, s, p }), g = [D("a", "f1", 30), D("b", "f1", 20), D("c", "imsa", 10), D("d", "imsa", 10), D("e", "wec", 10)];
 
 // building: 80 spent, 20 left, two places open, the cheapest driver costs 4
@@ -9,6 +9,9 @@ assert.equal(c.grWhyNot(D("x", "nascar", 16), g, 20, 4), ""); assert.match(c.grW
 assert.match(c.grWhyNot(D("x", "f1", 4), g, 20, 4), /two from Formula 1/); assert.equal(c.grWhyNot(D("a", "f1", 4), g, 20, 4), "In your garage");
 const six = [...g, D("f", "wec", 4)], seven = [...six, D("h", "motogp", 16)];
 assert.equal(c.grWhyNot(D("x", "nascar", 16), six, 16, 4), ""); assert.match(c.grWhyNot(D("x", "nascar", 4), seven, 0, 4), /full/); assert.equal(c.grSpent(seven), 100);
+
+// the search: accents, capitals and word order do not matter; a space alone finds everybody
+assert.deepEqual([["frederic", "Frédéric Makowiecki"], ["Pérez", "Sergio Perez"], ["linde kel", "Kelvin van der Linde"], ["magnussen", "Dennis Olsen"], [" ", "Max Hesse"]].map(x => c.grFind(...x)), [true, true, true, false, true]);
 
 // scoring: the share of the class beaten
 assert.deepEqual([[1, 20], [20, 20], [2, 22], [3, 17], [15, 40]].map(x => c.grScore(...x)), [100, 0, 95, 88, 64]); assert.equal(c.grScore(1, 1), 0);

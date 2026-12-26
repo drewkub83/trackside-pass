@@ -6,7 +6,7 @@
   "gtwce": "ok",
   "f1": "ok",
   "nascar": "ok",
-  "motogp": "ok"
+  "motogp": "unreachable: HTTP Error 401: Unauthorized"
  },
- "firstSeen": "2026-12-25"
+ "firstSeen": "2026-12-26"
 }

@@ -153,13 +153,14 @@ revoke all on public.app_store_daily from anon, authenticated;
 
 -- Of the people first seen between p_from and p_to: how many did something real on their first day (opened a track, a pick,
 -- I'm going, directions or a check-in), and how many opened the app again 1-7 and 8-30 days later.
+-- back7 / back30 count only people whose 7 / 30 days are over: divide them by old7 / old30, never by n.
 create or replace function public._stats_cohort(p_from date, p_to date) returns jsonb language sql stable security definer set search_path = public as $$
   with u as (select * from usage_events where ev not in ('lp', 'perm', 'attrack') and did not in (select did from usage_exclude)),
   f as (select did, min(day) as d0 from u group by did having min(day) between p_from and p_to)
   select jsonb_build_object('n', count(*),
     'day1', count(*) filter (where exists (select 1 from u where u.did = f.did and u.day = f.d0 and u.ev in ('track', 'pick', 'going', 'directions', 'checkin'))),
-    'back7', count(*) filter (where exists (select 1 from u where u.did = f.did and u.day between f.d0 + 1 and f.d0 + 7)),
-    'back30', count(*) filter (where exists (select 1 from u where u.did = f.did and u.day between f.d0 + 8 and f.d0 + 30)),
+    'back7', count(*) filter (where f.d0 <= current_date - 7 and exists (select 1 from u where u.did = f.did and u.day between f.d0 + 1 and f.d0 + 7)),
+    'back30', count(*) filter (where f.d0 <= current_date - 30 and exists (select 1 from u where u.did = f.did and u.day between f.d0 + 8 and f.d0 + 30)),
     'old7', count(*) filter (where f.d0 <= current_date - 7), 'old30', count(*) filter (where f.d0 <= current_date - 30))
   from f
 $$;
@@ -186,3 +187,34 @@ grant execute on function public.owner_stats_more(date, date) to authenticated;
 grant execute on function public.owner_stats(date, date) to service_role;
 grant execute on function public.owner_stats_more(date, date) to service_role;
 grant all on public.app_store_daily, public.ad_spend to service_role;
+
+-- Two cards of the stats page (Dec 26 2026).
+-- weekends: p_weekends = [{from, to}] from dist/stats/weekends.json (tools/stats_weekends.js), oldest first. For each one: n = people who used the
+--   app during it, new = those seen for the first time then, next = those who used it during the following weekend too. The day after `to` counts
+--   as well, because a Sunday evening in America is already Monday in UTC. Browser-only visitors (before Dec 19 2026) are left out.
+-- path: iPhone users first seen between p_from and p_to: opened, did something real, tapped I'm going, allowed alerts (their latest answer), at any
+--   time since. downloads = Apple's first downloads on the same days.
+create or replace function public.owner_stats_path(p_from date, p_to date, p_weekends jsonb) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if not public.is_stats_owner() then raise exception 'not allowed'; end if;
+  with u as (select * from usage_events where ev not in ('lp', 'perm', 'attrack') and did not in (select did from usage_exclude)),
+  p as (select did, min(day) as d0, (array_agg(plat order by at))[1] as plat from u group by did having bool_or(plat not in ('web', 'pwa'))),
+  w as (select ord, (x->>'from')::date as a, (x->>'to')::date + 1 as b from jsonb_array_elements(coalesce(p_weekends, '[]'::jsonb)) with ordinality t(x, ord)),
+  seen as (select distinct w.ord, p.did, (p.d0 between w.a and w.b) as fresh from w join u on u.day between w.a and w.b join p on p.did = u.did),
+  f as (select did from p where plat = 'ios' and d0 between p_from and p_to),
+  al as (select distinct on (did) did, arg from usage_events where ev = 'perm' and arg like 'alerts:%' order by did, at desc)
+  select jsonb_build_object(
+    'weekends', coalesce((select jsonb_agg(jsonb_build_object('from', w.a, 'n', (select count(*) from seen s where s.ord = w.ord),
+        'new', (select count(*) from seen s where s.ord = w.ord and s.fresh),
+        'next', (select count(*) from seen s join seen s2 on s2.did = s.did and s2.ord = s.ord + 1 where s.ord = w.ord)) order by w.ord) from w), '[]'::jsonb),
+    'path', (select jsonb_build_object('opened', count(*),
+        'real', count(*) filter (where exists (select 1 from u where u.did = f.did and u.ev in ('track', 'pick', 'going', 'directions', 'checkin'))),
+        'going', count(*) filter (where exists (select 1 from u where u.did = f.did and u.ev = 'going')),
+        'alerts', count(*) filter (where exists (select 1 from al where al.did = f.did and al.arg = 'alerts:granted'))) from f),
+    'downloads', (select coalesce(sum(downloads), 0) from app_store_daily where day between p_from and p_to)
+  ) into r;
+  return r;
+end $$;
+revoke all on function public.owner_stats_path(date, date, jsonb) from public, anon;
+grant execute on function public.owner_stats_path(date, date, jsonb) to authenticated, service_role;

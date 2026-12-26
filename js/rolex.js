@@ -16,8 +16,9 @@ function rxData(j) {
   const cheapest = (got, open) => Object.entries(price).filter(([c]) => !got.some(x => x.car === +c)).map(x => x[1]).sort((a, b) => a - b).slice(0, open).reduce((a, b) => a + b, 0);
   return { ...j, drivers: D, by: Object.fromEntries(D.map(d => [d.id, d])), cheapest, names: Object.fromEntries(Object.entries(RX_COLOR).map(([c, s]) => [s, c])) };
 }
-/* what each driver scored: the place of the car in its class. pos 0: not classified, no points */
-const rxScores = (ids, j) => ids.map(id => { const d = j.by[id], o = d && j.order && j.order[d.cls], pos = o ? o.indexOf(d.car) + 1 : 0; return { id, pos, cars: o ? o.length : 0, pts: pos ? grScore(pos, o.length) : 0 }; }).sort((a, b) => b.pts - a.pts);
+/* what each driver scored: the place of the car in its class. pos 0: no points. A provisional order can hold only the first places of a class, so there the class is
+   as big as its entry list, and open says the place is not published yet */
+const rxScores = (ids, j) => ids.map(id => { const d = j.by[id], o = d && j.order && j.order[d.cls], prov = j.state === "provisional", pos = o ? o.indexOf(d.car) + 1 : 0, cars = !o ? 0 : prov ? j.cars.filter(c => c[2] === d.cls).length : o.length; return { id, pos, cars, pts: pos ? grScore(pos, cars) : 0, open: prov && !pos && !!d && d.car >= 0 }; }).sort((a, b) => b.pts - a.pts);
 const rxLocked = (s, j, now = Date.now()) => j.lock ? now >= Date.parse(j.lock) : !!s.run;
 
 /* ---- state: {ev: the race, got: [[id, price]], full, run: a replay that was run, was: the saved seven while they are being changed, on: the account it is saved in, late: a change the account does not have yet} ---- */
@@ -70,8 +71,8 @@ async function rxAgain() {
   ga.lv = {}; try { localStorage.removeItem(K.rolex); } catch (e) {} gaGo("build");
 }
 
-function rxRows(ids) { return rxScores(ids, ga.data).map(x => { const d = gaD(x.id); return gaRow(d ? d.n : "Not racing", !d ? "" : x.pos ? `${d.cls}, ${x.pos === 1 ? "won" : `${gaNth(x.pos)} of ${x.cars}`}` : ga.data.order ? d.cls + ", not classified" : d.sub, ga.data.order ? x.pts : "–", { s: d && d.s }); }).join(""); }
-const rxSaid = () => ga.data.state === "provisional" ? `<p class="gaSmall">Provisional, from published race reports. The scores are final once the points sheet is out.</p>` : "";
+function rxRows(ids) { return rxScores(ids, ga.data).map(x => { const d = gaD(x.id); return gaRow(d ? d.n : "Not racing", !d ? "" : x.pos ? `${d.cls}, ${x.pos === 1 ? "won" : `${gaNth(x.pos)} of ${x.cars}`}` : x.open ? d.cls + ", place not reported yet" : ga.data.order ? d.cls + ", not classified" : d.sub, ga.data.order && !x.open ? x.pts : "–", { s: d && d.s }); }).join(""); }
+const rxSaid = () => ga.data.state === "provisional" ? `<p class="gaSmall">Provisional, from published race reports. Every place is filled in and final once the points sheet is out.</p>` : "";
 function rxHome(s) {
   const j = ga.data, got = gaGot(s).filter(d => d.id), ids = s.got.map(x => x[0]), lock = rxLocked(s, j); gaArt([gaTrack(j, "imsa", 60, 66, 255, 170, 4)]);
   if (!lock) {
@@ -83,6 +84,7 @@ function rxHome(s) {
   if (!ids.length) return ["Rolex 24 garage", gaTop(262, `<h3>The race has started</h3><p>Garages are locked. The season garage opens in spring.</p>`) + rxFoot(s, true)];
   if (!j.order) return ["Your garage", gaTop(262, `<h3>Your seven are racing</h3><p>Garages are locked. Scores come after the finish.</p>`) + `<div class="gaList">${rxRows(ids)}</div>` + rxFoot(s, true)];
   const L = rxScores(ids, j), me = gaSum(L), top = L[0], t = gaD(top.id);
+  if (j.state === "provisional") { const n = L.filter(x => !x.open).length; return ["Your score so far", gaTop(262, `<div class="gaScore"><b>${me}</b><span>${n === GR.size ? "with all seven placed" : `with ${GA_N[n]} of your seven placed`}</span></div>`) + `<div class="gaList">${rxRows(ids)}</div>${rxSaid()}` + rxFoot(s, true)]; }
   return [me > j.avg ? "You beat the average" : me < j.avg ? "Below the average" : "Exactly average", gaTop(262, `<div class="gaScore"><b>${me}</b><span>to ${j.avg} for the average garage</span></div>`)
     + `<p class="gaP">${esc(grLast(t.n))} ${top.pos === 1 ? "won" : "came " + gaNth(top.pos) + " in"} ${esc(t.cls)}, your best score of the race.</p><div class="gaList">${rxRows(ids)}</div>${rxSaid()}` + rxFoot(s, true)];
 }
@@ -94,6 +96,6 @@ function rxLeague(s) {
   if (!v || v.err) return [name, `<p class="gaP">${esc(v ? v.err : "Loading…")}</p>${v ? gaBtn("Try again", "delete ga.lv[ga.lid+ga.lm];gaRender();gaPull()") : ""}${back}`];
   const T = v.table.map(r => ({ ...r, pts: r.drivers && v.locked && j.order ? gaSum(rxScores(r.drivers, j)) : null })).sort((a, b) => (b.pts === null ? -1 : b.pts) - (a.pts === null ? -1 : a.pts));
   const say = !v.locked ? (j.lock ? `You see each other's seven once the race starts, ${esc(rxWhen())}.` : "You see each other's seven once you have both run the race.") : j.order ? "Tap a name to see their seven." : "The race is on. Tap a name to see their seven.";
-  const rows = T.map((r, i) => gaRow(r.is_me ? "You" : r.name, !r.has ? "No garage yet" : !v.locked ? "Garage ready" : r.drivers ? "" : "Has not run the race yet", r.pts === null ? "–" : r.pts, { tap: r.drivers && v.locked ? `rxOpen(${i})` : "" }) + (ga.who === i && r.drivers && v.locked ? `<div class="gaIn">${rxRows(r.drivers)}</div>` : "")).join("");
+  const rows = T.map((r, i) => gaRow(r.is_me ? "You" : r.name, !r.has ? "No garage yet" : !v.locked ? "Garage ready" : r.drivers ? (j.state === "provisional" ? `${rxScores(r.drivers, j).filter(x => !x.open).length} of 7 placed so far` : "") : "Has not run the race yet", r.pts === null ? "–" : r.pts, { tap: r.drivers && v.locked ? `rxOpen(${i})` : "" }) + (ga.who === i && r.drivers && v.locked ? `<div class="gaIn">${rxRows(r.drivers)}</div>` : "")).join("");
   return [name, `<p class="gaP">${say}</p><div class="gaList">${rows}</div>${v.locked && j.order ? rxSaid() : ""}` + gaBtn("Invite a friend", "lgInvite(ga.lv[ga.lid+ga.lm])") + `<p class="gaSmall">Join code: ${esc(v.code)}</p>` + back];
 }

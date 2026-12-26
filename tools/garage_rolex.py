@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """The Rolex 24 garage's data (docs/garage-design.md, "Rolex 24 garage"): one race, seven drivers for $100, one per car. Writes data/rolex-garage.json:
 {id, name, t track, lock (UTC start of the race; null: a replay, each player locks by running it), cars [[number, team, class]], drivers [[id, name, class, price, car index; -1: no longer entered]],
- order {class: [car index, first to last]} or null, state "" | "provisional" | "official", avg: what the average garage scored}.
+ order {class: [car index, first to last]} or null, state "" | "provisional" (from race reports: maybe only the first places of a class) | "official", avg: what the average garage scored (official only)}.
   --replay [--lock 2027-01-20T20:00:00Z]   the 2026 race from tools/garage/2026.json. Its prices already know the 2026 results: testing only. --lock: a rehearsal that locks by the clock
   --entries      the 2027 race from the IMSA entry list in data/entries.js. Prices already given stay; a driver who left the list stays in the file with car -1
-  --settle       its finishing order: the points sheet in tools/garage/2027.json (official), else tools/garage/rolex-order.json {class: [car numbers, first to last]}, copied from published race reports (provisional)
-  --auto         for the timed job: --entries before the race, --settle after it, and nothing at all until --entries has been run by hand once
+  --settle       its finishing order: the points sheet in tools/garage/2027.json (official), else what race reports gave in data/results.js and data/unofficial.json (provisional)
+  --auto         for the timed jobs (race-weekend.yml, garage-results.yml): --entries before the race, --settle after it, and nothing at all until --entries has been run by hand once. An error becomes a line in ALERTS.md
   --test         self-check
 A crew shares its result, so it shares its price: the mean expected score of its drivers (tools/garage/prices-draft.json), pulled toward the middle for drivers without one."""
-import json, os, random, subprocess, sys, datetime as D
+import json, os, random, re, subprocess, sys, datetime as D
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); A = sys.argv[1:]; sys.argv = sys.argv[:1]
 from garage_results import did, tidy
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -38,9 +38,32 @@ def average(j):
         if 90 <= sum(P[i] for i in g) <= 100: tot.append(sum(pts.get(i, 0) for i in g))
     return round(sum(tot) / 300)
 def settle(j, order, state):
-    """order: {class: [car index]}: every class or nothing"""
-    assert set(order) == set(CLASSES) and all(len(o) >= 8 and len(set(o)) == len(o) and all(j["cars"][i][2] == c for i in o) for c, o in order.items()), "that order does not fit the entry list"
-    j["order"] = {c: order[c] for c in CLASSES}; j["state"] = state; j["avg"] = average(j); return j
+    """order: {class: [car index, first to last]}. Official: every class in full. Provisional: as deep as the reports go, without a gap; the places below are not known yet"""
+    assert all(len(set(o)) == len(o) and all(j["cars"][i][2] == c for i in o) for c, o in order.items()), "that order does not fit the entry list"
+    if state == "official": assert set(order) == set(CLASSES) and all(len(o) >= 8 for o in order.values()), "a class is missing or too short"
+    j["order"] = {c: order.get(c, []) for c in CLASSES}; j["state"] = state; j["avg"] = average(j) if state == "official" else None; return j
+def reports(j, res, un):
+    """what published race reports gave: the race's entry in data/results.js and "weathertech|<race day>|result" in data/unofficial.json (both written by the Results routine), the deeper one per class"""
+    at = {(c[0], c[2]): i for i, c in enumerate(j["cars"])}; cls = {c.lower().replace(" ", ""): c for c in CLASSES}; O = {}
+    def take(c, nums):
+        out = []
+        for n in nums:
+            if (n, c) not in at or at[n, c] in out: print(f"  {c}: car {n} is not on the entry list or is there twice, so the order stops before it"); break
+            out.append(at[n, c])
+        if len(out) > len(O.get(c, [])): O[c] = out
+    for g in (res or {}).get("groups", []):
+        c = cls.get(g["h"].lower().replace(" ", "")); nums = []
+        if not c: continue
+        for i, l in enumerate(g.get("order") or [f"1. {g.get('winner') or ''}"]):
+            m = re.match(r"(\d+)\. #(\d+)\b", l)
+            if not m or int(m[1]) != i + 1: break
+            nums.append(m[2])
+        take(c, nums)
+    for c in CLASSES: take(c, [str(r.get("num") or "") for r in (un or {}).get("rows", []) if cls.get((r.get("cls") or "").lower().replace(" ", "")) == c])
+    return O if any(O.values()) else None
+def published():
+    js = "const R=new Function(require('fs').readFileSync('data/results.js','utf8')+';return RESULTS')();console.log(JSON.stringify(R.find(x=>x.t==='daytona'&&x.s==='weathertech'&&x.d===%s&&(!x.race||/Rolex/.test(x.race)))||null))" % json.dumps(EVENT)
+    return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout), load("data/unofficial.json").get(f"weathertech|{LOCK[:10]}|result")
 def sheet(j, year):
     """the order in the results feed, by the crews' names"""
     f = f"tools/garage/{year}.json"; at = {d[0]: d[4] for d in j["drivers"]}; O = {}
@@ -75,9 +98,9 @@ def main():
         return save(j) if j else print("no Rolex 24 entry list in data/entries.js yet")
     if "--settle" in A or "--auto" in A:
         assert now >= LOCK or old["id"] != "rolex-2027", "the race has not started"
-        O, f, state = sheet(old, 2027), "tools/garage/rolex-order.json", "official"
-        if not O and os.path.exists(f):
-            at = {(c[0], c[2]): i for i, c in enumerate(old["cars"])}; O = {c: [at[(str(n), c)] for n in o] for c, o in load(f).items()}; state = "provisional"
+        O, state = sheet(old, 2027), "official"
+        if not O and old["state"] == "official": return print("official already")
+        if not O: O, state = reports(old, *published()), "provisional"
         return save(settle(old, O, state)) if O else print("no finishing order yet")
     sys.exit(__doc__)
 def test():
@@ -87,7 +110,19 @@ def test():
     k = build(cars, "x", LOCK, j); by = {d[0]: d for d in k["drivers"]}; assert by["bo-gtp-1"][4] == -1 and by["new-man"][3] == 9 and by["alex-palou"][4] == 0
     o = {c: [i for i, x in enumerate(k["cars"]) if x[2] == c] for c in CLASSES}; assert settle(k, o, "official")["avg"] > 0
     for bad in ({**o, "GTD": o["GTP"]}, {c: o[c] for c in CLASSES[:3]}):
-        try: settle(k, bad, ""); raise SystemExit("a wrong order was taken")
+        try: settle(k, bad, "official"); raise SystemExit("a wrong order was taken")
         except AssertionError: pass
+    n = lambda c, i: k["cars"][o[c][i]][0]; res = {"groups": [{"h": "GTP", "order": [f"1. #{n('GTP', 3)} Team", f"2. #{n('GTP', 0)} Team", f"4. #{n('GTP', 1)} Team"]}, {"h": "GTD PRO", "winner": f"#{n('GTD Pro', 5)} Team", "podium": ["#1 (3rd)"]}, {"h": "GTD", "order": ["1. #999 Team"]}]}
+    un = {"rows": [{"pos": i + 1, "num": n("LMP2", i), "cls": "LMP2"} for i in range(9)] + [{"pos": 1, "num": n("GTP", 3), "cls": "GTP"}]}
+    r = reports(k, res, un); assert r == {"GTP": [o["GTP"][3], o["GTP"][0]], "GTD Pro": [o["GTD Pro"][5]], "LMP2": o["LMP2"]}, r   # stops at a gap, a winner line is first place, a strange number is not taken, the deeper source wins
+    p = settle(k, r, "provisional"); assert p["avg"] is None and p["order"]["GTD"] == [] and reports(k, None, None) is None
     print("garage_rolex: ok")
-if __name__ == "__main__": test() if "--test" in A else main()
+if __name__ == "__main__":
+    if "--test" in A: test()
+    else:
+        try: main()
+        except AssertionError as e:
+            if "--auto" not in A: raise
+            print(f"::error::Rolex 24 garage: {e}"); al = open("ALERTS.md", encoding="utf-8").read()
+            if os.environ.get("GITHUB_WORKFLOW") == "Garage results" and f"garage_rolex.py --auto | {e}" not in al.split("## RESOLVED")[0]:   # the one job that commits ALERTS.md
+                open("ALERTS.md", "w", encoding="utf-8").write(al.replace("## OPEN\n", f"## OPEN\n\n- {D.datetime.now(D.timezone.utc):%Y-%m-%dT%H:%MZ} | garage-results.yml | tools/garage_rolex.py --auto | {e} | data/rolex-garage.json was left as it was\n", 1))

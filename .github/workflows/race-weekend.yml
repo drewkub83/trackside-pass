@@ -27,6 +27,8 @@ jobs:
         run: pip install --quiet pymupdf
       - name: Update race weekend data
         run: python3 tools/auto_update.py
+      - name: Rolex 24 garage (field before the race, scores from race reports after it; nothing until the 2027 field has been started by hand)
+        run: python3 tools/garage_rolex.py --auto
       - name: Check, commit and push
         run: |
           if [ -z "$(git status --porcelain data)" ]; then echo "nothing changed"; exit 0; fi

@@ -17,14 +17,20 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - `data/rolex-garage.json`: field, prices, lock, finishing order. Made by `tools/garage_rolex.py` (commands in its header).
 - Last block of `supabase/garage.sql`: `garage_events`, `garage_event_picks`, `event_*`. `tools/sync_games.mjs` copies the file into it. The app works the scores out from the file.
 - Testers get it first in the Garage tab, now with the 2026 race to replay (its prices know the result: testing only). "The season garage" and "Pick your podium" are lines at the bottom; `playFrom()` opens the podium page from anywhere.
-- `garage-results.yml` runs `--auto` every 3 hours: it follows entry list changes before the race and brings in the points sheet after it, once `--entries` has been run by hand the first time.
+- `race-weekend.yml` (every 5 minutes on race weekends) and `garage-results.yml` (every 3 hours) run `--auto`: it follows entry list changes before the race and scores after it, once `--entries` has been run by hand the first time.
 - Checked by `tools/test_garage.mjs` and `garage_rolex.py --test`. The SQL was checked on the real database inside a transaction that was undone.
+
+**Scores after the finish** (built Dec 26 2026, rehearsed with the 2026 result, not yet on a real race)
+- The Results routine writes the race into `data/results.js` anyway; `--auto` reads the places from there, "#NN" by class, first to last without a gap. Reports often give only the first places of a class (2026: two or three), so a car scores as soon as its place is published, counted against the class's entry list, and the others say "place not reported yet". Shown as provisional, without the average garage.
+- While that entry is not complete, `tools/due_updates.js` asks for the race once more as an "unofficial" item (36 hours): places two reports agree on, into `data/unofficial.json`. The deeper source per class counts.
+- The points sheet fills in every place and makes it official; nothing provisional replaces it afterwards.
+- A car number that is not on the entry list stops that class there. A sheet that does not fit leaves the file as it was and adds one line to `ALERTS.md`.
 
 **Until the race**
 1. A rehearsal of the clock lock with the owner and his friend: `--replay --lock <UTC time>`, push.
 2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.
 3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` in `js/rolex.js`, and `event_open` and `leagues_open` = '1' in `private.config` (the second opens leagues to everybody). Not in the ads before that.
-4. After the finish: the full class orders that two published race reports agree on into `tools/garage/rolex-order.json` ({class: [car numbers]}), then `--settle`: shown as provisional. The points sheet replaces it by itself. **Open:** nobody writes that file by itself yet.
+4. After the finish nothing by hand: see "Scores after the finish".
 5. After the race week: `RX_OPEN = false`, or the season garage.
 
 # Beta, hidden (built Dec 24 2026)

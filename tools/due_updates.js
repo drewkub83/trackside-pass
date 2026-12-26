@@ -22,7 +22,7 @@
      "results"     a race of a series WITHOUT automatic results (no `autoResults` in data/series.js: IMSA, Carrera Cup, F1 Academy ...)
                    ended at least 20 minutes ago (up to --hours) and data/results.js has no entry for it yet. An entry covers a race
                    when its `race` is the session's name; an older entry without `race` covers the series' last race of that event.
-                   Write it from a published race report (never from live timing), with race:"<session name>". */
+                   Write it from a published race report (never from live timing), with race:"<session name>". `want`: something extra this race needs. */
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : d; };
@@ -61,6 +61,10 @@ const UNOFFICIAL_HOWTO = (key, imsa) => `Fans at the track are waiting for this 
   + `Write only the positions, from 1 without a gap, that BOTH reports give the same way${imsa ? ", per class (GTP, LMP2, GTD PRO, GTD; positions count from 1 inside each class; the overall order is not needed; name = the driver who set the time, or the drivers the reports name)" : " (fewer than 3: write nothing)"}. If they differ only because the newer one states a penalty or disqualification, use the newer order as far as a second report confirms it. Never guess or fill in. Take ${imsa ? "car number and team from the reports" : "car number and team from this season's newest f1 entry in data/results.js or data/entries.js; leave num out when it is not there"}. `
   + `Add ONE entry to the JSON object in data/unofficial.json: "${key}": {"race":"<short event name>","at":"<UTC now from date -u, like 2027-03-07T07:12:00Z>","sources":["<site: article title>","<second site: article title>"],"rows":[{"pos":1,"num":"<car>","name":"<driver>","team":"<team>","time":"<lap time or gap, only if both reports agree>"${imsa ? ',"cls":"<class>"' : ""}}, ...]}. `
   + `Remove entries whose date is more than 14 days old. Run node tools/validate.js, commit data/unofficial.json with the message "Unofficial: ${key} (recurring routine)", pull --rebase, push. If two reports are not out yet, write NOTHING: another run is started later. Touch nothing in data/results.js for this item.`;
+/* the Rolex 24 garage (tools/garage_rolex.py) scores a car as soon as reports give its place: until the points sheet is in, the race is asked for once more, deeper than data/results.js has it */
+const GARAGE = JSON.parse(fs.readFileSync(path.join(ROOT, "data/rolex-garage.json"), "utf8")), GARAGE_CARS = {}; GARAGE.cars.forEach(c => { GARAGE_CARS[c[2].toUpperCase()] = (GARAGE_CARS[c[2].toUpperCase()] || 0) + 1; });
+const garageWaits = (t, ev, last) => GARAGE.id === "rolex-2027" && GARAGE.state !== "official" && t.id === GARAGE.t && last && Math.abs(Date.parse(GARAGE.lock) - last.start) < 36e5;
+const GARAGE_WANT = "Fans' fantasy garages are scored from this entry: give every class in full, first to last, as deep as a published classification goes, one line per car starting with its place and car number (\"7. #31 ...\"). Use `order` for every class, also when only the first places are known; never the winner shape.";
 const HOURS_PART = /\s*[—–-]\s*hours? (\d+).*$/i;   // a 24 hour race is listed in two halves split at midnight: one race here, as in js/app.js joinHalves
 const ENTRIES = load("data/entries.js", "ENTRIES"), gameSeen = new Set();
 /* instructions carried by an "entries" item of a series that is NOT IMSA (the routine prompt's "entries" paragraph is written for IMSA's four classes): GT World Challenge Australia and Asia */
@@ -84,12 +88,17 @@ for (const t of tracks) {
         const res = RESULTS.filter(r => r.t === t.id && r.d === ev.d && r.s === sr.id), races = list.filter(x => x.kind === "race");
         const missing = races.filter((x, i) => NOW - x.end >= 20 * 60e3 && NOW - x.end <= HOURS * 3600e3 &&
           !res.some(r => r.race ? r.race === x.n : i === races.length - 1));
-        if (missing.length) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "results", sessions: missing.map(x => ({ n: x.n, kind: x.kind, ended: x.end.toISOString() })) });
+        if (missing.length) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "results", ...(sr.id === "weathertech" && garageWaits(t, ev, races.at(-1)) ? { want: GARAGE_WANT } : {}), sessions: missing.map(x => ({ n: x.n, kind: x.kind, ended: x.end.toISOString() })) });
       }
       if (sr.id === "f1" || sr.id === "weathertech") {   // unofficial order from race reports, from 10 minutes after the session until 6 hours after it (qualifying: until the race starts)
         const imsa = sr.id === "weathertech", races = list.filter(x => x.kind === "race"), gp = races.at(-1), quali = list.filter(x => x.kind === "qualifying" && !/sprint/i.test(x.n)), lastQ = quali.sort((a, b) => a.end - b.end).at(-1);
         const add = (x, day, field) => { const key = [sr.id, day, field].join("|"); if (NOW - x.end >= 10 * 60e3 && NOW - x.end <= 6 * 3600e3 && !UNOFFICIAL[key] && !due.some(y => y.key === key)) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "unofficial", key, howto: UNOFFICIAL_HOWTO(key, imsa), sessions: [{ n: x.n, kind: x.kind, ended: x.end.toISOString() }] }); };
         if (gp && lastQ && gp.start > NOW) add(lastQ, gp.d, "qualifying");
+        if (imsa && garageWaits(t, ev, gp)) {
+          const have = RESULTS.find(r => r.t === t.id && r.s === sr.id && r.d === ev.d && (!r.race || r.race === gp.n)), key = [sr.id, gp.d, "result"].join("|");
+          const full = have && Object.entries(GARAGE_CARS).every(([c, n]) => { const g = have.groups.find(x => x.h.toUpperCase() === c); return g && g.order && g.order.length >= n - 2; });
+          if (have && !full && !UNOFFICIAL[key] && NOW - gp.end <= 36 * 3600e3) due.push({ t: t.id, d: ev.d, event: ev.e, s: sr.id, series: sr.name, why: "unofficial", key, howto: UNOFFICIAL_HOWTO(key, true) + " This is the RACE result: look for full classifications (every car of every class), because fans' garages are scored from it. Write it only if it goes deeper than the race's entry in data/results.js.", sessions: [{ n: gp.n, kind: gp.kind, ended: gp.end.toISOString() }] });
+        }
         /* a sprint weekend has two results: the Sprint's under the first day, the Grand Prix's under the last */
         if (!imsa) races.forEach((x, i) => { const rd = races.length > 1 && i === races.length - 1 ? end : ev.d; if (!RESULTS.some(r => r.t === t.id && r.s === sr.id && r.d === rd)) add(x, x.d, "result"); });
       }

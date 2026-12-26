@@ -52,8 +52,8 @@ Keep this table current: add or change a row whenever something automatic change
 |---|---|---|
 | Cloudflare timer (`worker/index.js`) | starts `race-weekend.yml` on GitHub (secret `GH_DISPATCH_TOKEN`) | every 10 min Thu, every 5 min Fri-Mon, every 10 min Tue 00-06 |
 | `/api/session` (Cloudflare, `netlify/functions/session.mjs`) | "Qualifying order" and "Unofficial results" on the hub, straight from the series: F1, F2, F3, F1 Academy, IndyCar, INDY NXT, NASCAR (three series), WEC, Carrera Cup | on demand, every 45 s while a hub is open |
-| GitHub `race-weekend.yml` | `tools/auto_update.py`: every series reader, results, standings, Pick your podium entries. Keep it under 60 s | started by the timer; own schedule as backup |
-| GitHub `garage-results.yml` | `tools/garage_results.py`: finishing orders with driver names for the planned garage game, into `tools/garage/<year>.json` (not served); `tools/garage_rolex.py --auto`: field and result of the Rolex 24 garage, into `data/rolex-garage.json` | every 3 h Fri-Wed |
+| GitHub `race-weekend.yml` | `tools/auto_update.py`: every series reader, results, standings, Pick your podium entries; then `tools/garage_rolex.py --auto` (field and scores of the Rolex 24 garage). Keep it under 60 s | started by the timer; own schedule as backup |
+| GitHub `garage-results.yml` | `tools/garage_results.py`: finishing orders with driver names for the planned garage game, into `tools/garage/<year>.json` (not served); the Rolex 24 garage's official order (`tools/garage_rolex.py --auto`) | every 3 h Fri-Wed |
 | GitHub `standings.yml` | GT World Europe standings | Mon 09:17 |
 | GitHub `sync-games.yml` | games, results and the Rolex 24 garage's field to Supabase | every 6 h, and after data changes |
 | GitHub `feedback-digest.yml` | feedback and player reports by email; `tools/health_check.mjs` emails if the timer, the updates or the site stop | 13:00 (with health check) and 01:00 |

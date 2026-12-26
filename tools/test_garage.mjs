@@ -54,5 +54,6 @@ assert.equal(T.cheapest([], 3), 4 + 5 + 6); assert.equal(T.cheapest([t("d")], 2)
 assert.equal(x.grWhyNot(t("c"), [t("a")], 80, T.cheapest), ""); assert.match(x.grWhyNot(t("c"), [t("a")], 79, T.cheapest), /too little/);   // 50, then five places for 4+5+6+7+8
 assert.deepEqual(Array.from(x.rxScores(["a", "c", "z", "gone", "e0"], T), s => s.id + s.pos + "/" + s.pts), ["c1/100", "a2/0", "z0/0", "gone0/0", "e00/0"]);
 assert.match(t("a").sub, /GTP, No\. 1 One/); assert.equal(t("z").sub, "Not racing");
+T.state = "provisional"; T.order = { GTP: [1], GTD: [] }; assert.deepEqual(Array.from(x.rxScores(["a", "c", "z", "d"], T), s => [s.id, s.pos, s.cars, s.pts, s.open]).map(String), ["c,1,2,100,false", "a,0,2,0,true", "z,0,7,0,false", "d,0,7,0,true"]);   // only the first places are known
 const at = "2027-01-30T18:40:00Z", ms = Date.parse(at); assert.deepEqual([x.rxLocked({}, { lock: at }, ms - 1), x.rxLocked({}, { lock: at }, ms), x.rxLocked({ run: 1 }, { lock: null }), x.rxLocked({}, { lock: null })], [false, true, true, false]);
 console.log("test_garage: ok");

@@ -2,13 +2,14 @@
 
 # Rules
 - The apps load the live site, so web changes ship with a push. Build again only for a change in `ios/` or `android/`: a plugin, a permission, an icon, a version.
-- iPhone: raise `CURRENT_PROJECT_VERSION` in all four places in `project.pbxproj`; the owner archives and uploads (`docs/testflight.md`). Now: 1.1 build 18.
+- iPhone: raise `CURRENT_PROJECT_VERSION` in all four places in `project.pbxproj`; the owner archives and uploads (`docs/testflight.md`). Now: 1.2 build 19 (made Dec 26 2026, not uploaded; 1.1 build 18 is in the store).
 - Android: raise `versionCode` in `android/app/build.gradle`; build and upload steps in `docs/android-release.md`. Now: 1.9.1, versionCode 11. Build from a copy outside this iCloud folder if Gradle reports duplicate resources:
   `rsync -a --exclude build --exclude .gradle --exclude '* 2.*' android node_modules package.json capacitor.config.json www-shell ~/trackside-android-build/`
 - The Android signing key is in `~/.trackside/` on the owner's Mac. Never copy it, or a backup of it, into this folder: the repo is public.
 - Guard every native call (`window.Capacitor`, `isNativePlatform`, the plugin exists) and fall back to web behaviour: an older app version always runs the newest web code.
 - Do not start the Android emulator without asking: it is unstable and heavy on this Mac. Simulator touches do not reach the web page reliably; use a stand-in plugin or a real phone.
 - App-bound domains (max 10) keep offline working on iPhone. A new embedded site must be added to `WKAppBoundDomains`.
+- Shared words go through `shareText` (`js/app.js`). From iPhone 1.2 the app opens the share sheet itself (`ShareTextPlugin.swift`, picture `ShareIcon`), because a web page cannot set the icon at its top: iOS shows a plain-text or compass symbol. Older versions use the web's share sheet, Android copies the text.
 - The lock screen card shows only while a session is on track, or within 10 minutes between two. Same rule in `liveActivitySync` and `liveState`.
 - Do not start a rewrite in another framework unprompted. The owner wants a fully native app some day; keep data and logic reusable.
 

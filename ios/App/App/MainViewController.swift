@@ -9,5 +9,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WalkPlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(RatePlugin())
+        bridge?.registerPluginInstance(ShareTextPlugin())
     }
 }

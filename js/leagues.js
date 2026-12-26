@@ -74,9 +74,7 @@ function lgOneHtml() {
     <div class="lgTools">${v.owner ? `${acctBtn(lg.manage ? "Done" : "Remove people", "lgManage()", "quiet")}${acctBtn("Rename", "lgRename()", "quiet")}${acctBtn("New join code", "lgNewCode()", "quiet")}${acctBtn("Delete league", "lgDelete()", "quiet acDanger")}` : ""}${acctBtn("Leave league", "lgLeave()", "quiet")}</div>`;
 }
 function lgInvite(v = lg.view) {
-  if (!v) return; const text = `Join my Trackside Pass league "${v.name}": https://tracksidepass.com/invite/?join=${v.code} (code ${v.code})`;
-  if (navigator.share) navigator.share({ title: "Trackside Pass league", text }).catch(() => {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast("Copied. Paste it into a message.")).catch(() => {});
+  if (v) shareText("Trackside Pass league", `Join my Trackside Pass league "${v.name}" (code ${v.code})`, `https://tracksidepass.com/invite/?join=${v.code}`);
 }
 async function lgDo(name, args, after) { try { await sbRpc(name, args); await after(); } catch (e) { toast(e.message); } }
 function lgRemove(uid) { if (confirm("Remove this person from the league?")) lgDo("remove_league_member", { p_league: lg.id, p_user: uid }, lgLoad); }

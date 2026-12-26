@@ -79,13 +79,9 @@ async function sgAccountLoad() {
   await sgLoad(true); try { sg.mine = await sbRpc("my_reactions"); } catch (e) { sg.mine = []; }
   const el = document.getElementById("sgAcct"); if (el) el.innerHTML = sgAccountInner();
 }
-function sgShareText(text) {
-  if (navigator.share) navigator.share({ title: "Trackside Pass", text }).catch(() => {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast("Copied. Paste it into a message.")).catch(() => {});
-}
 function sgInvite() {
   const code = (acct.profile && acct.profile.invite_code) || ""; if (!code) return;
-  sgShareText(`Add me on Trackside Pass: https://tracksidepass.com/invite/?friend=${code} (friend code ${code})`);
+  shareText("Trackside Pass", `Add me on Trackside Pass (friend code ${code})`, `https://tracksidepass.com/invite/?friend=${code}`);
 }
 
 /* ---- invite links: /invite/?friend=CODE or ?join=CODE (the web page forwards to the app; the phone apps get the link directly) ---- */

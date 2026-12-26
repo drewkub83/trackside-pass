@@ -298,9 +298,8 @@ async function acctRemove(id) { if (!confirm("Remove this friend?")) return; try
 async function acctAllowTags(on) { try { await sbRpc("set_allow_tags", { p_on: !!on }); if (acct.profile) acct.profile.allow_tags = !!on; } catch (e) { acct.msg = e.message; acctRender(); } }
 async function acctGlobal(on) { try { const t = await sbToken(); await sbJson("/rest/v1/profiles?id=eq." + sbSession().uid, { method: "PATCH", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ show_global: !!on }) }); acct.profile.show_global = !!on; hintSet(acct.profile); acct.msg = on ? "Your account is public: anyone can find you, see you on the Everyone leaderboard and open your passport." : "Friends only: nobody else can find you or open your passport."; } catch (e) { acct.msg = e.message; } acctRender(); }
 function acctShare() {
-  const nm = acct.profile && acct.profile.display_name, text = `Join me on Trackside Pass and pick the podium each race weekend. Search for "${nm}" to add me as a friend. https://tracksidepass.com`;
-  if (navigator.share) navigator.share({ title: "Trackside Pass", text }).catch(() => {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { acct.msg = "Copied. Paste it into a message."; acctRender(); }).catch(() => {});
+  const nm = acct.profile && acct.profile.display_name;
+  shareText("Trackside Pass", `Join me on Trackside Pass and pick the podium each race weekend. Search for "${nm}" to add me as a friend.`);
 }
 async function acctOut() { await sbSignOut(); acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "You are signed out. Your picks stay on this phone.", busy: false, step: "email", email: "", loaded: true }; acctBadge(); acctHomeRefresh(); acctRender(); }
 /* Apple requires that deleting the account also cancels Sign in with Apple. The Apple step happens once, at sign-in: the edge function apple-revoke
@@ -431,7 +430,7 @@ async function openRecap(year) {
   const by = {}; (shared || []).forEach(r => { (by[r.display_name] = by[r.display_name] || []).push(r); });
   const pals = Object.entries(by).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   const pt = st.top ? TRACKS.find(x => x.id === st.top.t) : null;
-  const text = `My ${y} on Trackside Pass: ${st.tracks.length} track${st.tracks.length === 1 ? "" : "s"}, ${st.weekends} race weekend${st.weekends === 1 ? "" : "s"}, ${st.badges} badge${st.badges === 1 ? "" : "s"}${me && Number(me.points) ? `, ${me.points} podium points` : ""}. https://tracksidepass.com`;
+  const text = `My ${y} on Trackside Pass: ${st.tracks.length} track${st.tracks.length === 1 ? "" : "s"}, ${st.weekends} race weekend${st.weekends === 1 ? "" : "s"}, ${st.badges} badge${st.badges === 1 ? "" : "s"}${me && Number(me.points) ? `, ${me.points} podium points` : ""}.`;
   window.rcText = text; if (isClassic()) { litSeason(y, done, st, ppLoad().stamps, shared, rows); return; }
   litPage(document.getElementById("recap"), null, null);
   box.innerHTML = `<h3 class="acH">${y} ${done ? "recap" : "so far"}</h3><p class="plRules">${done ? "Your season at the track." : "Your season so far. It updates as you check in and make picks."}</p>
@@ -455,7 +454,7 @@ function rcVersus(rows) {
     return `<div class="vsRow${r.is_me ? " me" : ""}"><div class="vsTop"><span>${sbEsc(r.display_name)}${r.is_me ? " (you)" : ""}</span><b>${r.points}</b></div><div class="vsBar"><i style="width:${w}%"></i></div><small>${r.winners} winner${Number(r.winners) === 1 ? "" : "s"} called · ${r.weekends} weekend${Number(r.weekends) === 1 ? "" : "s"}${r.is_me ? "" : ` · ${d === 0 ? "level with you" : d > 0 ? d + " ahead of you" : -d + " behind you"}`}</small></div>`; };
   return `<h4 class="ptH">You against your friends</h4><p class="plRules">${line}</p><div class="vsList">${rows.slice(0, 8).map(bar).join("")}${me.rank > 8 ? bar(me) : ""}</div>`;
 }
-function rcShare() { const text = window.rcText || ""; if (navigator.share) navigator.share({ title: "Trackside Pass", text }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { if (typeof toast === "function") toast("Copied. Paste it into a message."); }).catch(() => {}); }
+function rcShare() { shareText("Trackside Pass", window.rcText || ""); }
 let fpBack = "board", fpUser = null;
 function fpTab(t) {
   document.getElementById("fpPassport").hidden = t !== "passport"; document.getElementById("fpPicks").hidden = t !== "picks";

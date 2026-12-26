@@ -864,6 +864,15 @@ function addStand(){
 }
 function removeStand(i){ const list=userStands(); list.splice(i,1); try{ localStorage.setItem(K.stands+cur.id, JSON.stringify(list)); }catch(e){} renderFood(); renderMap(); }
 /* stays long enough to read: 2.2 s for a short note, more for a sentence (about 60 ms a character, up to 10 s); a long one can be tapped away; a new one replaces the old timer */
+/* every shared text. The iPhone app (1.2 and later) opens the share sheet itself, because only it can put our icon there (ios/App/App/ShareTextPlugin.swift).
+   The link goes apart from the words: Messages then shows a card with our icon (the page's og:image) */
+function shareText(title,text,url="https://tracksidepass.com/"){
+  const c=window.Capacitor, P=c&&c.isNativePlatform&&c.isNativePlatform()&&(!c.isPluginAvailable||c.isPluginAvailable("ShareText"))&&c.Plugins&&c.Plugins.ShareText;
+  if(P){ P.share({title,text,url}).catch(()=>{}); return; }
+  if(navigator.share) navigator.share({title,text,url}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(text+"\n"+url).then(()=>toast("Copied. Paste it into a message.")).catch(()=>{});
+  else toast("Sharing is not available here");
+}
 function toast(msg,ms){ const t=document.getElementById("toast"); msg=String(msg); t.textContent=msg; t.classList.add("show");
   const long=msg.length>50; t.style.pointerEvents=long?"auto":""; t.onclick=long?()=>{ clearTimeout(window._toastT); t.classList.remove("show"); t.style.pointerEvents=""; }:null;
   clearTimeout(window._toastT); window._toastT=setTimeout(()=>{ t.classList.remove("show"); t.style.pointerEvents=""; },ms||Math.min(10000,Math.max(2200,1800+msg.length*60))); }
@@ -1632,13 +1641,9 @@ function openWkRecap(sun,firstTrack){
 function recapText(sun){
   const items=recapItems(sun,null), lines=[`Race weekend recap · ${items.length?recapSpan(items):sun}`];
   items.forEach(it=>{ lines.push(`${watchSeriesName(it.r)||it.r.event} · ${it.t.short}`); it.r.groups.slice(0,4).forEach(g=>{ const l=recapTop(g,3); if(l.length) lines.push(`${g.h}: `+l.map(x=>String(x).replace(/^Winner:\s*/,"")).join("; ")); }); });
-  lines.push("Trackside Pass: https://tracksidepass.com"); return lines.join("\n");
+  return lines.join("\n");
 }
-function shareRecap(sun){
-  const text=recapText(sun);
-  if(navigator.share){ navigator.share({title:"Weekend recap",text}).catch(()=>{}); return; }
-  try{ navigator.clipboard.writeText(text).then(()=>toast("Recap copied")); }catch(x){ toast("Sharing is not available here"); }
-}
+function shareRecap(sun){ shareText("Weekend recap",recapText(sun)); }
 async function shareRecapCard(sun){
   toast("Making your card…"); const blob=await cardRecap(sun).then(c=>c&&rlBlob(c)).catch(()=>null); if(!blob){ toast("Could not make the card"); return; }
   const file=new File([blob],"trackside-pass-recap.png",{type:"image/png"});

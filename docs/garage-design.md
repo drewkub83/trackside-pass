@@ -18,6 +18,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - Last block of `supabase/garage.sql`: `garage_events`, `garage_event_picks`, `event_*`. `tools/sync_games.mjs` copies the file into it. The app works the scores out from the file.
 - Testers get it first in the Garage tab, now with the 2026 race to replay (its prices know the result: testing only). "The season garage" and "Pick your podium" are lines at the bottom; `playFrom()` opens the podium page from anywhere.
 - `race-weekend.yml` (every 5 minutes on race weekends) and `garage-results.yml` (every 3 hours) run `--auto`: it follows entry list changes before the race and scores after it, once `--entries` has been run by hand the first time.
+- The garage loads the account itself when it opens (`gaRender`) and syncs once per account (`ga.synced`). Until Dec 26 2026 it relied on the Account page: a signed-in player's seven stayed on the phone and Play friends loaded forever.
 - Checked by `tools/test_garage.mjs` and `garage_rolex.py --test`. The SQL was checked on the real database inside a transaction that was undone.
 
 **Scores after the finish** (built Dec 26 2026, rehearsed with the 2026 result, not yet on a real race)

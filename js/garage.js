@@ -146,6 +146,8 @@ function gaSel(id) { const at = document.querySelector(".gaPills"), x = at ? at.
 function gaRender() {
   const box = document.getElementById("playBody"), h = document.querySelector("#play .ptitle2"); if (!box || ga.podium) return;
   if (!ga.data) { h.textContent = "Garage"; gaArt([]); box.innerHTML = `<div class="ga"><p class="gaP">${esc(ga.err || "Loading…")}</p>${ga.err ? gaBtn("Try again", "ga.err='';gaRender()") : ""}</div>`; if (!ga.err) gaLoad(); return; }
+  /* the account is otherwise only loaded by its own page: without this a signed-in person counts as signed out here */
+  if (!ga.asked && !gaUid() && typeof sbSession === "function" && sbSession()) { ga.asked = true; acctLoad().then(() => { if (gaTabOn()) gaRender(); }); }
   if (ga.ev) { const [t, x] = rxRender(); h.textContent = t; box.innerHTML = `<div class="ga">${x}</div>`; return; }
   if (!ga.synced && gaState().on) { ga.synced = true; gaSync().then(() => gaState().on && gaLeagues()); }   /* once per start: another phone may have moved on */
   const s = gaState(); if (!s.full) ga.view = "build"; else if (ga.view === "build") ga.view = "home";

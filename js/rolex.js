@@ -36,7 +36,7 @@ function rxFix() {
   if (JSON.stringify(s) !== was) gaSave(s); return s;
 }
 function rxRender() {
-  if (!ga.synced) { ga.synced = true; rxSync().then(() => { if (!gaUid() || !ga.ev) return; gaLeagues(); if (ga.view === "league") gaPull(); }); }
+  const me = gaUid(); if (me && ga.synced !== me) { ga.synced = me; rxSync().then(() => { if (!gaUid() || !ga.ev) return; gaLeagues(); if (ga.view === "league") gaPull(); }); }
   const s = rxFix(), lock = rxLocked(s, ga.data); if (Date.now() - ga.at > (lock && ga.data.state !== "official" ? 3e5 : 216e5)) gaLoad(true);   // the field again after six hours; waiting for the result, after five minutes
   if (!s.full && !lock) ga.view = "build"; else if (ga.view === "build") ga.view = "home";
   return { build: gaBuild, home: rxHome, friends: gaFriends, league: rxLeague }[ga.view](s);

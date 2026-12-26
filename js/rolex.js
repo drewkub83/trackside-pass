@@ -2,7 +2,7 @@
    One race, seven drivers for $100, one per car, changed freely until the green flag. It uses the building screen and the leagues of js/garage.js: ga.ev says this
    garage is on screen, not the season's. The field, prices and result are data/rolex-garage.json (tools/garage_rolex.py). The garage is kept on this phone and,
    for someone signed in, in the account (supabase/garage.sql): the server checks it, locks it and hides it from others; the scores are worked out here.
-   RX_OPEN shows it to everybody in place of the Podium tab: change it together with event_open and leagues_open in the database. */
+   RX_OPEN shows it to everybody in place of the Podium tab: change it together with event_open in the database. */
 const RX_OPEN = false;
 const RX_COLOR = { GTP: "imsa", LMP2: "wec", "GTD Pro": "gtwce", GTD: "indycar" };   // each class borrows one of the app's matched palettes
 const gaTabOn = () => gaOn() || RX_OPEN;

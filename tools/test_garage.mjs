@@ -20,6 +20,9 @@ assert.deepEqual([[1, 20], [20, 20], [2, 22], [3, 17], [15, 40]].map(x => c.grSc
 const R = [{ id: "r1", d: "2026-10-02", cars: 10, r: [[1, ["a", "z"]], [2, ["c"]], [3, ["b"]], [4, ["e"]], [5, ["f"]], [6, ["g"]]] }, { id: "r0", d: "2026-10-01", cars: 10, r: [[4, ["a"]]] }], ok = (s, got = seven) => c.grStartsOk(s, got, R);
 assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1" }, six)); assert.ok(!ok({ z: "r1" })); assert.ok(!ok({ c: "r0" })); assert.ok(!ok({ a: "nope" })); assert.ok(ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1" })); assert.ok(!ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1", g: "r1" }));
 for (const f of ["garage", "schema"]) assert.ok(fs.readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), "utf8").includes(`n not between 1 and ${c.GR.starts} then`), "the server allows as many starters as the app");
+// the result notification scores like the app (_garage_push_targets), and schema.sql holds the same garage and league blocks
+for (const f of ["garage", "leagues"]) assert.ok(read("supabase/schema.sql").includes(read(`supabase/${f}.sql`).trim()), `schema.sql has another copy of ${f}.sql`);
+assert.ok(read("supabase/garage.sql").includes("floor(100.0 * (place.cars - place.pos) / greatest(place.cars - 1, 1) + .5)") && src.includes("Math.floor(100 * (cars - pos) / (cars - 1) + .5)"), "the score rule differs between the app and the notification");
 assert.deepEqual(Array.from(c.grScores({ c: "r1", a: "r0" }, R), x => x.id + x.pts), ["a67", "c89"]);
 assert.deepEqual(["Dries Vanthoor", "Kelvin van der Linde", "António Félix da Costa", "Ricky Stenhouse Jr.", "Paul di Resta"].map(c.grLast), ["Vanthoor", "van der Linde", "da Costa", "Stenhouse", "di Resta"]);
 

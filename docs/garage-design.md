@@ -27,6 +27,11 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - The points sheet fills in every place and makes it official; nothing provisional replaces it afterwards.
 - A car number that is not on the entry list stops that class there. A sheet that does not fit leaves the file as it was and adds one line to `ALERTS.md`.
 
+**Notifications** (owner, Dec 27 2026: these two only)
+- `_garage_push_targets()` in `supabase/garage.sql`, called by `league_push_targets()`, so the `league-results` timer and the `push` function send them unchanged. Members of a league with someone else in it, once per lock time (`garage_push_sent`), same off switch as the league results.
+- Reminder: from 3 hours before the lock, only to someone without seven drivers who are in the race. Result: once the order is official, never provisional, only to someone with a garage. The timer rests from 03:00 to 12:00 UTC.
+- A practice round sends them too. The score rule is in that SQL as well as in `grScore()`: change both. A tap opens the garage, or the match for a result (`lgFromPush`).
+
 **Until the race**
 1. A rehearsal of the clock lock with the owner and his friend: done Sat Dec 26 2026; a second round is set for Sun Dec 27 2026, 20:00 in Daytona (Dec 28 01:00 UTC), with the 2026 race, so scores show at the lock. Another try: `python3 tools/garage_rolex.py --replay --lock <UTC time>`, push; a later time opens saved garages again. Back to the plain replay: the same without `--lock`.
 2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.

@@ -59,7 +59,7 @@ Keep this table current: add or change a row whenever something automatic change
 | GitHub `feedback-digest.yml` | feedback and player reports by email; `tools/health_check.mjs` emails if the timer, the updates or the site stop | 13:00 (with health check) and 01:00 |
 | GitHub `owner-report.yml` | App Store downloads, Meta ad spend, Monday check-in email | 12:30 daily |
 | GitHub `validate.yml` | validate and all `tools/test_*.mjs` | every push |
-| Supabase cron | pick reminders (Thu 16:00), rain alerts (5 min), lock screen cards (1 min), league results (10 min), timer logs older than 7 days deleted (daily 09:40) | |
+| Supabase cron | pick reminders (Thu 16:00), rain alerts (5 min), lock screen cards (1 min), league results and the race garage's reminder and result (10 min), timer logs older than 7 days deleted (daily 09:40) | |
 | Claude routine "What to watch dispatcher" | previews, IMSA and GT Australia/Asia entry lists, breaking news | when something is due (started by `race-weekend.yml`, secret `WATCH_ROUTINE_TOKEN`); backup every 6 h at :08, Thu-Mon |
 | Claude routine "Results" | results without a reader (IMSA mainly), unofficial F1 results and qualifying and IMSA qualifying (`data/unofficial.json`), headlines | when a session has ended (started by `race-weekend.yml`, secret `RESULTS_ROUTINE_TOKEN`); backup every 6 h at :57, Fri-Mon |
 | Claude routine "Schedule check" | missing session times, 3 weeks ahead | Tue 03:00 |
@@ -82,6 +82,7 @@ Routines send one notification only when they cannot do their job, and log it in
 - A sideways scroller never sits inside a pressable card (iPhone will not scroll it). Plain buttons fade when pressed; they do not shrink.
 - Changing anything the hub renders: run `tools/hub_snapshot.js` before and after (instructions in its header).
 - Preview looks old? Unregister the service worker and clear caches. The preview server is "trackside", localhost:8080.
+- The garage's score rule exists twice, `grScore()` in `js/garage.js` and `_garage_push_targets()` in `supabase/garage.sql`: change both.
 - Podium scoring exists twice, `gameScore()` in `js/app.js` and SQL in `supabase/schema.sql`: change both. Never delete a `games` row; people's picks go with it.
 - Never raise a track's `rev` casually: it wipes people's own badge edits.
 - The lock screen card's rule exists twice, `liveActivitySync` in `js/app.js` and `liveState` in `supabase/functions/push/index.ts`: change both. So does the rule for a session inside two overlapping events (`eventOfSession` in `js/app.js`, `homeOf` in `tools/due_updates.js`), and the one that joins a 24 hour race split at midnight (`joinHalves` / `trackPlan`).

@@ -2662,6 +2662,11 @@ html.wide .gaBar::before{inset:-26px -24px;-webkit-mask-image:linear-gradient(tr
 .gaTwo small{display:block;font-size:14px;line-height:1.3;color:var(--ink-2)}
 .gaTwo .off b{color:var(--ink-2)}
 .ga .litLinks{justify-content:center}
+.gaTabs{margin-top:14px}
+.gaTop .gaTabs{margin-top:0}
+.gaTabs+.gaTo{margin-top:12px}
+.gaTop .gaTabs+.gaTo{margin-top:8px}
+.gaTop .gaTabs+.gaVs,.gaTop .gaTabs+.gaScore{margin-top:26px}
 .gaRow i{flex:none;width:16px;font-style:normal;color:var(--ink-2)}
 .gaRow em{flex:none;font-style:normal;font-size:16px}
 .gaRow.me{font-weight:600}

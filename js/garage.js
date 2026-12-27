@@ -182,21 +182,24 @@ function gaDrop(id) { const s = gaState(); if (s.full) return; s.got = s.got.fil
 function gaStart() { if (ga.ev) return rxSave(); const s = gaState(); if (s.got.length !== GR.size) return; s.full = 1; if (gaSave(s)) gaGo(ga.lid ? "friends" : "home"); }
 
 function gaHome(s) {
-  const m = s.m, races = gaRaces(m), got = gaGot(s), st = s.starts[m], head = `Matchup ${m + 1} of ${ga.data.matchups.length}`; if (s.shown[m]) return gaDone(s);
+  const m = s.m, races = gaRaces(m), got = gaGot(s), st = s.starts[m], head = `Matchup ${m + 1} of ${ga.data.matchups.length}`; if (s.shown[m]) return ga.mt ? gaDone(s) : gaTeam(s);
   if (!st) {
     const n = got.filter(d => gaMine(d.id, m).length).length; gaArt(gaTracks(races));
     return ["Your garage", gaTop(262, `<h3>${head}</h3><p>${gaSpan(m)}. ${n === 7 ? "All seven of your drivers race." : `${GA_N[n][0].toUpperCase() + GA_N[n].slice(1)} of your seven drivers ${n === 1 ? "races" : "race"}.`}</p>`) + gaFacing(s, m) + (n ? gaBtn(`Pick your starters`, "gaOpenPick()") : "")
-      + `<div class="gaList">${got.map(d => { const L = gaMine(d.id, m); return gaRow(d.n, L.length ? L.map(gaWhere).join(" and ") : "No race", "$" + d.p, { s: d.s }); }).join("")}</div>` + gaFoot(s)];
+      + `<div class="gaList">${got.map(d => { const L = gaMine(d.id, m); return gaRow(d.n, L.length ? L.map(gaWhere).join(" and ") : "No race", "$" + d.p, { s: d.s }); }).join("")}</div>` + gaSwapLink(s) + gaFoot(s)];
   }
   const L = grScores(st, races); gaArt(gaTracks(L.map(x => x.race)));
   return ["Your garage", gaTop(262, `<h3>${L.length === 1 ? "Your starter is" : `Your ${GA_N[L.length]} starters are`} set</h3><p>${head}, ${gaSpan(m)}</p>`) + gaFacing(s, m) + gaBtn("Run the races", "gaRun()")
-    + `<div class="gaList">${L.map(x => gaRow(gaD(x.id).n, `${gaWhere(x.race)}, ${gaDay(x.race.d)}`, "–", { s: x.race.s })).join("")}</div>` + gaLink("Change starters", "gaOpenPick()") + gaFoot(s)];
+    + `<div class="gaList">${L.map(x => gaRow(gaD(x.id).n, `${gaWhere(x.race)}, ${gaDay(x.race.d)}`, "–", { s: x.race.s })).join("")}${got.filter(d => !st[d.id]).map(d => gaRow(d.n, "Resting", "–", { s: d.s })).join("")}</div>` + gaLink("Change starters", "gaOpenPick()") + gaSwapLink(s) + gaFoot(s)];
 }
 const gaMoreRows = (rows, note) => `<details class="gaElse"><summary>More${LIT_CHEV}</summary><div class="gaList">${rows}</div>${note ? `<p class="gaSmall">${note}</p>` : ""}</details>`;
 /* a row for each league, said: {league id: how I did there, null: its name already stands above the score}; without a league, the way to one */
 const gaLeagueRows = (on, said = {}) => { const L = on && ga.leagues || []; return L.length ? L.filter(l => said[l.id] !== null).map(l => gaRow(l.name, said[l.id] || `${l.members} member${l.members === 1 ? "" : "s"}`, LIT_CHEV, { tap: `gaOpen('${l.id}')` })).join("") : gaRow("Play friends", on ? "Start a league or join one" : "Head to head, in the same races", LIT_CHEV, { tap: "gaGo('friends')" }); };
 const gaJoinRow = on => on && (ga.leagues || []).length ? gaRow("Start or join a league", "", LIT_CHEV, { tap: "gaGo('friends')" }) : "";
-const gaFoot = (s, label = "Swap a driver", said) => `<div class="gaList gaEnd">${gaLeagueRows(s.on, said)}${gaRow(label, `${GR.swaps - s.swaps} of ${GR.swaps} swaps left`, LIT_CHEV, { tap: "gaGo('swap')", off: s.swaps >= GR.swaps })}</div>`
+const gaSwapLink = s => (s.swaps < GR.swaps ? gaLink("Change a driver", "gaGo('swap')") : "") + `<p class="gaSmall">${GR.swaps - s.swaps} of ${GR.swaps} changes left this season</p>`;
+/* once there is a score the garage has two pages: my team, and my match (ga.mt) */
+const gaTabs = (a, b) => `<div class="gaPills gaTabs" role="group" aria-label="Your garage or your match">${["Garage", `Match ${a}–${b === null ? "?" : b}`].map((t, i) => `<button aria-pressed="${!!ga.mt === !!i}" onclick="ga.mt=${i};gaGo('home')">${t}</button>`).join("")}</div>`;
+const gaFoot = s => `<div class="gaList gaEnd">${gaLeagueRows(s.on)}</div>`
   + gaMoreRows(gaJoinRow(s.on) + gaRow("The Rolex 24 garage", "", LIT_CHEV, { tap: "gaMode(true)" }) + gaRow("Start over", "", LIT_CHEV, { tap: "gaAgain()" }), `Beta: real 2026 results, draft prices, ${s.on ? "kept in your account" : "only on this phone"}.`);
 async function gaAgain() {
   const on = gaState().on; if (!confirm(on ? "Empty this garage and start over? Its scores go too, also in your leagues." : "Empty this garage and start over? Its scores go too.")) return;
@@ -226,25 +229,34 @@ async function gaSavePick() {
 }
 async function gaRun() {
   const s = gaState(); if (!s.starts[s.m]) return;
-  if (s.on) { if (await gaSend("garage_starters", { p_matchup: s.m, p_starts: s.starts[s.m], p_run: true })) gaGo("home"); return; }
-  s.shown[s.m] = 1; if (gaSave(s)) gaGo("home");
+  if (s.on) { if (await gaSend("garage_starters", { p_matchup: s.m, p_starts: s.starts[s.m], p_run: true })) { ga.mt = 1; gaGo("home"); } return; }
+  s.shown[s.m] = 1; ga.mt = 1; if (gaSave(s)) gaGo("home");
 }
 
-/* after the races this page is the match itself: against my opponent in the first league, or the average garage */
+/* my match in each league, the first one is the one on the match page: [league, match] */
+const gaMyGames = (s, m) => s.on && s.on === gaUid() ? gaMatches(m, true).map(([l, v]) => [l, gaGames(v, m, s).find(g => g.mine)]).filter(x => x[1]) : [];
+/* after the races, my team */
+function gaTeam(s) {
+  const m = s.m, got = gaGot(s), g = (gaMyGames(s, m)[0] || [])[1], last = m === ga.data.matchups.length - 1; gaLit(got.map(d => ({ race: d })));
+  return ["Your garage", gaTabs(gaSum(grScores(s.starts[m], gaRaces(m))), g ? g.b : gaAvg(m)) + `<div class="gaList">${got.map(d => gaRow(d.n, GR_SERIES[d.s], "$" + d.p, { s: d.s, tap: s.swaps < GR.swaps && `gaOut('${d.id}')` })).join("")}</div>` + gaSwapLink(s) + (last ? "" : gaBtn("Next matchup", "gaNext()")) + gaFoot(s)];
+}
+/* and my match: against my opponent in the first league, or the average garage */
 function gaDone(s) {
   const m = s.m, L = gaBest(grScores(s.starts[m], gaRaces(m))), me = gaSum(L), all = Object.keys(s.shown).map(k => [gaSum(grScores(s.starts[k], gaRaces(+k))), gaAvg(+k)]);
-  const F = s.on && s.on === gaUid() ? gaMatches(m, true).map(([l, v]) => [l, gaGames(v, m, s).find(g => g.mine)]).filter(x => x[1]) : [], [l, g] = F[0] || [], b = g ? g.b : gaAvg(m), R = g ? g.R : [];
+  const F = gaMyGames(s, m), [l, g] = F[0] || [], b = g ? g.b : gaAvg(m), R = g ? g.R : [];
   const said = Object.fromEntries(F.slice(1).map(([l, g]) => [l.id, g.b === null ? `Waiting for ${g.B}` : `You ${g.a}, ${g.B} ${g.b}`])); if (l) said[l.id] = null; gaLit([...L, ...R]);
-  return [b === null ? "Your score" : grTitle(me, b), (l ? gaTo(l.id, `${l.name}, matchup ${m + 1}`) : `<p class="gaSub">Matchup ${m + 1}</p>`) + gaVs(me, b, "You", g ? g.B : "The average garage") + (b === null ? gaWaits(g) : "")
+  return [b === null ? "Your score" : grTitle(me, b), gaTabs(me, b) + (l ? gaTo(l.id, `${l.name}, matchup ${m + 1}`) : `<p class="gaSub">Matchup ${m + 1}</p>`) + gaVs(me, b, "You", g ? g.B : "The average garage") + (b === null ? gaWaits(g) : "")
     + (b !== null && R.length ? gaDuel(L, gaBest(R), gaRan) : `<div class="gaList">${L.map(x => gaRow(gaD(x.id).n, `${gaWhere(x.race)}, ${x.pos === 1 ? "won" : `${gaNth(x.pos)} of ${x.race.cars}`}`, x.pts, { s: x.race.s })).join("")}</div>`)
     + (m === ga.data.matchups.length - 1 ? `<p class="gaP">That was the last matchup of the replay.</p>` : gaBtn("Next matchup", "gaNext()"))
     + (F.length ? "" : `<div class="gaList gaEnd">${gaRow("Your season", `${all.filter(([x, y]) => x > y).length} of ${all.length} matchup${all.length > 1 ? "s" : ""} won`, all.reduce((t, x) => t + x[0], 0) + " points")}</div>`)
-    + gaFoot(s, m === ga.data.matchups.length - 1 ? undefined : "Swap a driver for the next one", said)];
+    + gaOthers(s.on, said)];
 }
 /* who you meet, before the scores are out */
 const gaFace = L => L.map(([who, league, more]) => `<p class="gaP">You face ${esc(who)} in ${esc(league)}.${more ? " " + esc(more) : ""}</p>`).join("");
 const gaFacing = (s, m) => !s.on || s.on !== gaUid() ? "" : gaFace(gaMatches(m).map(([l, v]) => [gaGames(v, m, s).find(g => g.mine), l.name]).filter(x => x[0]).map(([g, n]) => [g.B.replace(/^The/, "the"), n]));
-function gaNext() { const s = gaState(); if (!s.shown[s.m] || s.m >= ga.data.matchups.length - 1) return; s.m++; if (gaSave(s)) gaGo("home"); }
+/* under the match: how I did in my other leagues */
+const gaOthers = (on, said) => on && (ga.leagues || []).length ? `<div class="gaList gaEnd">${gaLeagueRows(on, said)}</div>` : "";
+function gaNext() { const s = gaState(); if (!s.shown[s.m] || s.m >= ga.data.matchups.length - 1) return; s.m++; ga.mt = 0; if (gaSave(s)) gaGo("home"); }
 
 /* a swap made after a matchup has been run is for the next one */
 function gaSwap(s) {
@@ -341,6 +353,7 @@ function gaGames(v, m, s) {
 }
 const gaWaits = g => `<p class="gaP">Waiting for ${esc([g.a === null && g.A, g.b === null && g.B].filter(Boolean).join(" and "))} to run these races.</p>`;
 const gaWait = (v, back) => { gaArt([gaField("motogp")], { from: 110, to: 330, glow: false }); return [gaLeagueName(v), `<p class="gaP">${esc(v ? v.err : "Loading…")}</p>${v ? gaBtn("Try again", "delete ga.lv[ga.lid+ga.lm];gaRender();gaPull()") : ""}${back}`]; };
+const gaHomeLink = () => gaLink(ga.mt ? "Back to your match" : "Back to your garage", "gaGo('home')");
 const gaMatchBack = () => gaLink("Back to the league", "gaGo('league')");
 function gaLit(L) { const cols = [...new Set(L.map(x => x.race.s))]; gaArt(cols.length ? cols.map((q, i) => gaField(q, 60 + 300 * i / cols.length)) : [gaField("motogp")], { from: 200, to: 560, reach: isDark() ? 200 : 420, glow: false }); }
 function gaMatchPage(s) {
@@ -351,7 +364,7 @@ function gaMatchPage(s) {
 }
 /* the league's home: this matchup's matches, then the standings */
 function gaLeague(s) {
-  const v = ga.lv[ga.lid + ga.lm], m = ga.lm, back = gaLink("Back to your garage", "gaGo('home')"); if (!v || v.err) return gaWait(v, back);
+  const v = ga.lv[ga.lid + ga.lm], m = ga.lm, back = gaHomeLink(); if (!v || v.err) return gaWait(v, back);
   const ran = !!s.shown[m], G = gaGames(v, m, s), me = G.find(g => g.mine); gaLit(me ? [...me.L, ...me.R] : []);
   const rows = v.table.map((r, i) => `<div class="gaRow${r.is_me ? " me" : ""}"><i>${i + 1}</i><span>${r.is_me ? "You" : esc(r.name)}<small>${r.has ? `${r.points.toLocaleString("en-US")} points` : "No garage yet"}</small></span><b aria-label="${r.won} won, ${r.lost} lost${r.drawn ? `, ${r.drawn} drawn` : ""}">${r.won}–${r.lost}${r.drawn ? `–${r.drawn}` : ""}</b></div>`).join("");
   return [gaLeagueName(v), (s.m ? `<div class="gaPills" role="group" aria-label="Matchup">${Array.from({ length: s.m + 1 }, (_, k) => `<button aria-pressed="${k === m}" onclick="gaMatch(${k})">Matchup ${k + 1}</button>`).join("")}</div>` : "")

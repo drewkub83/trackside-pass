@@ -28,7 +28,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - A car number that is not on the entry list stops that class there. A sheet that does not fit leaves the file as it was and adds one line to `ALERTS.md`.
 
 **Until the race**
-1. A rehearsal of the clock lock with the owner and his friend: set for Sat Dec 26 2026, 20:00 in Daytona (Dec 27 01:00 UTC), with the 2026 race, so scores show at the lock. Another try: `python3 tools/garage_rolex.py --replay --lock <UTC time>`, push; a later time opens saved garages again. Back to the plain replay: the same without `--lock`.
+1. A rehearsal of the clock lock with the owner and his friend: done Sat Dec 26 2026; a second round is set for Sun Dec 27 2026, 20:00 in Daytona (Dec 28 01:00 UTC), with the 2026 race, so scores show at the lock. Another try: `python3 tools/garage_rolex.py --replay --lock <UTC time>`, push; a later time opens saved garages again. Back to the plain replay: the same without `--lock`.
 2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.
 3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` in `js/rolex.js`, and `event_open` = '1' in `private.config` (leagues are already open to everybody). Not in the ads before that.
 4. After the finish nothing by hand: see "Scores after the finish".

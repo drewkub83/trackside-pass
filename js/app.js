@@ -1841,7 +1841,7 @@ function litPlay(box,games,signed){
 const LIT_CHEV=`<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 function renderPlay(){
   if(typeof gaTabOn==="function"&&gaTabOn()&&!ga.podium) return gaRender();   /* the garage (js/garage.js, js/rolex.js): hidden, for testers */
-  const box=document.getElementById("playBody"); if(!box) return;
+  const box=document.getElementById("playBody"); if(!box) return; const up=document.getElementById("gaUp"); if(up) up.hidden=true;
   const y=new Date().getFullYear(), st=gameSeason(y), today=localToday(), signed=typeof sbSession==="function"&&sbSession()&&typeof sbOn==="function"&&sbOn();
   const games=(typeof ENTRIES==="undefined"?[]:ENTRIES).filter(g=>TRACKS.some(x=>x.id===g.t)&&!gameResult(g)).sort((x,z)=>x.d.localeCompare(z.d));
   const card=g=>{

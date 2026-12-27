@@ -31,7 +31,7 @@ Without this, type "Spent so far" on the stats page now and then; Monday's email
 3. **Generate new token** > app **Trackside Pass** > expiry **Never** > permission **ads_read** only > Generate > copy it. If `ads_read` is not offered, open the app at https://developers.facebook.com/apps/4206308446334475/ > **Use cases** > add the Marketing API use case ("Measure ad performance data"), then try again.
 4. Your ad account number: in Ads Manager the address bar shows `act=` followed by digits.
 5. GitHub secrets: `META_TOKEN` (the token), `META_AD_ACCOUNT` (the digits).
-6. Keep the campaign's name on the stats page the same as in Ads Manager ("Rolex 24"), so the feed finds it. A new campaign gets its own row automatically.
+6. Keep the campaign's name on the stats page the same as in Ads Manager ("Rolex 24"), so the feed finds it. A new campaign gets its own row automatically. Delete a campaign that is not about Trackside Pass (the ad account also runs other ads): Delete hides the row (`ad_spend.ignored`) rather than removing it, because the feed adds any campaign it does not find. "Deleted" under the table brings one back.
 
 ## Not set up (and why)
 - **Google Play numbers**: needs a Google Cloud service account linked to the Play Console; worth it once Android is public.

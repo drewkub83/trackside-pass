@@ -196,21 +196,23 @@ function dlKpi(m, a, b) {
 const cohortKpis = c => !c || !c.n ? "" : `<div class="kpi"><div class="v">${pct(c.day1, c.n)}</div><div class="l">of those new people did something real on day one</div></div>
   <div class="kpi"><div class="v">${c.old7 ? pct(c.back7, c.old7) : "wait"}</div><div class="l">came back within a week${c.old7 < c.n ? ` (${c.old7} of ${c.n} have had a week)` : ""}</div></div>`;
 function spendCard() {
-  const rows = data.spend.map(c => `<tr data-id="${c.id}"><td><input value="${esc(c.campaign)}" data-k="campaign"></td><td><input type="date" value="${c.start}" data-k="start"></td><td><input type="date" value="${c.end || ""}" data-k="end"></td><td><input type="number" step="0.01" min="0" value="${c.spent}" data-k="spent"></td><td><button class="btn" data-save>Save</button> <button class="btn" data-del>Delete</button> <label class="note" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" style="width:auto;margin:0" data-ign ${c.ignored ? "checked" : ""}> Not Trackside</label></td></tr>`).join("");
+  const hidden = data.spend.filter(c => c.ignored), rows = data.spend.filter(c => !c.ignored).map(c => `<tr data-id="${c.id}"><td><input value="${esc(c.campaign)}" data-k="campaign"></td><td><input type="date" value="${c.start}" data-k="start"></td><td><input type="date" value="${c.end || ""}" data-k="end"></td><td><input type="number" step="0.01" min="0" value="${c.spent}" data-k="spent"></td><td><button class="btn" data-save>Save</button> <button class="btn" data-del>Delete</button></td></tr>`).join("");
   return `<section class="card spend"><h2>Ad spend</h2><table><tr><th>Campaign</th><th>Start</th><th>End</th><th>Spent so far ($)</th><th></th></tr>${rows}
     <tr data-id=""><td><input placeholder="New campaign" data-k="campaign"></td><td><input type="date" data-k="start"></td><td><input type="date" data-k="end"></td><td><input type="number" step="0.01" min="0" placeholder="0" data-k="spent"></td><td><button class="btn" data-save>Add</button></td></tr></table>
-    <p class="note">"Spent so far" comes from Meta every morning: a new campaign appears here by itself, and a row matches Ads Manager by its name, so keep the names the same. Edit a row by hand only for an ad that is not on Meta. Tick "Not Trackside" for a campaign of your other business: it stays out of the ad cards and the Monday email.</p></section>`;
+    <p class="note">"Spent so far" comes from Meta every morning: a new campaign appears here by itself, and a row matches Ads Manager by its name, so keep the names the same. Edit a row by hand only for an ad that is not on Meta. Delete a campaign that is not about Trackside Pass: it stays gone, here and in the Monday email.</p>
+    ${hidden.length ? `<details class="note"><summary>Deleted (${hidden.length})</summary>${hidden.map(c => `<p>${esc(c.campaign)} <button class="btn" data-back="${c.id}">Bring back</button></p>`).join("")}</details>` : ""}</section>`;
 }
+/* deleting only hides the row: the morning feed would add a campaign it does not find here again */
+const hide = async (id, p_ignored) => { try { await rpc("stats_spend_ignore", { p_id: Number(id), p_ignored }); load(); } catch (e) { alert(e.message); } };
 function wireSpend() {
   document.querySelectorAll(".spend tr[data-id]").forEach(tr => {
     const v = k => tr.querySelector(`[data-k=${k}]`).value.trim();
     const sv = tr.querySelector("[data-save]"), dl = tr.querySelector("[data-del]");
     sv.onclick = async () => { if (!v("campaign") || !v("start")) return alert("A name and a start day are needed.");
       try { await rpc("stats_spend_save", { p_id: tr.dataset.id ? Number(tr.dataset.id) : null, p_campaign: v("campaign"), p_start: v("start"), p_end: v("end") || null, p_spent: Number(v("spent") || 0) }); load(); } catch (e) { alert(e.message); } };
-    const ig = tr.querySelector("[data-ign]");
-    if (ig) ig.onchange = async () => { try { await rpc("stats_spend_ignore", { p_id: Number(tr.dataset.id), p_ignored: ig.checked }); load(); } catch (e) { alert(e.message); } };
-    if (dl) dl.onclick = async () => { if (!confirm("Delete this campaign row?")) return; try { await rpc("stats_spend_delete", { p_id: Number(tr.dataset.id) }); load(); } catch (e) { alert(e.message); } };
+    if (dl) dl.onclick = async () => { if (confirm("Delete this campaign? It will not come back.")) hide(tr.dataset.id, true); };
   });
+  document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => hide(b.dataset.back, false));
 }
 
 function render() {

@@ -17,6 +17,10 @@ export const DL = new Set(["1", "1F", "1T"]), RE = new Set(["3", "3F", "3T"]), U
 export const APP_ID = "6824341947";
 export const day = (d) => d.toISOString().slice(0, 10);
 
+// a campaign's row, hidden ones included; the table holds the first 60 characters of the name
+export const cut60 = (name) => [...name].slice(0, 60).join("");
+export const findCampaign = (rows, name) => rows.find((x) => x.campaign.toLowerCase() === cut60(name).toLowerCase());
+
 /* Apple's Sales report is tab-separated with a header row; only our app's rows count */
 export function parseSales(tsv) {
   const lines = tsv.trim().split(/\r?\n/), head = lines.shift().split("\t");
@@ -89,10 +93,10 @@ async function main() {
       const by = {}; for (const x of j.data || []) { const b = by[x.campaign_name] ||= { spent: 0, start: x.date_start }; b.spent += Number(x.spend) || 0; if (x.date_start < b.start) b.start = x.date_start; }
       const rows = await sb("/rest/v1/ad_spend?select=id,campaign");
       for (const [name, b] of Object.entries(by)) {
-        const row = rows.find((x) => x.campaign.toLowerCase() === name.toLowerCase()), body = { spent: Math.round(b.spent * 100) / 100, updated_at: new Date().toISOString() };
+        const row = findCampaign(rows, name), body = { spent: Math.round(b.spent * 100) / 100, updated_at: new Date().toISOString() };
         if (DRY) continue;
         if (row) await sb("/rest/v1/ad_spend?id=eq." + row.id, { method: "PATCH", headers: { ...H, Prefer: "return=minimal" }, body: JSON.stringify(body) });
-        else await sb("/rest/v1/ad_spend", { method: "POST", headers: { ...H, Prefer: "return=minimal" }, body: JSON.stringify({ campaign: name.slice(0, 60), start_day: b.start, ...body }) });
+        else await sb("/rest/v1/ad_spend", { method: "POST", headers: { ...H, Prefer: "return=minimal" }, body: JSON.stringify({ campaign: cut60(name), start_day: b.start, ...body }) });
       }
       console.log(`Meta: ${Object.keys(by).length} campaign(s) updated.`);
     } catch (e) { broken.push("The Meta ad spend feed failed (" + e.message + "). The token may have expired: make a new one in Business settings > System users."); }

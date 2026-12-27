@@ -1,7 +1,7 @@
 // The garage's rules (js/garage.js, docs/garage-design.md), its replay data and its switch. node tools/test_garage.mjs
 import fs from "node:fs"; import vm from "node:vm"; import assert from "node:assert";
 const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), src = read("js/garage.js"), c = vm.createContext({}), cut = src.indexOf("/* ---- state ---- */"); assert.ok(cut > 0);
-vm.runInContext(src.slice(0, cut) + ";Object.assign(globalThis,{GR,GR_SERIES,grWhyNot,grSpent,grScore,grPlace,grStartsOk,grScores,grLast,grFrom,grFind})", c);
+vm.runInContext(src.slice(0, cut) + ";Object.assign(globalThis,{GR,GR_SERIES,grWhyNot,grSpent,grScore,grPlace,grStartsOk,grScores,grLast,grFrom,grFind,grTitle})", c);
 const D = (id, s, p) => ({ id, s, p }), g = [D("a", "f1", 30), D("b", "f1", 20), D("c", "imsa", 10), D("d", "imsa", 10), D("e", "wec", 10)];
 
 // building: 80 spent, 20 left, two places open, the cheapest driver costs 4
@@ -21,6 +21,9 @@ const R = [{ id: "r1", d: "2026-10-02", cars: 10, r: [[1, ["a", "z"]], [2, ["c"]
 assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1" }, six)); assert.ok(!ok({ z: "r1" })); assert.ok(!ok({ c: "r0" })); assert.ok(!ok({ a: "nope" })); assert.ok(!ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1" }));
 assert.deepEqual(Array.from(c.grScores({ c: "r1", a: "r0" }, R), x => x.id + x.pts), ["a67", "c89"]);
 assert.deepEqual(["Dries Vanthoor", "Kelvin van der Linde", "António Félix da Costa", "Ricky Stenhouse Jr.", "Paul di Resta"].map(c.grLast), ["Vanthoor", "van der Linde", "da Costa", "Stenhouse", "di Resta"]);
+
+// the title of a match
+assert.deepEqual([[3, 1], [1, 3], [4, 4], [3, 1, true], [1, 3, true], [0, 0, true]].map(x => c.grTitle(...x)), ["You won", "You lost", "A draw", "You lead", "You trail", "Level so far"]);
 
 // the garage kept in the account: the matchup just run stays on screen, another phone or account starts at the open one, never past the last
 const F = (run, old) => c.grFrom({ got: [["a", 30]], swaps: 2, starts: { 0: { a: "r1" } }, run }, "me", old, 3), M = (run, old) => F(run, old).m;
@@ -56,4 +59,12 @@ assert.deepEqual(Array.from(x.rxScores(["a", "c", "z", "gone", "e0"], T), s => s
 assert.match(t("a").sub, /GTP, No\. 1 One/); assert.equal(t("z").sub, "Not racing");
 T.state = "provisional"; T.order = { GTP: [1], GTD: [] }; assert.deepEqual(Array.from(x.rxScores(["a", "c", "z", "d"], T), s => [s.id, s.pos, s.cars, s.pts, s.open]).map(String), ["c,1,2,100,false", "a,0,2,0,true", "z,0,7,0,false", "d,0,7,0,true"]);   // only the first places are known
 const at = "2027-01-30T18:40:00Z", ms = Date.parse(at); assert.deepEqual([x.rxLocked({}, { lock: at }, ms - 1), x.rxLocked({}, { lock: at }, ms), x.rxLocked({ run: 1 }, { lock: null }), x.rxLocked({}, { lock: null })], [false, true, true, false]);
+// a match: mine first and on the left, scores hidden until both have run, the average garage when nobody is left; a league of two is a match, a larger one a ranking
+const bit = (t, from, to) => { const i = t.indexOf(from), k = t.indexOf(to, i); assert.ok(i > 0 && k > i, from); return t.slice(i, k); };
+const y = vm.createContext({ R, S: { shown: { 0: 1 }, starts: { 0: { c: "r1" } } } }); vm.runInContext(src.slice(0, cut) + `;const gaRaces = () => R, gaAvg = () => 50, gaSum = L => L.reduce((a, x) => a + x.pts, 0);` + bit(src, "const gaName =", "const gaLeagueName") + bit(src, "function gaGames", "const gaWaits") + bit(rx, "const rxPair =", "const rxSide") + ";Object.assign(globalThis,{gaGames,rxPair})", y);
+const me = { name: "Me", is_me: true, run: true }, kim = { name: "Kim", run: true, starts: { b: "r1" } }, lee = { name: "Lee", run: false, starts: null }, V = { table: [me, kim, lee] }, G = (games, sh = y.S) => JSON.parse(JSON.stringify(y.gaGames({ ...V, games }, 0, sh))).map(g => [g.A, g.a, g.B, g.b, g.mine]);
+assert.deepEqual(G([{ a: lee, b: null }, { a: kim, b: me }]), [["You", 89, "Kim", 78, true], ["Lee", null, "The average garage", 50, false]]); assert.deepEqual(G([{ a: me, b: lee }]), [["You", 89, "Lee", null, true]]);
+assert.deepEqual(G([{ a: me, b: kim }], { shown: {}, starts: {} }), [["You", null, "Kim", null, true]]); assert.deepEqual(JSON.parse(JSON.stringify(y.gaGames({ ...V, opp: kim }, 0, y.S))).map(g => [g.a, g.b]), [[89, 78]]);   // a server that sends only my opponent
+const rank = (...L) => L.map(([name, pts]) => ({ name, pts, is_me: name === "Me" })), two = L => { const p = y.rxPair(L); return p && Array.from(p, r => r.name).join(); };
+assert.deepEqual([two(rank(["Kim", 9], ["Me", 5], ["Lee", null])), two(rank(["Kim", 9], ["Me", 5], ["Lee", 1])), two(rank(["Kim", 9], ["Lee", 5])), two(rank(["Me", 5]))], ["Me,Kim", null, null, null]);
 console.log("test_garage: ok");

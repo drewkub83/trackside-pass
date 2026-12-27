@@ -2122,9 +2122,9 @@ begin
   return ids[j + 1];   -- past the end of the list: null, the average garage
 end $$;
 
--- one league: my match in p_matchup (default: the one I am in) and the table. Nobody sees another's starters or score of a matchup they have not run themselves.
+-- one league: every match in p_matchup (default: the one I am in; opp is my own opponent) and the table. Nobody sees another's starters or score of a matchup they have not run themselves.
 create or replace function public.garage_league(p_league uuid, p_matchup int default null) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare uid uuid := public._garage_uid(); s text := public._garage_season(); l public.leagues; mine int; m int; opp uuid; last int; tbl jsonb;
+declare uid uuid := public._garage_uid(); s text := public._garage_season(); l public.leagues; mine int; m int; opp uuid; last int; tbl jsonb; games jsonb;
 begin
   if not public._league_member(p_league, uid) then raise exception 'You are not in that league' using errcode = '42501'; end if;
   select * into l from public.leagues where id = p_league; select count(*) into mine from public.garage_runs where user_id = uid and season = s; select max(n) into last from public.garage_matchups where season = s;
@@ -2139,7 +2139,17 @@ begin
             from who w left join games g on g.user_id = w.user_id group by w.user_id, w.display_name, w.has)
   select jsonb_agg(jsonb_build_object('user_id', user_id, 'name', display_name, 'has', has, 'won', won, 'lost', lost, 'drawn', drawn, 'points', points, 'is_me', user_id = uid)
            order by won * 2 + drawn desc, points desc, lower(display_name)) into tbl from tot;
-  return jsonb_build_object('id', l.id, 'name', l.name, 'code', l.code, 'matchup', m, 'mine', mine, 'table', coalesce(tbl, '[]'::jsonb),
+  -- mine, then the others, each pair once. b null: the average garage. A match with somebody I blocked, or who blocked me, is left out
+  with meet as (select x.user_id as a, o.opp as b from public.league_members x join public.garages g on g.user_id = x.user_id and g.season = s
+      cross join lateral public._garage_opponent(p_league, s, m, x.user_id) o(opp) where x.league_id = p_league),
+  pair as (select uid as a, opp as b where exists (select 1 from meet where a = uid) union all
+    select a, b from meet where a <> uid and b is distinct from uid and (b is null or a < b or not exists (select 1 from meet y where y.a = meet.b))
+      and not public._blocked(uid, a) and (b is null or not public._blocked(uid, b))),
+  side as (select p.id, jsonb_build_object('name', p.display_name, 'is_me', p.id = uid, 'run', r.user_id is not null, 'starts', case when mine > m and r.user_id is not null then
+        (select jsonb_object_agg(t.driver, t.race) from public.garage_starts t where t.user_id = p.id and t.season = s and t.matchup = m) end) as j
+      from public.profiles p left join public.garage_runs r on r.user_id = p.id and r.season = s and r.matchup = m where p.id in (select a from pair union select b from pair))
+  select jsonb_agg(jsonb_build_object('a', x.j, 'b', y.j) order by lower(x.j->>'name')) into games from pair join side x on x.id = pair.a left join side y on y.id = pair.b;
+  return jsonb_build_object('id', l.id, 'name', l.name, 'code', l.code, 'matchup', m, 'mine', mine, 'table', coalesce(tbl, '[]'::jsonb), 'games', games,
     'opp', (select jsonb_build_object('user_id', p.id, 'name', p.display_name,
         'run', exists (select 1 from public.garage_runs r where r.user_id = opp and r.season = s and r.matchup = m),
         'starts', case when mine > m then (select jsonb_object_agg(t.driver, t.race) from public.garage_starts t where t.user_id = opp and t.season = s and t.matchup = m

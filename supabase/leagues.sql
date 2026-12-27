@@ -207,8 +207,10 @@ $$;
 -- Who to tell, once: members who picked a game scored 10 minutes to 36 hours ago (so a quick correction is in), in a league of 2 or
 -- more; one message per person per game (their biggest league). Marks them as told in the same statement. Server only.
 create or replace function public.league_push_targets() returns table (token text, platform text, game_key text, title text, body text)
-language sql security definer set search_path = public as $$
-  with due as (
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  return query with due as (
     select g.game_key, g.title, extract(year from g.event_start)::int as yr from public.games g
     where g.result is not null and g.scored_at between now() - interval '36 hours' and now() - interval '10 minutes'
   ), who as (
@@ -241,13 +243,17 @@ language sql security definer set search_path = public as $$
     left join lateral (select t.display_name from public._league_table(w.league_id, w.yr, null) t where t.rank = 1 and t.user_id <> w.user_id order by lower(t.display_name) limit 1) tie on true
     left join lateral (select t.display_name, t.points from public._league_table(w.league_id, w.yr, null) t where t.rank = 2 order by lower(t.display_name) limit 1) nxt on true
   )
-  select t.token, t.platform, m.game_key, m.title, m.body from msg m join public.push_tokens t on t.user_id = m.user_id
-$$;
+  select t.token, t.platform, m.game_key, m.title, m.body from msg m join public.push_tokens t on t.user_id = m.user_id;
+  -- the race garage's reminder and result (garage.sql, which runs after this file)
+  if to_regprocedure('public._garage_push_targets()') is not null then
+    begin return query select * from public._garage_push_targets(); exception when others then raise warning 'garage notifications: %', sqlerrm; end;
+  end if;
+end $$;
 revoke all on function public.set_league_push(boolean), public.league_push_on(), public.league_push_targets(), public._games_scored() from public, anon, authenticated;
 grant execute on function public.set_league_push(boolean), public.league_push_on() to authenticated;
 grant execute on function public.league_push_targets() to service_role;
 
--- every 10 minutes, but only calls the push function when a race was scored in the window, between 12:00 and 03:00 UTC (no middle-of-the-night pushes in the Americas)
+-- every 10 minutes, but only calls the push function when a race was scored in the window or a race garage locks soon or locked lately (garage.sql), between 12:00 and 03:00 UTC (no middle-of-the-night pushes in the Americas)
 do $$ begin
   create extension if not exists pg_cron;
   perform cron.unschedule(jobid) from cron.job where jobname = 'league-results';
@@ -256,6 +262,7 @@ do $$ begin
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', (select value from private.config where key = 'push_secret')),
       body := '{"leagues": true}'::jsonb)
     where exists (select 1 from public.games where scored_at between now() - interval '36 hours' and now() - interval '10 minutes')
+      or exists (select 1 from public.garage_events where lock_at between now() - interval '10 days' and now() + interval '3 hours')
   $cron$);
 exception when others then raise notice 'pg_cron not set up (%): enable the pg_cron extension in Database > Extensions, then run this again', sqlerrm;
 end $$;

@@ -306,7 +306,7 @@ async function gaOnline() {
   else { if (Object.keys(gaState().shown).length && !confirm("The replay starts again at matchup 1. Your seven drivers come along, your scores so far do not.")) return; v = await gaCall("garage_save", { p_drivers: gaState().got.map(x => x[0]) }); if (!v) return; }
   if (gaTake(v)) { ga.synced = true; ga.leagues = null; ga.lid ? gaOpen(ga.lid) : gaRender(); gaLeagues(); }
 }
-async function gaNewLeague() { const n = prompt("Name your league (3 to 24 characters)"), r = n && await gaCall("create_league", { p_name: n }); if (r) { await gaLeagues(); gaOpen(r.id); } }
+async function gaNewLeague() { const n = prompt("Name your league (3 to 24 characters)"), r = n && await gaCall("create_league", { p_name: n }); if (r) { await gaLeagues(); gaOpen(r.id); lgOfferPush(); } }
 async function gaJoin() { const c = prompt("Enter the 8 character league code"), r = c && await gaCall("join_league", { p_code: c.trim() }); if (r) { await gaLeagues(); gaOpen(r.id); } }
 function gaFriends(s) {
   gaArt([gaField("motogp"), gaField("wec", 150)], { from: 110, to: 330, glow: false }); const back = gaLink("Back to your garage", "gaGo('home')"), say = (h, p, b) => ["Play friends", `<p class="gaP">${h}</p><p class="gaP">${p}</p>${b}${back}`];

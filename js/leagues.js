@@ -35,7 +35,7 @@ function lgListHtml() {
 }
 async function lgCreate() {
   const name = prompt("Name your league (3 to 24 characters)"); if (!name) return;
-  try { const r = await sbRpc("create_league", { p_name: name }); await lgRefresh(); lgOpen(r.id); } catch (e) { toast(e.message); }
+  try { const r = await sbRpc("create_league", { p_name: name }); await lgRefresh(); lgOpen(r.id); lgOfferPush(); } catch (e) { toast(e.message); }
 }
 async function lgJoinCode() {
   const code = prompt("Enter the 8 character league code"); if (!code) return;
@@ -84,14 +84,16 @@ function lgDelete() { if (confirm("Delete this league for everyone?")) lgDo("del
 function lgLeave() { if (confirm("Leave this league?")) lgDo("leave_league", { p_league: lg.id }, async () => lgBack()); }
 
 
-/* tapped a league notification */
-async function lgFromPush() { await openBoard(); await lgRefresh(); if (lg.enabled) boardScope("leagues"); }
+/* only for whoever starts a league (owner, Dec 27 2026): people who join are not asked */
+async function lgOfferPush() { if (await pushState() === "off" && confirm("Get a notification when someone joins your league?")) acct.push = await pushOn(true); }
+/* tapped a league notification; game "garage:<race>:<lock or result>" is the race garage's */
+async function lgFromPush(game) { if (/^garage:/.test(game || "") && gaTabOn()) { ga.podium = false; homeTab("play"); if (!ga.ev) gaMode(true); ga.mt = /:result$/.test(game) ? 1 : 0; gaGo("home"); return; } await openBoard(); await lgRefresh(); if (lg.enabled) boardScope("leagues"); }
 /* Settings: the off switch for the results and "someone joined" notifications (only shown to people who have Leagues) */
 async function lgSettingsRender() {
   const box = document.getElementById("setLeaguePush"); if (!box) return;
   box.hidden = true; if (!sbOn() || !sbSession()) return;
   await lgRefresh(); if (!lg.enabled) return;
   try { const on = await sbRpc("league_push_on");
-    box.innerHTML = `<span><b>Leagues</b><small>Where you stand after each race you picked, and when someone joins</small></span><button class="sw${on ? " on" : ""}" role="switch" aria-checked="${!!on}" aria-label="League notifications" onclick="lgPushSet(${!on})"><i></i></button>`; box.hidden = false; } catch (e) {}
+    box.innerHTML = `<span><b>Leagues</b><small>Where you stand after each race you picked, ${gaTabOn() ? "a reminder before garages lock, your garage's result, " : ""}and when someone joins a league you started</small></span><button class="sw${on ? " on" : ""}" role="switch" aria-checked="${!!on}" aria-label="League notifications" onclick="lgPushSet(${!on})"><i></i></button>`; box.hidden = false; } catch (e) {}
 }
 async function lgPushSet(on) { try { await sbRpc("set_league_push", { p_on: on }); } catch (e) { toast(e.message); } lgSettingsRender(); }

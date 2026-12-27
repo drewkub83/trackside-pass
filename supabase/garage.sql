@@ -153,8 +153,8 @@ begin
   if not found then raise exception 'Build your garage first' using errcode = '22023'; end if;
   if p_matchup is distinct from (select count(*)::int from public.garage_runs where user_id = uid and season = s) or not exists (select 1 from public.garage_matchups where season = s and garage_matchups.n = p_matchup)
     then raise exception 'That matchup is locked' using errcode = '22023'; end if;
-  if jsonb_typeof(p_starts) is distinct from 'object' then raise exception 'Pick up to four starters' using errcode = '22023'; end if;
-  select count(*) into n from jsonb_each_text(p_starts); if n not between 1 and 4 then raise exception 'Pick up to four starters' using errcode = '22023'; end if;
+  if jsonb_typeof(p_starts) is distinct from 'object' then raise exception 'Pick up to five starters' using errcode = '22023'; end if;
+  select count(*) into n from jsonb_each_text(p_starts); if n not between 1 and 5 then raise exception 'Pick up to five starters' using errcode = '22023'; end if;
   delete from public.garage_starts where user_id = uid and season = s and matchup = p_matchup;
   insert into public.garage_starts select uid, s, p_matchup, x.driver, x.race from jsonb_each_text(p_starts) x(driver, race)
     join public.garage_slots g on g.user_id = uid and g.season = s and g.driver = x.driver

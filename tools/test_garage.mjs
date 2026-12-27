@@ -16,9 +16,10 @@ assert.deepEqual([["frederic", "Frédéric Makowiecki"], ["Pérez", "Sergio Pere
 // scoring: the share of the class beaten
 assert.deepEqual([[1, 20], [20, 20], [2, 22], [3, 17], [15, 40]].map(x => c.grScore(...x)), [100, 0, 95, 88, 64]); assert.equal(c.grScore(1, 1), 0);
 
-// starters: four at most, own drivers, in a race they are in, and only from a full garage
-const R = [{ id: "r1", d: "2026-10-02", cars: 10, r: [[1, ["a", "z"]], [2, ["c"]], [3, ["b"]], [4, ["e"]], [5, ["f"]]] }, { id: "r0", d: "2026-10-01", cars: 10, r: [[4, ["a"]]] }], ok = (s, got = seven) => c.grStartsOk(s, got, R);
-assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1" }, six)); assert.ok(!ok({ z: "r1" })); assert.ok(!ok({ c: "r0" })); assert.ok(!ok({ a: "nope" })); assert.ok(!ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1" }));
+// starters: five at most, own drivers, in a race they are in, and only from a full garage
+const R = [{ id: "r1", d: "2026-10-02", cars: 10, r: [[1, ["a", "z"]], [2, ["c"]], [3, ["b"]], [4, ["e"]], [5, ["f"]], [6, ["g"]]] }, { id: "r0", d: "2026-10-01", cars: 10, r: [[4, ["a"]]] }], ok = (s, got = seven) => c.grStartsOk(s, got, R);
+assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1" }, six)); assert.ok(!ok({ z: "r1" })); assert.ok(!ok({ c: "r0" })); assert.ok(!ok({ a: "nope" })); assert.ok(ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1" })); assert.ok(!ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1", g: "r1" }));
+for (const f of ["garage", "schema"]) assert.ok(fs.readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), "utf8").includes(`n not between 1 and ${c.GR.starts} then`), "the server allows as many starters as the app");
 assert.deepEqual(Array.from(c.grScores({ c: "r1", a: "r0" }, R), x => x.id + x.pts), ["a67", "c89"]);
 assert.deepEqual(["Dries Vanthoor", "Kelvin van der Linde", "António Félix da Costa", "Ricky Stenhouse Jr.", "Paul di Resta"].map(c.grLast), ["Vanthoor", "van der Linde", "da Costa", "Stenhouse", "di Resta"]);
 

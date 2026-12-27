@@ -28,8 +28,8 @@ G = [garage() for _ in range(300)]
 for m in range(N):
     a = FROM + D.timedelta(14 * m); b = a + D.timedelta(13); mine = [r for r in races if str(a) <= r["d"] <= str(b)]
     days = sorted({r["d"] for r in mine}); tot = dict.fromkeys(days, 0)
-    for g in G:   # each garage starts its four best drivers (by the draft's expectation) who race, each at the first chance
-        for i in sorted((i for i in g if any(i in w for r in mine for _, w in r["r"])), key=lambda i: -P[i][4])[:4]:
+    for g in G:   # each garage starts its five best drivers (by the draft's expectation) who race, each at the first chance
+        for i in sorted((i for i in g if any(i in w for r in mine for _, w in r["r"])), key=lambda i: -P[i][4])[:5]:
             r = next(r for r in mine if any(i in w for _, w in r["r"])); tot[r["d"]] += pts(next(p for p, w in r["r"] if i in w), r["cars"])
     matchups.append({"from": str(a), "to": str(b), "avg": {d: round(tot[d] / len(G), 1) for d in days}})
 json.dump({"v": 1, "drivers": [p[:4] for p in P], "races": races, "matchups": matchups}, open("data/garage-beta.json", "w"), ensure_ascii=False, separators=(",", ":"))

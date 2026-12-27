@@ -5,7 +5,7 @@
    The rules (gr*) know nothing about the page, so tools/test_garage.mjs can check them. */
 
 /* ---- rules ---- */
-const GR = { size: 7, money: 100, perSeries: 2, starts: 4, swaps: 6 };
+const GR = { size: 7, money: 100, perSeries: 2, starts: 5, swaps: 6 };
 const GR_SERIES = { f1: "Formula 1", nascar: "NASCAR", motogp: "MotoGP", indycar: "IndyCar", imsa: "IMSA", wec: "World Endurance", gtwce: "GT World Europe" };
 /* why driver d cannot join the garage: "" when he can. got: [{id, s, p price paid}], money: what is left, cheapest: the lowest price there is.
    In a one-race garage (js/rolex.js) drivers have a car, one per car, and cheapest is a function: the least money that fills the other places */
@@ -172,7 +172,7 @@ function gaBuild(s) {
     + (chosen ? `<div class="gaGot">${chosen}</div><p class="gaSmall">Tap a name to take that driver out</p>` : `<p class="gaP">${ev ? "Seven drivers, one from each car. The more of their class they beat at the end, the more they score for you." : `Any driver, any series. They score for you wherever they race, and the closer to the front, the more. At most two from one series.`}</p>`) + (ev ? rxNote(s) : "")
     + (open ? gaPills(got.length ? "Fits" : "All") + (ev ? "" : `<p class="gaSmall">Races counted: ${gaSpan(0)}, your first matchup</p>`) + gaList(got, left, x => ev ? x.sub : `${GR_SERIES[x.s]}, ${n(x.id) || "no"} race${n(x.id) === 1 ? "" : "s"}`, got.length > 0) + (d ? gaBar(gaBtn(`Add ${grLast(d.n)} for $${d.p}`, "gaAdd()")) : "")
       : ev ? `<p class="gaP">These seven race for you. ${ga.data.lock ? "You can change them until the race starts." : ""}</p>` + gaBtn("Save these seven", "gaStart()")
-      : `<p class="gaP">These seven race for you all season. You can swap a driver six times.</p><p class="gaP">${racing === 7 ? "All seven race" : `${GA_N[racing][0].toUpperCase() + GA_N[racing].slice(1)} of the seven ${racing === 1 ? "races" : "race"}`} in your first matchup, ${gaSpan(0)}.</p>` + gaBtn("Start with these seven", "gaStart()"))];
+      : `<p class="gaP">These seven are yours all season. In each matchup you start five and bench two. You can swap a driver six times.</p><p class="gaP">${racing === 7 ? "All seven race" : `${GA_N[racing][0].toUpperCase() + GA_N[racing].slice(1)} of the seven ${racing === 1 ? "races" : "race"}`} in your first matchup, ${gaSpan(0)}.</p>` + gaBtn("Start with these seven", "gaStart()"))];
 }
 function gaAdd() {
   const s = gaState(), d = gaD(ga.sel), got = gaGot(s); if (!d || grWhyNot(d, got, GR.money - grSpent(got), ga.data.cheapest)) return;
@@ -190,7 +190,7 @@ function gaHome(s) {
   }
   const L = grScores(st, races); gaArt(gaTracks(L.map(x => x.race)));
   return ["Your garage", gaTop(262, `<h3>${L.length === 1 ? "Your starter is" : `Your ${GA_N[L.length]} starters are`} set</h3><p>${head}, ${gaSpan(m)}</p>`) + gaFacing(s, m) + gaBtn("Run the races", "gaRun()")
-    + `<div class="gaList">${L.map(x => gaRow(gaD(x.id).n, `${gaWhere(x.race)}, ${gaDay(x.race.d)}`, "–", { s: x.race.s })).join("")}${got.filter(d => !st[d.id]).map(d => gaRow(d.n, "Resting", "–", { s: d.s })).join("")}</div>` + gaLink("Change starters", "gaOpenPick()") + gaSwapLink(s) + gaFoot(s)];
+    + `<div class="gaList">${L.map(x => gaRow(gaD(x.id).n, `${gaWhere(x.race)}, ${gaDay(x.race.d)}`, "–", { s: x.race.s })).join("")}${got.filter(d => !st[d.id]).map(d => gaRow(d.n, "Benched", "–", { s: d.s })).join("")}</div>` + gaLink("Change starters", "gaOpenPick()") + gaSwapLink(s) + gaFoot(s)];
 }
 const gaMoreRows = (rows, note) => `<details class="gaElse"><summary>More${LIT_CHEV}</summary><div class="gaList">${rows}</div>${note ? `<p class="gaSmall">${note}</p>` : ""}</details>`;
 /* a row for each league, said: {league id: how I did there, null: its name already stands above the score}; without a league, the way to one */
@@ -214,12 +214,12 @@ function gaPick(s) {
     const L = gaMine(d.id, s.m), r = L.find(x => x.id === ga.pick[d.id]);
     const races = L.map(x => { const me = x === r, l = litFit(gaT(x), 4, 4, 56, 40), glow = me && isDark() ? ` style="filter:drop-shadow(0 0 5px ${tileColors(x.s)[1]})"` : "";
       return `<button aria-pressed="${me}" aria-label="${esc(`${d.n} at ${gaWhere(x)}, ${gaDay(x.d)}`)}" onclick="gaTap('${d.id}','${x.id}')"><svg viewBox="0 0 64 48" aria-hidden="true"${glow}>${gaPath(l, me ? gaStroke(x.s) : "var(--ink-2)", me ? 3.2 : 1.6, me ? "" : ' opacity=".65"')}</svg><small>${esc(gaT(x).short)}${x.l ? " " + x.l.slice(-1) : ""}</small></button>`; }).join("");
-    return `<div class="gaPick${r ? " on" : ""}"><span>${esc(d.n)}<small>${esc(r ? gaDay(r.d) : L.length ? "Resting" : "No race")}</small></span>${races}</div>`; }).join("");
+    return `<div class="gaPick${r ? " on" : ""}"><span>${esc(d.n)}<small>${esc(r ? gaDay(r.d) : L.length ? "Benched" : "No race")}</small></span>${races}</div>`; }).join("");
   gaArt(on.map((q, i) => [q, Array.from({ length: 24 }, (_, k) => [40 + 300 * (i + k / 24) / on.length, 60 + 50 * (i % 2), 1]), ""]), { from: 120, to: 420, reach: isDark() ? 210 : 420, glow: false });
-  return ["Pick four starters", `<p class="gaP">${gaSpan(s.m)}. Tap the race you want each driver to count.</p><div class="gaPicks">${rows}</div>` + gaBar(gaBtn(n ? `Save ${GA_N[n]} starter${n > 1 ? "s" : ""}` : "Save starters", "gaSavePick()", !n), n === GR.starts ? "All four places filled" : `${GA_N[GR.starts - n]} of four places open`.replace(/^./, c => c.toUpperCase()))];
+  return [`Pick ${GA_N[GR.starts]} starters`, `<p class="gaP">${gaSpan(s.m)}. Tap the race you want each driver to count. The other two are benched and do not score.</p><div class="gaPicks">${rows}</div>` + gaBar(gaBtn(n ? `Save ${GA_N[n]} starter${n > 1 ? "s" : ""}` : "Save starters", "gaSavePick()", !n), n === GR.starts ? `All ${GA_N[GR.starts]} places filled` : `${GA_N[GR.starts - n]} of ${GA_N[GR.starts]} places open`.replace(/^./, c => c.toUpperCase()))];
 }
 function gaTap(id, rid) {
-  if (ga.pick[id] === rid) delete ga.pick[id]; else if (!ga.pick[id] && Object.keys(ga.pick).length >= GR.starts) { toast("You have four starters. Tap one again to rest that driver."); return; } else ga.pick[id] = rid;
+  if (ga.pick[id] === rid) delete ga.pick[id]; else if (!ga.pick[id] && Object.keys(ga.pick).length >= GR.starts) { toast(`You have ${GA_N[GR.starts]} starters. Tap one again to bench that driver.`); return; } else ga.pick[id] = rid;
   gaRender();
 }
 async function gaSavePick() {
@@ -310,8 +310,8 @@ async function gaNewLeague() { const n = prompt("Name your league (3 to 24 chara
 async function gaJoin() { const c = prompt("Enter the 8 character league code"), r = c && await gaCall("join_league", { p_code: c.trim() }); if (r) { await gaLeagues(); gaOpen(r.id); } }
 function gaFriends(s) {
   gaArt([gaField("motogp"), gaField("wec", 150)], { from: 110, to: 330, glow: false }); const back = gaLink("Back to your garage", "gaGo('home')"), say = (h, p, b) => ["Play friends", `<p class="gaP">${h}</p><p class="gaP">${p}</p>${b}${back}`];
-  if (!gaUid()) return say(ga.ev ? "Your seven against your friends' seven, in the same race." : "Meet a friend head to head: your four starters against theirs, on the same races.", "Sign in and choose a name first, so your friend knows who they are up against.", gaBtn("Sign in", "openAccount()"));
-  if (!ga.ev && s.on !== gaUid()) return say(ga.ev ? "Your seven against your friends' seven, in the same race." : "Meet a friend head to head: your four starters against theirs, on the same races.", "Your garage moves into your account with these seven drivers, and the replay starts at matchup 1 so everyone runs the same races.", gaBtn("Play online with these seven", "gaOnline()"));
+  if (!gaUid()) return say(ga.ev ? "Your seven against your friends' seven, in the same race." : "Meet a friend head to head: your five starters against theirs, on the same races.", "Sign in and choose a name first, so your friend knows who they are up against.", gaBtn("Sign in", "openAccount()"));
+  if (!ga.ev && s.on !== gaUid()) return say(ga.ev ? "Your seven against your friends' seven, in the same race." : "Meet a friend head to head: your five starters against theirs, on the same races.", "Your garage moves into your account with these seven drivers, and the replay starts at matchup 1 so everyone runs the same races.", gaBtn("Play online with these seven", "gaOnline()"));
   if (!ga.leagues) { if (!ga.lerr) return ["Play friends", `<p class="gaP">Loading…</p>${back}`]; return ["Play friends", `<p class="gaP">${ga.lerr}</p>${gaBtn("Try again", "ga.lerr='';gaRender();gaLeagues()")}${back}`]; }
   return ["Play friends", (ga.leagues.length ? `<div class="gaList">${ga.leagues.map(l => gaRow(l.name, `${l.members} member${l.members === 1 ? "" : "s"}`, LIT_CHEV, { tap: `gaOpen('${l.id}')` })).join("")}</div>` : `<p class="gaP">Start a league and send your friends the invite. ${ga.ev ? "The highest score wins it." : "Every matchup pairs you with someone in it; with an odd number, one of you meets the average garage."}</p>`)
     + gaBtn("Start a league", "gaNewLeague()") + gaLink("Join with a code", "gaJoin()") + back];

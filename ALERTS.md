@@ -1,12 +1,17 @@
 # Routine alerts
 
-Cloud routines add an entry here when they cannot do their job (a tool crashes, a push fails, a source changed shape), and they also send the owner one short phone notification. **At the start of every session in this repo, read this file and fix every OPEN entry** (find the cause, fix it, run `node tools/validate.js`, push), then move the entry to RESOLVED with a line saying what was done. Routines never edit tool files themselves; they only append here.
+Cloud routines add an entry here when they cannot do their job (a tool crashes, a push fails, a source changed shape), and they also send the owner one short phone notification. **At the start of every session in this repo, read this file and fix every OPEN entry** (find the cause, fix it, run `node tools/validate.js`, push), then move the entry to RESOLVED with a line saying what was done. The other routines never edit tool files themselves; they only append here.
+
+A push that changes this file starts the Claude routine "Repair", which works on the OPEN entries (docs/automation-and-games.md, "Repairs without the owner"). What it may not or could not fix it moves to NEEDS OWNER with a line saying why. Look there too, and move those entries to RESOLVED once they are dealt with.
 
 Entry format (newest first, under OPEN):
 `- 2026-11-27T12:23Z | <routine name> | <command or step that failed> | <the exact error line> | <what it did instead>`
 
 ## OPEN
 
+- 2026-12-28T15:37Z | First drill of the Repair routine (set up by a session with the owner; harmless, nothing on the site is broken) | reading docs/automation-and-games.md, the "GitHub Actions" paragraph | it still says `race-weekend.yml` runs "every 30 min Thu-Mon"; the table in CLAUDE.md has the true times | correct that one phrase as a normal repair, gate included
+
+## NEEDS OWNER
 
 ## RESOLVED
 

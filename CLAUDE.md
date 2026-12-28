@@ -5,7 +5,7 @@ A race-day companion for fans at the track: maps and walking directions, schedul
 This file holds the rules. The detail lives in `docs/` (table at the end): open the matching doc before you change that area.
 
 ## Every session
-1. Read `ALERTS.md`. Fix each OPEN entry, then move it to RESOLVED with a line saying what you did.
+1. Read `ALERTS.md`. Fix each entry under OPEN and NEEDS OWNER, then move it to RESOLVED with a line saying what you did. (The "Repair" routine may be working on an OPEN one: pull first.)
 2. `git pull --rebase` before editing: cloud routines and GitHub jobs push to `main` too.
 3. Make the change, test it, ship it (below). Ship after every change unless the owner says "hold off".
 4. Update the matching doc in the same commit: edit its **Rules** block when behaviour changes, and correct or delete the sentence that is no longer true. Add here only what every session needs.
@@ -56,16 +56,18 @@ Keep this table current: add or change a row whenever something automatic change
 | GitHub `garage-results.yml` | `tools/garage_results.py`: finishing orders with driver names for the planned garage game, into `tools/garage/<year>.json` (not served); the Rolex 24 garage's official order (`tools/garage_rolex.py --auto`) | every 3 h Fri-Wed |
 | GitHub `standings.yml` | GT World Europe standings | Mon 09:17 |
 | GitHub `sync-games.yml` | games, results and the Rolex 24 garage's field to Supabase | every 6 h, and after data changes |
-| GitHub `feedback-digest.yml` | feedback and player reports by email; `tools/health_check.mjs` emails if the timer, the updates or the site stop | 13:00 (with health check) and 01:00 |
+| GitHub `feedback-digest.yml` | feedback and player reports by email | 13:00 and 01:00 |
+| GitHub `health.yml` | `tools/health_check.mjs`: site, timer and every timed job; a new problem goes to the owner by email and into `ALERTS.md` | hourly Thu-Mon, 13:07 Tue and Wed |
 | GitHub `owner-report.yml` | App Store downloads, Meta ad spend, Monday check-in email | 12:30 daily |
 | GitHub `validate.yml` | validate and all `tools/test_*.mjs` | every push |
 | Supabase cron | pick reminders (Thu 16:00), rain alerts (5 min), lock screen cards (1 min), league results and the race garage's reminder and result (10 min), timer logs older than 7 days deleted (daily 09:40) | |
 | Claude routine "What to watch dispatcher" | previews, IMSA and GT Australia/Asia entry lists, breaking news | when something is due (started by `race-weekend.yml`, secret `WATCH_ROUTINE_TOKEN`); backup every 6 h at :08, Thu-Mon |
 | Claude routine "Results" | results without a reader (IMSA mainly), unofficial F1 results and qualifying and IMSA qualifying (`data/unofficial.json`), headlines | when a session has ended (started by `race-weekend.yml`, secret `RESULTS_ROUTINE_TOKEN`); backup every 6 h at :57, Fri-Mon |
+| Claude routine "Repair" | fixes OPEN entries in `ALERTS.md` within the limits of `tools/repair_check.mjs`, hands the rest over | on every push that changes `ALERTS.md`; backup 14:52 Fri-Mon |
 | Claude routine "Schedule check" | missing session times, 3 weeks ahead | Tue 03:00 |
 | Claude routine "Sunday standings refresh" | IMSA and support, NASCAR, Carrera Cup, F1 Academy | Mon 00:00 |
 
-Routines send one notification only when they cannot do their job, and log it in `ALERTS.md`. News, results and schedules never trigger one. The routines read this file by section name ("Accuracy rule", "Event schedules", "What to watch, every week", "Live streams on the hub"): keep those headings.
+Routines send one notification only when they cannot do their job, and log it in `ALERTS.md`. "Repair" sends one when it has worked on an entry. News, results and schedules never trigger one. The routines read this file by section name ("Accuracy rule", "Event schedules", "What to watch, every week", "Live streams on the hub"): keep those headings.
 
 ## Code map
 - `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `cards.js` (every share card), `hometile.js` (Classic's colours and track picture on Home and the hub), `wide.js` (two pages side by side on an open iPhone Duo or a tablet), `walk.js`, `garage.js` (hidden fantasy garage beta), `rolex.js` (its one-race Rolex 24 version, also hidden), `native.js`, `usage.js`. Other small files in `js/` are stamp art.

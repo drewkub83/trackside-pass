@@ -1,0 +1,41 @@
+# Looks for quiet failures and reports a new one by email and as a line in ALERTS.md; the push of that line starts the Claude routine "Repair".
+# See the header of tools/health_check.mjs. A found problem does not turn this run red: red here means the check itself is broken.
+name: Health check
+on:
+  push:                       # a changed check is tried at once
+    branches: [main]
+    paths: ["tools/health_check.mjs", ".github/workflows/health.yml"]
+  schedule:
+    - cron: "37 * * * 4,5,6,0,1"
+    - cron: "7 13 * * 2,3"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  actions: read
+  checks: read
+concurrency:
+  group: health-check
+  cancel-in-progress: false
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Check the site, the timer and the timed jobs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
+        run: node tools/health_check.mjs
+      - name: Report a new problem
+        run: |
+          if git diff --quiet -- ALERTS.md; then echo "nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "ALERTS: health check found a problem [skip ci]" -- ALERTS.md
+          git pull --rebase origin main
+          git push origin main

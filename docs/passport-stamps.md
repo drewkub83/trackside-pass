@@ -14,6 +14,7 @@
 - Unearned: the drawing on a plain pale disc with "4 of 6" below. The other three styles keep the inked stamps; share cards draw the coloured ones (`cardSeal`, `js/cards.js`).
 
 **Rules he set**
+- A stamp needs a race weekend that is on, at every track (`activeEvent`), or a photo taken there on its days. On a street circuit (`STREET`, `js/app.js`) the phone is not even "at the track" outside race week, three days before to the last day: no hub opening by itself, no alerts, no count under "At the track" on the stats page (owner, Dec 28 2026).
 - Prefer earning by one visit. Unearned stamps show progress. Seven progress dots at most.
 - The date goes in the ring's bottom wording; stamps sit straight and centred.
 - An Intercontinental GT round counts for all four GT World stamps, but gives headline-series credit for America and Europe only.

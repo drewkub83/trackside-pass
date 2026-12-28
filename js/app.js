@@ -2946,9 +2946,12 @@ checkRaceWeek(); setTimeout(maybeWeekendRecap,1500); document.addEventListener("
    It uses one coarse, cached location fix, not continuous tracking, so it costs almost no battery. */
 const AUTO_KEY=K.auto;
 function autoOn(){ try{ return localStorage.getItem(AUTO_KEY)==="1"; }catch(e){ return false; } }
+/* Street circuits: ordinary city streets outside race week, so being there only counts from three days before an event to its last day (owner, Dec 28 2026). tools/test_street.mjs names one that is missing. */
+const STREET=new Set(["adelaide","adelaide-parklands","arlington","baku","beijing-street-circuit","detroit","jeddah","las-vegas","long-beach","madrid","marina-bay","markham","melbourne","miami","monaco","naval-base-coronado","st-petersburg"]);
+function streetClosed(t){ if(!STREET.has(t.id)) return false; const today=new Date().toLocaleDateString("en-CA",{timeZone:t.tz}); return !(t.events||[]).some(e=>addDays(e.d,-3)<=today&&today<=eventEnd(e)); }
 function trackAt(lat,lng,acc){
   if(acc>2500) return null; const pad=0.004;
-  const hit=TRACKS.filter(t=>t.geo&&lat<=t.geo.n+pad&&lat>=t.geo.s-pad&&lng>=t.geo.w-pad&&lng<=t.geo.e+pad);
+  const hit=TRACKS.filter(t=>t.geo&&lat<=t.geo.n+pad&&lat>=t.geo.s-pad&&lng>=t.geo.w-pad&&lng<=t.geo.e+pad&&!streetClosed(t));
   return hit.length ? hit.map(t=>({t,d:haversine(lat,lng,(t.geo.n+t.geo.s)/2,(t.geo.w+t.geo.e)/2)})).sort((a,b)=>a.d-b.d)[0].t : null;
 }
 /* testing aid: Settings > About > "Pretend I'm at a track". Used only by the open-at-the-track and session-alert / Live Activity checks, never by the Passport (it would stamp a track you were not at). */

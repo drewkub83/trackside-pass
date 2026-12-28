@@ -10,7 +10,8 @@
 6. Elevation is baked in only where there is relief.
 7. The start line (`sf`, `sfArrow`) sits on the painted line, not on the end of the OpenStreetMap piece, and `pit` is the whole pit lane. Lay both over a satellite picture to check.
 8. A grandstand badge sits on the stand: the centre of a curved stand's outline can fall on the track.
-9. `node tools/track-data/verify_maps.mjs <id>` reports no problems, and `node tools/validate.js` says ok.
+9. A street circuit is in `STREET` (`js/app.js`): being there counts only in race week. `tools/test_street.mjs` fails when one is missing.
+10. `node tools/track-data/verify_maps.mjs <id>` reports no problems, and `node tools/validate.js` says ok.
 
 **Keep in mind**
 - Place badges from an official or event map fitted to the circuit; check the fit with an overlay. Never guess a facility. Say in the track's `facts` when fan facilities are missing.

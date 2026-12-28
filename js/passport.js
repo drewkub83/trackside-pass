@@ -175,7 +175,7 @@ async function passportManual(){
   const st=document.getElementById("ppStatus"); st.textContent="Checking your location…";
   const t=await whereAmI(15000);
   if(t===undefined){ st.textContent="Location is blocked. Allow it for this app in your phone's settings, then try again."; return; }
-  if(!t){ st.textContent="You're not at a track right now."; return; }
+  if(!t){ st.textContent="You're not at a track right now. A street circuit only counts in its race week."; return; }
   const r=passportStamp(t);
   st.textContent=!r.ok?`You're at ${t.short}, but there's no race weekend today. Stamps only count during a race weekend.`:r.already?`You're already stamped for today at ${t.short}.`:`Stamped: ${ppMsg(t,r.ev)}`;
 }

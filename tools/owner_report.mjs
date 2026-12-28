@@ -10,6 +10,7 @@
      node tools/owner_report.mjs [--dry] [--monday]     --dry: write nothing, send nothing, print the email text
    The repository and its Action logs are public: only counts are printed, never keys or names. Tests: node tools/test_owner_report.mjs */
 import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
 import zlib from "node:zlib";
 import { pathToFileURL } from "node:url";
 
@@ -40,6 +41,10 @@ export function ascToken(keyId, issuer, pem, now = Date.now()) {
   const data = b64({ alg: "ES256", kid: keyId, typ: "JWT" }) + "." + b64({ iss: issuer, iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 1200, aud: "appstoreconnect-v1" });
   return data + "." + crypto.sign("sha256", Buffer.from(data), { key: pem, dsaEncoding: "ieee-p1363" }).toString("base64url");
 }
+
+/* race weekends that start within a week and whose times the cloud routine could not find or compare (many track sites open only in a real browser) */
+export const openWeekends = (due, now) => due.filter((x) => Date.parse(x.d) - now < 7 * 864e5)
+  .map((x) => `${x.event} (${x.t}, starts ${x.d}): session times ${x.why === "missing" ? "are missing" : "were not compared with the official timetable"}. On the Mac, ask Claude: "check the times for ${x.event}".`);
 
 async function main() {
   const DRY = process.argv.includes("--dry"), env = process.env;
@@ -130,6 +135,7 @@ async function main() {
   }
   if (!more.appstore_last && !(env.ASC_KEY_ID)) needs.push("App Store downloads are not connected yet (see docs/owner-setup.md).");
   else if (more.appstore_last && Date.parse(more.appstore_last) < now - 4 * 864e5) needs.push(`No App Store numbers since ${more.appstore_last}.`);
+  try { needs.push(...openWeekends(JSON.parse(execFileSync(process.execPath, ["tools/due_schedules.js"], { encoding: "utf8" })).due, now)); } catch (e) { needs.push("The list of unchecked session times could not be made: " + e.message.split("\n")[0]); }
   if (peak >= 75) needs.push(`${peak} people on the busiest day: time to look at Cloudflare Workers Paid ($5/mo) before race weekends.`);
   const subject = broken.length && !monday ? "Trackside Pass: a feed needs you" : `Trackside Pass weekly check-in ${from} to ${to}` + (needs.length ? ` (${needs.length} for you)` : "");
   const text = (needs.length ? "NEEDS YOU\n" + needs.map((x) => "- " + x).join("\n") + "\n\n" : "Nothing needs you this week.\n\n") + "THE WEEK\n" + lines.map((x) => "- " + x).join("\n") + (ads.length ? "\n\nADS\n" + ads.map((x) => "- " + x).join("\n") : "") + "\n\nEverything else: https://tracksidepass.com/stats/";

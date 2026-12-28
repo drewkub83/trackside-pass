@@ -5,9 +5,10 @@ You work in a checkout of drewkub83/trackside-pass, branch `main`. A push to `ma
 
 **Sources and reading them**
 - Search first with WebSearch in "standard" mode; use "extended" once, only when standard finds nothing.
-- These sites refuse automated readers: imsa.com, sportscar365.com, racer.com, nascar.com, jayski.com, hsrrace.com, sebringraceway.com, lamborghini.com. Do not open them, and never try to get around the refusal. Use what the search result itself quotes from them, when it is explicit and a second source agrees.
-- "ENOTFOUND" or "403" means the same for every page of that site: do not try another page there.
-- These open: motorsport.com, autosport.com, formula1.com, fiawec.com, indycar.com, f1academy.com, fiaformula2.com, the GT World Challenge sites, daytonainternationalspeedway.com.
+- These sites refuse automated readers: imsa.com, sportscar365.com, racer.com, autosport.com, dailysportscar.com, nascar.com, jayski.com, hsrrace.com, sebringraceway.com, daytonainternationalspeedway.com, theglen.com, phoenixraceway.com, porschecarreracup.us. Do not open them, and never try to get around the refusal. Use what the search result itself quotes from them, when it is explicit and a second source agrees.
+- www.motorsport.com refuses curl but opened with WebFetch in earlier runs: try it once with WebFetch, only the www address (au. and the other country editions are not allowed).
+- "403" or "ENOTFOUND" (the site is not on this environment's allow-list) means the same for every page of that site: do not try another page there. Name an ENOTFOUND site in your answer.
+- Tested open on Dec 28 2026: formula1.com, fiawec.com, indycar.com. These answer too once the owner has put them on the allow-list: f1academy.com, fiaformula2.com, fiaformula3.com, the gt-world-challenge-*.com sites, intercontinentalgtchallenge.com, gt4-america.com, tcamerica.us, usfpro2000.com, mx-5cup.com, racing.porsche.com, newsroom.porsche.com, lamborghini.com, the-race.com, pitdebrief.com, speedsport.com, bathurst12hour.com.au, and the tracks roadatlanta.com, roadamerica.com, midohio.com, virnow.com, sonomaraceway.com, barberracingevents.com, indianapolismotorspeedway.com, gpstpete.com, gplb.com, detroitgp.com.
 - Never a live-timing page (IMSA/Alkamel, Porsche, Formula 1, OpenF1). Never Wikipedia.
 
 **Usage.** The owner's plan has a limit. Open only the files named; never print a whole `data/` file (some are huge), use grep or node. Do the work yourself: start no subagents, schedule no wake-ups. About 8 searches and page reads for one item, then stop with it: another run comes later.

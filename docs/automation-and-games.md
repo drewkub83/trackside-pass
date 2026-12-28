@@ -114,7 +114,7 @@ Under "How it finished" the hub offers the series' own highlights video: `hubVid
 - It fixes small things, publishes, checks, and reverts its own fix if that did not help. One attempt per entry. Then the entry goes to RESOLVED or NEEDS OWNER, and the owner gets one notification.
 - `tools/repair_check.mjs` is its gate: refuses sign-in, accounts, leagues, scoring, the database, the native apps, workflows, the checks themselves, deleted files and more than 120 changed lines, then runs validate and every test. Add a file to `OFF` there when it must stay out of reach. The gate is an instruction in the routine's prompt, not a lock on GitHub.
 - The health check reports the same problem again after 24 hours while it is open, 6 hours after it was resolved. An expired timer token goes straight to NEEDS OWNER: only the owner can renew it.
-- Checked with a harmless drill Dec 28 2026: started by the push within seconds, done in 4 minutes, second run stopped at once. Its cloud environment ("Default") cannot open tracksidepass.com until the owner adds that address to the allowed domains; until then the hourly health check is what notices a site that stays down after a repair.
+- Checked with two harmless drills Dec 28 2026: started by the push within seconds, done in 4 minutes, the follow-up run stopped at once. The "Default" cloud environment allows tracksidepass.com (added by the owner the same day), so it checks the home page after a fix. Not yet used on a real failure.
 - To switch repairs off: claude.ai/code/routines, "Trackside Pass: Repair".
 
 ## Routine alerts (Nov 27 2026)

@@ -9,6 +9,8 @@ Entry format (newest first, under OPEN):
 
 ## OPEN
 
+- 2026-12-28T15:47Z | Second drill of the Repair routine (set up by a session with the owner; harmless, a different sentence from the first drill, so treat it as a new problem) | reading docs/automation-and-games.md, "Automation that needs no computer" | it still says `race-weekend.yml` runs "every 30 min Thu-Mon" | correct that phrase as a normal repair; the owner has now allowed tracksidepass.com in this environment, so do check the site after the push
+
 ## NEEDS OWNER
 
 ## RESOLVED

@@ -6,7 +6,7 @@
                 goes into the `stops` of the motogp entry in data/champs.js ("Map coming soon", gone by itself once the track file exists).
   2. sessions   the weekend's sessions (MotoGP, Moto2, Moto3: practice, qualifying, Sprint, warm-up, races) into the track's `sessions`, in LOCAL time as the
                 service prints them, whenever the service has a schedule for the event (cancelled sessions are left out). Names: "Free Practice 1 - MotoGP",
-                "Practice - MotoGP", "Qualifying 1 - MotoGP", "Sprint - MotoGP", "Warm-Up Practice - MotoGP", "Race - MotoGP" (the same for Moto2 and Moto3).
+                "Practice - MotoGP", "Qualifying 1 - MotoGP", "Sprint Qualifying - MotoGP", "Sprint - MotoGP", "Warm-Up Practice - MotoGP", "Race - MotoGP" (the same for Moto2 and Moto3).
   3. results    the full classification of a finished Sunday MotoGP race into data/results.js as `s:"motogp"`, class "Race", "1. #93 Marc Marquez (Ducati Lenovo Team)"
                 (note starting "(automatic update)"; a hand-written entry is kept; re-read for 3 days). A cancelled race writes nothing.
   4. standings  the riders' championship (top 15) into data/standings.js.
@@ -61,8 +61,8 @@ def kind_name(b):
     sn = b.get("shortname"); cat = (b.get("category") or {}).get("name", "")
     cls = "MotoGP" if cat.startswith("MotoGP") else "Moto2" if cat.startswith("Moto2") else "Moto3" if cat.startswith("Moto3") else None
     if not cls: return None
-    names = {"FP1": "Free Practice 1", "FP2": "Free Practice 2", "PR": "Practice", "Q1": "Qualifying 1", "Q2": "Qualifying 2", "SPR": "Sprint", "WUP": "Warm-Up Practice", "RAC": "Race"}
-    if sn not in names: return None
+    names = {"FP1": "Free Practice 1", "FP2": "Free Practice 2", "FP3": "Free Practice 3", "PR": "Practice", "Q1": "Qualifying 1", "Q2": "Qualifying 2", "SPQ": "Sprint Qualifying", "SPR": "Sprint", "WUP": "Warm-Up Practice", "RAC": "Race"}
+    if sn not in names: print("  unknown session type, left out:", sn, b.get("name"), cls); return None
     return f"{names[sn]} - {cls}"
 def sessions_of(ev):
     out = []

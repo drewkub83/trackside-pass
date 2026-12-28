@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 /* sign-in, accounts, friends, leagues, picks scoring, the database, the native apps, the timed jobs, the checks themselves and the rules */
-const OFF = [/^(supabase|ios|android|\.github|\.claude)\//, /^js\/(account|leagues|social|native|garage|rolex)\.js$/, /^worker\/guard\.js$/, /^CLAUDE\.md$/, /^build\.sh$/, /^wrangler\./, /^package/,
+const OFF = [/^(supabase|ios|android|\.github|\.claude|tools\/routines)\//, /^js\/(account|leagues|social|native|garage|rolex)\.js$/, /^worker\/guard\.js$/, /^CLAUDE\.md$/, /^build\.sh$/, /^wrangler\./, /^package/,
   /^tools\/(validate\.js|test_.*|repair_check\.mjs|health_check\.mjs|start_routines\.mjs|sync_games\.mjs|owner_report\.mjs|feedback_digest\.mjs)$/];
 const MAX = 120;   // changed lines, ALERTS.md left out
 /* rows: [added, deleted, file, status letter]; returns the reasons to refuse */

@@ -29,8 +29,9 @@ TRACKS = {"Martinsville Speedway": "martinsville", "Homestead-Miami Speedway": "
           "Charlotte Motor Speedway": "charlotte", "Nashville Superspeedway": "nashville-superspeedway", "Pocono Raceway": "pocono", "Michigan International Speedway": "michigan",
           "Chicagoland Speedway": "chicagoland", "Iowa Speedway": "iowa", "Sonoma Raceway": "sonoma-nascar", "Watkins Glen International": "watkins-glen-nascar",
           "Circuit of The Americas": "cota-nascar", "Phoenix Raceway": "phoenix", "Indianapolis Motor Speedway": "indianapolis-oval", "World Wide Technology Raceway": "wwt-raceway",
-          "Richmond Raceway": "richmond", "New Hampshire Motor Speedway": "new-hampshire"}
-ROAD = {"sonoma-nascar", "watkins-glen-nascar", "cota-nascar"}; SUPER = {"daytona-oval", "talladega"}
+          "Richmond Raceway": "richmond", "New Hampshire Motor Speedway": "new-hampshire",
+          "San Diego Street Course": "naval-base-coronado", "Canadian Tire Motorsport Park": "canadian-tire-motorsport-park", "Grand Prix of St. Petersburg": "st-petersburg", "Lime Rock Park": "lime-rock"}
+ROAD = {"sonoma-nascar", "watkins-glen-nascar", "cota-nascar", "naval-base-coronado", "canadian-tire-motorsport-park", "st-petersburg", "lime-rock"}; SUPER = {"daytona-oval", "talladega"}
 def kind(track_name):
     t = TRACKS.get(track_name, "")
     return "road" if t in ROAD or re.search(r"Naval Base|Roval|Road Course|Chicago Street", track_name or "") else "super" if t in SUPER else "oval"

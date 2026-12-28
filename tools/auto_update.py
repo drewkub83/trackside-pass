@@ -114,6 +114,7 @@ def probe_sources():
 probe_sources()
 # IndyCar and GT World Challenge America have their own readers (results, standings, lap records); each only acts on races of the last 10 days at venues the app has an event for
 for script in ("indycar_update.py", "gtwca_update.py", "f1_update.py", "wec_update.py", "wec_game.py", "nascar_update.py", "nascar_game.py", "motogp_update.py", "motogp_game.py", "indycar_game.py", "gtwca_game.py", "feed_results.py", "fia_standings.py"): run(script)   # feed_results.py: F1 Academy, Carrera Cup, F2, F3 race results from the /api/session feed; fia_standings.py: F2 and F3 drivers' standings
+run("session_times.py")   # NASCAR and Formula 1 session times
 before_tracks = None
 changed = [f for f in before if before[f] != L.read(f)]
 if changed and not DRY: print("changed:", ", ".join(changed))   # the service worker VERSION is set by build.sh, no bump needed

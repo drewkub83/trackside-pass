@@ -961,9 +961,9 @@ function loadLeaflet(){
   if(window.L) return Promise.resolve();
   if(radarLeafletLoading) return radarLeafletLoading;
   radarLeafletLoading=new Promise((resolve,reject)=>{
-    const css=document.createElement("link"); css.rel="stylesheet"; css.href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
+    const css=document.createElement("link"); css.rel="stylesheet"; css.href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; css.crossOrigin="anonymous"; css.integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";   /* integrity: the browser refuses a file that was altered */
     document.head.appendChild(css);
-    const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+    const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"; s.crossOrigin="anonymous"; s.integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
     s.onload=()=>resolve(); s.onerror=()=>reject(new Error("load failed"));
     document.head.appendChild(s);
   });

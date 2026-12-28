@@ -38,7 +38,7 @@ create table if not exists public.profiles (
 create unique index if not exists profiles_name_ci on public.profiles (lower(display_name));
 alter table public.profiles enable row level security;
 drop policy if exists profiles_read on public.profiles;
-create policy profiles_read on public.profiles for select to authenticated using (true);   -- id + display name + flags only: no email exists here
+create policy profiles_read on public.profiles for select to authenticated using (id = auth.uid());   -- your own row only; other people's names come from the functions, which respect "not findable" and blocks
 drop policy if exists profiles_update_own on public.profiles;
 create policy profiles_update_own on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 revoke insert, delete on public.profiles from anon, authenticated;
@@ -835,6 +835,7 @@ begin
   if p_kind not in ('idea', 'problem', 'other') then raise exception 'bad kind'; end if;
   if p_msg is null or length(trim(p_msg)) < 3 or length(p_msg) > 1000 then raise exception 'bad message'; end if;
   if (select count(*) from public.feedback where did = p_did and at > now() - interval '1 day') >= 5 then raise exception 'too many notes today'; end if;
+  if (select count(*) from public.feedback where at > now() - interval '1 day') >= 100 then raise exception 'busy'; end if;   -- all phones together: the device id is made up by the sender
   insert into public.feedback (did, kind, msg, contact, ctx)
   values (p_did, p_kind, trim(p_msg), left(p_contact, 80), case when p_ctx is not null and length(p_ctx::text) < 2000 then p_ctx else null end);
 end $$;
@@ -1724,6 +1725,8 @@ begin
   if p_ev is null or jsonb_typeof(p_ev) <> 'array' then return; end if;
   if exists (select 1 from public.usage_exclude where did = p_did) then return; end if;
   if (select count(*) from public.usage_events where did = p_did and day = ((now() at time zone 'utc')::date)) > 400 then return; end if;
+  -- all phones together: a made-up device id gets round the line above. shortcut: 50,000 a day (busiest day of 2026: 490), raise it before real use comes near
+  if (select count(*) from public.usage_events where day = ((now() at time zone 'utc')::date)) >= 50000 then return; end if;
   for e in select value from jsonb_array_elements(p_ev) limit 30 loop
     if (e->>'ev') in ('open', 'screen', 'track', 'pick', 'going', 'directions', 'checkin')
        or ((e->>'ev') = 'lp' and (e->>'arg') ~ '^[a-z0-9]{1,20}:(view|tap)(:fb)?$')
@@ -2306,3 +2309,14 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public._garage_push_targets() from public, anon, authenticated;
 grant execute on function public._garage_push_targets() to service_role;
+
+---------------------------------------------------------------- hardening.sql
+-- Table permissions, Dec 28 2026: the app writes only through functions, so the write permissions Supabase hands out by default are taken away as a second lock
+-- behind row level security. Copy of this file at the end of schema.sql. Safe to run again; run it LAST. A new table that the app reads directly needs its own grant.
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select to authenticated using (id = auth.uid());
+revoke insert, update, delete, truncate, references, trigger on all tables in schema public from anon, authenticated;
+grant update (display_name, show_global, avatar, photo_v) on public.profiles to authenticated;
+revoke select on all tables in schema public from anon;
+grant select on public.games to anon;
+revoke select on public.feedback, public.usage_events, public.reports, public.name_blocklist from authenticated;

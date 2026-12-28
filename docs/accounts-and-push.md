@@ -3,6 +3,8 @@
 # Rules
 - The app works without an account; signing in only adds sync, friends and push. The phone is the master copy of the passport.
 - Database changes: edit the topic's `.sql` file **and** its copy at the end of `supabase/schema.sql`, then apply to the live project (`hspehgxhksctfegcfgyv`). Every file is safe to run again. Order: leagues, social, then blocks (re-run blocks if either of the first two is re-run).
+- **Permissions (Dec 28 2026):** `supabase/hardening.sql` takes the default write permissions away from the app's roles; run it last, after any other file. The app's own key reads only `games`; a signed-in person reads only their own `profiles` row. Other people's names come only from functions, which respect "not findable" and blocks. A new table the app reads directly needs its own grant.
+- Limits for all phones together, because a device id can be made up: 100 feedback notes a day (`send_feedback`), 50,000 usage events a day (`track_events`; the busiest day of 2026 had 490). Raise the second before real use comes near it.
 - New tables: row level security on, reads and writes only through functions that check `auth.uid()`. Someone blocked is hidden in both directions, everywhere.
 - The free plan has no backups. Before any delete or update on live data, select the rows first and say what they are.
 - Edge functions `push` and `apple-revoke` are deployed with Verify JWT **off**; they check the caller themselves.

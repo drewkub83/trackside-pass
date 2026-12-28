@@ -17,6 +17,8 @@ begin
   if p_ev is null or jsonb_typeof(p_ev) <> 'array' then return; end if;
   if exists (select 1 from public.usage_exclude where did = p_did) then return; end if;
   if (select count(*) from public.usage_events where did = p_did and day = ((now() at time zone 'utc')::date)) > 400 then return; end if;
+  -- all phones together: a made-up device id gets round the line above. shortcut: 50,000 a day (busiest day of 2026: 490), raise it before real use comes near
+  if (select count(*) from public.usage_events where day = ((now() at time zone 'utc')::date)) >= 50000 then return; end if;
   for e in select value from jsonb_array_elements(p_ev) limit 30 loop
     if (e->>'ev') in ('open', 'screen', 'track', 'pick', 'going', 'directions', 'checkin')
        or ((e->>'ev') = 'lp' and (e->>'arg') ~ '^[a-z0-9]{1,20}:(view|tap)(:fb)?$')

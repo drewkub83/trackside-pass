@@ -68,6 +68,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - The Podium tab becomes **Garage** with a garage icon (owner, Dec 23 2026).
 - Podium stays as a quick call on the Race Day hub only, for that weekend's series: no tab, no place on the Leaders page and no league table (owner agreed, Dec 23 2026). It works without an account and its data already runs by itself. Past picks and `games` rows stay.
 - Few people played it in December 2026, a month with few races (numbers: owner stats, not here, the repo is public). Look again on Jul 1 2027 and remove it if it is still quiet.
+- **Game notifications are only about the garage** once it replaces Podium for everyone (owner, Dec 28 2026): on that day the Thursday pick reminder (`pick-reminders`, `pick_reminder_targets`, the "Lock in your picks" switch) and the Podium league result (`league_push_targets`) stop, for everybody. The switch in Settings becomes the garage's. Notifications that are not about a game (race reminders, sessions, rain, friends) stay as they are. Until that day Podium keeps its two.
 - Nobody sees the change until the garage opens to everyone: testers get the Garage tab, all others keep Podium.
 
 # Data the server needs
@@ -112,7 +113,7 @@ Each step is finished only when its check passes.
    Check: preview and simulator, then the owner's phone.
 6. **Private test** (Mar 1 to Apr 11, three matchups). The owner, his friend and a few others in one league.
    Check: three matchups close by themselves on Wednesday with no hand correction.
-7. **Leagues open** (from Apr 12). The tab becomes Garage for everyone, Podium moves to the hub, one push when a matchup closes, one reminder before the first lock (both follow the existing switches).
+7. **Leagues open** (from Apr 12). The tab becomes Garage for everyone, Podium moves to the hub and its two notifications stop (section Pick your podium), one push when a matchup closes, one reminder before the first lock (both follow the existing switches).
 8. **Public side** (when step 7 has run cleanly for two matchups). Table and rival; the average garage as rival below 30 garages.
 
 A step that fails its check moves the dates; the season does not have to start on Mar 1, because the public table uses points per matchup.

@@ -84,7 +84,7 @@ if (rj.id === "rolex-2026") for (const [pts, ids] of [[374, "connor-de-phillippi
 const sj = JSON.parse(read("data/garage-2027.json")), kv = {}, calls = [], K = { rolex: "rolex", season: "season", garage: "garage" }; let srv = { lock: sj.lock, locked: false, drivers: null };
 const w = vm.createContext({ K, console, setTimeout, clearTimeout, localStorage: { getItem: k => kv[k] || null, setItem: (k, v) => { kv[k] = v; }, removeItem: k => { delete kv[k]; } }, isDev: () => true, toast: m => calls.push(m), scrollTo() {}, document: { getElementById: () => ({}), querySelector: () => null },
   sbSession: () => ({ uid: "me" }), acct: { profile: {} }, sbRpc: async (f, a) => { calls.push([f, a.p_season || a.p_event].join()); if (f === "season_save") srv = { ...srv, drivers: Array.from(a.p_drivers) }; return JSON.parse(JSON.stringify(f.startsWith("season") ? srv : { lock: null, locked: false, drivers: null })); } });
-vm.runInContext(rx + src.slice(0, src.lastIndexOf("gaTab();")) + ";gaRender = () => {}; Object.assign(globalThis, { ga, gaMode, gaState, gaAdd, gaStart, gaSize, rxChange, rxKeep, rxFix, rxSync, snData, SN_OPEN, RX_OPEN })", w);
+vm.runInContext(rx + src.slice(0, src.lastIndexOf("gaTab();")) + ";gaRender = () => {}; Object.assign(globalThis, { ga, gaMode, gaState, gaAdd, gaStart, gaSize, rxChange, rxKeep, rxFix, rxSync, rxRender, snData, SN_OPEN, RX_OPEN })", w);
 assert.ok(!w.SN_OPEN || w.RX_OPEN, "the season garage opens with or after the Rolex 24 garage");
 const sd = w.snData(sj); assert.equal(sj.id, "2027"); assert.ok(sd.drivers.every(d => c.GR_SERIES[d.s] && d.p >= 4 && d.p <= 30 && !/undefined/.test(d.sub))); assert.ok(!("gtwce" in sd.names) || sd.drivers.some(d => d.s === "gtwce"));
 kv.rolex = JSON.stringify({ ev: "r", got: [["x", 9]], full: 1 }); w.ga.sets.sn = sd; w.ga.sets.ev = { id: "r" }; w.gaMode(true, true); assert.equal(w.gaSize(), 8);
@@ -95,6 +95,11 @@ w.rxChange(); assert.equal(w.gaState().full, 0); w.rxKeep(); assert.equal(w.gaSt
 w.ga.data = w.ga.sets.sn = w.snData({ ...sj, gone: ["luca-marini"] }); w.rxFix(); assert.deepEqual([w.gaState().full, w.gaState().got.length, w.gaState().lost.join()], [0, 7, "Luca Marini"]); assert.match(w.grWhyNot(w.ga.data.by["luca-marini"], [], 100, 4), /Not racing/);
 delete kv.season; await w.rxSync(); assert.equal(w.gaState().got.length, 8, "another phone gets the account's garage");
 w.ga.data.lock = "2026-01-01T00:00:00Z"; calls.length = 0; w.rxChange(); await w.gaStart(); assert.match(calls.join(), /^The season has started/); assert.equal(JSON.parse(kv.rolex).got[0][0], "x", "the Rolex 24 garage is another one");
+// emptied in the account: this phone empties its copy and does not save it again; a change that never got through still goes up
+{ kv.season = JSON.stringify({ ev: "2027", got: eight27.map(i => [i, 5]), full: 1, on: "me" }); srv = { lock: sj.lock, locked: false, drivers: null }; calls.length = 0; await w.rxSync(); assert.deepEqual([w.gaState().got.length, calls.join()], [0, "season_view,2027"]);
+  kv.season = JSON.stringify({ ev: "2027", got: eight27.map(i => [i, 5]), full: 1, on: "me", late: 1 }); await w.rxSync(); assert.equal(srv.drivers.length, 8); }
+// without the seven the first screen still opens, and only the Rolex pages lead to building
+{ const v = view => { w.ga.sn = false; w.ga.view = view; w.ga.data = { id: "r", drivers: [], by: {}, lock: null }; w.ga.synced = "me"; w.ga.at = Date.now(); delete kv.rolex; try { w.rxRender(); } catch (e) {} return w.ga.view; }; assert.deepEqual(["home", "team", "game", "league"].map(v), ["home", "build", "build", "build"]); }
 assert.ok(!/["']event_(save|view)["']/.test(rx)); assert.ok(read("supabase/garage.sql").includes("do update set name = excluded.name, gone = excluded.gone;"), "a shown price never changes");
 (await import("node:child_process")).execFileSync("python3", ["tools/garage_prices.py", "--test"], { stdio: "inherit" });   // the 2027 drivers and prices
 console.log("test_garage: ok");

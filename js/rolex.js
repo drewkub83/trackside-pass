@@ -4,7 +4,7 @@
    for someone signed in, in the account (supabase/garage.sql): the server checks it, locks it and hides it from others; the scores are worked out here.
    RX_OPEN shows it to everybody in place of the Podium tab: change it together with event_open in the database. */
 const RX_OPEN = false;
-/* the season garage beside it (ga.sn): eight drivers for 2027, changed freely until data/garage-2027.json's lock (Mar 1 2027). It is this file's garage with other rules, texts and
+/* "Your garage", the one everybody has (ga.sn; the owner, Dec 29 2026: no more "Season garage" on screen): eight drivers for 2027, changed freely until data/garage-2027.json's lock (Mar 1 2027). It is the Rolex garage with other rules, texts and
    server functions (season_*), no race and no leagues yet. SN_OPEN shows it to everybody: change it together with season_open in the database, and not before RX_OPEN */
 const SN_OPEN = false;
 const RX_COLOR = { GTP: "imsa", LMP2: "wec", "GTD Pro": "gtwce", GTD: "indycar" };   // each class borrows one of the app's matched palettes
@@ -48,7 +48,7 @@ function rxFix() {
 function rxRender() {
   const me = gaUid(); if (me && ga.synced !== me) { ga.synced = me; rxSync().then(() => { if (!gaUid() || !ga.ev || ga.sn) return; gaLeagues(); if (ga.view === "league" || ga.view === "match") gaPull(); }); }
   const s = rxFix(), lock = rxLocked(s, ga.data); if (Date.now() - ga.at > (lock && !ga.sn && ga.data.state !== "official" ? 3e5 : 216e5)) gaLoad(true);   // the field again after six hours; waiting for the result, after five minutes
-  if (!s.full && !lock) ga.view = "build"; else if (ga.sn) ga.view = "team"; else if (ga.view === "build" || !s.got.length && ["team", "game"].includes(ga.view)) ga.view = "home";
+  if (!s.full && !lock && (ga.sn || !["home", "friends"].includes(ga.view))) ga.view = "build"; else if (ga.sn) ga.view = "team"; else if (ga.view === "build" || !s.got.length && ["team", "game"].includes(ga.view)) ga.view = "home";
   return { build: gaBuild, home: rxHome, team: rxTeam, game: rxGame, friends: gaFriends, league: ga.lid === "all" ? rxPublic : rxLeague, match: rxMatch }[ga.view](s);
 }
 /* under the seven while building */
@@ -70,6 +70,7 @@ async function rxSync() {
   const uid = gaUid(), id = ga.data.id; if (!uid) return;
   const v = await rxCall("view", {}, true); if (!v || !ga.ev || !ga.data || ga.data.id !== id || gaUid() !== uid) return;
   ga.data.lock = v.lock; const s = rxState(), other = s.on && s.on !== uid;
+  if (!v.drivers && s.on === uid && !s.late) { gaSave({ ev: id, got: [], full: 0 }); if (gaTabOn()) gaRender(); return; }   // emptied in the account: never put back by a phone
   if (!v.locked && s.full && !other && (s.late || !v.drivers)) { if (s.run) return; const w = await rxCall("save", { p_drivers: s.got.map(x => x[0]) }, true); if (!ga.data || ga.data.id !== id) return; const n = rxState(); if (w && JSON.stringify(n.got) === JSON.stringify(s.got)) { n.on = uid; delete n.late; gaSave(n); } }
   else if (v.drivers && (s.full || !s.got.length || v.locked || other)) gaSave({ ev: id, got: v.drivers.map(d => [d, gaD(d) ? gaD(d).p : 0]), full: 1, run: v.locked && !v.lock ? 1 : 0, on: uid });
   else if (other) gaSave({ ev: id, got: [], full: 0 });
@@ -88,21 +89,21 @@ function rxStand(s) {
   const j = ga.data, lock = rxLocked(s, j), L = rxScores(s.got.map(x => x[0]), j), F = j.order && lock ? rxFriends() : [], top = F.find(x => x.two);
   return { j, lock, L, me: gaSum(L), live: j.state === "provisional", n: L.filter(x => !x.open).length, F, top, b: top && top.two[1], face: rxFaces(lock) };
 }
-/* the way to the season garage: what this phone has of it */
-function snDoor() { let s = null; try { s = JSON.parse(localStorage.getItem(K.season)); } catch (e) {} const n = s ? s.got.length : 0; return gaDoor("Season garage", s && s.full ? "Your eight drivers for 2027" : n ? `${n} of eight drivers picked` : "Pick eight drivers for 2027", "gaMode(true, true)"); }
-/* the first screen: the race and the two doors of js/garage.js */
+/* the way to Your garage: what this phone has of it */
+function snDoor() { let s = null; try { s = JSON.parse(localStorage.getItem(K.season)); } catch (e) {} const n = s ? s.got.length : 0; return gaDoor("Your garage", s && s.full ? "Your eight drivers for 2027" : n ? `${n} of eight drivers picked` : "Pick eight drivers for 2027", "gaMode(true, true)"); }
+/* the first screen: Your garage first, then the race (its seven, and its matchup once they are saved) */
 function rxHome(s) {
   const { j, lock, me, live, b, F, face } = rxStand(s), one = face.find(x => x[1].length === 1), late = gaUid() && s.on !== gaUid() || s.late; gaArt([gaTrack(j, "imsa", 60, 66, 255, 170, 4)]);
-  if (lock && !s.got.length) return ["Garage", gaTop(262, `<h3>The race has started</h3><p>Garages are locked.${snOn() ? " Your season garage is still open." : ""}</p>`) + (snOn() ? `<div class="gaDoors">${snDoor()}</div>` : "") + rxFoot(s)];
+  if (lock && !s.got.length) return ["Garage", gaTop(262, `<h3>${snOn() ? "Your garage is open" : "The Rolex 24 has started"}</h3><p>Rolex 24 garages are locked.</p>`) + (snOn() ? `<div class="gaDoors">${snDoor()}</div>` : "") + rxFoot(s)];
   const who = one ? `You face ${one[1][0].name}` : face.length ? `You face ${face[0][1].length} others in ${face[0][0].name}` : "You face the average garage", many = !b && F[0];
   const say = !lock ? who : !j.order ? who + ". The race is on" : b ? gaTold(me, b.pts, b.name, live) : many ? `You are ${gaNth(many.me + 1)} of ${many.n} in ${many.l.name}` : live ? `${me} points so far` : gaTold(me, j.avg, "The average garage");
-  return ["Garage", gaTop(262, `<h3>${!j.lock ? "The Rolex 24, 2026" : !lock ? "Locks " + esc(rxWhen()) : "Rolex 24"}</h3><p>${!lock ? j.lock ? "Change any driver until then." : "This is a replay, so the result is ready when you are." : !j.order ? "Garages are locked. Scores come after the finish." : live ? "The first results are in." : "The race is over."}</p>`)
-    + gaDoors(say, lock ? "Seven drivers, locked" : late && gaUid() ? "Your last change is only on this phone" : "Seven drivers, open to changes", snOn() ? snDoor() : "") + rxFoot(s)];
+  return ["Garage", gaTop(262, `<h3>${!j.lock ? "The Rolex 24, 2026" : !lock ? "Rolex 24 locks " + esc(rxWhen()) : "Rolex 24"}</h3><p>${!lock ? j.lock ? "Change any driver until then." : "This is a replay, so the result is ready when you are." : !j.order ? "Garages are locked. Scores come after the finish." : live ? "The first results are in." : "The race is over."}</p>`)
+    + `<div class="gaDoors">${snOn() ? snDoor() : ""}${gaDoor("Rolex 24", lock ? "Seven drivers, locked" : s.was ? "Your changes are not saved yet" : !s.full ? s.got.length ? `${s.got.length} of seven drivers picked` : "Pick seven drivers for this race" : late && gaUid() ? "Your last change is only on this phone" : "Seven drivers, open to changes", "gaGo('team')")}${s.full ? gaDoor("Rolex 24 matchup", say, "gaGo('game')") : ""}</div>` + rxFoot(s)];
 }
 /* my seven, and changing them */
 function rxTeam(s) {
   const j = ga.data, got = gaGot(s).filter(d => d.id), uid = gaUid(), kept = !uid ? ga.sn ? "Kept on this phone. Sign in to play leagues with it." : "Kept on this phone. Sign in to play friends and to be in the public table." : s.on === uid && !s.late ? "Saved in your account." : ""; gaLit(got.map(d => ({ race: d })));
-  return [ga.sn ? "Season garage" : "Your garage", `<div class="gaList">${got.map(d => gaRow(d.n, d.sub, "$" + d.p, { s: d.s })).join("")}</div>` + (rxLocked(s, j) ? `<p class="gaSmall">${ga.sn ? "The season has started, so garages are locked." : j.lock ? "Garages locked when the race started, so these seven are final." : "You have run this race, so these seven are final."}</p>`
+  return [ga.sn ? "Your garage" : "Rolex 24", `<div class="gaList">${got.map(d => gaRow(d.n, d.sub, "$" + d.p, { s: d.s })).join("")}</div>` + (rxLocked(s, j) ? `<p class="gaSmall">${ga.sn ? "The season has started, so garages are locked." : j.lock ? "Garages locked when the race started, so these seven are final." : "You have run this race, so these seven are final."}</p>`
     : (kept ? "" : `<p class="gaP">Your last change is only on this phone.</p>` + gaBtn("Save it to your account", "rxSave()")) + gaBtn("Change drivers", "rxChange()") + `<p class="gaSmall">${[ga.sn ? "Open to changes until March 1, when matchups and leagues start." : j.lock && `Open until ${esc(rxWhen())}.`, kept].filter(Boolean).join(" ")}</p>`)];
 }
 /* my matchup: who I face, then the score */
@@ -111,7 +112,7 @@ function rxGame(s) {
   if (!lock || !j.order) {
     const [l, T] = face.find(x => x[1].length === 1) || [], rest = face.filter(x => x[0] !== l); gaArt([gaTrack(j, "imsa", 60, 66, 255, 170, 4)]);
     return ["Matchup", gaTop(262, (l ? gaTo(l.id, l.name) : "") + gaAgainst(l ? T[0].name : rest.length ? `${rest[0][1].length} others` : "The average garage"))
-      + (lock ? `<p class="gaP">Your seven are racing. Scores come after the finish.</p>` : j.lock ? `<p class="gaP">${l ? T[0].has ? "Their garage is ready. " : "They have no garage yet. " : ""}Scores come once garages have locked and the race is over.${face.length ? " You see each other's seven at the lock." : ""}</p>` : gaBtn("Run the race", "rxSave(true)"))
+      + (lock ? `<p class="gaP">Your seven are racing. Scores come after the finish.</p>` : j.lock ? `<p class="gaP">${l ? T[0].has ? "Their garage is ready. " : "They have not picked their seven yet. " : ""}Scores come once garages have locked and the race is over.${face.length ? " You see each other's seven at the lock." : ""}</p>` : gaBtn("Run the race", "rxSave(true)"))
       + (lock ? `<div class="gaList">${rxRows(ids)}</div>` : "") + (rest.length ? `<div class="gaList gaEnd">${rest.map(([l, T]) => gaRow(l.name, lock ? `You and ${T.length} others` : `${T.filter(r => r.has).length} of ${T.length} others ready`, LIT_CHEV, { tap: `gaOpen('${l.id}')` })).join("")}</div>` : "")];
   }
   const said = Object.fromEntries(F.filter(x => x !== top).map(x => [x.l.id, x.two ? `You ${x.two[0].pts}, ${x.two[1].name} ${x.two[1].pts}` : `You are ${gaNth(x.me + 1)} of ${x.n}`])); if (top) said[top.l.id] = null;
@@ -148,7 +149,7 @@ function rxLeague() {
   const say = !v.locked ? (j.lock ? `You see each other's seven once the race starts, ${rxWhen()}.` : "You see each other's seven once you have both run the race.") : !j.order ? "The race is on. Scores come after the finish." : P.length > 1 ? "Tap a name to compare garages." : "";
   const rows = T.map((r, i) => {
     const other = r.is_me ? null : me || P.find(x => x !== r), tap = r.pts !== null && other ? gaTapMeet(other.name, r.name) : "", prov = r.L && j.state === "provisional";
-    const sub = !r.has ? "No garage yet" : !v.locked ? "Garage ready" : r.drivers ? (prov ? `${r.L.filter(x => !x.open).length} of 7 placed so far` : "") : "Has not run the race yet";
+    const sub = !r.has ? "No drivers picked yet" : !v.locked ? "Garage ready" : r.drivers ? (prov ? `${r.L.filter(x => !x.open).length} of 7 placed so far` : "") : "Has not run the race yet";
     return `<${tap ? `button onclick="${tap}"` : "div"} class="gaRow${r.is_me ? " me" : ""}">${me || P.length ? `<i>${r.pts === null ? "" : i + 1}</i>` : ""}<span>${esc(gaName(r))}${sub ? `<small>${sub}</small>` : ""}</span><b>${r.pts === null ? "–" : r.pts}</b></${tap ? "button" : "div"}>`; }).join("");
   return [gaLeagueName(v), (say ? `<p class="gaSub">${esc(say)}</p>` : "") + `<div class="gaList">${rows}</div>${v.locked && j.order ? rxSaid() : ""}` + gaInvite(v)];
 }

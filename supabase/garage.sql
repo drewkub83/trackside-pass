@@ -386,7 +386,7 @@ language sql security definer set search_path = public as $$
     order by w.event, w.user_id, o.n desc, l.created_at
   ), msg as (
     select w.event, w.user_id, w.lock_at, w.kind, w.race || ' garages lock soon' as title,
-      case when g.user_id is null then 'You have no garage yet.' else 'A driver of yours is no longer in the race.' end || ' Pick your seven '
+      case when g.user_id is null then 'You have not picked your drivers yet.' else 'A driver of yours is no longer in the race.' end || ' Pick your seven '
         || case round(extract(epoch from w.lock_at - now()) / 3600) when 0 then 'now, it locks in less than an hour.' when 1 then 'in the next hour.' else 'in the next ' || round(extract(epoch from w.lock_at - now()) / 3600) || ' hours.' end as body
     from who w left join garage g on g.event = w.event and g.user_id = w.user_id where w.kind = 'lock' and coalesce(g.racing, 0) < 7
     union all

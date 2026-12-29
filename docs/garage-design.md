@@ -2,10 +2,12 @@
 
 A season-long fantasy game: eight drivers from any series, one garage per person, used in every league and in public (owner, again Dec 28 2026). The owner approved the screens and one garage per person on Dec 23 2026. Rules marked (proposed) are ours and still need his yes.
 
+**Names on screen (owner, Dec 29 2026):** "Your garage" is the eight drivers for 2027, the same for everybody. "Season garage" is not used on screen; in this file and in the code the season garage is Your garage. The seven for the race are called "Rolex 24", its score page "Rolex 24 matchup".
+
 # How it opens (owner, Dec 29 2026)
 | When | What |
 |---|---|
-| Jan 21 2027, if he says go | The Garage tab is there for everyone. First the Rolex 24 garage (seven); once that is saved, the season garage (eight) can be built too |
+| Jan 21 2027, if he says go | The Garage tab is there for everyone. Your garage (eight for the season) and the Rolex 24 (seven) stand side by side on the first screen; either can be built first |
 | Jan 30-31 | The Rolex 24 garage gives the first public points: the best five of the seven count, so 500 at most, like a matchup. Only on the public table, never in a league |
 | February | The season garage can be changed freely, any number of times |
 | Mar 1 | Season garages lock, the six swaps start counting, matchup 1 starts, leagues start with everybody at zero |
@@ -122,8 +124,9 @@ Each step is finished only when its check passes.
    - Two full seats: last year's home series stays.
    - Budget test: six ways of spending $100 end between 259 and 277 points a matchup. Three stars and five cheap drivers is the best by a little, seldom more than 7%.
    - Before Jan 21: search for new seats once more, and read the IMSA entry list again.
-3. **Season picking** (built Dec 29 2026, hidden; waits on the owner's phone). The door "Season garage" on the Rolex 24 garage's first screen: eight drivers for 2027, saved and changed as often as wanted until Mar 1 2027, 10:00 UTC (the end of Feb 28 everywhere in the US).
-   - `js/rolex.js` with `ga.sn` on: the Rolex garage's screens with the season's rules and texts, kept on the phone in `K.season`, in the account through `season_view` and `season_save`. `ga.ev` stays true in this mode; `gaMode(true, true)` opens it, Back and the Garage tab lead to the Rolex 24 garage.
+3. **Season picking** (built Dec 29 2026, hidden; waits on the owner's phone). The first door on the first screen, "Your garage": eight drivers for 2027, saved and changed as often as wanted until Mar 1 2027, 10:00 UTC (the end of Feb 28 everywhere in the US).
+   - `js/rolex.js` with `ga.sn` on: the Rolex garage's screens with the season's rules and texts, kept on the phone in `K.season`, in the account through `season_view` and `season_save`. `ga.ev` stays true in this mode; `gaMode(true, true)` opens it, Back leads to the first screen. That screen opens without any garage; only the Rolex 24 pages lead to building the seven.
+   - A garage emptied in the account is emptied on the phone too (`rxSync`, `gaTake`), unless the phone holds a change that never got through.
    - Server: last block of `supabase/garage.sql`. The eight are in `garages` and `garage_slots` under season `2027`, where step 5 finds them. `tools/sync_games.mjs` hands `data/garage-2027.json` to `_season_load()`, which never changes a price or home series it already has.
    - A driver who loses his seat: out of `seats-2027.json`, then `--add` marks him gone; the app takes him out and asks for a replacement. Somebody who does not open the app still has him on Mar 1 (step 5 has to deal with that).
    - The 2026 replay with matchups is under More, "The 2026 replay", testers only.

@@ -47,7 +47,7 @@ const rxNote = s => (s.lost ? `<p class="gaP">${esc(s.lost.join(" and "))} ${s.l
 function rxKeep() { const s = rxState(); s.got = s.was; s.full = 1; delete s.was; if (gaSave(s)) gaGo("team"); }
 function rxChange() { const s = rxState(); if (rxLocked(s, ga.data)) return gaRender(); s.was = s.got.slice(); s.full = 0; if (gaSave(s)) gaGo("build"); }
 async function rxSave(run) {
-  const s = rxState(); if (s.got.length !== GR.size || ga.busy) return; if (rxLocked(s, ga.data)) { toast("The race has started, so garages are locked."); return gaRender(); }
+  const s = rxState(); if (s.got.length !== GR.evSize || ga.busy) return; if (rxLocked(s, ga.data)) { toast("The race has started, so garages are locked."); return gaRender(); }
   const uid = gaUid();
   if (uid) {
     const v = await gaCall("event_save", { p_event: s.ev, p_drivers: s.got.map(x => x[0]), p_run: !!run });
@@ -104,7 +104,7 @@ function rxGame(s) {
   }
   const said = Object.fromEntries(F.filter(x => x !== top).map(x => [x.l.id, x.two ? `You ${x.two[0].pts}, ${x.two[1].name} ${x.two[1].pts}` : `You are ${gaNth(x.me + 1)} of ${x.n}`])); if (top) said[top.l.id] = null;
   gaArt([gaTrack(j, "imsa", 110, 66, 155, 98)], { from: 190, to: 390 });
-  return [b || !live ? grTitle(me, b ? b.pts : j.avg, live) : "Your score so far", gaTop(176, b ? gaTo(top.l.id, top.l.name) + gaVs(me, b.pts, "You", b.name) : live ? `<div class="gaScore"><b>${me}</b><span>${n === GR.size ? "with all seven placed" : `with ${GA_N[n]} of your seven placed`}</span></div>` : gaVs(me, j.avg, "You", "The average garage"))
+  return [b || !live ? grTitle(me, b ? b.pts : j.avg, live) : "Your score so far", gaTop(176, b ? gaTo(top.l.id, top.l.name) + gaVs(me, b.pts, "You", b.name) : live ? `<div class="gaScore"><b>${me}</b><span>${n === GR.evSize ? "with all seven placed" : `with ${GA_N[n]} of your seven placed`}</span></div>` : gaVs(me, j.avg, "You", "The average garage"))
     + (b ? gaDuel(L, b.L, rxSide) : `<div class="gaList">${rxRows(ids)}</div>`) + rxSaid() + gaOthers(gaUid(), said)];
 }
 

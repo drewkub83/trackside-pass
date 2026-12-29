@@ -33,11 +33,12 @@ create table if not exists public.garages (
   primary key (user_id, season)
 );
 create table if not exists public.garage_slots (
-  user_id uuid not null, season text not null, driver text not null, paid int not null, place int not null check (place between 1 and 7),
+  user_id uuid not null, season text not null, driver text not null, paid int not null, place int not null check (place between 1 and 8),
   primary key (user_id, season, driver), unique (user_id, season, place),
   foreign key (user_id, season) references public.garages(user_id, season) on delete cascade,
   foreign key (season, driver) references public.garage_drivers(season, id)
 );
+alter table public.garage_slots drop constraint if exists garage_slots_place_check, add constraint garage_slots_place_check check (place between 1 and 8);   -- it was seven until Dec 28 2026
 create table if not exists public.garage_starts (
   user_id uuid not null, season text not null, matchup int not null, driver text not null, race text not null,
   primary key (user_id, season, matchup, driver),   -- a driver starts once per matchup
@@ -97,10 +98,10 @@ begin
   return uid;
 end $$;
 
--- the rules of a garage, whatever changed it: seven drivers, $100, two per home series
+-- the rules of a garage, whatever changed it: eight drivers, $100, two per home series
 create or replace function public._garage_check(uid uuid, p_season text) returns void language plpgsql stable security definer set search_path = public as $$
 begin
-  if (select count(*) from public.garage_slots where user_id = uid and season = p_season) <> 7 then raise exception 'A garage has seven drivers' using errcode = '22023'; end if;
+  if (select count(*) from public.garage_slots where user_id = uid and season = p_season) <> 8 then raise exception 'A garage has eight drivers' using errcode = '22023'; end if;
   if (select sum(paid) from public.garage_slots where user_id = uid and season = p_season) > 100 then raise exception 'That is over your $100' using errcode = '22023'; end if;
   if exists (select 1 from public.garage_slots s join public.garage_drivers d on d.season = s.season and d.id = s.driver where s.user_id = uid and s.season = p_season group by d.home having count(*) > 2)
     then raise exception 'At most two drivers from one series' using errcode = '22023'; end if;
@@ -120,7 +121,10 @@ begin return public._garage_state(uid, public._garage_season()); end $$;   -- nu
 create or replace function public.garage_save(p_drivers text[]) returns jsonb language plpgsql security definer set search_path = public as $$
 declare uid uuid := public._garage_uid(); s text := public._garage_season();
 begin
-  if cardinality(p_drivers) is distinct from 7 or (select count(distinct x) from unnest(p_drivers) x) <> 7 then raise exception 'A garage has seven drivers' using errcode = '22023'; end if;
+  if cardinality(p_drivers) is distinct from 8 or (select count(distinct x) from unnest(p_drivers) x) <> 8 then raise exception 'A garage has eight drivers' using errcode = '22023'; end if;
+  -- a replay garage from the time of seven places is built again, and its scores go
+  if s like 'replay-%' and (select count(*) from public.garage_slots where user_id = uid and season = s) not in (0, 8) then
+    delete from public.league_matchups where season = s and uid in (a, b); delete from public.garages where user_id = uid and season = s; end if;
   insert into public.garages(user_id, season) values (uid, s) on conflict do nothing;
   if not found then raise exception 'You already have a garage' using errcode = '22023'; end if;
   insert into public.garage_slots select uid, s, d.id, d.price, x.n from unnest(p_drivers) with ordinality x(id, n) join public.garage_drivers d on d.season = s and d.id = x.id;
@@ -211,7 +215,7 @@ begin
   tot as (select w.*, count(g.other) filter (where g.score > g.other) as won, count(g.other) filter (where g.score < g.other) as lost, count(g.other) filter (where g.score = g.other) as drawn, coalesce(sum(g.score), 0) as points
             from who w left join games g on g.user_id = w.user_id group by w.user_id, w.display_name, w.has)
   select jsonb_agg(jsonb_build_object('user_id', user_id, 'name', display_name, 'has', has, 'won', won, 'lost', lost, 'drawn', drawn, 'points', points, 'is_me', user_id = uid)
-           order by won * 2 + drawn desc, points desc, lower(display_name)) into tbl from tot;
+           order by points desc, won * 2 + drawn desc, lower(display_name)) into tbl from tot;   -- the season's points decide a league (owner, Dec 28 2026)
   -- mine, then the others, each pair once. b null: the average garage. A match with somebody I blocked, or who blocked me, is left out
   with meet as (select x.user_id as a, o.opp as b from public.league_members x join public.garages g on g.user_id = x.user_id and g.season = s
       cross join lateral public._garage_opponent(p_league, s, m, x.user_id) o(opp) where x.league_id = p_league),

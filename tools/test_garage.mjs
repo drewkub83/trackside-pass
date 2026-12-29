@@ -4,11 +4,11 @@ const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), 
 vm.runInContext(src.slice(0, cut) + ";Object.assign(globalThis,{GR,GR_SERIES,grWhyNot,grSpent,grScore,grPlace,grStartsOk,grScores,grLast,grFrom,grFind,grTitle})", c);
 const D = (id, s, p) => ({ id, s, p }), g = [D("a", "f1", 30), D("b", "f1", 20), D("c", "imsa", 10), D("d", "imsa", 10), D("e", "wec", 10)];
 
-// building: 80 spent, 20 left, two places open, the cheapest driver costs 4
-assert.equal(c.grWhyNot(D("x", "nascar", 16), g, 20, 4), ""); assert.match(c.grWhyNot(D("x", "nascar", 17), g, 20, 4), /too little/); assert.equal(c.grWhyNot(D("x", "nascar", 21), g, 20, 4), "$1 over your budget");
+// building: 80 spent, 20 left, three places open, the cheapest driver costs 4
+assert.equal(c.grWhyNot(D("x", "nascar", 12), g, 20, 4), ""); assert.match(c.grWhyNot(D("x", "nascar", 13), g, 20, 4), /too little/); assert.equal(c.grWhyNot(D("x", "nascar", 21), g, 20, 4), "$1 over your budget");
 assert.match(c.grWhyNot(D("x", "f1", 4), g, 20, 4), /two from Formula 1/); assert.equal(c.grWhyNot(D("a", "f1", 4), g, 20, 4), "In your garage");
-const six = [...g, D("f", "wec", 4)], seven = [...six, D("h", "motogp", 16)];
-assert.equal(c.grWhyNot(D("x", "nascar", 16), six, 16, 4), ""); assert.match(c.grWhyNot(D("x", "nascar", 4), seven, 0, 4), /full/); assert.equal(c.grSpent(seven), 100);
+const seven = [...g, D("f", "wec", 4), D("i", "indycar", 4)], eight = [...seven, D("h", "motogp", 12)];
+assert.equal(c.grWhyNot(D("x", "nascar", 12), seven, 12, 4), ""); assert.match(c.grWhyNot(D("x", "nascar", 4), eight, 0, 4), /full/); assert.equal(c.grSpent(eight), 100);
 
 // the search: accents, capitals and word order do not matter; a space alone finds everybody
 assert.deepEqual([["frederic", "Frédéric Makowiecki"], ["Pérez", "Sergio Perez"], ["linde kel", "Kelvin van der Linde"], ["magnussen", "Dennis Olsen"], [" ", "Max Hesse"]].map(x => c.grFind(...x)), [true, true, true, false, true]);
@@ -17,9 +17,11 @@ assert.deepEqual([["frederic", "Frédéric Makowiecki"], ["Pérez", "Sergio Pere
 assert.deepEqual([[1, 20], [20, 20], [2, 22], [3, 17], [15, 40]].map(x => c.grScore(...x)), [100, 0, 95, 88, 64]); assert.equal(c.grScore(1, 1), 0);
 
 // starters: five at most, own drivers, in a race they are in, and only from a full garage
-const R = [{ id: "r1", d: "2026-10-02", cars: 10, r: [[1, ["a", "z"]], [2, ["c"]], [3, ["b"]], [4, ["e"]], [5, ["f"]], [6, ["g"]]] }, { id: "r0", d: "2026-10-01", cars: 10, r: [[4, ["a"]]] }], ok = (s, got = seven) => c.grStartsOk(s, got, R);
-assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1" }, six)); assert.ok(!ok({ z: "r1" })); assert.ok(!ok({ c: "r0" })); assert.ok(!ok({ a: "nope" })); assert.ok(ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1" })); assert.ok(!ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1", g: "r1" }));
+const R = [{ id: "r1", d: "2026-10-02", cars: 10, r: [[1, ["a", "z"]], [2, ["c"]], [3, ["b"]], [4, ["e"]], [5, ["f"]], [6, ["g"]]] }, { id: "r0", d: "2026-10-01", cars: 10, r: [[4, ["a"]]] }], ok = (s, got = eight) => c.grStartsOk(s, got, R);
+assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1" }, seven)); assert.ok(!ok({ z: "r1" })); assert.ok(!ok({ c: "r0" })); assert.ok(!ok({ a: "nope" })); assert.ok(ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1" })); assert.ok(!ok({ a: "r1", b: "r1", c: "r1", e: "r1", f: "r1", g: "r1" }));
 for (const f of ["garage", "schema"]) assert.ok(fs.readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), "utf8").includes(`n not between 1 and ${c.GR.starts} then`), "the server allows as many starters as the app");
+assert.ok(read("supabase/garage.sql").includes(`p_season) <> ${c.GR.size} then`) && read("supabase/garage.sql").includes(`p_drivers) is distinct from ${c.GR.evSize} then`), "a garage has as many places on the server as in the app");
+assert.ok(read("supabase/garage.sql").includes("order by points desc, won * 2 + drawn desc"), "season points decide a league");
 // the result notification scores like the app (_garage_push_targets), and schema.sql holds the same garage and league blocks
 for (const f of ["garage", "leagues"]) assert.ok(read("supabase/schema.sql").includes(read(`supabase/${f}.sql`).trim()), `schema.sql has another copy of ${f}.sql`);
 assert.ok(read("supabase/garage.sql").includes("floor(100.0 * (place.cars - place.pos) / greatest(place.cars - 1, 1) + .5)") && src.includes("Math.floor(100 * (cars - pos) / (cars - 1) + .5)"), "the score rule differs between the app and the notification");

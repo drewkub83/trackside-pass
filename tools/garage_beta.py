@@ -22,7 +22,7 @@ pts = lambda pos, cars: int(100 * (cars - pos) / (cars - 1) + .5)
 rnd, matchups = random.Random(7), []
 def garage():
     while 1:
-        g = rnd.sample(range(len(P)), 7)
+        g = rnd.sample(range(len(P)), 8)
         if 90 <= sum(P[i][3] for i in g) <= 100 and max(sum(P[i][2] == P[j][2] for i in g) for j in g) <= 2: return g
 G = [garage() for _ in range(300)]
 for m in range(N):

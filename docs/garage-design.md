@@ -129,8 +129,12 @@ Each step is finished only when its check passes.
    - The 2026 replay with matchups is under More, "The 2026 replay", testers only.
    - Open to all: `SN_OPEN = true` in `js/rolex.js` and `season_open` = '1' in `private.config`, together with or after the Rolex 24 garage.
    Checked: `tools/test_garage.mjs`; the server's rules on the real database in a transaction that was undone; the preview, day and night, 375 and 320 px. Open: the owner's phone.
-4. **Public table** (by Jan 31). The Rolex 24 garage's best five, for people with `show_global` on.
-   Check: rehearsed with the 2026 race; the real one once the order is official.
+4. **Public table** (built Dec 29 2026, hidden). The row "Everyone" on the Rolex 24 garage's first screen, once the race is locked and has an order: everybody signed in with a public account (`show_global`), by the best five of their seven, 500 at most. A tap on a name compares the two garages, best five against best five, and leads to that player's passport, where they can be reported or blocked.
+   - Server: `event_public()` in `supabase/garage.sql` ranks it and sends the first 100 and my own place. A friends-only account sees itself, nobody else sees it; blocked people never see each other. Equal points share a place. The score rule is `_gr_score()`, shared with the result notification.
+   - App: `rxPublic` and `rxAllRow` in `js/rolex.js`; the table is the league `all`, so a comparison is an ordinary match. A garage kept only on the phone is not in it.
+   - While the result is provisional the table counts the places known so far. The server has the order when "Sync games" has run, a few minutes after the app's file.
+   - Opens to all with the Rolex 24 garage (`RX_OPEN`, `event_open`); no switch of its own. The season's points per matchup join it in step 5.
+   Checked: the server's rules on the real database in a transaction that was undone, `tools/test_garage.mjs`, the preview. Open: the owner's phone, and the real race once its order is official.
 5. **Server for the season** (February). Start times and the lock by race start, entries, the job that writes them, matchups that close by themselves, the lock of Mar 1 and the swaps from then on, the starters reminder (Rules).
    Check: a garage of seven refused, budget, two per series, a late start refused, hidden before lock, rotation with odd and even members, a cancelled race, ties, blocked people.
 6. **Screens** (February). Day and night, 320 px and landscape. Check: preview and simulator, then the owner's phone.

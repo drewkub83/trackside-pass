@@ -2249,18 +2249,43 @@ begin
       from public.league_members m join public.profiles p on p.id = m.user_id left join public.garage_event_picks k on k.user_id = m.user_id and k.event = p_event
       where m.league_id = p_league and not public._blocked(uid, m.user_id)));
 end $$;
+-- the score rule of grScore() in js/garage.js: change both
+create or replace function public._gr_score(pos bigint, cars bigint) returns int language sql immutable set search_path = public as $$ select floor(100.0 * (cars - pos) / greatest(cars - 1, 1) + .5)::int $$;
+-- The public table (Dec 29 2026): everybody whose account is public, and me, by the best five of the seven (500 at most, like a matchup). Empty until the race is
+-- locked and has an order. The first 100, and my own place wherever it is. A provisional order can hold only the first places, so there a class is as big as its entry list.
+create or replace function public.event_public(p_event text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._event_uid(); e public.garage_events; mine boolean; everybody int := 0; tbl jsonb;
+begin
+  select * into e from public.garage_events where id = p_event;
+  if e.id is null then raise exception 'That race is not open' using errcode = '22023'; end if;
+  mine := (public._event_state(uid, p_event)->>'locked')::boolean;
+  if mine and jsonb_typeof(e.data->'order') = 'object' then
+    with car as (select d->>0 as driver, (d->>4)::int as car from jsonb_array_elements(e.data->'drivers') d),
+    place as (select o.v::int as car, public._gr_score(o.pos, case when e.data->>'state' = 'provisional' then (select count(*) from jsonb_array_elements(e.data->'cars') x where x->>2 = c.key) else jsonb_array_length(c.value) end) as pts
+      from jsonb_each(e.data->'order') c, jsonb_array_elements_text(c.value) with ordinality o(v, pos)),
+    pool as (select k.user_id, k.drivers, p.display_name from public.garage_event_picks k join public.profiles p on p.id = k.user_id
+      where k.event = p_event and (e.lock_at is not null or k.run) and (p.show_global or p.id = uid) and not public._blocked(uid, p.id)),
+    score as (select pool.user_id, coalesce(place.pts, 0) as pts, row_number() over (partition by pool.user_id order by coalesce(place.pts, 0) desc) as k
+      from pool cross join unnest(pool.drivers) x(driver) left join car on car.driver = x.driver left join place on place.car = car.car),
+    ranked as (select pool.*, t.pts, rank() over (order by t.pts desc) as rank, row_number() over (order by t.pts desc, lower(pool.display_name)) as line
+      from pool join (select user_id, sum(pts)::int as pts from score where k <= 5 group by user_id) t on t.user_id = pool.user_id)
+    select (select count(*) from ranked), jsonb_agg(jsonb_build_object('rank', rank, 'user_id', user_id, 'name', display_name, 'has', true, 'is_me', user_id = uid, 'pts', pts, 'drivers', to_jsonb(drivers)) order by line)
+      into everybody, tbl from ranked where line <= 100 or user_id = uid;
+  end if;
+  return jsonb_build_object('id', 'all', 'name', 'Everyone', 'locked', mine, 'n', everybody, 'table', coalesce(tbl, '[]'::jsonb));
+end $$;
+
 create or replace function public.event_reset(p_event text) returns void language plpgsql security definer set search_path = public as $$   -- a replay only
 declare uid uuid := public._event_uid();
 begin delete from public.garage_event_picks k using public.garage_events e where e.id = k.event and e.lock_at is null and k.event = p_event and k.user_id = uid; end $$;
 
-revoke all on function public._open_uid(text), public._event_uid(), public._event_state(uuid, text), public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_reset(text) from public, anon, authenticated;
-grant execute on function public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_reset(text) to authenticated;
+revoke all on function public._open_uid(text), public._event_uid(), public._event_state(uuid, text), public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public._gr_score(bigint, bigint), public.event_public(text), public.event_reset(text) from public, anon, authenticated;
+grant execute on function public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_public(text), public.event_reset(text) to authenticated;
 
 -- Notifications of the race garage (Dec 27 2026, owner: a reminder and the result, nothing else), sent by the league-results timer through league_push_targets() in
 -- leagues.sql, with the same off switch (profiles.league_push). Once per person, race and lock time, for members of a league with someone else in it:
 --   lock     from 3 hours before the lock, only to those without seven drivers who are in the race
 --   result   once the order is official and the race is locked, only to those with a garage: the league where they meet the most others
--- The score rule is grScore() in js/garage.js: change both.
 create table if not exists public.garage_push_sent (
   event text not null, user_id uuid not null references auth.users(id) on delete cascade, lock_at timestamptz not null, kind text not null, sent_at timestamptz not null default now(),
   primary key (event, user_id, lock_at, kind)
@@ -2278,7 +2303,7 @@ language sql security definer set search_path = public as $$
   ), place as (
     select ev.id as event, o.v::int as car, o.pos, jsonb_array_length(c.value) as cars from ev, jsonb_each(case jsonb_typeof(ev.data->'order') when 'object' then ev.data->'order' else '{}' end) c, jsonb_array_elements_text(c.value) with ordinality o(v, pos) where ev.kind = 'result'
   ), garage as (
-    select k.event, k.user_id, count(*) filter (where car.car >= 0) as racing, coalesce(sum(floor(100.0 * (place.cars - place.pos) / greatest(place.cars - 1, 1) + .5)), 0)::int as pts
+    select k.event, k.user_id, count(*) filter (where car.car >= 0) as racing, coalesce(sum(public._gr_score(place.pos, place.cars)), 0)::int as pts
     from ev join public.garage_event_picks k on k.event = ev.id cross join unnest(k.drivers) x(driver)
     left join car on car.event = k.event and car.driver = x.driver left join place on place.event = k.event and place.car = car.car
     group by k.event, k.user_id

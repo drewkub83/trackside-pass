@@ -163,7 +163,7 @@ function gaRender() {
 const gaGrow = got => ({ got, full: 0, grew: 1, swaps: 0, m: 0, starts: {}, shown: {} });
 /* a new view starts at its top; a tap inside a view stays where it was */
 function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; ga.more = 40; if (v === "friends" && gaUid()) gaLeagues(); gaRender(); scrollTo(0, 0); document.getElementById("play").scrollTop = 0; }
-function gaBack() { if (ga.podium || !gaTabOn()) return false; if (ga.sn) { gaMode(true); return true; } if (!GA_UP[ga.view]) return false; gaGo(GA_UP[ga.view]); return true; }
+function gaBack() { if (ga.podium || !gaTabOn()) return false; if (ga.sn) { gaMode(true); return true; } if (!GA_UP[ga.view]) return false; gaGo(GA_UP[ga.view]); if (ga.view === "league" && ga.lid === "all") gaPull(); return true; }
 
 function gaBuild(s) {
   const got = gaGot(s), left = GR.money - grSpent(got), open = gaSize() - got.length, r = 138, pt = t => { const a = Math.PI * (1 - t); return [187.5 + r * Math.cos(a), 240 - r * Math.sin(a)]; };
@@ -332,8 +332,8 @@ function gaOpen(id) { ga.lid = id; ga.lm = ga.ev ? "rx" : gaState().m; gaGo("lea
 function gaMatch(m) { ga.lm = m; gaRender(); gaPull(); }
 async function gaPull(id = ga.lid, m = ga.lm) {
   if (ga.ev && !ga.data) return;   // js/rolex.js asks again once the field is here
-  const key = id + m, v = await (ga.ev ? gaCall("event_league", { p_league: id, p_event: ga.data.id }, true) : gaCall("garage_league", { p_league: id, p_matchup: m }, true));
-  if (v) ga.lv[key] = v; else if (!ga.lv[key]) ga.lv[key] = { err: ga.said === "No signal" ? "This league needs a signal." : ga.said || "That did not load." };
+  const key = id + m, v = await (id === "all" ? gaCall("event_public", { p_event: ga.data.id }, true) : ga.ev ? gaCall("event_league", { p_league: id, p_event: ga.data.id }, true) : gaCall("garage_league", { p_league: id, p_matchup: m }, true));
+  if (v) ga.lv[key] = v; else if (!ga.lv[key]) ga.lv[key] = { err: ga.said === "No signal" ? `This ${id === "all" ? "table" : "league"} needs a signal.` : ga.said || "That did not load." };
   if (gaTabOn() && (["home", "game"].includes(ga.view) || (["league", "match"].includes(ga.view) && ga.lid === id && ga.lm === m))) gaRender();
 }
 /* ---- a match: two garages side by side. ga.vs = [name, name] says whose (names are unique; "" is the average garage) ---- */
@@ -346,7 +346,7 @@ const gaRan = x => `<span>${esc(grLast(gaD(x.id).n))}<small>${esc(gaWhere(x.race
 const gaTo = (id, name) => `<button class="gaTo" onclick="gaOpen('${id}')">${esc(name)}${LIT_CHEV}</button>`;   // the league a match belongs to, above its score
 const gaH = t => `<h3 class="gaH">${esc(t)}</h3>`;
 const gaName = p => !p ? "The average garage" : p.is_me ? "You" : p.name;
-const gaLeagueName = v => v && v.name || ((ga.leagues || []).find(l => l.id === ga.lid) || {}).name || "League";
+const gaLeagueName = v => v && v.name || ga.lid === "all" && "Everyone" || ((ga.leagues || []).find(l => l.id === ga.lid) || {}).name || "League";
 /* a match on one line; a tap opens it */
 const gaGame = (A, a, B, b, tap, mine) => `<${tap ? `button onclick="${tap}"` : "div"} class="gaDuel${mine ? " me" : ""}"><span>${esc(A)}</span><b${gaLow(a, b)}>${a === null ? "–" : a}</b><b${gaLow(b, a)}>${b === null ? "–" : b}</b><span>${esc(B)}</span></${tap ? "button" : "div"}>`;
 function gaMeet(a, b) { ga.vs = [a, b]; gaGo("match"); }

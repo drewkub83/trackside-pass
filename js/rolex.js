@@ -35,7 +35,7 @@ const rxCall = (what, args, quiet) => gaCall((ga.sn ? "season_" : "event_") + wh
 function gaMode(ev, sn = false) { if (ga.busy) return; ga.ev = ev;   // never while a save is on its way: it would land in the other garage
   ga.sn = sn; ga.data = ga.sets[sn ? "sn" : ev ? "ev" : "season"] || null; ga.lid = null; ga.synced = false; ga.err = ""; gaGo("home"); }
 const rxWhen = () => fmtWhen(new Date(ga.data.lock), gaT(ga.data).tz);
-const rxFoot = s => `<div class="gaList gaEnd">${gaLeagueRows(gaUid())}</div>`
+const rxFoot = s => `<div class="gaList gaEnd">${rxAllRow(s)}${gaLeagueRows(gaUid())}</div>`
   + gaMoreRows(gaJoinRow(gaUid()) + gaRow("Pick your podium", "", LIT_CHEV, { tap: "playFrom('home')" }) + (gaOn() ? gaRow("The 2026 replay", "", LIT_CHEV, { tap: "gaMode(false)" }) : "") + (!ga.data.lock && s.full ? gaRow("Start over", "", LIT_CHEV, { tap: "rxAgain()" }) : ""), ga.data.lock ? "" : "Beta: the real 2026 race, with draft prices.");
 
 /* before a screen is drawn: a garage can have lost a driver to a new entry list, or have been left half changed when the race started */
@@ -49,7 +49,7 @@ function rxRender() {
   const me = gaUid(); if (me && ga.synced !== me) { ga.synced = me; rxSync().then(() => { if (!gaUid() || !ga.ev || ga.sn) return; gaLeagues(); if (ga.view === "league" || ga.view === "match") gaPull(); }); }
   const s = rxFix(), lock = rxLocked(s, ga.data); if (Date.now() - ga.at > (lock && !ga.sn && ga.data.state !== "official" ? 3e5 : 216e5)) gaLoad(true);   // the field again after six hours; waiting for the result, after five minutes
   if (!s.full && !lock) ga.view = "build"; else if (ga.sn) ga.view = "team"; else if (ga.view === "build" || !s.got.length && ["team", "game"].includes(ga.view)) ga.view = "home";
-  return { build: gaBuild, home: rxHome, team: rxTeam, game: rxGame, friends: gaFriends, league: rxLeague, match: rxMatch }[ga.view](s);
+  return { build: gaBuild, home: rxHome, team: rxTeam, game: rxGame, friends: gaFriends, league: ga.lid === "all" ? rxPublic : rxLeague, match: rxMatch }[ga.view](s);
 }
 /* under the seven while building */
 const rxNote = s => (s.lost ? `<p class="gaP">${esc(s.lost.join(" and "))} ${s.lost.length > 1 ? "are" : "is"} ${ga.sn ? "without a seat for 2027" : "no longer in the race"}. Pick a replacement.</p>` : "")
@@ -101,7 +101,7 @@ function rxHome(s) {
 }
 /* my seven, and changing them */
 function rxTeam(s) {
-  const j = ga.data, got = gaGot(s).filter(d => d.id), uid = gaUid(), kept = !uid ? ga.sn ? "Kept on this phone. Sign in to play leagues with it." : "Kept on this phone. Sign in to play friends." : s.on === uid && !s.late ? "Saved in your account." : ""; gaLit(got.map(d => ({ race: d })));
+  const j = ga.data, got = gaGot(s).filter(d => d.id), uid = gaUid(), kept = !uid ? ga.sn ? "Kept on this phone. Sign in to play leagues with it." : "Kept on this phone. Sign in to play friends and to be in the public table." : s.on === uid && !s.late ? "Saved in your account." : ""; gaLit(got.map(d => ({ race: d })));
   return [ga.sn ? "Season garage" : "Your garage", `<div class="gaList">${got.map(d => gaRow(d.n, d.sub, "$" + d.p, { s: d.s })).join("")}</div>` + (rxLocked(s, j) ? `<p class="gaSmall">${ga.sn ? "The season has started, so garages are locked." : j.lock ? "Garages locked when the race started, so these seven are final." : "You have run this race, so these seven are final."}</p>`
     : (kept ? "" : `<p class="gaP">Your last change is only on this phone.</p>` + gaBtn("Save it to your account", "rxSave()")) + gaBtn("Change drivers", "rxChange()") + `<p class="gaSmall">${[ga.sn ? "Open to changes until March 1, when matchups and leagues start." : j.lock && `Open until ${esc(rxWhen())}.`, kept].filter(Boolean).join(" ")}</p>`)];
 }
@@ -122,7 +122,7 @@ function rxGame(s) {
 
 /* ---- friends: who is in the race with a garage, best first. pts is null until there is a score ---- */
 function rxTable(v) {
-  const j = ga.data; return v.table.map(r => ({ ...r, L: r.drivers && v.locked && j.order ? rxScores(r.drivers, j) : null })).map(r => ({ ...r, pts: r.L ? gaSum(r.L) : null })).sort((a, b) => (b.pts === null ? -1 : b.pts) - (a.pts === null ? -1 : a.pts));
+  const j = ga.data; return v.table.map(r => ({ ...r, L: r.drivers && v.locked && j.order ? rxScores(r.drivers, j).slice(0, v.id === "all" ? GR.starts : GR.evSize) : null })).map(r => ({ ...r, pts: r.L ? gaSum(r.L) : null })).sort((a, b) => (b.pts === null ? -1 : b.pts) - (a.pts === null ? -1 : a.pts));
 }
 /* two garages make a match; with more, one race ranks everybody */
 const rxPair = T => { const P = T.filter(r => r.pts !== null), me = P.find(r => r.is_me); return P.length === 2 && me ? [me, P.find(r => !r.is_me)] : null; };
@@ -131,7 +131,8 @@ function rxMatch() {
   const v = ga.lv[ga.lid + "rx"]; if (!v || v.err) return gaWait(v);
   const T = rxTable(v), [a, b] = ga.vs.map(n => T.find(r => r.name === n)); if (!a || !b || a.pts === null || b.pts === null) return gaWait({ err: "This match has no score yet." });
   gaArt([gaField("imsa"), gaField("gtwce", 220)], { from: 200, to: 560, reach: isDark() ? 200 : 420, glow: false });
-  return [a.is_me ? grTitle(a.pts, b.pts, ga.data.state === "provisional") : "The match", `<p class="gaSub">${esc(v.name)}</p>` + gaVs(a.pts, b.pts, gaName(a), gaName(b)) + gaDuel(a.L, b.L, rxSide) + rxSaid()];
+  return [a.is_me ? grTitle(a.pts, b.pts, ga.data.state === "provisional") : "The match", `<p class="gaSub">${esc(v.name)}</p>` + gaVs(a.pts, b.pts, gaName(a), gaName(b)) + gaDuel(a.L, b.L, rxSide) + rxSaid()
+    + (b.user_id ? `<div class="gaList gaEnd">${gaRow(`${b.name}'s passport`, "", LIT_CHEV, { tap: `openPassportOf('${b.user_id}','')` })}</div>` : "")];
 }
 /* after the race: my leagues with anybody else in them, two: the pair when it is a match */
 function rxFriends() {
@@ -150,4 +151,22 @@ function rxLeague() {
     const sub = !r.has ? "No garage yet" : !v.locked ? "Garage ready" : r.drivers ? (prov ? `${r.L.filter(x => !x.open).length} of 7 placed so far` : "") : "Has not run the race yet";
     return `<${tap ? `button onclick="${tap}"` : "div"} class="gaRow${r.is_me ? " me" : ""}">${me || P.length ? `<i>${r.pts === null ? "" : i + 1}</i>` : ""}<span>${esc(gaName(r))}${sub ? `<small>${sub}</small>` : ""}</span><b>${r.pts === null ? "–" : r.pts}</b></${tap ? "button" : "div"}>`; }).join("");
   return [gaLeagueName(v), (say ? `<p class="gaSub">${esc(say)}</p>` : "") + `<div class="gaList">${rows}</div>${v.locked && j.order ? rxSaid() : ""}` + gaInvite(v)];
+}
+/* ---- the public table: everybody with a public account, by the best five of their seven. The server ranks it (event_public); here it is one more league, "all",
+   so a match in it opens like any other. There is nothing to see before the first results ---- */
+function rxAllRow(s) {
+  const j = ga.data; if (!gaUid() || !j.order || !rxLocked(s, j)) return "";
+  const q = "?all" + j.state; if (!ga.lv[q]) { ga.lv[q] = 1; gaPull("all", "rx"); }
+  const v = ga.lv.allrx, me = v && !v.err && v.table.find(r => r.is_me); return gaRow("Everyone", me ? `You are ${gaNth(me.rank)} of ${v.n}` : "The public table", LIT_CHEV, { tap: "gaOpen('all')" });
+}
+function rxPublic() {
+  const v = ga.lv.allrx, j = ga.data; if (!v || v.err) return gaWait(v);
+  gaArt([gaField("imsa"), gaField("gtwce", 150)], { from: 110, to: 330, glow: false });
+  const T = v.table, me = T.find(r => r.is_me), hid = acct.profile.show_global === false;
+  const rows = T.slice(0, ga.more).map(r => {
+    const other = r.is_me ? null : me || T.find(x => x !== r), tap = other ? gaTapMeet(other.name, r.name) : "";
+    return `<${tap ? `button onclick="${tap}"` : "div"} class="gaRow gaAll${r.is_me ? " me" : ""}"><i>${r.rank}</i>${avatarHtml(r.is_me ? "me" : r.user_id, r.name, 32)}<span>${esc(gaName(r))}</span><b aria-label="${r.pts} points">${r.pts}</b></${tap ? "button" : "div"}>`; }).join("");
+  return ["Everyone", `<p class="gaSub">${!T.length ? "No garages here yet." : `${me ? `You are ${gaNth(me.rank)} of ${v.n}. ` : ""}The best five of your seven count.`}</p>`
+    + (hid ? `<p class="gaP">Your account is for friends only, so nobody else sees you here.</p>${gaLink("Change that in your account", "openAccount()")}` : "")
+    + `<div class="gaList">${rows}</div>` + (T.length > ga.more ? gaLink("Show more", "gaMore()") : v.n > T.length ? `<p class="gaSmall">The first 100${me && me.rank > 100 ? ", and you" : ""}.</p>` : "") + rxSaid()];
 }

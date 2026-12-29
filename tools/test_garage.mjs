@@ -22,9 +22,9 @@ assert.ok(ok({ a: "r1", c: "r1" })); assert.ok(!ok({})); assert.ok(!ok({ a: "r1"
 for (const f of ["garage", "schema"]) assert.ok(fs.readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), "utf8").includes(`n not between 1 and ${c.GR.starts} then`), "the server allows as many starters as the app");
 assert.ok(read("supabase/garage.sql").includes(`p_season) <> ${c.GR.size} then`) && read("supabase/garage.sql").includes(`p_drivers) is distinct from ${c.GR.evSize} then`), "a garage has as many places on the server as in the app");
 assert.ok(read("supabase/garage.sql").includes("order by points desc, won * 2 + drawn desc"), "season points decide a league");
-// the result notification scores like the app (_garage_push_targets), and schema.sql holds the same garage and league blocks
+// the server scores like the app (_gr_score: the result notification and the public table), and schema.sql holds the same garage and league blocks
 for (const f of ["garage", "leagues"]) assert.ok(read("supabase/schema.sql").includes(read(`supabase/${f}.sql`).trim()), `schema.sql has another copy of ${f}.sql`);
-assert.ok(read("supabase/garage.sql").includes("floor(100.0 * (place.cars - place.pos) / greatest(place.cars - 1, 1) + .5)") && src.includes("Math.floor(100 * (cars - pos) / (cars - 1) + .5)"), "the score rule differs between the app and the notification");
+assert.ok(read("supabase/garage.sql").includes("floor(100.0 * (cars - pos) / greatest(cars - 1, 1) + .5)") && src.includes("Math.floor(100 * (cars - pos) / (cars - 1) + .5)"), "the score rule differs between the app and the server");
 assert.deepEqual(Array.from(c.grScores({ c: "r1", a: "r0" }, R), x => x.id + x.pts), ["a67", "c89"]);
 assert.deepEqual(["Dries Vanthoor", "Kelvin van der Linde", "António Félix da Costa", "Ricky Stenhouse Jr.", "Paul di Resta"].map(c.grLast), ["Vanthoor", "van der Linde", "da Costa", "Stenhouse", "di Resta"]);
 
@@ -73,6 +73,13 @@ assert.deepEqual(G([{ a: lee, b: null }, { a: kim, b: me }]), [["You", 89, "Kim"
 assert.deepEqual(G([{ a: me, b: kim }], { shown: {}, starts: {} }), [["You", null, "Kim", null, true]]); assert.deepEqual(JSON.parse(JSON.stringify(y.gaGames({ ...V, opp: kim }, 0, y.S))).map(g => [g.a, g.b]), [[89, 78]]);   // a server that sends only my opponent
 const rank = (...L) => L.map(([name, pts]) => ({ name, pts, is_me: name === "Me" })), two = L => { const p = y.rxPair(L); return p && Array.from(p, r => r.name).join(); };
 assert.deepEqual([two(rank(["Kim", 9], ["Me", 5], ["Lee", null])), two(rank(["Kim", 9], ["Me", 5], ["Lee", 1])), two(rank(["Kim", 9], ["Lee", 5])), two(rank(["Me", 5]))], ["Me,Kim", null, null, null]);
+// the public table: the best five of seven, as event_public() scored these garages on the real 2026 field
+if (rj.id === "rolex-2026") for (const [pts, ids] of [[374, "connor-de-phillippi ferdinand-habsburg dillon-machavern ayhancan-guven indy-dontje charlie-eastwood kevin-estre"], [339, "alexander-sims antonio-fuoco kaylen-frederick ben-keating dudu-barrichello ayhancan-guven charles-milesi"], [192, "charlie-eastwood john-farano adam-adelson alessio-rovera kaylen-frederick brendan-iribe dillon-machavern"]])
+  assert.equal(x.rxScores(ids.split(" "), rd).slice(0, 5).reduce((a, s) => a + s.pts, 0), pts);
+{ const P = [["Kim", 1, 300], ["Me", 2, 200], ["<b>", 3, 100]].map(([name, rank, pts]) => ({ name, rank, pts, is_me: name === "Me", user_id: "id" + rank, drivers: [] })), page = (table, n, show = true) => { const g = { lid: "all", more: 40, lv: { allrx: { id: "all", n, table } }, data: { state: "official" } };
+    return vm.runInNewContext(src.slice(src.indexOf("const gaNth"), src.indexOf("const gaSum")) + bit(src, "const gaTapMeet", "/*") + bit(src, "const gaName =", "const gaLeagueName") + bit(rx, "const rxSaid", "/*") + rx.slice(rx.indexOf("function rxPublic")) + ";rxPublic()[1]", { ga: g, acct: { profile: { show_global: show } }, esc: s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), avatarHtml: () => "", gaArt() {}, gaField() {}, gaLink: t => t }); };
+  const h = page(P, 3); assert.match(h, /You are 2nd of 3\. /); assert.ok(h.includes('gaMeet(&quot;Me&quot;,&quot;Kim&quot;)') && !h.includes("<b>\"") && h.includes("&lt;b>")); assert.equal(h.match(/<button/g).length, 2);
+  assert.match(page(P, 3, false), /friends only/); assert.match(page([], 0), /No garages here yet/); assert.match(page([...P, { ...P[1], rank: 240 }].filter((r, i) => i !== 1), 300), /You are 240th of 300.*The first 100, and you\./s); }
 // the season garage (ga.sn): its file, then a garage from the first pick to the lock against a stand-in server
 const sj = JSON.parse(read("data/garage-2027.json")), kv = {}, calls = [], K = { rolex: "rolex", season: "season", garage: "garage" }; let srv = { lock: sj.lock, locked: false, drivers: null };
 const w = vm.createContext({ K, console, setTimeout, clearTimeout, localStorage: { getItem: k => kv[k] || null, setItem: (k, v) => { kv[k] = v; }, removeItem: k => { delete kv[k]; } }, isDev: () => true, toast: m => calls.push(m), scrollTo() {}, document: { getElementById: () => ({}), querySelector: () => null },

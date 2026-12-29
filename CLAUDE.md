@@ -84,7 +84,7 @@ Routines send one notification only when they cannot do their job, and log it in
 - A sideways scroller never sits inside a pressable card (iPhone will not scroll it). Plain buttons fade when pressed; they do not shrink.
 - Changing anything the hub renders: run `tools/hub_snapshot.js` before and after (instructions in its header).
 - Preview looks old? Unregister the service worker and clear caches. The preview server is "trackside", localhost:8080.
-- The garage's score rule exists twice, `grScore()` in `js/garage.js` and `_garage_push_targets()` in `supabase/garage.sql`: change both.
+- The garage's score rule exists twice, `grScore()` in `js/garage.js` and `_gr_score()` in `supabase/garage.sql`: change both.
 - Podium scoring exists twice, `gameScore()` in `js/app.js` and SQL in `supabase/schema.sql`: change both. Never delete a `games` row; people's picks go with it.
 - Never raise a track's `rev` casually: it wipes people's own badge edits.
 - The lock screen card's rule exists twice, `liveActivitySync` in `js/app.js` and `liveState` in `supabase/functions/push/index.ts`: change both. So does the rule for a session inside two overlapping events (`eventOfSession` in `js/app.js`, `homeOf` in `tools/due_updates.js`), and the one that joins a 24 hour race split at midnight (`joinHalves` / `trackPlan`).

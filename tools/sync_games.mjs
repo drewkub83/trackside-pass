@@ -71,3 +71,7 @@ const q = await fetch(`${base}/rest/v1/garage_events?on_conflict=id`, { method: 
 if (q.status === 404) console.log("garage_events: no such table yet, run supabase/garage.sql");
 else if (!q.ok) { console.error("garage_events: Supabase answered", q.status, (await q.text()).slice(0, 300)); process.exit(1); }
 else console.log("synced garage", ev.id);
+/* the season garage's drivers and lock (data/garage-2027.json): the server keeps the prices it already has */
+const sn = await fetch(`${base}/rest/v1/rpc/_season_load`, { method: "POST", headers: { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ j: JSON.parse(read("data/garage-2027.json")) }) });
+if (!sn.ok) { console.error("season garage: Supabase answered", sn.status, (await sn.text()).slice(0, 300)); process.exit(1); }
+console.log("synced season garage,", await sn.json());

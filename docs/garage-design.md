@@ -28,7 +28,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - `js/rolex.js`: screens. Building screen and leagues are those of `js/garage.js`; `ga.ev` says which garage is on screen.
 - `data/rolex-garage.json`: field, prices, lock, finishing order. Made by `tools/garage_rolex.py` (commands in its header).
 - Last block of `supabase/garage.sql`: `garage_events`, `garage_event_picks`, `event_*`. `tools/sync_games.mjs` copies the file into it. The app works the scores out from the file.
-- Testers get it first in the Garage tab, now with the 2026 race to replay (its prices know the result: testing only). "The season garage" and "Pick your podium" are lines at the bottom; `playFrom()` opens the podium page from anywhere.
+- Testers get it first in the Garage tab, now with the 2026 race to replay (its prices know the result: testing only). "The 2026 replay" and "Pick your podium" are lines under More; `playFrom()` opens the podium page from anywhere.
 - `race-weekend.yml` (every 5 minutes on race weekends) and `garage-results.yml` (every 3 hours) run `--auto`: it follows entry list changes before the race and scores after it, once `--entries` has been run by hand the first time.
 - The garage loads the account itself when it opens (`gaRender`) and syncs once per account (`ga.synced`). Until Dec 26 2026 it relied on the Account page: a signed-in player's seven stayed on the phone and Play friends loaded forever.
 - Checked by `tools/test_garage.mjs` and `garage_rolex.py --test`. The SQL was checked on the real database inside a transaction that was undone.
@@ -47,7 +47,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 **Until the race**
 1. A rehearsal of the clock lock with the owner and his friend: done Sat Dec 26 2026; a second round is set for Sun Dec 27 2026, 20:00 in Daytona (Dec 28 01:00 UTC), with the 2026 race, so scores show at the lock. Another try: `python3 tools/garage_rolex.py --replay --lock <UTC time>`, push; a later time opens saved garages again. Back to the plain replay: the same without `--lock`.
 2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.
-3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` in `js/rolex.js`, and `event_open` = '1' in `private.config` (leagues are already open to everybody); in the same change Podium's two notifications stop (section Pick your podium). Not in the ads before that.
+3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` and `SN_OPEN = true` in `js/rolex.js`, and `event_open` = '1' and `season_open` = '1' in `private.config` (leagues are already open to everybody); in the same change Podium's two notifications stop (section Pick your podium). Not in the ads before that.
 4. After the finish nothing by hand: see "Scores after the finish".
 5. After the race week the tab stays Garage (Podium does not come back), with the season garage.
 
@@ -115,15 +115,20 @@ Each step is finished only when its check passes.
 1. **Results feed** (built Dec 23 2026). `tools/garage_results.py` writes `tools/garage/<year>.json` in its own GitHub job, `garage-results.yml`. A race is read again for 10 days, then left alone. A race with no order after 3 days gets one line in `ALERTS.md`.
    Checked: 165 class races of 2026 rebuilt. Six series agree with the draft data in all 3,455 places; WEC in 272 of 288, the other 16 being crews that changed during the season, where the race's own entry list is right.
    Open: INDYCAR gives both Milwaukee races the same date; eight 2026 IMSA races have no date, because the app no longer holds those events.
-2. **Drivers and 2027 prices** (built Dec 29 2026; waits on the owner reading the top 50; shown nowhere in the app yet). `tools/garage/seats-2027.json` holds the confirmed seats and their sources, `tools/garage_prices.py` turns them into `tools/garage/prices-2027.json` (commands and recipe in its header), `tools/garage/form.json` is every start of 2025 and 2026.
+2. **Drivers and 2027 prices** (built Dec 29 2026; the owner read the top 50 the same day and said the prices look right, so they are fixed). `tools/garage/seats-2027.json` holds the confirmed seats and their sources, `tools/garage_prices.py` turns them into `data/garage-2027.json` (commands and recipe in its header), `tools/garage/form.json` is every start of 2025 and 2026.
    - 248 drivers: Formula 1 22, MotoGP 22, IndyCar 25, NASCAR 36 (complete grids), IMSA 78, WEC 65. Only drivers with a full-season seat: somebody in the long races alone would sit on the bench most of the year.
    - Not in yet, because their team has not named them: all of GT World Europe, Ferrari's other Hypercar drivers, about half of LMGT3, a few IMSA cars (`waiting` in the seats file). Add them there, then `--add`: shown prices stay.
    - Tested on 2025 and 2026: a driver's new team predicts him better than his old one (average miss for drivers who moved 14 points, not 17). Newcomers start halfway between their team and 30; that rests on seven rookies only.
    - Two full seats: last year's home series stays.
    - Budget test: six ways of spending $100 end between 259 and 277 points a matchup. Three stars and five cheap drivers is the best by a little, seldom more than 7%.
    - Before Jan 21: search for new seats once more, and read the IMSA entry list again.
-3. **Season picking** (by Jan 21). Season `2027` on the server with drivers and prices, building and free changes until Mar 1 (`garage_save` refuses a second save today), a driver added or gone while people are building, the way from the Rolex 24 garage to the season garage, the line "The season garage opens in spring" in `js/rolex.js` gone. No races, starters or leagues yet.
-   Check: `tools/test_garage.mjs` against a stand-in, a rehearsal on the real database, the owner's phone.
+3. **Season picking** (built Dec 29 2026, hidden; waits on the owner's phone). The door "Season garage" on the Rolex 24 garage's first screen: eight drivers for 2027, saved and changed as often as wanted until Mar 1 2027, 10:00 UTC (the end of Feb 28 everywhere in the US).
+   - `js/rolex.js` with `ga.sn` on: the Rolex garage's screens with the season's rules and texts, kept on the phone in `K.season`, in the account through `season_view` and `season_save`. `ga.ev` stays true in this mode; `gaMode(true, true)` opens it, Back and the Garage tab lead to the Rolex 24 garage.
+   - Server: last block of `supabase/garage.sql`. The eight are in `garages` and `garage_slots` under season `2027`, where step 5 finds them. `tools/sync_games.mjs` hands `data/garage-2027.json` to `_season_load()`, which never changes a price or home series it already has.
+   - A driver who loses his seat: out of `seats-2027.json`, then `--add` marks him gone; the app takes him out and asks for a replacement. Somebody who does not open the app still has him on Mar 1 (step 5 has to deal with that).
+   - The 2026 replay with matchups is under More, "The 2026 replay", testers only.
+   - Open to all: `SN_OPEN = true` in `js/rolex.js` and `season_open` = '1' in `private.config`, together with or after the Rolex 24 garage.
+   Checked: `tools/test_garage.mjs`; the server's rules on the real database in a transaction that was undone; the preview, day and night, 375 and 320 px. Open: the owner's phone.
 4. **Public table** (by Jan 31). The Rolex 24 garage's best five, for people with `show_global` on.
    Check: rehearsed with the 2026 race; the real one once the order is official.
 5. **Server for the season** (February). Start times and the lock by race start, entries, the job that writes them, matchups that close by themselves, the lock of Mar 1 and the swaps from then on, the starters reminder (Rules).
@@ -138,7 +143,7 @@ A step that fails its check moves the dates; the season can start later than Mar
 
 # What needs the owner
 - A yes on the (proposed) rules above.
-- Reading the prices once, around Jan 18 (step 2). Go or no-go on Jan 21.
+- Go or no-go on Jan 21. (The prices: read and agreed Dec 29 2026.)
 - Trying the screens on his phone (steps 3 and 6) and playing the February test with his friend (step 7).
 - A garage drawing only if he wants his own artwork; the tab icon is a simple geometric one.
 - No store build and no new cost expected.

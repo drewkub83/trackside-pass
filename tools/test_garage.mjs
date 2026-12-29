@@ -73,5 +73,21 @@ assert.deepEqual(G([{ a: lee, b: null }, { a: kim, b: me }]), [["You", 89, "Kim"
 assert.deepEqual(G([{ a: me, b: kim }], { shown: {}, starts: {} }), [["You", null, "Kim", null, true]]); assert.deepEqual(JSON.parse(JSON.stringify(y.gaGames({ ...V, opp: kim }, 0, y.S))).map(g => [g.a, g.b]), [[89, 78]]);   // a server that sends only my opponent
 const rank = (...L) => L.map(([name, pts]) => ({ name, pts, is_me: name === "Me" })), two = L => { const p = y.rxPair(L); return p && Array.from(p, r => r.name).join(); };
 assert.deepEqual([two(rank(["Kim", 9], ["Me", 5], ["Lee", null])), two(rank(["Kim", 9], ["Me", 5], ["Lee", 1])), two(rank(["Kim", 9], ["Lee", 5])), two(rank(["Me", 5]))], ["Me,Kim", null, null, null]);
+// the season garage (ga.sn): its file, then a garage from the first pick to the lock against a stand-in server
+const sj = JSON.parse(read("data/garage-2027.json")), kv = {}, calls = [], K = { rolex: "rolex", season: "season", garage: "garage" }; let srv = { lock: sj.lock, locked: false, drivers: null };
+const w = vm.createContext({ K, console, setTimeout, clearTimeout, localStorage: { getItem: k => kv[k] || null, setItem: (k, v) => { kv[k] = v; }, removeItem: k => { delete kv[k]; } }, isDev: () => true, toast: m => calls.push(m), scrollTo() {}, document: { getElementById: () => ({}), querySelector: () => null },
+  sbSession: () => ({ uid: "me" }), acct: { profile: {} }, sbRpc: async (f, a) => { calls.push([f, a.p_season || a.p_event].join()); if (f === "season_save") srv = { ...srv, drivers: Array.from(a.p_drivers) }; return JSON.parse(JSON.stringify(f.startsWith("season") ? srv : { lock: null, locked: false, drivers: null })); } });
+vm.runInContext(rx + src.slice(0, src.lastIndexOf("gaTab();")) + ";gaRender = () => {}; Object.assign(globalThis, { ga, gaMode, gaState, gaAdd, gaStart, gaSize, rxChange, rxKeep, rxFix, rxSync, snData, SN_OPEN, RX_OPEN })", w);
+assert.ok(!w.SN_OPEN || w.RX_OPEN, "the season garage opens with or after the Rolex 24 garage");
+const sd = w.snData(sj); assert.equal(sj.id, "2027"); assert.ok(sd.drivers.every(d => c.GR_SERIES[d.s] && d.p >= 4 && d.p <= 30 && !/undefined/.test(d.sub))); assert.ok(!("gtwce" in sd.names) || sd.drivers.some(d => d.s === "gtwce"));
+kv.rolex = JSON.stringify({ ev: "r", got: [["x", 9]], full: 1 }); w.ga.sets.sn = sd; w.ga.sets.ev = { id: "r" }; w.gaMode(true, true); assert.equal(w.gaSize(), 8);
+const eight27 = ["charles-leclerc", "chase-briscoe", "luca-marini", "mick-schumacher", "jeremy-clarke", "klaus-bachler", "naveen-rao", "logan-sargeant"], pick = id => { w.ga.sel = id; w.gaAdd(); };
+eight27.slice(0, 7).forEach(pick); pick("max-verstappen"); assert.equal(w.gaState().got.length, 7, "no money for him"); await w.gaStart(); assert.ok(!calls.length, "seven are not a garage"); pick(eight27[7]);
+const saving = w.gaStart(); w.gaMode(true); assert.ok(w.ga.sn, "stays in the season garage while it is being saved"); await saving; assert.deepEqual([w.gaState().full, w.gaState().on, srv.drivers.join()], [1, "me", eight27.join()]);
+w.rxChange(); assert.equal(w.gaState().full, 0); w.rxKeep(); assert.equal(w.gaState().got.length, 8);
+w.ga.data = w.ga.sets.sn = w.snData({ ...sj, gone: ["luca-marini"] }); w.rxFix(); assert.deepEqual([w.gaState().full, w.gaState().got.length, w.gaState().lost.join()], [0, 7, "Luca Marini"]); assert.match(w.grWhyNot(w.ga.data.by["luca-marini"], [], 100, 4), /Not racing/);
+delete kv.season; await w.rxSync(); assert.equal(w.gaState().got.length, 8, "another phone gets the account's garage");
+w.ga.data.lock = "2026-01-01T00:00:00Z"; calls.length = 0; w.rxChange(); await w.gaStart(); assert.match(calls.join(), /^The season has started/); assert.equal(JSON.parse(kv.rolex).got[0][0], "x", "the Rolex 24 garage is another one");
+assert.ok(!/["']event_(save|view)["']/.test(rx)); assert.ok(read("supabase/garage.sql").includes("do update set name = excluded.name, gone = excluded.gone;"), "a shown price never changes");
 (await import("node:child_process")).execFileSync("python3", ["tools/garage_prices.py", "--test"], { stdio: "inherit" });   // the 2027 drivers and prices
 console.log("test_garage: ok");

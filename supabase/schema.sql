@@ -2199,15 +2199,17 @@ create table if not exists public.garage_event_picks (
 alter table public.garage_events enable row level security; alter table public.garage_event_picks enable row level security;   -- no policies on purpose
 revoke all on public.garage_events, public.garage_event_picks from anon, authenticated;
 
-create or replace function public._event_uid() returns uuid language plpgsql stable security definer set search_path = public as $$
+-- p_key: the switch in private.config that opens it to everybody
+create or replace function public._open_uid(p_key text) returns uuid language plpgsql stable security definer set search_path = public as $$
 declare uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'Sign in first' using errcode = '28000'; end if;
-  if not exists (select 1 from private.config where key = 'event_open' and value = '1') and not exists (select 1 from public.league_testers where user_id = uid)
+  if not exists (select 1 from private.config where key = p_key and value = '1') and not exists (select 1 from public.league_testers where user_id = uid)
     then raise exception 'The garage is not open yet' using errcode = '42501'; end if;
   if not exists (select 1 from public.profiles where id = uid) then raise exception 'Choose your name first' using errcode = '22023'; end if;
   return uid;
 end $$;
+create or replace function public._event_uid() returns uuid language sql stable security definer set search_path = public as $$ select public._open_uid('event_open') $$;
 create or replace function public._event_state(uid uuid, p_event text) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('lock', e.lock_at, 'locked', case when e.lock_at is null then coalesce(p.run, false) else now() >= e.lock_at end, 'drivers', to_jsonb(p.drivers))
   from public.garage_events e left join public.garage_event_picks p on p.event = e.id and p.user_id = uid where e.id = p_event
@@ -2251,7 +2253,7 @@ create or replace function public.event_reset(p_event text) returns void languag
 declare uid uuid := public._event_uid();
 begin delete from public.garage_event_picks k using public.garage_events e where e.id = k.event and e.lock_at is null and k.event = p_event and k.user_id = uid; end $$;
 
-revoke all on function public._event_uid(), public._event_state(uuid, text), public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_reset(text) from public, anon, authenticated;
+revoke all on function public._open_uid(text), public._event_uid(), public._event_state(uuid, text), public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_reset(text) from public, anon, authenticated;
 grant execute on function public.event_view(text), public.event_save(text, text[], boolean), public.event_league(uuid, text), public.event_reset(text) to authenticated;
 
 -- Notifications of the race garage (Dec 27 2026, owner: a reminder and the result, nothing else), sent by the league-results timer through league_push_targets() in
@@ -2313,6 +2315,54 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public._garage_push_targets() from public, anon, authenticated;
 grant execute on function public._garage_push_targets() to service_role;
+
+-- ---------------------------------------------------------------- picking the season garage (Dec 29 2026; design: docs/garage-design.md, step 3)
+-- Eight drivers for the season '2027', kept in garages and garage_slots like any season's garage, saved as often as wanted until lock_at (Mar 1 2027).
+-- Drivers and prices are data/garage-2027.json, which tools/sync_games.mjs hands to _season_load(). A price or home series, once here, is never changed by it.
+-- HIDDEN: testers only until private.config has season_open = '1'.
+--   Open to all: insert into private.config values ('season_open', '1') on conflict (key) do update set value = '1';   and SN_OPEN in js/rolex.js
+create table if not exists public.garage_seasons (season text primary key, lock_at timestamptz not null);
+alter table public.garage_seasons enable row level security;   -- no policies on purpose
+revoke all on public.garage_seasons from anon, authenticated;
+alter table public.garage_drivers add column if not exists gone boolean not null default false;   -- has no seat any more: stays where he is, nobody can pick him
+
+create or replace function public._season_load(j jsonb) returns text language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(j->>'id', '') !~ '^20[0-9]{2}$' then raise exception 'not a season' using errcode = '22023'; end if;
+  insert into public.garage_seasons values (j->>'id', (j->>'lock')::timestamptz) on conflict (season) do update set lock_at = excluded.lock_at;
+  insert into public.garage_drivers(season, id, name, home, price, gone) select j->>'id', d->>0, d->>1, d->>2, (d->>3)::int, j->'gone' ? (d->>0) from jsonb_array_elements(j->'drivers') d
+    on conflict (season, id) do update set name = excluded.name, gone = excluded.gone;
+  return (select count(*) from public.garage_drivers where season = j->>'id' and not gone) || ' drivers';
+end $$;
+
+create or replace function public._season_state(uid uuid, p_season text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('lock', s.lock_at, 'locked', now() >= s.lock_at,
+    'drivers', (select jsonb_agg(driver order by place) from public.garage_slots where user_id = uid and season = s.season))
+  from public.garage_seasons s where s.season = p_season
+$$;
+create or replace function public.season_view(p_season text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare uid uuid := public._open_uid('season_open');
+begin return public._season_state(uid, p_season); end $$;
+
+create or replace function public.season_save(p_season text, p_drivers text[]) returns jsonb language plpgsql security definer set search_path = public as $$
+declare uid uuid := public._open_uid('season_open'); lk timestamptz;
+begin
+  select lock_at into lk from public.garage_seasons where season = p_season;
+  if lk is null then raise exception 'That season is not open' using errcode = '22023'; end if;
+  if clock_timestamp() >= lk then raise exception 'The season has started, so garages are locked' using errcode = '22023'; end if;
+  if cardinality(p_drivers) is distinct from 8 or (select count(distinct x) from unnest(p_drivers) x) <> 8 then raise exception 'A garage has eight drivers' using errcode = '22023'; end if;
+  if (select count(*) from public.garage_drivers where season = p_season and id = any(p_drivers) and not gone) <> 8 then raise exception 'One of those drivers has no seat this season' using errcode = '22023'; end if;
+  insert into public.garages(user_id, season) values (uid, p_season) on conflict do nothing;
+  perform 1 from public.garages where user_id = uid and season = p_season for update;   -- two phones at once: one after the other
+  delete from public.garage_slots where user_id = uid and season = p_season;
+  insert into public.garage_slots select uid, p_season, d.id, d.price, x.n from unnest(p_drivers) with ordinality x(id, n) join public.garage_drivers d on d.season = p_season and d.id = x.id;
+  perform public._garage_check(uid, p_season);
+  return public._season_state(uid, p_season);
+end $$;
+
+revoke all on function public._season_load(jsonb), public._season_state(uuid, text), public.season_view(text), public.season_save(text, text[]) from public, anon, authenticated;
+grant execute on function public.season_view(text), public.season_save(text, text[]) to authenticated;
+grant execute on function public._season_load(jsonb) to service_role;
 
 ---------------------------------------------------------------- trial.sql
 -- The key of the page on trial (js/trial.js, data/trial.bin): testers only (public.league_testers), null for everyone else.

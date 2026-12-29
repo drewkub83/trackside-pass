@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The season garage's drivers and prices for 2027 (docs/garage-design.md, step 2). Writes tools/garage/prices-2027.json: {scale, drivers: [[id, name, home series, price, expected score, matchups he races in, series]]}.
-  (nothing)   price everybody in tools/garage/seats-2027.json again. Only while nobody has seen the prices
-  --add       after they are shown: prices stay as they are, drivers new in seats-2027.json are added on the same scale
+"""The season garage's drivers and prices for 2027 (docs/garage-design.md, step 2). Writes data/garage-2027.json, which the app loads and tools/sync_games.mjs copies to the server:
+{id, lock, scale, drivers: [[id, name, home series, price, matchups he races in, series]], gone: [ids without a seat any more]}.
+  --add       after a change in tools/garage/seats-2027.json: new drivers come in, a driver without a seat is marked gone. Prices and home series never change (owner's yes to the prices: Dec 29 2026)
   --budget    a few minutes of play: do different ways of spending $100 end up close together?
   --test      self-check
 Expected score = share of the class beaten, recent starts counting more, pulled toward what his 2027 team did (one driver per car) or toward the middle (shared cars). A newcomer (fewer than ten starts in the series; in shared cars none at all) starts halfway between that and 30: closest to the seven rookies of 2026 with a team mate.
@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); A = sys.argv[1:]; sys.argv = sys.argv[:1]
 from garage_results import did, tidy
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-OUT, SOLO, NOW = "tools/garage/prices-2027.json", ("f1", "motogp", "indycar", "nascar"), 2026.99
+OUT, SOLO, NOW = "data/garage-2027.json", ("f1", "motogp", "indycar", "nascar"), 2026.99
 START, MATCHUPS, SIZE, STARTS, MONEY, PER = D.date(2027, 3, 1), 19, 8, 5, 100, 2
 # first days of the race weekends, from data/<track>.js. IMSA: the classes at each track are those of 2026 (motorsport.com, Mar 19 2026)
 CAL = {"f1": "03-12 03-19 04-02 04-09 04-16 04-30 05-21 06-04 06-18 07-02 07-09 07-23 07-30 09-03 09-10 09-24 10-01 10-08 10-22 10-29 11-05 11-18",
@@ -56,14 +56,7 @@ def table():
     return X
 def score(g, w): return sum(sorted((x["e"] for x in g if w in x["av"]), reverse=True)[:STARTS])
 def ok(g): return len({x["k"] for x in g}) == SIZE and max(Counter(x["h"] for x in g).values()) <= PER
-def worth(X):
-    """what one more matchup is worth in points of expected score, over random garages (least squares)"""
-    r = random.Random(4); R = []
-    while len(R) < 6000:
-        g = r.sample(X, SIZE)
-        if ok(g): R.append((sum(x["e"] for x in g), sum(len(x["av"]) for x in g), sum(score(g, w) for w in range(MATCHUPS))))
-    m = [sum(c) / len(R) for c in zip(*R)]; c = lambda i, j: sum((q[i] - m[i]) * (q[j] - m[j]) for q in R); a, b, h, p, q = c(0, 0), c(1, 1), c(0, 1), c(0, 2), c(1, 2)
-    return (q * a - p * h) / (p * b - q * h)
+# scale (in the file): what one more matchup is worth in points of expected score, by least squares over 6,000 random garages, and the values that cost $4 and $30
 def price(X, sc):
     for x in X: x["p"] = max(4, min(30, round(4 + 26 * (x["e"] + sc["matchup"] * len(x["av"]) - sc["low"]) / (sc["high"] - sc["low"]))))
 def best(X, r, cond, steps=20000):
@@ -85,22 +78,21 @@ def budget(X):
     r = random.Random(7); print("average price", round(sum(x["p"] for x in X) / len(X), 1), "| at $4:", sum(x["p"] == 4 for x in X))
     for name, c in (("anybody", lambda x: True), ("nobody over $20", lambda x: x["p"] <= 20), ("nobody under $8", lambda x: x["p"] >= 8), ("only up to $6 or from $20", lambda x: x["p"] <= 6 or x["p"] >= 20), ("no Formula 1", lambda x: x["h"] != "f1"), ("no sports cars", lambda x: x["h"] not in ("imsa", "wec"))):
         b, g = best(X, r, c); print(f"{name}: {b:.0f} per matchup, ${sum(x['p'] for x in g)}:", ", ".join(f"{x['n']} {x['p']}" for x in sorted(g, key=lambda x: -x["p"])))
-def check(X):
+def check(X, J):
+    assert J["id"] == "2027" and {x["k"] for x in X} == {d[0] for d in J["drivers"]} - set(J["gone"]), "seats-2027.json has changed: run --add"
     P = {x["k"]: x for x in X}; assert len(X) > 200 and all(4 <= x["p"] <= 30 and x["av"] for x in X)
     assert P["jack-aitken"]["s"] == ["imsa", "wec"] and len(P["nicklas-nielsen"]["av"]) > len(fortnights("wec")) and P["will-stevens"]["h"] == "wec"
     assert P["senna-agius"]["e"] < P["luca-marini"]["e"], "a newcomer starts below his team"; print("garage prices self-check ok")
 def main():
-    X = new = table()
-    if "--add" in A:
-        J = load(OUT); price(X, J["scale"]); had = {d[0] for d in J["drivers"]}; new = [x for x in X if x["k"] not in had]
-        for d in sorted(had - {x["k"] for x in X}): print("no seat any more, still in the list:", d)
-    else:
-        m = worth(X); V = sorted(x["e"] + m * len(x["av"]) for x in X)
-        J = {"scale": {"matchup": round(m, 2), "low": round(V[len(V) // 10], 1), "high": round(V[-1], 1)}, "drivers": []}; price(X, J["scale"])
-    if "--test" in A: return check(X)
+    J = load(OUT); X = table(); price(X, J["scale"]); P = {x["k"]: x for x in X}; had = {d[0]: d for d in J["drivers"]}
+    if "--test" in A: return check(X, J)
     if "--budget" in A: return budget(X)
-    J["drivers"] += [[x["k"], tidy(x["n"]), x["h"], x["p"], round(x["e"]), len(x["av"]), x["s"]] for x in new]; J["drivers"].sort(key=lambda d: (-d[3], -d[4], d[0]))
-    line = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":"))
-    open(OUT, "w", encoding="utf-8").write('{"scale":' + json.dumps(J["scale"]) + ',\n"drivers":[\n' + ",\n".join(map(line, J["drivers"])) + "\n]}\n")
-    print(len(J["drivers"]), "drivers,", len(new), "new,", dict(Counter(d[2] for d in J["drivers"])), J["scale"])
+    if "--add" not in A: return print(__doc__)
+    row = lambda x: [x["k"], tidy(x["n"]), x["h"], x["p"]]
+    J["gone"] = sorted(set(had) - set(P)); new = [k for k in P if k not in had]
+    L = [(had[k][:4] if k in had else row(x)) + [len(x["av"]), x["s"]] for k, x in P.items()] + [had[k] for k in J["gone"]]
+    L.sort(key=lambda d: (-d[3], -P[d[0]]["e"] if d[0] in P else 0, d[0])); line = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+    head = json.dumps({k: J[k] for k in ("id", "lock", "scale", "gone")})
+    open(OUT, "w", encoding="utf-8").write(head[:-1] + ',\n"drivers":[\n' + ",\n".join(map(line, L)) + "\n]}\n")
+    print(len(L), "drivers, new:", ", ".join(f"{P[k]['n']} ${P[k]['p']}" for k in new) or "nobody", "| gone:", ", ".join(J["gone"]) or "nobody")
 if __name__ == "__main__": main()

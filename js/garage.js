@@ -154,7 +154,7 @@ function gaRender() {
   if (!ga.data) { gaHead("Garage"); gaArt([]); box.innerHTML = `<div class="ga"><p class="gaP">${esc(ga.err || "Loading…")}</p>${ga.err ? gaBtn("Try again", "ga.err='';gaRender()") : ""}</div>`; if (!ga.err) gaLoad(); return; }
   /* the account is otherwise only loaded by its own page: without this a signed-in person counts as signed out here */
   if (!ga.asked && !gaUid() && typeof sbSession === "function" && sbSession()) { ga.asked = true; acctLoad().then(() => { if (gaTabOn()) gaRender(); }); }
-  if (ga.ev) { const [t, x] = rxRender(); gaHead(t); box.innerHTML = `<div class="ga">${x}</div>`; return; }
+  if (ga.ev) { const [t, x] = rxRender(); gaHead(t); box.innerHTML = `<div class="ga">${x}</div>`; if (ga.mid) rxMid(); return; }
   if (!ga.synced && gaState().on && gaState().got.length === GR.size) { ga.synced = true; gaSync().then(() => gaState().on && gaLeagues()); }   /* once per start: another phone may have moved on */
   let s = gaState(); if (s.full && s.got.length !== GR.size) { s = gaGrow(s.got); gaSave(s); } if (!s.full) ga.view = "build"; else if (ga.view === "build") ga.view = "home";
   const [title, html] = { build: gaBuild, home: gaHome, team: gaTeam, game: gaGamePage, pick: gaPick, swap: gaSwap, friends: gaFriends, league: gaLeague, match: gaMatchPage }[ga.view](s); gaHead(title); box.innerHTML = `<div class="ga">${html}</div>`;
@@ -162,7 +162,7 @@ function gaRender() {
 /* a garage from the time of seven places (before Dec 28 2026) goes back to building, with its drivers; the replay starts over with it */
 const gaGrow = got => ({ got, full: 0, grew: 1, swaps: 0, m: 0, starts: {}, shown: {} });
 /* a new view starts at its top; a tap inside a view stays where it was */
-function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; ga.more = 40; if (v === "friends" && gaUid()) gaLeagues(); gaRender(); scrollTo(0, 0); document.getElementById("play").scrollTop = 0; }
+function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; ga.more = 40; ga.top = false; ga.mid = v === "league"; if (v === "friends" && gaUid()) gaLeagues(); scrollTo(0, 0); document.getElementById("play").scrollTop = 0; gaRender(); }
 function gaBack() { if (ga.podium || !gaTabOn()) return false; if (ga.sn) { gaMode(true); return true; } if (!gaUpTo()) return false; gaGo(gaUpTo()); if (ga.view === "league" && ga.lid === "all") gaPull(); return true; }
 
 function gaBuild(s) {

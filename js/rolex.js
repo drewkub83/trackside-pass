@@ -160,14 +160,20 @@ function rxAllRow(s) {
   const q = "?all" + j.state; if (!ga.lv[q]) { ga.lv[q] = 1; gaPull("all", "rx"); }
   const v = ga.lv.allrx, me = v && !v.err && v.table.find(r => r.is_me); return gaRow("Everyone", me ? `You are ${gaNth(me.rank)} of ${v.n}` : "The public table", LIT_CHEV, { tap: "gaOpen('all')" });
 }
+/* the rows on screen: the 20 places either side of mine, or the first 40 (ga.top, or I am not in it); "Show more" goes on downwards */
+function rxAround(T, top, more) { const i = T.findIndex(r => r.is_me); return top || i < 0 ? [0, Math.min(more, 100, T.length)] : [Math.max(0, i - 20), Math.min(T.length, Math.max(40, i + 21) + more - 40)]; }
+function rxTop(on) { ga.top = on; ga.mid = !on; ga.more = 40; scrollTo(0, 0); document.getElementById("play").scrollTop = 0; gaRender(); }
+/* the table opens with my own row in the middle of the screen; near the top it simply starts at the top. Once per opening: a later refresh moves nothing */
+function rxMid() { const me = document.querySelector("#playBody .gaAll.me"); if (me) { ga.mid = false; me.scrollIntoView({ block: "center" }); } }
 function rxPublic() {
   const v = ga.lv.allrx, j = ga.data; if (!v || v.err) return gaWait(v);
   gaArt([gaField("imsa"), gaField("gtwce", 150)], { from: 110, to: 330, glow: false });
-  const T = v.table, me = T.find(r => r.is_me), hid = acct.profile.show_global === false;
-  const rows = T.slice(0, ga.more).map(r => {
+  const T = v.table, me = T.find(r => r.is_me), hid = acct.profile.show_global === false, [from, to] = rxAround(T, ga.top, ga.more), end = ga.top || !me ? Math.min(100, T.length) : T.length;
+  const rows = T.slice(from, to).map(r => {
     const other = r.is_me ? null : me || T.find(x => x !== r), tap = other ? gaTapMeet(other.name, r.name) : "";
     return `<${tap ? `button onclick="${tap}"` : "div"} class="gaRow gaAll${r.is_me ? " me" : ""}"><i>${r.rank}</i>${avatarHtml(r.is_me ? "me" : r.user_id, r.name, 32)}<span>${esc(gaName(r))}</span><b aria-label="${r.pts} points">${r.pts}</b></${tap ? "button" : "div"}>`; }).join("");
   return ["Everyone", `<p class="gaSub">${!T.length ? "No garages here yet." : `${me ? `You are ${gaNth(me.rank)} of ${v.n}. ` : ""}The best five of your seven count.`}</p>`
     + (hid ? `<p class="gaP">Your account is for friends only, so nobody else sees you here.</p>${gaLink("Change that in your account", "openAccount()")}` : "")
-    + `<div class="gaList">${rows}</div>` + (T.length > ga.more ? gaLink("Show more", "gaMore()") : v.n > T.length ? `<p class="gaSmall">The first 100${me && me.rank > 100 ? ", and you" : ""}.</p>` : "") + rxSaid()];
+    + (from ? gaLink("See the top", "rxTop(true)") : ga.top && me ? gaLink("Go to my place", "rxTop(false)") : "")
+    + `<div class="gaList">${rows}</div>` + (to < end ? gaLink("Show more", "gaMore()") : v.n > to ? `<p class="gaSmall">${ga.top || !me ? "The first 100" : "The places around yours"}, of ${v.n.toLocaleString("en-US")}.</p>` : "") + rxSaid()];
 }

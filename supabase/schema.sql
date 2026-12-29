@@ -2252,7 +2252,7 @@ end $$;
 -- the score rule of grScore() in js/garage.js: change both
 create or replace function public._gr_score(pos bigint, cars bigint) returns int language sql immutable set search_path = public as $$ select floor(100.0 * (cars - pos) / greatest(cars - 1, 1) + .5)::int $$;
 -- The public table (Dec 29 2026): everybody whose account is public, and me, by the best five of the seven (500 at most, like a matchup). Empty until the race is
--- locked and has an order. The first 100, and my own place wherever it is. A provisional order can hold only the first places, so there a class is as big as its entry list.
+-- locked and has an order. The first 100, and the 40 places either side of mine (the app opens there). A provisional order can hold only the first places, so there a class is as big as its entry list.
 create or replace function public.event_public(p_event text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare uid uuid := public._event_uid(); e public.garage_events; mine boolean; everybody int := 0; tbl jsonb;
 begin
@@ -2270,7 +2270,7 @@ begin
     ranked as (select pool.*, t.pts, rank() over (order by t.pts desc) as rank, row_number() over (order by t.pts desc, lower(pool.display_name)) as line
       from pool join (select user_id, sum(pts)::int as pts from score where k <= 5 group by user_id) t on t.user_id = pool.user_id)
     select (select count(*) from ranked), jsonb_agg(jsonb_build_object('rank', rank, 'user_id', user_id, 'name', display_name, 'has', true, 'is_me', user_id = uid, 'pts', pts, 'drivers', to_jsonb(drivers)) order by line)
-      into everybody, tbl from ranked where line <= 100 or user_id = uid;
+      into everybody, tbl from ranked where line <= 100 or abs(line - (select line from ranked where user_id = uid)) <= 40;
   end if;
   return jsonb_build_object('id', 'all', 'name', 'Everyone', 'locked', mine, 'n', everybody, 'table', coalesce(tbl, '[]'::jsonb));
 end $$;

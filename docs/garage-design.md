@@ -35,9 +35,9 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 **Until the race**
 1. A rehearsal of the clock lock with the owner and his friend: done Sat Dec 26 2026; a second round is set for Sun Dec 27 2026, 20:00 in Daytona (Dec 28 01:00 UTC), with the 2026 race, so scores show at the lock. Another try: `python3 tools/garage_rolex.py --replay --lock <UTC time>`, push; a later time opens saved garages again. Back to the plain replay: the same without `--lock`.
 2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.
-3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` in `js/rolex.js`, and `event_open` = '1' in `private.config` (leagues are already open to everybody). Not in the ads before that.
+3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` in `js/rolex.js`, and `event_open` = '1' in `private.config` (leagues are already open to everybody); in the same change Podium's two notifications stop (section Pick your podium). Not in the ads before that.
 4. After the finish nothing by hand: see "Scores after the finish".
-5. After the race week: `RX_OPEN = false`, or the season garage.
+5. After the race week the tab stays Garage (Podium does not come back): the season garage, or until then a page that says when it opens.
 
 # Beta, hidden (built Dec 24 2026)
 - `js/garage.js` with the approved screens: build, garage home, starters, results, swap; day, night, wide. Seen only with the developer tools on (tester accounts) AND "Garage beta" on in Settings, About, Developer (`gaOn()`, `K.garageBeta`); then the Podium tab becomes Garage. Everyone else keeps Podium and the data file is never loaded. The repo and the site's files are public, so hidden means not shown in the app, not secret.
@@ -68,7 +68,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - The Podium tab becomes **Garage** with a garage icon (owner, Dec 23 2026).
 - Podium stays as a quick call on the Race Day hub only, for that weekend's series: no tab, no place on the Leaders page and no league table (owner agreed, Dec 23 2026). It works without an account and its data already runs by itself. Past picks and `games` rows stay.
 - Few people played it in December 2026, a month with few races (numbers: owner stats, not here, the repo is public). Look again on Jul 1 2027 and remove it if it is still quiet.
-- **Game notifications are only about the garage** once it replaces Podium for everyone (owner, Dec 28 2026): on that day the Thursday pick reminder (`pick-reminders`, `pick_reminder_targets`, the "Lock in your picks" switch) and the Podium league result (`league_push_targets`) stop, for everybody. The switch in Settings becomes the garage's. Notifications that are not about a game (race reminders, sessions, rain, friends) stay as they are. Until that day Podium keeps its two.
+- **Game notifications are only about the garage** once it replaces Podium for everyone (owner, Dec 28 2026): on that day the Thursday pick reminder (`pick-reminders`, `pick_reminder_targets`, the "Lock in your picks" switch) and the Podium league result (`league_push_targets`) stop, for everybody. The "Lock in your picks" switch goes away; the garage's own follow the league results switch. "That day" is the first day any garage is open to everyone, so the Rolex 24 garage's go (Jan 21) if it is a go; not before. Notifications that are not about a game (race reminders, sessions, rain, friends) stay as they are. Until that day Podium keeps its two.
 - Nobody sees the change until the garage opens to everyone: testers get the Garage tab, all others keep Podium.
 
 # Data the server needs
@@ -113,7 +113,7 @@ Each step is finished only when its check passes.
    Check: preview and simulator, then the owner's phone.
 6. **Private test** (Mar 1 to Apr 11, three matchups). The owner, his friend and a few others in one league.
    Check: three matchups close by themselves on Wednesday with no hand correction.
-7. **Leagues open** (from Apr 12). The tab becomes Garage for everyone, Podium moves to the hub and its two notifications stop (section Pick your podium), one push when a matchup closes, one reminder before the first lock (both follow the existing switches).
+7. **Leagues open** (from Apr 12). The tab becomes Garage for everyone, Podium moves to the hub if the Rolex 24 garage has not done that already, one push when a matchup closes, one reminder before the first lock (both follow the existing switches).
 8. **Public side** (when step 7 has run cleanly for two matchups). Table and rival; the average garage as rival below 30 garages.
 
 A step that fails its check moves the dates; the season does not have to start on Mar 1, because the public table uses points per matchup.

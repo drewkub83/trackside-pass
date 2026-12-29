@@ -1941,7 +1941,7 @@ end $$;
 -- is readable or writable by the app. Safe to run again. Run it AFTER leagues.sql and blocks.sql. The same block is in schema.sql.
 -- The season 'replay-2026' plays real 2026 races again. A replay has no race starts to lock at, so a matchup locks when its player runs it,
 -- and an opponent's starters show only to someone who has run that matchup too.
--- shortcut: no lock by race start and no pushes, until the 2027 season is loaded (step 4 of the plan).
+-- shortcut: no lock by race start and no pushes, until the 2027 season is loaded (step 5 of the plan).
 --
 --   Load or refresh a season (owner, SQL Editor): select net.http_get('https://tracksidepass.com/data/garage-beta.json');  then, a few seconds later,
 --     select public._garage_load('replay-2026', (select content::jsonb from net._http_response where id = THE_NUMBER_IT_GAVE));

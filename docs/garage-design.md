@@ -2,8 +2,20 @@
 
 A season-long fantasy game: eight drivers from any series, one garage per person, used in every league and in public (owner, again Dec 28 2026). The owner approved the screens and one garage per person on Dec 23 2026. Rules marked (proposed) are ours and still need his yes.
 
+# How it opens (owner, Dec 29 2026)
+| When | What |
+|---|---|
+| Jan 21 2027, if he says go | The Garage tab is there for everyone. First the Rolex 24 garage (seven); once that is saved, the season garage (eight) can be built too |
+| Jan 30-31 | The Rolex 24 garage gives the first public points: the best five of the seven count, so 500 at most, like a matchup. Only on the public table, never in a league |
+| February | The season garage can be changed freely, any number of times |
+| Mar 1 | Season garages lock, the six swaps start counting, matchup 1 starts, leagues start with everybody at zero |
+
+- If the 2027 prices are not good enough by Jan 21, the Rolex 24 garage opens alone and season picking follows right after the race.
+- Season picking opens with the drivers whose 2027 seat is confirmed; the others are added as they are announced. A price does not change once it is shown.
+- The public table is points per matchup played, so missing the Rolex 24 puts nobody behind.
+
 # Rolex 24 garage (built Dec 26 2026, hidden)
-One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of Jan 30-31 2027 if it is right; the season garage follows in spring.
+One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of Jan 30-31 2027 if it is right; for the season garage see How it opens.
 
 **Rules**
 - $100, seven drivers from the entry list, **one per car** (owner). Any driver entered, whatever the home series. No starters, no swaps, no season.
@@ -37,7 +49,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.
 3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` in `js/rolex.js`, and `event_open` = '1' in `private.config` (leagues are already open to everybody); in the same change Podium's two notifications stop (section Pick your podium). Not in the ads before that.
 4. After the finish nothing by hand: see "Scores after the finish".
-5. After the race week the tab stays Garage (Podium does not come back): the season garage, or until then a page that says when it opens.
+5. After the race week the tab stays Garage (Podium does not come back), with the season garage.
 
 # Beta, hidden (built Dec 24 2026)
 - `js/garage.js` with the approved screens: build, garage home, starters, results, swap; day, night, wide. Seen only with the developer tools on (tester accounts) AND "Garage beta" on in Settings, About, Developer (`gaOn()`, `K.garageBeta`); then the Podium tab becomes Garage. Everyone else keeps Podium and the data file is never loaded. The repo and the site's files are public, so hidden means not shown in the app, not secret.
@@ -56,8 +68,8 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - **Score of a start:** the share of the class beaten, `100 * (cars - position) / (cars - 1)`, rounded. Win 100, last 0, in every series. A driver scores in whatever series or car the start names.
 - **What counts:** Formula 1, MotoGP, NASCAR Cup, IndyCar, IMSA (all four classes), WEC (both), GT World Challenge Europe Pro Cup. A class needs eight cars. Amateur cups and GT World Challenge America stay out: small or weak fields pay easy wins.
 - **Lock:** a start locks when its own race starts and is hidden from everybody else until then. The server decides, never the phone.
-- **Starters are never set for anybody** (owner, Dec 28 2026: people should come back and use the app). Whoever forgets scores nothing in that matchup. Instead one reminder per matchup, before the first race one of their drivers is in, only to those who have not set their starters, with the same off switch as the league results. To build with the lock by race start (step 4), in time for the private test.
-- **Swaps: six per season** (agreed by the owner to start with; the number can move after the private test). A swap drops a driver and signs any other who fits the budget. It is not a trade between people: two people may own the same driver. Two per matchup, the first idea, was tested on the 2027 calendar: good garages gained 17% (222 to 259 a matchup), used 23 swaps, and the first garage hardly mattered. With six a season a badly picked garage recovers (177 to 206) and a good one stays ahead (222).
+- **Starters are never set for anybody** (owner, Dec 28 2026: people should come back and use the app). Whoever forgets scores nothing in that matchup. Instead one reminder per matchup, before the first race one of their drivers is in, only to those who have not set their starters, with the same off switch as the league results. To build with the lock by race start (step 5), in time for Mar 1.
+- **Swaps: six per season** (agreed by the owner to start with; the number can move after the February test); they count from Mar 1, before that changes are free. A swap drops a driver and signs any other who fits the budget. It is not a trade between people: two people may own the same driver. Two per matchup, the first idea, was tested on the 2027 calendar: good garages gained 17% (222 to 259 a matchup), used 23 swaps, and the first garage hardly mattered. With six a season a badly picked garage recovers (177 to 206) and a good one stays ahead (222).
 - **Prices** are fixed for the season; a swap uses the money left, counted at the price paid.
 - **League:** the most points over the season wins it; the win-loss record breaks a tie and stands under the name (owner, Dec 28 2026: a quiet matchup or a lost one must not end anybody's chances). Each matchup still pairs members in a rotation. Tested on 4,000 simulated seasons of the 2026 races, league of six: the strongest garage wins 49% on points, 36% on the record; the lead changes as often either way; a 25 point bonus for a won matchup changed nothing, so there is none. With an odd number, the person left over plays the league's average.
 - **Public:** a table for the matchup and the season (points per matchup played, so a late start is no handicap), and one rival with a similar record. Below 30 active garages the rival is "the average garage".
@@ -103,29 +115,30 @@ Each step is finished only when its check passes.
 1. **Results feed** (built Dec 23 2026). `tools/garage_results.py` writes `tools/garage/<year>.json` in its own GitHub job, `garage-results.yml`. A race is read again for 10 days, then left alone. A race with no order after 3 days gets one line in `ALERTS.md`.
    Checked: 165 class races of 2026 rebuilt. Six series agree with the draft data in all 3,455 places; WEC in 272 of 288, the other 16 being crews that changed during the season, where the race's own entry list is right.
    Open: INDYCAR gives both Milwaukee races the same date; eight 2026 IMSA races have no date, because the app no longer holds those events.
-2. **Drivers and 2027 prices** (January, after seats are announced). Move the ranking scripts from the notes into `tools/`, put drivers in their 2027 seats, leave out those without one.
-   Check: the budget tests again; the owner reads the top 50.
-3. **Rolex 24 rehearsal** (Jan 28-31). The feed scores the Rolex 24 with no players.
-   Check: every class matches the published result by the Wednesday after.
-4. **Server** (February). Tables, functions, the job that writes them.
-   Also the starters reminder (Rules). Check: `tools/test_garage.mjs` against a stand-in: a garage of seven refused, budget, two per series, a late start refused, hidden before lock, rotation with odd and even members, a cancelled race, ties, blocked people.
-5. **Screens** (February). The eight screens, day and night, 320 px and landscape.
-   Check: preview and simulator, then the owner's phone.
-6. **Private test** (Mar 1 to Apr 11, three matchups). The owner, his friend and a few others in one league.
-   Check: three matchups close by themselves on Wednesday with no hand correction.
-7. **Leagues open** (from Apr 12). The tab becomes Garage for everyone, Podium moves to the hub if the Rolex 24 garage has not done that already, one push when a matchup closes, one reminder before the first lock (both follow the existing switches).
-8. **Public side** (when step 7 has run cleanly for two matchups). Table and rival; the average garage as rival below 30 garages.
+2. **Drivers and 2027 prices** (by Jan 18). Move the ranking scripts from the notes into `tools/`, put drivers in their 2027 seats, leave out those without one for now.
+   Check: the budget tests again, with eight drivers; the owner reads the top 50.
+3. **Season picking** (by Jan 21). Season `2027` on the server with drivers and prices, building and free changes until Mar 1 (`garage_save` refuses a second save today), a driver added or gone while people are building, the way from the Rolex 24 garage to the season garage, the line "The season garage opens in spring" in `js/rolex.js` gone. No races, starters or leagues yet.
+   Check: `tools/test_garage.mjs` against a stand-in, a rehearsal on the real database, the owner's phone.
+4. **Public table** (by Jan 31). The Rolex 24 garage's best five, for people with `show_global` on.
+   Check: rehearsed with the 2026 race; the real one once the order is official.
+5. **Server for the season** (February). Start times and the lock by race start, entries, the job that writes them, matchups that close by themselves, the lock of Mar 1 and the swaps from then on, the starters reminder (Rules).
+   Check: a garage of seven refused, budget, two per series, a late start refused, hidden before lock, rotation with odd and even members, a cancelled race, ties, blocked people.
+6. **Screens** (February). Day and night, 320 px and landscape. Check: preview and simulator, then the owner's phone.
+7. **Test on real February races** by the owner and his friend, in a league nobody else sees; their points are thrown away before Mar 1.
+   Check: a race locks at its start and a matchup closes by itself with no hand correction. If it does not, Mar 1 moves and everybody is told in the app.
+8. **Leagues and matchups open to everyone** (Mar 1). One push when a matchup closes, one reminder before the first lock.
+9. **The public rival** (when two matchups have run cleanly); the average garage as rival below 30 garages.
 
-A step that fails its check moves the dates; the season does not have to start on Mar 1, because the public table uses points per matchup.
+A step that fails its check moves the dates; the season can start later than Mar 1, because the public table uses points per matchup.
 
 # What needs the owner
 - A yes on the (proposed) rules above.
-- Reading the prices once in January (step 2).
-- Trying the screens on his phone (step 5) and inviting the testers (step 6).
+- Reading the prices once, around Jan 18 (step 2). Go or no-go on Jan 21.
+- Trying the screens on his phone (steps 3 and 6) and playing the February test with his friend (step 7).
 - A garage drawing only if he wants his own artwork; the tab icon is a simple geometric one.
 - No store build and no new cost expected.
 
 # Risks
 - **IMSA sheet:** one publisher's link. If it is missing by Wednesday, the job writes to `ALERTS.md` and the matchup waits up to a week.
-- **Few accounts** so far. Leagues of friends must carry the game at first; the public side will look empty if it opens early.
+- **Few accounts** so far. Leagues of friends must carry the game at first; the public table opens with the Rolex 24 and may look empty at first.
 - **Sports cars are hard to predict**, so their prices will be wrong more often. That is part of the game, not a bug.

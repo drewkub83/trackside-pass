@@ -2310,6 +2310,15 @@ $$;
 revoke all on function public._garage_push_targets() from public, anon, authenticated;
 grant execute on function public._garage_push_targets() to service_role;
 
+---------------------------------------------------------------- trial.sql
+-- The key of the page on trial (js/trial.js, data/trial.bin): testers only (public.league_testers), null for everyone else.
+-- The key itself is in private.config, name trial_key; it is never written in this repository.
+create or replace function public.trial_key() returns text language sql stable security definer set search_path = public as $$
+  select value from private.config where key = 'trial_key' and exists (select 1 from public.league_testers where user_id = auth.uid())
+$$;
+revoke all on function public.trial_key() from public, anon;
+grant execute on function public.trial_key() to authenticated;
+
 ---------------------------------------------------------------- hardening.sql
 -- Table permissions, Dec 28 2026: the app writes only through functions, so the write permissions Supabase hands out by default are taken away as a second lock
 -- behind row level security. Copy of this file at the end of schema.sql. Safe to run again; run it LAST. A new table that the app reads directly needs its own grant.

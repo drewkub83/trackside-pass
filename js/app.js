@@ -28,6 +28,7 @@ const K={
   garage:"paddock:garage",       /* your garage in the beta: drivers, starters, swaps (js/garage.js) */
   rolex:"paddock:rolex",         /* your Rolex 24 garage (js/rolex.js) */
   garageBeta:"paddock:garageBeta",   /* the hidden garage beta is switched on */
+  trial:"paddock:trial",         /* the key of the page on trial, testers only (js/trial.js) */
   dev:"paddock:dev",           /* developer tools on */
   accessRoutes:"paddock:accessRoutes",  /* avoid unmarked / wooded ground in walking directions (Settings) */
   auto:"paddock:auto",          /* open straight at the track when you arrive */

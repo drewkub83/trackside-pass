@@ -37,7 +37,7 @@ async function sbVerify(email, token) { const j = await sbJson("/auth/v1/verify"
 const asPlugin = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AppleSignIn) || null;
 async function sbApple(idToken, nonce) { const j = await sbJson("/auth/v1/token?grant_type=id_token", { method: "POST", headers: { apikey: SB.key, "Content-Type": "application/json" }, body: JSON.stringify({ provider: "apple", id_token: idToken, nonce }) }); sbStore(sbShape(j)); return j; }
 async function sbSignOut() { const s = sbSession(); try { const t = localStorage.getItem(K.pushToken); if (t && s) await sbRpc("unregister_push_token", { p_token: t }); } catch (e) {}   // this phone stops getting this account's pushes
-  sbStore(null); try { localStorage.removeItem(K.acctHint); localStorage.removeItem(K.myPhoto); } catch (e) {} if (s) fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + s.access_token } }).catch(() => {}); }
+  sbStore(null); try { localStorage.removeItem(K.acctHint); localStorage.removeItem(K.myPhoto); trialDrop(); } catch (e) {} if (s) fetch(SB.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SB.key, Authorization: "Bearer " + s.access_token } }).catch(() => {}); }
 
 /* ---- the profile (display name, invite code) kept for offline display ---- */
 let acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "", busy: false, step: "email", email: "", loaded: false };

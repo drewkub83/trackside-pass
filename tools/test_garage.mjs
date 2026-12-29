@@ -73,4 +73,5 @@ assert.deepEqual(G([{ a: lee, b: null }, { a: kim, b: me }]), [["You", 89, "Kim"
 assert.deepEqual(G([{ a: me, b: kim }], { shown: {}, starts: {} }), [["You", null, "Kim", null, true]]); assert.deepEqual(JSON.parse(JSON.stringify(y.gaGames({ ...V, opp: kim }, 0, y.S))).map(g => [g.a, g.b]), [[89, 78]]);   // a server that sends only my opponent
 const rank = (...L) => L.map(([name, pts]) => ({ name, pts, is_me: name === "Me" })), two = L => { const p = y.rxPair(L); return p && Array.from(p, r => r.name).join(); };
 assert.deepEqual([two(rank(["Kim", 9], ["Me", 5], ["Lee", null])), two(rank(["Kim", 9], ["Me", 5], ["Lee", 1])), two(rank(["Kim", 9], ["Lee", 5])), two(rank(["Me", 5]))], ["Me,Kim", null, null, null]);
+(await import("node:child_process")).execFileSync("python3", ["tools/garage_prices.py", "--test"], { stdio: "inherit" });   // the 2027 drivers and prices
 console.log("test_garage: ok");

@@ -115,8 +115,13 @@ Each step is finished only when its check passes.
 1. **Results feed** (built Dec 23 2026). `tools/garage_results.py` writes `tools/garage/<year>.json` in its own GitHub job, `garage-results.yml`. A race is read again for 10 days, then left alone. A race with no order after 3 days gets one line in `ALERTS.md`.
    Checked: 165 class races of 2026 rebuilt. Six series agree with the draft data in all 3,455 places; WEC in 272 of 288, the other 16 being crews that changed during the season, where the race's own entry list is right.
    Open: INDYCAR gives both Milwaukee races the same date; eight 2026 IMSA races have no date, because the app no longer holds those events.
-2. **Drivers and 2027 prices** (by Jan 18). Move the ranking scripts from the notes into `tools/`, put drivers in their 2027 seats, leave out those without one for now.
-   Check: the budget tests again, with eight drivers; the owner reads the top 50.
+2. **Drivers and 2027 prices** (built Dec 29 2026; waits on the owner reading the top 50; shown nowhere in the app yet). `tools/garage/seats-2027.json` holds the confirmed seats and their sources, `tools/garage_prices.py` turns them into `tools/garage/prices-2027.json` (commands and recipe in its header), `tools/garage/form.json` is every start of 2025 and 2026.
+   - 248 drivers: Formula 1 22, MotoGP 22, IndyCar 25, NASCAR 36 (complete grids), IMSA 78, WEC 65. Only drivers with a full-season seat: somebody in the long races alone would sit on the bench most of the year.
+   - Not in yet, because their team has not named them: all of GT World Europe, Ferrari's other Hypercar drivers, about half of LMGT3, a few IMSA cars (`waiting` in the seats file). Add them there, then `--add`: shown prices stay.
+   - Tested on 2025 and 2026: a driver's new team predicts him better than his old one (average miss for drivers who moved 14 points, not 17). Newcomers start halfway between their team and 30; that rests on seven rookies only.
+   - Two full seats: last year's home series stays.
+   - Budget test: six ways of spending $100 end between 259 and 277 points a matchup. Three stars and five cheap drivers is the best by a little, seldom more than 7%.
+   - Before Jan 21: search for new seats once more, and read the IMSA entry list again.
 3. **Season picking** (by Jan 21). Season `2027` on the server with drivers and prices, building and free changes until Mar 1 (`garage_save` refuses a second save today), a driver added or gone while people are building, the way from the Rolex 24 garage to the season garage, the line "The season garage opens in spring" in `js/rolex.js` gone. No races, starters or leagues yet.
    Check: `tools/test_garage.mjs` against a stand-in, a rehearsal on the real database, the owner's phone.
 4. **Public table** (by Jan 31). The Rolex 24 garage's best five, for people with `show_global` on.

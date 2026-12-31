@@ -2308,6 +2308,7 @@ html.wide #photoBody{padding-top:68px}
 #photoBody .btn.phMap{width:100%;min-height:52px;margin:16px 0 0;font-size:17px}
 /* First-run screens (js/onboard.js): the page scrolls as one, the buttons stay in reach. The picture is 375 wide, scaled by --obk */
 #obv{position:fixed;inset:0;z-index:9800;display:flex;flex-direction:column;overflow:hidden auto;padding-top:env(safe-area-inset-top)}
+body:has(#obv .sw) .toast{z-index:9801;top:calc(68px + env(safe-area-inset-top));bottom:auto}   /* what a switch in the tour answers, over the picture and clear of the switches */
 #obv>:not(.litArt){width:100%;max-width:520px;margin:0 auto;padding:0 24px;box-sizing:border-box}
 #obv>.litArt{animation:obIn .45s ease-out}
 #obv .obBody>*{animation:obIn .45s ease-out}

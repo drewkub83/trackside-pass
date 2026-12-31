@@ -2,8 +2,9 @@
    at-the-track switches, an optional account). It appears once, only on a fresh install (index.html records `window.__fresh`
    before anything is saved), and can be replayed from Settings > About. Each step wears
    a track's colours, by day and night (approved by the owner, Dec 23 2026), and the choices it offers are the real
-   settings (toggleFollow, toggleAuto, toggleAlerts, openAccount): nothing is stored twice. */
+   settings (toggleFollow, toggleAuto, toggleAlerts, the lock screen card, openAccount): nothing is stored twice. */
 let obStep = 0;
+let obLive = null, obLiveYes = false;   /* the lock screen card's switch: null where the phone cannot show it by itself, else on or off; obLiveYes: turned on in this tour */
 const obIcon = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const OB_TICK = `<i class="obTick">${obIcon('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</i>`;
 /* step: the track drawn on it, the series that colours it, and the room its picture takes (of 375 wide) */
@@ -22,7 +23,7 @@ function obHtml(name) {
       ["Call the podium", "Pick the top three and play against friends", '<path d="M4 20v-7h5V8h6v8h5v4z"/>'],
       ["Keep the stamp", "One in your Passport for each track you visit", '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>']
     ].map(([a, b, p]) => `<div class="litRow">${obIcon(p)}<span><b>${a}</b><small>${b}</small></span></div>`).join("")}</div>`;
-    case "track": return `<h2>When you're at the track</h2><p class="obLead">Your location is used only while the app is open.</p><div class="litBox">${obSwitch("obAuto", autoOn(), "Open on that track", "Straight to its page for the day", "obAuto()")}${obSwitch("obAlert", alertsOn(), "Tell me what's on track", "A card when a session starts", "obAlert()")}</div>`;
+    case "track": return `<h2>When you're at the track</h2><p class="obLead">${obLive === null ? "Your location is used only while the app is open." : "Your phone checks where you are. We only learn the name of the track."}</p><div class="litBox">${obSwitch("obAuto", autoOn(), "Open on that track", "Straight to its page for the day", "obAuto()")}${obSwitch("obAlert", alertsOn(), "Tell me what's on track", "A card when a session starts", "obAlert()")}${obLive === null ? "" : obSwitch("obLive", obLive, "Lock screen card", "By itself when you arrive, even with the app closed. Choose Always when your phone asks", "obLiveTap()")}</div>`;
     case "account": return `<h2>Bring your friends</h2><p class="obLead">With an account you can play Pick your podium together, and your Passport is safe if you change phones. Everything else works without one.</p>`;
   }
   return "";
@@ -54,18 +55,35 @@ function obNextLabel() {
 }
 function obOpen() {
   if (document.getElementById("obv")) return;
-  obStep = 0;
+  obStep = 0; obLive = null; obLiveYes = false;
   const v = document.createElement("div");
   v.id = "obv"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Welcome to Trackside Pass");
   v.innerHTML = `<div class="obTop"><div class="obDots" role="img"></div><button class="obSkip" onclick="obClose()">Skip</button></div><div class="obBody"></div><div class="obBar"><button class="obNext btn primary"></button><button class="obBack"></button></div>`;
   document.body.appendChild(v); document.body.style.overflow = "hidden"; window.addEventListener("resize", obRender);
-  obRender();
+  obRender(); obLiveRead().then(() => { if (obSteps()[obStep] === "track") obRender(); });
 }
-function obGo(d) { const n = obSteps().length; if (d > 0 && obStep === n - 1) { obClose(); return; } obStep = Math.max(0, Math.min(n - 1, obStep + d)); obRender(); }
+/* going on from the switch, on or off, answers the lock screen question: it is not asked again */
+function obGo(d) { const n = obSteps().length; if (d > 0 && obSteps()[obStep] === "track" && obLive !== null) LSset(K.liveAuto, "1"); if (d > 0 && obStep === n - 1) { obClose(); return; } obStep = Math.max(0, Math.min(n - 1, obStep + d)); obRender(); }
 function obClose() { LSset(K.onboarded, "1"); window.removeEventListener("resize", obRender); const v = document.getElementById("obv"); if (v) v.remove(); document.body.style.overflow = ""; }
 /* every tick again: turning the last one off follows them all */
 function obFollow(id) { toggleFollow(id); document.querySelectorAll("#obv [data-c]").forEach(b => b.setAttribute("aria-checked", followed(CHAMPS.find(c => c.id === b.dataset.c)))); obNextLabel(); }
-async function obAuto() { await toggleAuto(); const b = document.getElementById("obAuto"); if (b) { b.classList.toggle("on", autoOn()); b.setAttribute("aria-checked", autoOn()); } }
-async function obAlert() { await toggleAlerts(); const b = document.getElementById("obAlert"); if (b) { b.classList.toggle("on", alertsOn()); b.setAttribute("aria-checked", alertsOn()); } }
+function obSet(id, on) { const b = document.getElementById(id); if (b) { b.classList.toggle("on", on); b.setAttribute("aria-checked", on); } }
+async function obAuto() { await toggleAuto(); obSet("obAuto", autoOn()); }
+async function obAlert() { await toggleAlerts(); obSet("obAlert", alertsOn()); }
+/* what the phone allows now ("always", "inuse", "ask" or "off"). "While Using" counts as on only after a yes here: it gives a notification on arrival */
+async function obLiveRead() {
+  const P = liveSessionPlugin(); let loc = "", on = null;
+  try { const sup = P && P.requestAuto && await P.supported(); if (sup && sup.auto) { loc = (await P.autoStatus()).location; on = liveActOn() && (loc === "always" || (loc === "inuse" && obLiveYes)); } } catch (e) {}
+  obLive = on; obSet("obLive", !!on); return loc;
+}
+async function obLiveTap() {
+  if (obLive) { obLiveYes = false; toggleLiveAct(); obLive = false; obSet("obLive", false); return; }
+  const blocked = () => toast("Location is blocked. Allow it for this app in your phone's settings, then try again.");
+  let loc = await obLiveRead(); if (loc === "off") return blocked();
+  obLiveYes = true; LSset(K.liveAct, "1"); renderSettingsMore(); await liveAutoAccept(); loc = await obLiveRead();
+  /* the phone's own question is open: follow it until it is answered */
+  for (let i = 0; i < 60 && loc === "ask" && document.getElementById("obv"); i++) { await new Promise(r => setTimeout(r, 1000)); loc = await obLiveRead(); }
+  if (loc === "off") blocked();
+}
 function obAccount() { obClose(); if (typeof openAccount === "function") openAccount(); }
 if (window.__fresh && !LSget(K.onboarded, "")) setTimeout(obOpen, 700);

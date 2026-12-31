@@ -2616,7 +2616,7 @@ function forgetSpot(){
   closeSheet(); renderSpot(); if(mode) refreshMode(false); toast("Spot forgotten.");
 }
 function routeToSpot(){ if(!getSpot()||!cur.route){ toast("Directions aren\'t available on this track yet."); return; } routeDest="spot"; following=false; devHeading=null; const sel=document.getElementById("dirFrom"); const os=routeOrigins(); sel.innerHTML=os.map(o=>`<option value="${o.v}">${o.l}</option>`).join(""); sel.value=os[0].v; const w=document.getElementById("dirWalk"); if(w) w.textContent="Start walking"; showSheet("shDir"); computeRoute(); }
-setTimeout(()=>{ liveAutoSetup(); },2500); setTimeout(()=>{ liveAutoOffer(); },9000);   /* iPhone app only */
+setTimeout(()=>{ liveAutoSetup(); },2500); setTimeout(()=>{ if(!window.__fresh&&!document.getElementById("obv")) liveAutoOffer(); },9000);   /* iPhone app only; a new install has the switch in its welcome screens (js/onboard.js) and is asked here the next time it opens, if it skipped them */
 /* developer unlock (prototype stand-in for an editor role) */
 let devTaps=0, devTimer=null;
 function isDev(){ try{ return localStorage.getItem(K.dev)==="1"||location.hash==="#dev"; }catch(e){ return location.hash==="#dev"; } }

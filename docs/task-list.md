@@ -15,7 +15,7 @@ One private page holds everything open between Andrew and Claude: the artifact "
 - Never change `rank` (his own order, which beats `order`). `pri:1` only for: app down, sign-in broken, store rejection, security, or a deadline within 24 hours.
 - Plain words, one job per task. No passwords, keys, or names and addresses of users.
 - An entry under NEEDS OWNER in `ALERTS.md` also becomes a task.
-- The Claude routines can reach the list but are not told to use it yet. Tested Dec 31 2026 with a one-time routine that had the same environment, model and tools as "Results": it read a task, added one and read it back with `mcp__claude-artifacts__db_get` and `db_write` (loaded through ToolSearch; no change to its allowed tools needed). Changing an existing task from a routine was not tried.
+- Of the Claude routines only "Repair" uses the list: it adds one task (`alert-<time of the entry>`) for each entry under NEEDS OWNER in `ALERTS.md`, by `tools/routines/owner-task.md`, and never changes or closes one. Close that task and move the entry to RESOLVED together. The others hand their problems to "Repair". Reach tested Dec 31 2026 with a one-time routine that had the same environment, model and tools as "Results": it read a task, added one and read it back with `mcp__claude-artifacts__db_get` and `db_write` (loaded through ToolSearch; no change to its allowed tools needed). Changing an existing task from a routine was not tried.
 
 **Fields**
 | Field | Meaning |

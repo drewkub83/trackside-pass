@@ -8,7 +8,8 @@ This file holds the rules. The detail lives in `docs/` (table at the end): open 
 1. Read `ALERTS.md`. Fix each entry under OPEN and NEEDS OWNER, then move it to RESOLVED with a line saying what you did. (The "Repair" routine may be working on an OPEN one: pull first.)
 2. `git pull --rebase` before editing: cloud routines and GitHub jobs push to `main` too.
 3. Make the change, test it, ship it (below). Ship after every change unless the owner says "hold off".
-4. Update the matching doc in the same commit: edit its **Rules** block when behaviour changes, and correct or delete the sentence that is no longer true. Add here only what every session needs.
+4. Keep the owner's task list current: read it when you start with him, act on his answers, and before the last reply close what is done and add what needs him (`docs/task-list.md`). It is private; never copy tasks into this repo.
+5. Update the matching doc in the same commit: edit its **Rules** block when behaviour changes, and correct or delete the sentence that is no longer true. Add here only what every session needs.
 
 ## Working with the owner
 - Andrew works full time and wants the project to run itself. Prefer an automatic job over something to remember, and tell him only what needs him. Recurring needs go in the Monday check-in email (`tools/owner_report.mjs`), not in a new email or notification.
@@ -107,5 +108,6 @@ Routines send one notification only when they cannot do their job, and log it in
 | iPhone and Android builds, lock screen card, rating prompt | `docs/native-apps.md` |
 | Uploading: iPhone / Android release | `docs/testflight.md` / `docs/android-release.md` |
 | Store text and screenshots | `docs/store-listing.md` |
+| The owner's task list: where it is, fields, rules | `docs/task-list.md` |
 | Usage counts, stats page, feedback emails | `docs/usage-counts.md`, `docs/owner-setup.md` |
 | Broadcast rights research (US, 2026) | `docs/where-to-watch-research.md` |

@@ -3067,13 +3067,13 @@ function starCopy(t,s,lead){ const c=alertCopy(t,s,lead), w=typeof watchTv==="fu
 function nativeNotifier(){ const c=window.Capacitor; return (c&&c.isNativePlatform&&c.isNativePlatform()&&c.Plugins&&c.Plugins.LocalNotifications)||null; }
 /* The track is picked by where the phone is, not one global "next event", so each person's phone alerts for the
    race they're actually at. Not at a track (or no location) leaves the current schedule alone -- so alerts set
-   at the venue keep working after you leave it. Location is only read if it's already allowed (same consent
-   rule as the on-track card), so this never throws a surprise prompt. */
+   at the venue keep working after you leave it. On a new install's first visit location
+   is only read if it's already allowed: the welcome screens (js/onboard.js) do the asking. From the next opening the phone may ask here. */
 async function scheduleSessionAlerts(forcedTrack){
   const LN=nativeNotifier(); if(!LN) return;
   let t=forcedTrack||null;
   if(!t){
-    try{ const p=!fakeTrack()&&navigator.permissions&&await navigator.permissions.query({name:"geolocation"}); if(p&&p.state==="denied") return; }catch(e){}
+    try{ const p=!fakeTrack()&&navigator.permissions&&await navigator.permissions.query({name:"geolocation"}); if(p&&(p.state==="denied"||(p.state==="prompt"&&window.__fresh))) return; }catch(e){}
     t=await whereAmIT(10000);
   }
   atTrackNow=t===undefined?atTrackNow:t; liveActivitySync(t);   /* the lock screen card follows the same location check */

@@ -9,6 +9,7 @@
 - Season cards take the colours of the series you saw that year, one after another; a card over a clip is always the night look with a veil.
 - History below that names `recapCardBlob`, `recapPalette`, `rlOverlay`, `rlSeasonCardBlob`, `rlCard...`, `rlSoft` or `rlDisc` describes the old drawings, replaced on Dec 23 2026.
 - The native video plugins have the same JavaScript API on iPhone and Android; any native failure falls back to the web recorder, so there is always a video.
+- A "make video" button (race and season) works once (`rlMakeOnce`): it hides while the video is made and stays hidden once the video is there, so Share is the only button. It comes back when making fails, or when the length, the note or the names change, which also takes the old video away (`rlCardChanged`). Owner's request, Dec 31 2026: he tapped it again thinking it was Share. Test: `tools/test_race_video.mjs`.
 - `VideoCardExport.swift` has no UIKit in it: test it on the Mac with `swiftc` before building the app.
 - The season cards show from Dec 24 to Jan 10. The Preview button is for developer mode only.
 - **Not yet proven on a real phone:** Android season video with clips and sound; photo check-in with a video, a Live Photo, or a photo without location.

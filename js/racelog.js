@@ -48,12 +48,12 @@ async function rlOpen(key){
     ${ph&&!vd?rlPosHtml(log.pos):""}
     <div class="rcpBtns"><button class="btn quiet" onclick="rlAddMedia()">${ph||vd?"Change photo or video":"Add photo or video"}</button>${ph||vd?`<button class="btn quiet" onclick="rlRemoveMedia()">Remove</button>`:""}</div>
     <input type="file" id="rlFile" accept="image/*,video/*" hidden onchange="rlPickMedia(this)">
-    <label class="f" for="rlNote">Your note</label><textarea id="rlNote" class="rlNote" rows="3" maxlength="500" placeholder="Where you sat, what you remember" onblur="rlSaveNote()">${esc(log.note||"")}</textarea>
+    <label class="f" for="rlNote">Your note</label><textarea id="rlNote" class="rlNote" rows="3" maxlength="500" placeholder="Where you sat, what you remember" oninput="rlCardChanged()" onblur="rlSaveNote()">${esc(log.note||"")}</textarea>
     <label class="f">Who went with you</label><div id="rlWith">${rlWithHtml(log.with||[])}</div>
     ${typeof walkWeekendHtml==="function"?walkWeekendHtml(r):""}
     ${top.length?`<div class="rcpStory"><h5>${esc(watchSeriesName(it.r)||it.r.event)}</h5>${top.map((l,i)=>`<p>${esc(String(l).replace(/^Winner:\s*/,"Winner: "))}</p>`).join("")}${games.length?`<p class="rcpAsOf">Your picks scored ${pts} of ${mx}.</p>`:""}</div>`:""}
     <div class="rlSeg" id="rlSeg">${rlSegHtml()}</div>${vd?`<div class="rlSeg" id="rlLen">${rlLenHtml()}</div>`:""}
-    <div class="rcpBtns"><button class="btn primary" onclick="${vd?"rlMakeVideo()":ph?"rlShare()":"toast('Add a photo or video first')"}">${vd?"Share video card":"Share photo card"}</button></div>
+    <div class="rcpBtns"><button class="btn primary" id="rlMake" onclick="${vd?"rlMakeOnce(this,'rlProg',rlMakeVideo)":ph?"rlShare()":"toast('Add a photo or video first')"}">${vd?"Share video card":"Share photo card"}</button></div>
     <div class="rlProg" id="rlProg" hidden></div>
     <p class="fine">Your photos, videos and note stay on this phone. Nothing is uploaded. Friends you tag see the tag in their app.</p>`);
   rlTagState={}; rlRefreshTagState();
@@ -111,7 +111,7 @@ function rlWithHtml(list){
   const hint=!rlSignedIn()?`<p class="fine rlHint">Sign in (the account screen) to tag friends, so the race can show up in their log too. Typed names always work.</p>`:(fr.length?"":`<p class="fine rlHint">${rlFriendsLoaded?"No friends in the app yet. Add one in the account screen and they appear here to tag.":"Looking for your friends…"}</p>`);
   return `<div class="rlChips">${chips}${sug}</div>${hint}<div class="rlWithAdd"><input id="rlWithIn" class="rlSearch" type="text" maxlength="24" placeholder="Add a name (a friend, family, anyone)" onkeydown="if(event.key==='Enter'){event.preventDefault();rlWithAdd()}"><button class="btn quiet" onclick="rlWithAdd()">Add</button></div>`;
 }
-function rlWithSet(list){ if(!rlCur) return; const o=rlLoad(); o[rlCur.key]=Object.assign({},o[rlCur.key],{with:list}); if(!list.length) delete o[rlCur.key].with; rlSave(o); const el=document.getElementById("rlWith"); if(el) el.innerHTML=rlWithHtml(list); }
+function rlWithSet(list){ if(!rlCur) return; const o=rlLoad(); o[rlCur.key]=Object.assign({},o[rlCur.key],{with:list}); if(!list.length) delete o[rlCur.key].with; rlSave(o); rlCardChanged(); const el=document.getElementById("rlWith"); if(el) el.innerHTML=rlWithHtml(list); }
 function rlWithGet(){ return ((rlLoad()[rlCur&&rlCur.key]||{}).with||[]).slice(); }
 function rlWithAdd(){ const el=document.getElementById("rlWithIn"), v=el?el.value.trim():""; if(!v) return; const l=rlWithGet(); if(!l.some(x=>x.n.toLowerCase()===v.toLowerCase())&&l.length<8) l.push({n:v}); rlWithSet(l); }
 async function rlWithAddFriend(id,name){ const l=rlWithGet(); name=String(name).replace(/&#39;/g,"'"); if(!l.some(x=>x.n.toLowerCase()===name.toLowerCase())&&l.length<8) l.push({id,n:name}); rlWithSet(l); await rlTag(id,name); }
@@ -139,10 +139,18 @@ function rlPosUp(e){ const d=rlPosDrag; rlPosDrag=null; if(!d||!d.cur||!rlCur) r
 /* card size: feed post (4:5) or Story / Reel (tall 9:16) */
 function rlSegHtml(){ const st=rlShape()>1500; return `<span>Card size</span><button class="${st?"":"on"}" onclick="rlSetShape('feed')">Feed post</button><button class="${st?"on":""}" onclick="rlSetShape('story')">Story or Reel</button>`; }
 function rlSetShape(v){ LSset(K.rlShape,v); const el=document.getElementById("rlSeg"); if(el) el.innerHTML=rlSegHtml(); const f=document.getElementById("rlPos"); if(f) f.style.aspectRatio=rlShape()>1500?"9/16":"4/5"; const se=document.getElementById("rlSeasonSeg"); if(se){ se.innerHTML=rlSegHtml(); if(typeof rlSeasonDraw==="function") rlSeasonDraw(); } }
+/* a "make video" button works once: it goes away while the video is made and stays away once the video is there, so Share is the only button left; it comes back when making failed */
+async function rlMakeOnce(btn,boxId,run){
+  if(btn.hidden) return; btn.hidden=true; btn.dataset.busy="1"; const box=document.getElementById(boxId);
+  try{ await run(); }finally{ delete btn.dataset.busy; btn.hidden=!!(box&&box.querySelector("video")); if(btn.dataset.stale){ delete btn.dataset.stale; rlCardChanged(); toast("You changed the card, so make the video again"); } }
+}
+/* the length, the note or the names changed: a finished video no longer matches, so take it away and offer the button again */
+function rlCardChanged(){ const b=document.getElementById("rlMake"), p=document.getElementById("rlProg"); if(!b||!b.hidden) return;
+  if(b.dataset.busy){ b.dataset.stale="1"; return; } b.hidden=false; if(p){ p.innerHTML=""; p.hidden=true; } }
 /* an optional video clip per race (IndexedDB key "<race>#v"), kept as picked; "Make video card" records it with the card's text over it, 1080x1920, at most 15 seconds, in real time */
 async function rlMakeVideo(){
   if(!rlCur) return; rlSaveNote(); const r=rlCur, vb=await rlGetPhoto(r.key+"#v"), prog=document.getElementById("rlProg"), say=t=>{ if(prog){ prog.hidden=false; prog.textContent=t; } };
-  { const nv=(rlLoad()[r.key]||{}).vid, NP=rlNative(); if(nv&&NP) return rlMakeNative(r,nv,NP,say); }
+  { const nv=(rlLoad()[r.key]||{}).vid, NP=rlNative(); if(nv&&NP) return rlMakeNative(r,nv,NP,say,prog); }
   if(!vb){ toast("Add a video clip first"); return; }
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ say("This phone cannot make a video card yet. The photo card still works."); return; }
   const mime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
@@ -164,6 +172,7 @@ async function rlMakeVideo(){
   try{ if(ac&&ac.state==="suspended") await ac.resume(); v.currentTime=0; await v.play(); }catch(e){ say("This phone did not allow the clip to play. Tap again."); return; }
   draw(); await done; try{ if(ac) ac.close(); }catch(e){} URL.revokeObjectURL(v.src);
   const blob=new Blob(chunks,{type:mime.split(";")[0]}); if(blob.size<20000){ say("The recording came out empty on this phone."); return; }
+  if(!prog||!prog.isConnected) return;
   const ext=blob.type==="video/mp4"?"mp4":"webm"; rlVid={blob,file:new File([blob],"trackside-pass-race."+ext,{type:blob.type}),title:r.e.e};
   if(rlVidUrl) URL.revokeObjectURL(rlVidUrl); rlVidUrl=URL.createObjectURL(blob);
   if(prog){ prog.hidden=false; prog.innerHTML=`<video class="rlVidPrev" src="${rlVidUrl}" controls playsinline loop autoplay muted></video><div class="rcpBtns"><button class="btn primary" onclick="rlShareVideo()">Share</button><button class="btn quiet" onclick="rlSaveVideo()">Save to my phone</button></div><small>${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()}.</small>`; const v=prog.querySelector("video"); if(v) v.scrollIntoView({block:"center"}); }
@@ -215,15 +224,15 @@ async function rlRemoveMedia(){ if(!rlCur) return; const key=rlCur.key; await rl
 
 /* video card length: it records in real time, so 6 s takes about 6 s to make; 10 and 15 are longer */
 function rlLenHtml(){ const c=+LSget(K.rlLen,"6")||6; return `<span>Video length</span>`+[6,10,15].map(n=>`<button class="${c===n?"on":""}" onclick="rlSetLen(${n})">${n} s</button>`).join(""); }
-function rlSetLen(n){ LSset(K.rlLen,String(n)); const el=document.getElementById("rlLen"); if(el) el.innerHTML=rlLenHtml(); }
+function rlSetLen(n){ if(n!==(+LSget(K.rlLen,"6")||6)) rlCardChanged(); LSset(K.rlLen,String(n)); const el=document.getElementById("rlLen"); if(el) el.innerHTML=rlLenHtml(); }
 
 let rlNativeOut=null, rlNativeErr="";
-async function rlMakeNative(r,vid,P,say){
+async function rlMakeNative(r,vid,P,say,prog){
   const len=+LSget(K.rlLen,"6")||6, t0=Date.now(); say("Getting ready…");
   let b64; try{ const ov=await cardRace(r,null,1920); b64=await new Promise(ok=>ov.toBlob(b=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.readAsDataURL(b); },"image/png")); }catch(e){ say("Could not draw the card."); return; }
   let h=null; try{ h=await P.addListener("progress",e=>say(`Making your video card… ${Math.round(Math.min(1,e.p||0)*100)}%`)); }catch(e){}
-  try{ const res=await P.makeVideoCard({id:vid.id,overlay:b64,seconds:len,width:1080,height:1920}); rlNativeOut=res.path;
-    const prog=document.getElementById("rlProg"); if(prog){ prog.hidden=false; prog.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=prog.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); } }
+  try{ const res=await P.makeVideoCard({id:vid.id,overlay:b64,seconds:len,width:1080,height:1920}); if(!prog||!prog.isConnected) return;   /* another race was opened meanwhile: this video is not its video */
+    rlNativeOut=res.path; { prog.hidden=false; prog.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=prog.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); } }
   catch(e){ say("Could not make the video: "+String((e&&e.message)||e).slice(0,120)); }
   finally{ try{ if(h&&h.remove) await h.remove(); }catch(e){} }
 }
@@ -328,7 +337,7 @@ async function rlSeasonShare(all){
 function rlSeasonAct(){
   const S=rlSeason, el=document.getElementById("rlSeasonAct"); if(!S||!el) return; const n=S.cards.length; if(!n){ el.innerHTML=""; return; }
   el.innerHTML=rlShape()>1500
-    ?`<button class="btn primary" onclick="rlSeasonVideo()">Make season video</button><button class="btn quiet" onclick="rlSeasonShare(1)">Share ${n>1?"cards":"card"} as images</button>`
+    ?`<button class="btn primary" onclick="rlMakeOnce(this,'rlSeasonVid',rlSeasonVideo)">Make season video</button><button class="btn quiet" onclick="rlSeasonShare(1)">Share ${n>1?"cards":"card"} as images</button>`
     :`<button class="btn primary" onclick="rlSeasonShare(1)">${n>1?"Share all "+n+" cards":"Share the card"}</button><button class="btn quiet" onclick="rlSeasonShare()">Share this card</button>`;
 }
 /* how long each card is shown (the cover and the last one a little longer); the web recorder and both native exports use the same numbers */
@@ -351,7 +360,7 @@ function rlSeasonClipPlan(list,secs){
   return plan;
 }
 async function rlSeasonVideoNative(P,S,say,box){
-  const t0=Date.now(); say("Getting ready…"); let cards;
+  const t0=Date.now(), my=S.seq; say("Getting ready…"); let cards;
   try{ cards=await Promise.all(S.cards.map(c=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(c.blob); }))); }catch(e){ say("Could not get the cards ready."); return true; }
   let h=null; try{ h=await P.addListener("progress",e=>say(`Making your season video… ${Math.round(Math.min(1,e.p||0)*100)}%`)); }catch(e){}
   let clips=null;   /* the person's own clips under the cards, when there is enough footage: the cards are drawn again without a backdrop and the phone lays them over the clip */
@@ -360,7 +369,7 @@ async function rlSeasonVideoNative(P,S,say,box){
       const ids=S.plan||[], ov=[]; for(let i=0;i<ids.length;i++){ const b=await rlBlob(await cardSeason(S.D,S.cx,ids[i],i,ids.length,1920,true)); if(!b) throw new Error("card"); ov.push(b); }
       if(ov.length===cards.length){ cards=await Promise.all(ov.map(b=>new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(",")[1]); fr.onerror=no; fr.readAsDataURL(b); }))); clips=plan; } }
   }catch(e){ try{ console.warn("clip backdrops skipped:",e); }catch(x){} clips=null; }
-  try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),clips:clips||undefined,transition:.6,zoom:.06,width:1080,height:1920}); rlNativeOut=res.path;
+  try{ const res=await P.makeSlideshow({cards,seconds:rlSeasonSecs(cards.length),clips:clips||undefined,transition:.6,zoom:.06,width:1080,height:1920}); if(S!==rlSeason||my!==S.seq) return true; rlNativeOut=res.path;
     if(box){ box.innerHTML=rlNativeDemo(res)+`<small>${(res.bytes/1048576).toFixed(1)} MB · MP4 · ${Math.round(res.seconds)} s, ${clips?"with your clips' own sound":"no sound: add music in Instagram"}. Made in ${((Date.now()-t0)/1000).toFixed(1)} s.</small>`; const v=box.querySelector("video"); if(v) v.scrollIntoView({block:"nearest"}); }
     return true; }
   catch(e){ try{ console.warn("native season video failed, using the web recorder:",e); }catch(x){} rlNativeErr=String((e&&(e.message||e.errorMessage))||e).slice(0,240); return false; }   /* any failure (no such function in an older app, a phone whose encoder refuses the settings, ...): the web recorder takes over, so there is always a video */
@@ -368,13 +377,13 @@ async function rlSeasonVideoNative(P,S,say,box){
 }
 /* the season VIDEO (Dec 1 2026): the Story-size cards one after another, each with a slow zoom, pushed aside by the next, about 3 seconds each, no sound (the person picks music in Instagram). Recorded in real time from a canvas with MediaRecorder, like the web video card (mp4 where the phone can, else webm). Needs the app open for about 25 seconds. */
 async function rlSeasonVideo(){
-  const S=rlSeason; if(!S||!S.cards.length) return; const box=document.getElementById("rlSeasonVid"), say=t=>{ if(box) box.innerHTML=`<p class="fine rlProg">${t}</p>`; };
+  const S=rlSeason; if(!S||!S.cards.length) return; const my=S.seq, box=document.getElementById("rlSeasonVid"), say=t=>{ if(box&&S===rlSeason&&my===S.seq) box.innerHTML=`<p class="fine rlProg">${t}</p>`; };
   if(rlShape()<=1500){ say("Switch to Story or Reel size first."); return; }
   rlNativeErr=""; { const NP=rlNative(); if(NP&&typeof NP.makeSlideshow==="function"&&await rlSeasonVideoNative(NP,S,say,box)) return; }
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){ say("This phone cannot make a video yet. The cards still share as images."); return; }
   const mime=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m=>MediaRecorder.isTypeSupported(m));
   if(!mime){ say("This phone cannot record video here. The cards still share as images."); return; }
-  say("Getting ready…"); const my=S.seq, W=1080, H=1920; let bm; try{ bm=await Promise.all(S.cards.map(c=>rlBmp(c.blob))); }catch(e){ say("Could not get the cards ready."); return; }
+  say("Getting ready…"); const W=1080, H=1920; let bm; try{ bm=await Promise.all(S.cards.map(c=>rlBmp(c.blob))); }catch(e){ say("Could not get the cards ready."); return; }
   const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"), n=bm.length, D=rlSeasonSecs(n), TR=.6, start=[]; let total=0; D.forEach(d=>{ start.push(total); total+=d; });
   const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2, put=(b,x,sc,a)=>{ g.save(); g.globalAlpha=a; g.translate(W/2+x,H/2); g.scale(sc,sc); g.drawImage(b,-W/2,-H/2,W,H); g.restore(); };
   const frame=t=>{ g.fillStyle="#000"; g.fillRect(0,0,W,H); let i=n-1; for(let k=0;k<n;k++){ if(t<start[k]+D[k]){ i=k; break; } } const lt=t-start[i], last=i===n-1, tp=!last&&lt>D[i]-TR?ease((lt-(D[i]-TR))/TR):0;

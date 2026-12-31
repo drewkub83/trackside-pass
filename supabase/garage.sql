@@ -98,11 +98,11 @@ begin
   return uid;
 end $$;
 
--- the rules of a garage, whatever changed it: eight drivers, $100, two per home series
+-- the rules of a garage, whatever changed it: eight drivers, $120, two per home series
 create or replace function public._garage_check(uid uuid, p_season text) returns void language plpgsql stable security definer set search_path = public as $$
 begin
   if (select count(*) from public.garage_slots where user_id = uid and season = p_season) <> 8 then raise exception 'A garage has eight drivers' using errcode = '22023'; end if;
-  if (select sum(paid) from public.garage_slots where user_id = uid and season = p_season) > 100 then raise exception 'That is over your $100' using errcode = '22023'; end if;
+  if (select sum(paid) from public.garage_slots where user_id = uid and season = p_season) > 120 then raise exception 'That is over your $120' using errcode = '22023'; end if;
   if exists (select 1 from public.garage_slots s join public.garage_drivers d on d.season = s.season and d.id = s.driver where s.user_id = uid and s.season = p_season group by d.home having count(*) > 2)
     then raise exception 'At most two drivers from one series' using errcode = '22023'; end if;
 end $$;

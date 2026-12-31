@@ -2,7 +2,7 @@
 """The season garage's drivers and prices for 2027 (docs/garage-design.md, step 2). Writes data/garage-2027.json, which the app loads and tools/sync_games.mjs copies to the server:
 {id, lock, scale, drivers: [[id, name, home series, price, matchups he races in, series]], gone: [ids without a seat any more]}.
   --add       after a change in tools/garage/seats-2027.json: new drivers come in, a driver without a seat is marked gone. Prices and home series never change (owner's yes to the prices: Dec 29 2026)
-  --budget    a few minutes of play: do different ways of spending $100 end up close together?
+  --budget    a few minutes of play: do different ways of spending $120 end up close together?
   --test      self-check
 Expected score = share of the class beaten, recent starts counting more, pulled toward what his 2027 team did (one driver per car) or toward the middle (shared cars). A newcomer (fewer than ten starts in the series; in shared cars none at all) starts halfway between that and 30: closest to the seven rookies of 2026 with a team mate.
 Price = expected score plus a bonus for every two-week matchup he races in, on a scale of $4 to $30."""
@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); A = sys.argv[1:]
 from garage_results import did, tidy
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 OUT, SOLO, NOW = "data/garage-2027.json", ("f1", "motogp", "indycar", "nascar"), 2026.99
-START, MATCHUPS, SIZE, STARTS, MONEY, PER = D.date(2027, 3, 1), 19, 8, 5, 100, 2
+START, MATCHUPS, SIZE, STARTS, MONEY, PER = D.date(2027, 3, 1), 19, 8, 5, 120, 2
 # first days of the race weekends, from data/<track>.js. IMSA: the classes at each track are those of 2026 (motorsport.com, Mar 19 2026)
 CAL = {"f1": "03-12 03-19 04-02 04-09 04-16 04-30 05-21 06-04 06-18 07-02 07-09 07-23 07-30 09-03 09-10 09-24 10-01 10-08 10-22 10-29 11-05 11-18",
   "nascar": "03-05 03-12 03-19 04-02 04-09 04-16 04-23 04-30 05-07 05-14 05-21 05-28 06-04 06-11 06-18 06-25 07-02 07-09 07-16 07-23 07-30 08-12 08-20 08-27 09-03 09-10 09-17 09-24 10-01 10-08 10-15 10-22 10-29 11-05 11-12",

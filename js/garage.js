@@ -5,7 +5,7 @@
    The rules (gr*) know nothing about the page, so tools/test_garage.mjs can check them. */
 
 /* ---- rules ---- */
-const GR = { size: 8, evSize: 7, money: 100, perSeries: 2, starts: 5, swaps: 6 };
+const GR = { size: 8, evSize: 7, money: 120, evMoney: 100, perSeries: 2, starts: 5, swaps: 6 };
 const GR_SERIES = { f1: "Formula 1", nascar: "NASCAR", motogp: "MotoGP", indycar: "IndyCar", imsa: "IMSA", wec: "World Endurance", gtwce: "GT World Europe" };
 /* why driver d cannot join the garage: "" when he can. got: [{id, s, p price paid}], money: what is left, cheapest: the lowest price there is.
    In a one-race garage (js/rolex.js) drivers have a car, one per car, and cheapest is a function: the least money that fills the other places */
@@ -58,7 +58,7 @@ const gaMine = (id, m) => gaRaces(m).filter(r => grPlace(r, id));
 const gaWhere = r => gaT(r).short + (r.l ? ", " + r.l : ""), gaDay = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
 const gaSpan = m => { const x = ga.data.matchups[m]; return `${gaDay(x.from)} to ${gaDay(x.to)}, ${x.to.slice(0, 4)}`; };
 const gaNth = n => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
-const gaSum = L => L.reduce((a, x) => a + x.pts, 0), gaAvg = m => Math.round(Object.values(ga.data.matchups[m].avg).reduce((a, b) => a + b, 0)), GA_N = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"], gaSize = () => ga.ev && !ga.sn ? GR.evSize : GR.size;
+const gaSum = L => L.reduce((a, x) => a + x.pts, 0), gaAvg = m => Math.round(Object.values(ga.data.matchups[m].avg).reduce((a, b) => a + b, 0)), GA_N = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"], gaSize = () => ga.ev && !ga.sn ? GR.evSize : GR.size, gaMoney = () => ga.ev && !ga.sn ? GR.evMoney : GR.money;
 async function gaLoad(again) {
   const ev = ga.ev, sn = ga.sn; if ((ga.data && !again) || ga.loading) return; ga.loading = true; ga.at = Date.now();
   try {
@@ -166,11 +166,11 @@ function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; g
 function gaBack() { if (ga.podium || !gaTabOn()) return false; if (ga.sn) { gaMode(true); return true; } if (!gaUpTo()) return false; gaGo(gaUpTo()); if (ga.view === "league" && ga.lid === "all") gaPull(); return true; }
 
 function gaBuild(s) {
-  const got = gaGot(s), left = GR.money - grSpent(got), open = gaSize() - got.length, r = 138, pt = t => { const a = Math.PI * (1 - t); return [187.5 + r * Math.cos(a), 240 - r * Math.sin(a)]; };
+  const got = gaGot(s), left = gaMoney() - grSpent(got), open = gaSize() - got.length, r = 138, pt = t => { const a = Math.PI * (1 - t); return [187.5 + r * Math.cos(a), 240 - r * Math.sin(a)]; };
   const line = (a, b, c, w, o = 1) => `<path d="M${pt(a)} A${r} ${r} 0 0 1 ${pt(b)}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round"/>`, along = (a, b, n) => Array.from({ length: n }, (_, i) => [...pt(a + (b - a) * i / (n - 1)), 1]);
-  let at = 0; const items = got.map(d => { const a = at / 100 + .007, b = (at += d.p) / 100 - .007; return [d.s, along(a, b, 60), line(a, b, isDark() ? gaStroke(d.s) : gaInk(d.s), 5)]; });
+  let at = 0; const all = gaMoney(), items = got.map(d => { const a = at / all + .007, b = (at += d.p) / all - .007; return [d.s, along(a, b, 60), line(a, b, isDark() ? gaStroke(d.s) : gaInk(d.s), 5)]; });
   if (!at) items.push(["motogp", along(0, 1, 160), ""]);
-  gaArt(items, { from: 230, to: 430, reach: isDark() ? 165 : 280, extra: at < 99 ? line(at / 100 + (at ? .007 : 0), 1, "var(--ink)", at ? 2 : 3.4, at ? .22 : .5) : "" });
+  gaArt(items, { from: 230, to: 430, reach: isDark() ? 165 : 280, extra: at < all - 1 ? line(at / all + (at ? .007 : 0), 1, "var(--ink)", at ? 2 : 3.4, at ? .22 : .5) : "" });
   const ev = ga.ev, sn = ga.sn, n = id => gaMine(id, 0).length, racing = ev ? 0 : got.filter(x => n(x.id)).length, d = ga.sel && gaD(ga.sel), say = open ? `${at ? "left " : ""}for ${GA_N[open]} driver${open > 1 ? "s" : ""}` : "left, and your garage is full";
   const chosen = got.map(x => `<button style="color:${gaInk(x.s)}" onclick="gaDrop('${x.id}')" aria-label="Take ${esc(x.n)} out, $${x.p} back">${esc(grLast(x.n))} $${x.p}</button>`).join("");
   return [sn ? "Your garage" : ev ? "Rolex 24" : "Build your garage", gaTop(152, `<div class="gaMoney"><b>$${left}</b><span>${say}</span></div>`)
@@ -181,7 +181,7 @@ function gaBuild(s) {
       : `<p class="gaP">These eight are yours all season. In each matchup you start five and bench three. You can swap a driver six times.</p><p class="gaP">${racing === GR.size ? "All eight race" : `${GA_N[racing][0].toUpperCase() + GA_N[racing].slice(1)} of the eight ${racing === 1 ? "races" : "race"}`} in your first matchup, ${gaSpan(0)}.</p>` + gaBtn("Start with these eight", "gaStart()"))];
 }
 function gaAdd() {
-  const s = gaState(), d = gaD(ga.sel), got = gaGot(s); if (!d || grWhyNot(d, got, GR.money - grSpent(got), ga.data.cheapest)) return;
+  const s = gaState(), d = gaD(ga.sel), got = gaGot(s); if (!d || grWhyNot(d, got, gaMoney() - grSpent(got), ga.data.cheapest)) return;
   s.got.push([d.id, d.p]); if (!gaSave(s)) return; ga.sel = null; ga.q = ""; ga.more = 40; gaRender(); if (s.got.length === gaSize()) scrollTo(0, 0);
 }
 function gaDrop(id) { const s = gaState(); if (s.full) return; s.got = s.got.filter(x => x[0] !== id); if (gaSave(s)) { ga.sel = null; gaRender(); } }
@@ -273,7 +273,7 @@ function gaSwap(s) {
   const got = gaGot(s), m = Math.min(s.m + (s.shown[s.m] ? 1 : 0), ga.data.matchups.length - 1), says = id => { const L = gaMine(id, m); return L.length ? "Races at " + L.map(gaWhere).join(" and ") : "No race in these two weeks"; };
   const o = ga.out && gaD(ga.out), i = ga.sel && gaD(ga.sel), cancel = gaLink("Keep my garage as it is", "gaGo('team')");
   if (!o) { gaArt(gaTracks(gaRaces(m))); return ["Swap a driver", gaTop(262, `<h3>Who goes out?</h3><p>You get back what you paid.</p>`) + `<div class="gaList">${got.map(d => gaRow(d.n, says(d.id), "$" + d.p, { s: d.s, tap: `gaOut('${d.id}')` })).join("")}</div>${cancel}`]; }
-  const paid = got.find(x => x.id === o.id).p, rest = got.filter(x => x.id !== o.id), money = GR.money - grSpent(rest), ro = gaMine(o.id, m)[0], ri = i && gaMine(i.id, m)[0];
+  const paid = got.find(x => x.id === o.id).p, rest = got.filter(x => x.id !== o.id), money = gaMoney() - grSpent(rest), ro = gaMine(o.id, m)[0], ri = i && gaMine(i.id, m)[0];
   const col = (d, what, off) => `<div${off ? ' class="off"' : ""}><small>${what}</small><b>${d ? esc(d.n) : "Pick below"}</b><small>${d ? esc(says(d.id)) : ""}</small></div>`;
   gaArt([ro && gaTrack(ro, "", 40, 76, 110, 110, 2), ri ? gaTrack(ri, ri.s, 222, 72, 122, 118, 4) : gaField((i || o).s)].filter(Boolean), { reach: isDark() ? 170 : 330, glow: !!ri });
   return ["Swap a driver", gaTop(204, `<div class="gaTwo">${col(o, `Out, gives you $${paid}`, 1)}${col(i, i ? `In, costs $${i.p}` : `In, up to $${money}`)}</div>`) + gaPills("Fits") + gaList(rest, money, x => says(x.id), true) + cancel
@@ -282,7 +282,7 @@ function gaSwap(s) {
 function gaOut(id) { gaGo("swap"); ga.out = id; gaRender(); }
 async function gaDoSwap() {
   const s = gaState(), o = ga.out, d = gaD(ga.sel), rest = gaGot(s).filter(x => x.id !== o);
-  if (!d || s.swaps >= GR.swaps || rest.length !== GR.size - 1 || grWhyNot(d, rest, GR.money - grSpent(rest), ga.data.cheapest)) return;
+  if (!d || s.swaps >= GR.swaps || rest.length !== GR.size - 1 || grWhyNot(d, rest, gaMoney() - grSpent(rest), ga.data.cheapest)) return;
   if (s.on) { if (await gaSend("garage_swap", { p_out: o, p_in: d.id })) { gaGo("team"); toast(`${d.n} is in your garage`); } return; }
   s.got = s.got.map(x => x[0] === o ? [d.id, d.p] : x); s.swaps++;
   if (s.starts[s.m] && !s.shown[s.m]) { delete s.starts[s.m][o]; if (!Object.keys(s.starts[s.m]).length) delete s.starts[s.m]; }

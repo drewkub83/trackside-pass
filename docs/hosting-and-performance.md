@@ -18,6 +18,7 @@ What was built, why, and what was checked, by topic. Dates are when it was writt
 ## Layout
 - `index.html`, `css/styles.css`, `js/app.js` (the app; section index at its top), `js/passport.js`
 - `welcome/index.html` (+ `welcome/img/*.jpg` screenshots): the public landing page at https://tracksidepass.com/welcome/ (what the app does, how to install it on iPhone/Android, a ask for testers). Static, no app code; `build.sh` copies it to `dist/welcome`. Replace the screenshots when the look of Home, the hub, directions or Pick your podium changes a lot.
+- `rolex24/index.html` (+ `rolex24/img/`): the page the Rolex 24 ad opens. Pictures of the real app at Daytona made in a desktop browser with the clock set to race weekend (Dec 31 2026): `hub.jpg` (Thu Jan 28, 9:40), `map.jpg` (walk to a saved spot in the infield), `share.jpg` (1200x630, shown when the link is shared). Remake them when the hub or map changes its look; no weather in them, since race-day weather is not known.
 - `data/<track-id>.js` one file per track (POIs, sessions, events, facts, outline: small, loaded at startup) plus
   `data/maps/<track-id>.js` (base map, walking grid, elevation: ~90% of the bytes, fetched when the track is opened by
   `ensureMap()` in `js/app.js`; `openTrack()` returns a Promise). **Edit events/POIs in `data/<id>.js` as before.** Tools that

@@ -31,7 +31,7 @@ One private page holds everything open between Andrew and Claude: the artifact "
 | `blocks` | true when other work waits for it |
 | `why`, `steps[]`, `copy`, `link` | the reason, exact steps, text to paste (SQL and so on), an https address |
 | `options[]` | answer buttons, the recommended one first; a tap writes `answer`, `answeredAt` and moves the task to `claude` |
-| `note` | his note to Claude |
+| `note` | his note to Claude: every open task has a "Details" button with the note box, on the page and in the panel. Sending it on one of his tasks also writes `answer: "See my note"` and moves the task to `claude` |
 | `state` | for `claude`: `next` or `working` |
 | `done`, `doneAt`, `result` | closing it; always write `done:false` on a new task, the side panel asks for that |
 | `created`, `updated`, `by` | ISO times; `Claude` or `Andrew` |

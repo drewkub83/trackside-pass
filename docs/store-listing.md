@@ -104,6 +104,16 @@ Also new:
 - A Photo tab with golden hour and the best spots for the light. Turn it on in Settings.
 ```
 
+## What's new in 1.2 (App Store, ready to paste; Dec 31 2026)
+```
+Inviting a friend or sharing a weekend recap now looks the way it should, with the Trackside Pass icon at the top.
+
+Also better:
+- Race and season videos: once your video is made, Share is the one button for it.
+- Our Instagram and Facebook pages are at the bottom of Settings.
+```
+Only the icon needs the new build; the other two reached every version through the website. Screenshots, description, keywords, privacy answers and review notes stay as they are.
+
 ## Build 15 (walking at the track): extra text for App Store Connect
 Add to the description: "See how far you walk at the track. Turn it on and the app reads your steps, distance and floors from Apple Health (Apple Watch included), only for the time you are at a race track. The numbers stay on your phone."
 Add to the review notes: "Apple Health (read only: steps, walking distance, flights climbed) is used for the optional Walking at the track feature: Profile/Passport > My races > 'Turn on'. It counts only time at a race track, detected with region monitoring, or hours the user types. Nothing is written to Health, and Health data never leaves the device. To try it without being at a track: Passport > My races, turn it on, 'Add a race I went to', open it and enter hours under 'Add or fix hours'."

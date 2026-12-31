@@ -1,7 +1,7 @@
 # Uploading an iPhone build
 
 # Rules
-1. Raise `CURRENT_PROJECT_VERSION` in all four places in `ios/App/App.xcodeproj/project.pbxproj` (last uploaded: **18**, version 1.1). `MARKETING_VERSION` changes only for a new store version.
+1. Raise `CURRENT_PROJECT_VERSION` in all four places in `ios/App/App.xcodeproj/project.pbxproj` (last uploaded: **19**, version 1.2). `MARKETING_VERSION` changes only for a new store version.
 2. Run a simulator Release build before handing over.
 3. Add a "Build N" note at the end of this file: what is in it, what was checked and where, what to test on the phone.
 4. The owner archives and uploads in Xcode (section 2) and submits for review. Never tell him a build is tested on a phone until he says so.

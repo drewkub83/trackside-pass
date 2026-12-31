@@ -10,5 +10,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(RatePlugin())
         bridge?.registerPluginInstance(ShareTextPlugin())
+        bridge?.registerPluginInstance(FirstInstallPlugin())
     }
 }

@@ -73,3 +73,26 @@ function rateMaybe(){
   },40000);
 }
 if(typeof document!=="undefined"&&document.addEventListener) document.addEventListener("DOMContentLoaded",()=>{ try{ rateMaybe(); }catch(e){} });
+
+/* ---- Apple's first-install date (Dec 31 2026), iPhone 1.2 build 20 and later (ios/App/App/FirstInstallPlugin.swift). Only read and kept on the phone
+   in K.install = {env, at (ms), tried (ms)}; nothing uses it yet. It is for recognising signed-out early users before anything is charged
+   (docs/accounts-and-push.md, "Early users come first"). Asked 15 seconds into a start with signal, at most once in INSTALL_RETRY_DAYS until
+   Apple has answered, then never again. `tried` is written before asking, so even an answer that never comes is not asked for at every start. */
+const INSTALL_RETRY_DAYS=7;
+/* The rule: true ONLY when Apple positively says the app was first installed at or after `cutoff` (ms). Any doubt is false, "early". */
+function installIsNew(rec,cutoff,now){
+  return !!rec&&rec.env==="production"&&Number.isFinite(rec.at)&&rec.at>0&&rec.at<=now&&Number.isFinite(cutoff)&&cutoff>0&&rec.at>=cutoff;
+}
+function installLoad(){ try{ return JSON.parse(localStorage.getItem(K.install)||"{}")||{}; }catch(e){ return {}; } }
+function installRead(){
+  const c=window.Capacitor, P=c&&c.Plugins&&c.Plugins.FirstInstall; if(!(c&&c.isNativePlatform&&c.isNativePlatform()&&c.getPlatform&&c.getPlatform()==="ios"&&P)) return;
+  setTimeout(async()=>{
+    try{
+      const old=installLoad(), now=Date.now(); if(old.env==="production"||navigator.onLine===false||Math.abs(now-old.tried)<INSTALL_RETRY_DAYS*864e5) return;
+      localStorage.setItem(K.install,JSON.stringify({env:"unknown",tried:now}));
+      const r=await P.read(), ok=r&&r.env==="production"&&Number.isFinite(r.at)&&r.at>0;
+      localStorage.setItem(K.install,JSON.stringify(ok?{env:r.env,at:r.at,tried:now}:{env:r&&r.env!=="production"&&r.env||"unknown",tried:now}));
+    }catch(e){}
+  },15000);
+}
+if(typeof document!=="undefined"&&document.addEventListener) document.addEventListener("DOMContentLoaded",()=>{ try{ installRead(); }catch(e){} });

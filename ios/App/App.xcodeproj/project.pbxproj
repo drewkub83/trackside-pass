@@ -28,6 +28,7 @@
 		B7A1C0D2E3F4051627384950 /* WalkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B1C0D2E3F4051627384951 /* WalkPlugin.swift */; };
 		C8D1E2F3A4B5061728394A60 /* RatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D1E2F3A4B5061728394A61 /* RatePlugin.swift */; };
 		C8D1E2F3A4B5061728394B70 /* ShareTextPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D1E2F3A4B5061728394B71 /* ShareTextPlugin.swift */; };
+		C8D1E2F3A4B5061728394C80 /* FirstInstallPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D1E2F3A4B5061728394C81 /* FirstInstallPlugin.swift */; };
 		B7A1C0D2E3F4051627384A60 /* AppleSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B1C0D2E3F4051627384A61 /* AppleSignInPlugin.swift */; };
 		BC903C3FEFB8CEAE899A4D79 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A8CDEAB01369C465D266F6C8 /* Foundation.framework */; };
 		D1E2F30415263748596A7B8C /* VideoCardExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F405162738495A6B7C /* VideoCardExport.swift */; };
@@ -86,6 +87,7 @@
 		A7B1C0D2E3F4051627384951 /* WalkPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WalkPlugin.swift; sourceTree = "<group>"; };
 		C8D1E2F3A4B5061728394A61 /* RatePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RatePlugin.swift; sourceTree = "<group>"; };
 		C8D1E2F3A4B5061728394B71 /* ShareTextPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareTextPlugin.swift; sourceTree = "<group>"; };
+		C8D1E2F3A4B5061728394C81 /* FirstInstallPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FirstInstallPlugin.swift; sourceTree = "<group>"; };
 		A7B1C0D2E3F4051627384A61 /* AppleSignInPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleSignInPlugin.swift; sourceTree = "<group>"; };
 		A8CDEAB01369C465D266F6C8 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		C1D2E3F405162738495A6B7C /* VideoCardExport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VideoCardExport.swift; sourceTree = "<group>"; };
@@ -154,6 +156,7 @@
 				A7B1C0D2E3F4051627384951 /* WalkPlugin.swift */,
 				C8D1E2F3A4B5061728394A61 /* RatePlugin.swift */,
 				C8D1E2F3A4B5061728394B71 /* ShareTextPlugin.swift */,
+				C8D1E2F3A4B5061728394C81 /* FirstInstallPlugin.swift */,
 				A7B1C0D2E3F4051627384A61 /* AppleSignInPlugin.swift */,
 				C1D2E3F405162738495A6B7C /* VideoCardExport.swift */,
 				67D4C6E64F9485C6A5CD1626 /* MainViewController.swift */,
@@ -318,6 +321,7 @@
 				B7A1C0D2E3F4051627384950 /* WalkPlugin.swift in Sources */,
 				C8D1E2F3A4B5061728394A60 /* RatePlugin.swift in Sources */,
 				C8D1E2F3A4B5061728394B70 /* ShareTextPlugin.swift in Sources */,
+				C8D1E2F3A4B5061728394C80 /* FirstInstallPlugin.swift in Sources */,
 				B7A1C0D2E3F4051627384A60 /* AppleSignInPlugin.swift in Sources */,
 				D1E2F30415263748596A7B8C /* VideoCardExport.swift in Sources */,
 				A5A96C38B368344C88BA0CA0 /* MainViewController.swift in Sources */,
@@ -360,7 +364,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = 7L7SG5VT23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TracksideLive/Info.plist;
@@ -509,7 +513,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = 7L7SG5VT23;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
@@ -533,7 +537,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = 7L7SG5VT23;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
@@ -555,7 +559,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = 7L7SG5VT23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TracksideLive/Info.plist;

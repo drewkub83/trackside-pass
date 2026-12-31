@@ -2,7 +2,7 @@
 
 # Rules
 - The apps load the live site, so web changes ship with a push. Build again only for a change in `ios/` or `android/`: a plugin, a permission, an icon, a version.
-- iPhone: raise `CURRENT_PROJECT_VERSION` in all four places in `project.pbxproj`; the owner archives and uploads (`docs/testflight.md`). Now: 1.2 build 19 (made Dec 26 2026, not uploaded; 1.1 build 18 is in the store).
+- iPhone: raise `CURRENT_PROJECT_VERSION` in all four places in `project.pbxproj`; the owner archives and uploads (`docs/testflight.md`). Now: 1.2 build 20 (made Dec 31 2026, not uploaded; build 19 is in TestFlight, 1.1 build 18 is in the store).
 - Android: raise `versionCode` in `android/app/build.gradle`; build and upload steps in `docs/android-release.md`. Now: 1.9.1, versionCode 11. Build from a copy outside this iCloud folder if Gradle reports duplicate resources:
   `rsync -a --exclude build --exclude .gradle --exclude '* 2.*' android node_modules package.json capacitor.config.json www-shell ~/trackside-android-build/`
 - The Android signing key is in `~/.trackside/` on the owner's Mac. Never copy it, or a backup of it, into this folder: the repo is public.

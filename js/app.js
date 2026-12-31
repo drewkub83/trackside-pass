@@ -49,6 +49,7 @@ const K={
   usageId:"paddock:usageId",          /* random anonymous device number for the usage counts (js/usage.js); never linked to an account */
   rate:"paddock:rate",           /* {days:[up to 5 dates the app was opened], at:"date a store rating was last asked", there:"last date at Daytona"} (js/native.js rateMaybe) */
   firstSeen:"paddock:firstSeen",      /* the first day this phone opened the app (YYYY-MM-DD, its own calendar): early users get the first paid year free (Dec 17 2026); also sent to the account (js/account.js, supabase/first_seen.sql) */
+  install:"paddock:install",      /* {env, at, tried}: when this Apple Account first got the app, from Apple (ms; iPhone 1.2 and later), and when we last asked. Stays on the phone (js/native.js installRead) */
   earlyNudge:"paddock:earlyNudge",   /* when the Home "your first year free, sign in" card was last closed (ms); it comes back after 10 days (js/account.js) */
   firstSeenSent:"paddock:firstSeenSent", /* "<account id>|<date>" last sent to the server, so it is sent once per account and date */
   usageOff:"paddock:usageOff",

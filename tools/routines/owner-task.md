@@ -3,7 +3,7 @@ Every entry under "## NEEDS OWNER" in `ALERTS.md` gets one task in the owner's p
 
 For each entry under NEEDS OWNER:
 1. If an older entry there is about the same problem, skip this one: the older entry's task stands.
-2. The task's path is `tasks/alert-` plus the entry's first field with everything but letters and digits left out: `2027-01-05T14:07Z` gives `tasks/alert-20270105T1407Z`. Read it with `db_get`. If it exists, open or done, leave it as it is.
+2. The task's path is `tasks/alert-` plus the entry's first field, `-`, and the first word of its third field, both with everything but letters and digits left out: `2027-01-05T14:07Z | Health check | sync-games.yml` gives `tasks/alert-20270105T1407Z-syncgamesyml` (two problems can be logged in the same minute). Read it with `db_get`. If it exists, open or done, leave it as it is.
 3. Otherwise create it with `db_write`, op `set`, no `ifVersion`, and these fields:
    - `title`: what the owner has to do, one line, in plain words for someone who is not a programmer
    - `why`: what is wrong, what fans can notice, and what was not checked

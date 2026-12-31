@@ -104,7 +104,8 @@ Also new:
 - A Photo tab with golden hour and the best spots for the light. Turn it on in Settings.
 ```
 
-## What's new in 1.2 (App Store, ready to paste; Dec 31 2026)
+## What's new in 1.2 (App Store, DRAFT, do not paste yet)
+On hold (owner, Dec 31 2026): 1.2 goes out when the garage opens to everyone. Rewrite this then, with the garage first, and submit after it is open so the reviewer can see it.
 ```
 Inviting a friend or sharing a weekend recap now looks the way it should, with the Trackside Pass icon at the top.
 

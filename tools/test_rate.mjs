@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for when the app asks for a store rating (rateDue / rateNoteDay in js/native.js). Run: node tools/test_rate.mjs */
+/* Tests for when the app asks for a store rating (rateDue / rateNoteDay / rateHeld in js/native.js). Run: node tools/test_rate.mjs */
 import fs from "node:fs"; import vm from "node:vm"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ctx = { window: {}, navigator: {}, console, Date, JSON, Math }; ctx.window = ctx; vm.createContext(ctx);
@@ -15,5 +15,16 @@ t("again after 120 days", () => eq(ctx.rateDue({ days: ["2026-12-20", "2026-12-2
 t("noting days keeps distinct days, newest 5", () => {
   let st = {}; for (const d of ["2026-12-20", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"]) st = ctx.rateNoteDay(st, d);
   eq(st.days, ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"], "days");
+});
+const ROLEX = [{ d: "2027-01-28", end: "2027-01-31" }], held = (there, today, evs = ROLEX) => ctx.rateHeld(evs, there, today);
+t("not going to the Rolex 24: nothing changes", () => eq(held(undefined, "2027-01-16", []), false, "not going"));
+t("going: not before or during the race, even when at the track", () => { eq(held(undefined, "2027-01-16"), true, "before"); eq(held("2027-01-30", "2027-01-31"), true, "last day"); });
+t("going and was there: from the day after the race", () => eq(held("2027-01-28", "2027-02-01"), false, "after"));
+t("going but never found there: not after the race either, until 120 days later", () => { eq(held(undefined, "2027-02-01"), true, "never there"); eq(held("2026-12-29", "2027-02-01"), true, "there before the event only"); eq(held(undefined, "2027-06-01"), false, "120 days"); });
+t("the going list, the location note and the hold work together", () => {
+  const box = {}; Object.assign(ctx, { K: { rate: "r" }, localStorage: { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }, localToday: () => "2027-01-29",
+    TRACKS: [{ id: "daytona", events: [{ d: "2027-01-28", e: "Rolex 24 At Daytona" }, { d: "2027-02-21", e: "Daytona 500" }] }], isGoing: () => true, eventEnd: () => "2027-01-31" });
+  box.r = '{"days":["2027-01-29"]}'; ctx.rateNoteThere();
+  eq(ctx.rateLoad(), { days: ["2027-01-29"], there: "2027-01-29" }, "note keeps the days"); eq(ctx.rateGoing(), ROLEX, "Rolex 24 only");
 });
 if (failed) { console.log(failed + " failed"); process.exit(1); } else console.log("all passed");

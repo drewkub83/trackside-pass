@@ -45,7 +45,8 @@
 /* ---- Ask for a store rating (Dec 20 2026). Phone apps only (the Rate plugin: ios/App/App/RatePlugin.swift, android .../RatePlugin.java).
    When: the phone has had the app for 2+ days (K.firstSeen) AND opened it on 2+ different days, then 40 seconds into a visit with no pop-up
    open. Never again for RATE_GAP_DAYS. Apple and Google decide whether their card really shows (each caps it per person); we never ask
-   "do you like it?" first (Apple's rules). Days used are kept in K.rate = {days:[up to 5 dates], at:"date last asked"}. */
+   "do you like it?" first (Apple's rules). Days used are kept in K.rate = {days:[up to 5 dates], at:"date last asked", there:"last date at Daytona"}.
+   Someone who marked a Rolex 24 weekend as going is asked only after it ends, and only if the phone was found at Daytona (rateHeld). */
 const RATE_AFTER_DAYS=2, RATE_GAP_DAYS=120;
 const rateDayNum=d=>Date.parse(d+"T12:00:00Z")/864e5;
 function rateNoteDay(st,today){ const days=(st.days||[]).filter(d=>d!==today).concat(today).sort().slice(-5); return Object.assign({},st,{days}); }
@@ -55,14 +56,18 @@ function rateDue(st,today,first){
   if(st.at&&rateDayNum(today)-rateDayNum(st.at)<RATE_GAP_DAYS) return false;
   return true;
 }
+/* evs: the Rolex 24 events marked as going, as {d, end}. A person never found there is not asked for RATE_GAP_DAYS after it. */
+function rateHeld(evs,there,today){ return evs.some(e=>today<=e.end||(!(there>=e.d)&&rateDayNum(today)-rateDayNum(e.end)<RATE_GAP_DAYS)); }
+function rateLoad(){ try{ return JSON.parse(localStorage.getItem(K.rate)||"{}")||{}; }catch(e){ return {}; } }
+function rateNoteThere(){ try{ localStorage.setItem(K.rate,JSON.stringify(Object.assign(rateLoad(),{there:localToday()}))); }catch(e){} }
+function rateGoing(){ const t=TRACKS.find(x=>x.id==="daytona"); return ((t&&t.events)||[]).filter(e=>/Rolex 24/.test(e.e)&&isGoing(t,e)).map(e=>({d:e.d,end:eventEnd(e)})); }
 function rateMaybe(){
   const c=window.Capacitor, P=c&&c.Plugins&&c.Plugins.Rate; if(!(c&&c.isNativePlatform&&c.isNativePlatform()&&P)) return;
-  const load=()=>{ try{ return JSON.parse(localStorage.getItem(K.rate)||"{}")||{}; }catch(e){ return {}; } };
-  const today=new Date().toLocaleDateString("en-CA"), st=rateNoteDay(load(),today);
+  const today=new Date().toLocaleDateString("en-CA"), st=rateNoteDay(rateLoad(),today);
   try{ localStorage.setItem(K.rate,JSON.stringify(st)); }catch(e){}
   setTimeout(()=>{
-    const s=load(), open=document.getElementById("infoModal"); if(document.hidden||(open&&!open.hidden)) return;
-    if(!rateDue(s,today,localStorage.getItem(K.firstSeen))) return;
+    const s=rateLoad(), open=document.getElementById("infoModal"); if(document.hidden||(open&&!open.hidden)) return;
+    if(!rateDue(s,today,localStorage.getItem(K.firstSeen))||rateHeld(rateGoing(),s.there,today)) return;
     s.at=today; try{ localStorage.setItem(K.rate,JSON.stringify(s)); }catch(e){}
     P.ask().catch(()=>{});
   },40000);

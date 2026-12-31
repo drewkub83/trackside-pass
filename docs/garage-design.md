@@ -47,7 +47,7 @@ One race before the season (owner, Dec 26 2026): it opens before the Rolex 24 of
 - A practice round sends them too. The score rule is in that SQL as well as in `grScore()`: change both. A tap opens the garage, or the match for a result (`lgFromPush`).
 
 **Until the race**
-1. A rehearsal of the clock lock with the owner and his friend: done Sat Dec 26 2026; a second round is set for Sun Dec 27 2026, 20:00 in Daytona (Dec 28 01:00 UTC), with the 2026 race, so scores show at the lock. Another try: `python3 tools/garage_rolex.py --replay --lock <UTC time>`, push; a later time opens saved garages again. Back to the plain replay: the same without `--lock`.
+1. A rehearsal of the clock lock with the owner and his friend: done Sat Dec 26 2026; a second round Sun Dec 27 2026 (both garages cleared on Dec 29 at the owner's word); a third is set for Sat Jan 2 2027, 20:00 in Daytona (Jan 3 01:00 UTC), with the 2026 race, so scores and the Everyone table show at the lock. Another try: `python3 tools/garage_rolex.py --replay --lock <UTC time>`, push; a later time opens saved garages again. Back to the plain replay: the same without `--lock`.
 2. When the IMSA entry list is in `data/entries.js`: `python3 tools/garage_rolex.py --entries`, read the prices with the owner, push. That ends the replay.
 3. **Jan 21: go or no-go, the owner decides.** Go: `RX_OPEN = true` and `SN_OPEN = true` in `js/rolex.js`, and `event_open` = '1' and `season_open` = '1' in `private.config` (leagues are already open to everybody); in the same change Podium's two notifications stop (section Pick your podium). Not in the ads before that.
 4. After the finish nothing by hand: see "Scores after the finish".

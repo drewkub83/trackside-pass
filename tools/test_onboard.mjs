@@ -8,7 +8,7 @@ const eq = (a, b, w) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new
 async function phone(loc, answers = [], plugin = true) {
   const box = {}, toasts = [], P = { asked: 0, supported: async () => ({ auto: true }), autoStatus: async () => ({ location: P.asked && answers.length ? (loc = answers.shift()) : loc }), requestAuto: async () => { P.asked++; } };
   const c = { window: {}, SB: { url: "x" }, console, K: { liveAuto: "auto", liveAct: "act", onboarded: "ob" }, LSset: (k, v) => { box[k] = v; }, LSget: (k, d) => box[k] ?? d, toast: m => toasts.push(m), renderSettingsMore() {},
-    document: { getElementById: id => id === "obv" ? {} : null }, setTimeout: f => f(), autoOn: () => false, alertsOn: () => false,
+    document: { getElementById: id => id === "obv" ? {} : null, querySelector: () => null }, setTimeout: f => f(), autoOn: () => false, alertsOn: () => false,
     liveSessionPlugin: () => plugin ? P : null, liveActOn: () => box.act !== "0", toggleLiveAct: () => { box.act = box.act === "0" ? "1" : "0"; }, liveAutoAccept: async () => { box.auto = "1"; await P.requestAuto(); } };
   vm.createContext(c); vm.runInContext(code + "\nobRender = () => {};", c); const run = s => vm.runInContext(s, c);
   await run("obLiveRead()"); return { box, toasts, P, run, on: () => run("obLive"), html: () => run('obHtml("track")') };

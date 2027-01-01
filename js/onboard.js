@@ -60,10 +60,12 @@ function obOpen() {
   v.id = "obv"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Welcome to Trackside Pass");
   v.innerHTML = `<div class="obTop"><div class="obDots" role="img"></div><button class="obSkip" onclick="obClose()">Skip</button></div><div class="obBody"></div><div class="obBar"><button class="obNext btn primary"></button><button class="obBack"></button></div>`;
   document.body.appendChild(v); document.body.style.overflow = "hidden"; window.addEventListener("resize", obRender);
-  obRender(); obLiveRead().then(() => { if (obSteps()[obStep] === "track") obRender(); });
+  obRender(); obSay(); obLiveRead().then(() => { if (obSteps()[obStep] === "track") obRender(); });
 }
 /* going on from the switch, on or off, answers the lock screen question: it is not asked again */
-function obGo(d) { const n = obSteps().length; if (d > 0 && obSteps()[obStep] === "track" && obLive !== null) LSset(K.liveAuto, "1"); if (d > 0 && obStep === n - 1) { obClose(); return; } obStep = Math.max(0, Math.min(n - 1, obStep + d)); obRender(); }
+function obGo(d) { const n = obSteps().length; if (d > 0 && obSteps()[obStep] === "track" && obLive !== null) LSset(K.liveAuto, "1"); if (d > 0 && obStep === n - 1) { obClose(); return; } obStep = Math.max(0, Math.min(n - 1, obStep + d)); obRender(); obSay(); }
+/* VoiceOver stays on the button it pressed: take it to the new page's title */
+function obSay() { const h = document.querySelector("#obv h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 function obClose() { LSset(K.onboarded, "1"); window.removeEventListener("resize", obRender); const v = document.getElementById("obv"); if (v) v.remove(); document.body.style.overflow = ""; }
 /* every tick again: turning the last one off follows them all */
 function obFollow(id) { toggleFollow(id); document.querySelectorAll("#obv [data-c]").forEach(b => b.setAttribute("aria-checked", followed(CHAMPS.find(c => c.id === b.dataset.c)))); obNextLabel(); }

@@ -45,6 +45,9 @@
 - Text on a series-coloured button, and white on the green card, keeps 4.5:1.
 - Touch targets are at least 44 px. Honour Reduce Motion, Reduce Transparency and Increase Contrast. Those last two make every floating button page-coloured except the lit ones (`.on`, `.pin`), whose icon is as dark as the night page (checked by `tools/test_map_light.mjs`).
 - Check colour changes with Increase Contrast on too, light and dark (Playwright `contrast:'more'`): glass turns solid there. Pit Board's tab bar stays dark in both themes, because its icons are cream; never fill it with `--nav`, which is cream at night. Headers stay translucent there and are solid only with Reduce Transparency.
+- VoiceOver (Dec 31 2026): never put a button inside a `role="button"`, its children are silent; give the role to the title or the row next to it instead (Home's `.hero .name`, the hub's `.hubCardRow`, `.sess .sn` in the schedule, `.ev h4` in the Season list). Map badges are buttons with a name and a kind, and the map drawing itself stays hidden. A choice that is on says so (`aria-pressed`, `aria-current` on tab bars). A sheet takes the focus to its title and gives it back when it closes (`focusIn`, `focusBack`).
+- A tap that opens a sheet must not also close it: in Chrome's engine (Android) the same tap's click lands on the backdrop, so the backdrop closes only for a press that began on it.
+- White text on green uses #2F6B4B, never #4FA37A (3:1).
 - Pit Board's flat cards end in a hairline and have no gap of their own: boxed tiles that follow one (`.hubActions`) need their own top margin (16 px).
 - Sheets close through `closeSheet` / `closeInfo`, which animate a copy; opening code just sets `hidden=false`.
 - Parked ideas are listed below; do not start one unasked. Removed on purpose, do not bring back unasked: Walk the lap check-ins, Meet me here, add to calendar, the Ticket Stubs style.

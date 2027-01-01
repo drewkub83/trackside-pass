@@ -46,6 +46,7 @@ body{background-color:var(--paper);background-image:radial-gradient(900px 480px 
 h1,h2,h3,.cond{font-family:var(--font);font-weight:500;line-height:1.1}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}   /* titles that take the focus for VoiceOver when a sheet opens */
 .app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;position:relative}
 .screen{display:none;flex:1;flex-direction:column}
 .screen.on{display:flex}
@@ -551,7 +552,7 @@ body.mapmode{position:fixed;top:0;left:0;right:0;width:100%;height:calc(100% + v
 .ev .tag.go{background:var(--accent);color:#fff}
 .ev .tag{padding:3px 8px;border-radius:9px;background:var(--tint)}
 .gopill{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;vertical-align:middle}
-.ev{grid-template-columns:70px 1fr auto}.ev[role="button"]{cursor:pointer}
+.ev{grid-template-columns:70px 1fr auto}.ev[onclick]{cursor:pointer}
 #serAbout{margin-bottom:24px}
 .asof{margin:0 4px 10px;font-size:12.5px;color:var(--ink-2)}
 .wgroup{margin:0 0 12px;padding:14px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-edge)}
@@ -641,13 +642,13 @@ body.mapmode{position:fixed;top:0;left:0;right:0;width:100%;height:calc(100% + v
 
 /* what is on track right now: clearly green in the event tab and the Race Day hub */
 .sess.live{background:color-mix(in srgb,#4FA37A 14%,var(--glass));box-shadow:inset 0 0 0 2px #4FA37A,var(--shadow)}
-.sess.live .sn em{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:6px;padding:2px 9px 2px 8px;border-radius:999px;background:#4FA37A;color:#fff;font-weight:600;font-size:12px}
+.sess.live .sn em{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:6px;padding:2px 9px 2px 8px;border-radius:999px;background:#2F6B4B;color:#fff;font-weight:600;font-size:12px}
 .sess.live .sn em::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:livedot2 1.6s ease-out infinite}
 @keyframes livedot2{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 7px rgba(255,255,255,0)}}
 .hubCard.liveNow{background:color-mix(in srgb,#4FA37A 16%,var(--glass));box-shadow:inset 0 0 0 2px #4FA37A,var(--shadow)}
 .hubCard.liveNow h4{display:flex;align-items:center;gap:8px;color:#3E8F68}
 .hubCard.liveNow h4::before{content:"";width:9px;height:9px;border-radius:50%;background:#4FA37A;box-shadow:0 0 0 0 rgba(79,163,122,.55);animation:livedot 1.6s ease-out infinite}
-.hubChip.live{background:#4FA37A}
+.hubChip.live{background:#2F6B4B}   /* not #4FA37A: white on it is 3:1 */
 .hubChip.live b,.hubChip.live span{color:#fff}
 /* a little air between the pinned header and the first hub card */
 .hubView #hubBody{padding-top:16px}
@@ -1952,7 +1953,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 }
 /* Press feedback on every plain button, at once on touch-down. Opacity only: a transform on press stops a sideways scroller
    inside the element from sliding on iPhone (see .hubTap). :where keeps it weaker than any opacity a button sets itself. */
-:where(button,.btn,[role="button"]):where(:active):where(:not(:disabled,.hero,.track-row,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard)){opacity:.6}   /* the listed ones already shrink on press */
+:where(button,.btn,[role="button"],.hubTap,.sess.tap,.ev[onclick]):where(:active):where(:not(:disabled,.hero,.hero .name,.hubTap .hubCardRow,.sess.tap .sn,.ev h4,.track-row,.hubActions button,.hubQuick button,.rcBanner,.wkRecapBtn,.stCard,.plCard)){opacity:.6}   /* the listed ones already shrink on press */
 /* Dec 22 2026: small print on the big Home tile keeps 4.5:1 on every series colour (it is read in the sun) */
 /* a race list shows names in full */
 #trackList .track-row h2,#trackList .track-row .meta{white-space:normal}
@@ -2188,6 +2189,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .lit .sess.past{opacity:.55}
 .lit .sess.live{background:#2F6B4B}
 .lit .sess.live :is(.st,.sn,small){color:#fff}
+.lit .sess.live .sn em{background:rgba(0,0,0,.28)}
 .lit .item{background:var(--card);border:1px solid var(--rim);border-radius:22px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* the Passport in Classic: stamps first, then badges and what comes next; races, check-in and the tracks left follow. At a race weekend check-in moves to the top */

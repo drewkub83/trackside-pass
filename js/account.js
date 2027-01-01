@@ -13,7 +13,7 @@ function sbSession() { try { return JSON.parse(localStorage.getItem(K.session) |
 function sbStore(s) { try { if (s) localStorage.setItem(K.session, JSON.stringify(s)); else localStorage.removeItem(K.session); } catch (e) {} }
 function sbShape(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), uid: j.user && j.user.id, email: j.user && j.user.email }; }
 async function sbJson(path, opts) {
-  const r = await fetch(SB.url + path, opts); let j = null; try { j = await r.json(); } catch (e) {}
+  const r = await fetch(SB.url + path, opts).catch(() => { throw new Error("No connection. Try again when you have signal."); }); let j = null; try { j = await r.json(); } catch (e) {}
   if (!r.ok) { const err = new Error((j && (j.message || j.msg || j.error_description || j.error)) || ("Error " + r.status)); err.status = r.status; err.code = j && j.code; throw err; }
   return j;
 }
@@ -102,7 +102,7 @@ function acctModal(html) { document.getElementById("infoBody").innerHTML = html;
 const acctWrap = h => h;
 const acctNews = n => n.type === "friend_accepted" || n.type === "league_joined";   // one-time notices on the Account tab
 const acctBtn = (label, on, cls) => `<button class="btn ${cls || "primary"} acBtn" onclick="${on}">${label}</button>`;
-function acctMsg() { return acct.msg ? `<p class="plRules acMsg">${sbEsc(acct.msg)}</p>` : ""; }
+function acctMsg() { return acct.msg ? `<p class="plRules acMsg" role="alert">${sbEsc(acct.msg)}</p>` : ""; }
 async function openAccount() {
   if (!sbOn()) return;
   acct.msg = ""; acctLit(); acctScreen("account", `<h3 class="acH">Account</h3><p class="plRules">Loading…</p>`);

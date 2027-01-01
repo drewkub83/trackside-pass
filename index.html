@@ -362,8 +362,9 @@ html.noboot #boot{display:none}
     </div>
     <div class="fl fl-bl"><button class="fab pin" id="spotBtn" aria-label="Save my spot" onclick="saveSpot()"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2.6 4 2.6 4H6"/></svg></button></div>
 
-    <div class="sheetBackdrop" id="sheetBackdrop" hidden onclick="closeSheetBtn()"></div>
-    <div class="sheet" id="sheet" hidden>
+    <!-- only a press that began here closes the sheet: on Android the end of the tap that opened it lands here too -->
+    <div class="sheetBackdrop" id="sheetBackdrop" hidden onpointerdown="this.dataset.on=1" onclick="if(this.dataset.on){delete this.dataset.on;closeSheetBtn()}"></div>
+    <div class="sheet" id="sheet" role="dialog" hidden>
       <div class="handle"></div>
       <button class="sclose" onclick="closeSheetBtn()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="sv" id="shPoi" hidden>
@@ -505,7 +506,7 @@ html.noboot #boot{display:none}
 </nav>
 
 <div class="alertCard" id="alertCard" hidden><span class="acDot"></span><button class="acBody" onclick="openAlertTarget()"><span class="acTag">ON TRACK</span><span class="acTrack" id="acTrack"></span><span class="acTxt" id="acTxt"></span></button><button class="acClose" aria-label="Dismiss" onclick="dismissAlert()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 <div class="modal" id="infoModal" hidden onclick="if(event.target===this)closeInfo()">
   <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
     <div class="handle"></div>
@@ -648,7 +649,7 @@ html.noboot #boot{display:none}
 <script src="js/usage.js"></script>
 <script src="js/trial.js"></script>
 <div class="sheetBackdrop gameBd" id="gameBd" hidden onclick="closeGameOver()"></div>
-<div class="sheet gameOver" id="gameOver" hidden><div class="handle"></div><button class="sclose" onclick="closeGameOver()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="sheet gameOver" id="gameOver" role="dialog" aria-modal="true" aria-label="Pick your podium" hidden><div class="handle"></div><button class="sclose" onclick="closeGameOver()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <script src="js/avatar.js"></script>
 <script src="js/leagues.js"></script>
 <script src="js/rolex.js"></script>

@@ -369,13 +369,14 @@ function renderHero(){
   const goRow=on||at?"":(()=>{ const yes=isGoing(t,e); return `<div class="heroGo"><span>${yes?"You're going to this one.":"Going to this one?"}</span><button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button></div>`; })();
   /* Classic (Dec 22 2026, approved by the owner): the track on the colours of the page with the countdown in it (js/hometile.js), then the name, the dates and one row with the button */
   const place=t.short.replace(/ \(.*/,""), goers=typeof sgLine==="function"&&sgLine(t,e)||"", yes=isGoing(t,e), days=e.t||1;
-  const classic=`<div class="name">${esc(e.e)}</div><div class="sub">${esc(who)}${e.e.toLowerCase().includes(place.toLowerCase())?"":" at "+esc(place)}, ${longRange(e)}</div>${goers?`<div class="sub goers">${esc(goers)}</div>`:""}<div class="heroGo"><span>${over?"Weekend complete":on?"Happening now"+(days>1?`, day ${day} of ${days}`:""):at?(n===1?"Starts tomorrow":""):yes?"You're going":"Going to this one?"}</span>${goRow?`<button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button>`:""}</div>`;
+  const tap=`role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`;   /* the name is the button, not the whole tile: VoiceOver cannot reach a button (I'm going) inside a button */
+  const classic=`<div class="name" ${tap}>${esc(e.e)}</div><div class="sub">${esc(who)}${e.e.toLowerCase().includes(place.toLowerCase())?"":" at "+esc(place)}, ${longRange(e)}</div>${goers?`<div class="sub goers">${esc(goers)}</div>`:""}<div class="heroGo"><span>${over?"Weekend complete":on?"Happening now"+(days>1?`, day ${day} of ${days}`:""):at?(n===1?"Starts tomorrow":""):yes?"You're going":"Going to this one?"}</span>${goRow?`<button class="heroGoBtn${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();heroToggleGoing('${t.id}','${e.d}')">${yes?"Going ✓":"I'm going"}</button>`:""}</div>`;
   const cl=isClassic(), sid=(cs[0]||{}).id||""; litHome(cl?sid:null);
-  el.innerHTML=`${cl?litSvg(t,sid,"home",true,on?(days>1?day:""):n,on?`of ${days} days`:n===1?"day to go":"days to go"):""}<div class="hero" role="button" tabindex="0" data-s="${sid}"${cl?` style="--top:${((litLayout(t,"home").bottom+18)/LIT_W*100).toFixed(2)}%"`:""} onclick="openTrack('${t.id}','home')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openTrack('${t.id}','home')}">
+  el.innerHTML=`${cl?litSvg(t,sid,"home",true,on?(days>1?day:""):n,on?`of ${days} days`:n===1?"day to go":"days to go"):""}<div class="hero" data-s="${sid}"${cl?` style="--top:${((litLayout(t,"home").bottom+18)/LIT_W*100).toFixed(2)}%"`:""} onclick="openTrack('${t.id}','home')">
     ${cl?"":`<svg class="art" viewBox="${trackBox(t).join(" ")}" aria-hidden="true"><path d="${t.path}" fill="none" stroke="var(--ink)" stroke-width="${(trackBox(t)[2]*0.024).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
     ${cl?classic:`<span class="kick">${over?"Weekend complete":on?"Happening now":(gnear?"You're going":"Next up")} · ${who}</span>
     <div class="num${!on&&n>=100?" n3":""}">${on?`<span class="dw">Day </span>${day}`:n}<small>${on?`of ${e.t||1} day${(e.t||1)>1?"s":""}`:(n===1?"day to go":"days to go")}</small></div>
-    <div class="name">${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}${goRow}`}</div>`+(wkr.length?(cl?`<div class="ltHome"><h4>Results are in</h4>${rcHomeRows(rcWeekends(wkr))}</div>`:recapTilesHtml(wkr)):"");
+    <div class="name" ${tap}>${e.e}</div><div class="sub">${t.short} · ${fmtRange(e)}</div>${typeof sgLine==="function"&&sgLine(t,e)?`<div class="sub goers">${esc(sgLine(t,e))}</div>`:""}${goRow}`}</div>`+(wkr.length?(cl?`<div class="ltHome"><h4>Results are in</h4>${rcHomeRows(rcWeekends(wkr))}</div>`:recapTilesHtml(wkr)):"");
 }
 /* "Your series, next up": a card for each followed series whose next race is within SEASON_CARD_DAYS (or on now): the race,
    a season opener/finale tag, and -- only while the NEXT race is in the same season as the last result -- who won last
@@ -424,7 +425,7 @@ function storylineWeekends(){
 }
 /* a read-only card in the shared info popup. Opening "Sources" from inside it swaps the card, and Back restores it. */
 /* shows the pop-up once #infoBody is filled; id: the series it is about, when it is about one */
-function openInfo(id){ const m=document.getElementById("infoModal"), c=m.querySelector(".mcard"); litSheet(c,id); m.hidden=false; document.body.style.overflow="hidden"; c.scrollTop=0; return m; }
+function openInfo(id){ const m=document.getElementById("infoModal"), c=m.querySelector(".mcard"); litSheet(c,id); m.hidden=false; document.body.style.overflow="hidden"; c.scrollTop=0; focusIn(c,document.getElementById("infoTitle")); return m; }
 let infoPrev="", srcStash=[], homeStories=[], hubStories=[];
 function setInfo(html,keepPrev){
   const b=document.getElementById("infoBody"); infoPrev=keepPrev?b.innerHTML:"";
@@ -474,7 +475,8 @@ function champRank(){ let saved; try{ saved=JSON.parse(LSget(SERIES_ORDER_KEY,"n
 function seriesOrderIds(){
   let saved; try{ saved=JSON.parse(LSget(SERIES_ORDER_KEY,"null")); }catch(e){ saved=null; }
   const known=new Set((saved||[]).filter(id=>CHAMPS.some(c=>c.id===id)));
-  const rest=CHAMPS.map(c=>c.id).filter(id=>!known.has(id)).sort((a,b)=>champSoonest(champ(a)).localeCompare(champSoonest(champ(b))));
+  const soon={}; CHAMPS.forEach(c=>{ if(!known.has(c.id)) soon[c.id]=champSoonest(c); });   /* once per series, not in the sort: it walks every event of every track, and this was most of the wait when a hub opened */
+  const rest=Object.keys(soon).sort((a,b)=>soon[a].localeCompare(soon[b]));
   return (saved||[]).filter(id=>known.has(id)).concat(rest);
 }
 function setSeriesOrderIds(ids){ LSset(SERIES_ORDER_KEY,JSON.stringify(ids)); }
@@ -637,7 +639,7 @@ function lensSync(nav,instant){
 function lensInit(){
   document.querySelectorAll(".tabs").forEach(nav=>{
     if(!nav.querySelector(".lens")) nav.insertAdjacentHTML("afterbegin",'<i class="lens" aria-hidden="true"></i>');
-    if(!nav._lo){ nav._lo=new MutationObserver(()=>lensSync(nav)); nav._lo.observe(nav,{attributes:true,subtree:true,attributeFilter:["class","hidden"]}); }
+    if(!nav._lo){ const say=()=>nav.querySelectorAll("button").forEach(b=>b.classList.contains("on")?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")); say(); nav._lo=new MutationObserver(()=>{ say(); lensSync(nav); });   /* say: VoiceOver reads which tab is open */ nav._lo.observe(nav,{attributes:true,subtree:true,attributeFilter:["class","hidden"]}); }
     lensSync(nav,true);
   });
 }
@@ -674,8 +676,8 @@ let openSeq=0;
 function openTrack(id,from){
   const t=TRACKS.find(x=>x.id===id), seq=++openSeq; if(!t) return Promise.resolve();
   if(t.mapReady){ openTrackNow(id,from); return Promise.resolve(); }
-  const slow=setTimeout(()=>toast("Loading map…"),300);
-  return ensureMap(t).then(()=>{ clearTimeout(slow); if(seq===openSeq) openTrackNow(id,from); },()=>{ clearTimeout(slow);
+  const slow=setTimeout(()=>toast("Loading map…"),300), weak=setTimeout(()=>{ if(seq===openSeq) toast("Weak signal. The map is still loading and opens by itself."); },8000), got=()=>{ clearTimeout(slow); clearTimeout(weak); };
+  return ensureMap(t).then(()=>{ got(); if(seq===openSeq) openTrackNow(id,from); },()=>{ got();
     toast(navigator.onLine?"Couldn't load this map. Try again.":"This map isn't saved on your phone yet. Connect once to download it."); });
 }
 function openTrackNow(id,from,beside){   /* beside: a wide screen loads this hub next to Home (wideHome in js/wide.js); nobody opened the track yet */
@@ -749,7 +751,7 @@ function poiEl(p,i){
   const body = pill
     ? `<circle r="17" fill="transparent"/><rect class="pillbg" x="-17" y="-9" width="34" height="18" rx="9" fill="${c}" stroke="#fff" stroke-width="1.8"/><g transform="translate(-8,0) scale(.62)">${ICON.rest}</g><g transform="translate(8.5,0) scale(.95)">${SHOWER_ICON}</g>`
     : `<circle r="17" fill="transparent"/>${document.documentElement.getAttribute("data-style")==="race"?`<rect class="sqbg" x="-9.5" y="-9.5" width="19" height="19" rx="5.5" fill="${c}" stroke="#fff" stroke-width="1.8"/>`:`<circle r="9" fill="${c}" stroke="#fff" stroke-width="1.8"/>`}<g transform="scale(.7)">${p.k==='cross'&&/tunnel/i.test(p.n)?ICON.tunnel:ICON[p.k]}</g>`;
-  return `<g class="poi" data-k="${p.k}" data-i="${i}" data-tier="${TIER[p.k]||3}" data-x="${p.x}" data-y="${p.y}" data-sh="${pill?1:0}" transform="translate(${p.x},${p.y})" style="display:${poiShown(p)?'':'none'}">
+  return `<g class="poi" role="button" aria-label="${esc(p.n)}${p.n.toLowerCase().includes(KINDS[p.k].label.toLowerCase())?"":", "+esc(KINDS[p.k].label)}" data-k="${p.k}" data-i="${i}" data-tier="${TIER[p.k]||3}" data-x="${p.x}" data-y="${p.y}" data-sh="${pill?1:0}" transform="translate(${p.x},${p.y})" style="display:${poiShown(p)?'':'none'}">
     <g class="sc">${body}
     <text class="plabel" y="20" text-anchor="middle" font-size="10" font-weight="500" fill="var(--ink)" stroke="var(--paper)" stroke-width="2.5" paint-order="stroke">${p.n}</text><circle class="halo" r="14" fill="none" stroke="var(--accent)" stroke-width="3"/><g class="cnt" transform="translate(11,-11)"><circle r="6.2" fill="var(--ink)" stroke="#fff" stroke-width="1.3"/><text y="3" text-anchor="middle" font-size="8.2" font-weight="700" fill="var(--paper)"></text></g></g></g>`;
 }
@@ -783,18 +785,18 @@ function renderMap(){ limits=null; lastTwf=1; lastRzf=1; lastLf=null; document.g
   const ov=layoutOverrides();
   const all = t.pois.map(p=>applyOv(p,ov[pid(p)])).concat(us.map(s=>({k:"food",n:s.n,x:s.x,y:s.y})));
   document.getElementById("mapHolder").innerHTML = `
-  <svg viewBox="${t.vb.join(" ")}" id="mapSvg"${t.lw?` style="--lw:${t.lw}"`:""} role="img" aria-label="Venue map of ${t.short}">
+  <svg viewBox="${t.vb.join(" ")}" id="mapSvg"${t.lw?` style="--lw:${t.lw}"`:""} role="group" aria-label="Venue map of ${t.short}">
     <defs><pattern id="grass" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="var(--grass)"/><circle cx="6" cy="6" r="1" fill="var(--grass-2)" opacity=".35"/><circle cx="19" cy="17" r="1" fill="var(--grass-2)" opacity=".35"/></pattern></defs>
     <clipPath id="mapClip"><rect x="${t.vb[0]}" y="${t.vb[1]}" width="${t.vb[2]}" height="${t.vb[3]}"/></clipPath>
     <rect x="${t.vb[0]}" y="${t.vb[1]}" width="${t.vb[2]}" height="${t.vb[3]}" fill="url(#grass)"/>
-    <g clip-path="url(#mapClip)">${baseSvg(t)}</g>
+    <g clip-path="url(#mapClip)" aria-hidden="true">${baseSvg(t)}</g>
     ${t.pit?`<path class="twx" data-w="${(6.4*(t.tw||7)/7).toFixed(2)}" d="${t.pit}" fill="none" stroke="var(--track-edge)" stroke-width="${(6.4*(t.tw||7)/7).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><path class="twx" data-w="${(4*(t.tw||7)/7).toFixed(2)}" d="${t.pit}" fill="none" stroke="var(--pit)" stroke-width="${(4*(t.tw||7)/7).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`:""}
     <path class="twx" data-w="${((t.tw||7)*9/7).toFixed(2)}" d="${t.path}" fill="none" stroke="var(--track-edge)" stroke-width="${((t.tw||7)*9/7).toFixed(2)}" stroke-linejoin="round"/>
     <path class="twx" data-w="${t.tw||7}" id="trackPath" d="${t.path}" fill="none" stroke="var(--track)" stroke-width="${t.tw||7}" stroke-linejoin="round"/>
     ${t.sfArrow?`<g class="sfa" transform="translate(${t.sfArrow[0]},${t.sfArrow[1]}) rotate(${t.sfArrow[2]}) scale(${((t.tw||7)/7).toFixed(3)})"><g class="sc noturn"><path d="M-9,0 H6 M1,-5 L6,0 L1,5" fill="none" stroke="#16181B" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="M-9,0 H6 M1,-5 L6,0 L1,5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g>`:""}
     <g class="sf" transform="translate(${t.sf[0]},${t.sf[1]}) rotate(${t.sfArrow?t.sfArrow[2]:0}) scale(${((t.tw||7)/7).toFixed(3)})"><rect x="-2.4" y="-5.5" width="4.8" height="11" fill="#fff"/><rect x="-2.4" y="-5.5" width="2.4" height="2.75" fill="#16181B"/><rect x="0" y="-2.75" width="2.4" height="2.75" fill="#16181B"/><rect x="-2.4" y="0" width="2.4" height="2.75" fill="#16181B"/><rect x="0" y="2.75" width="2.4" height="2.75" fill="#16181B"/></g>
     ${(t.labels||[]).map(([x,y,l,s])=>`<g class="cl${s==="lm"?" lm":""}" transform="translate(${x},${y})"><g class="sc"><text text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)" stroke="var(--paper)" stroke-width="3" paint-order="stroke">${l}</text></g></g>`).join("")}
-    <g id="lotLayer" style="display:${parking?'':'none'}">${lotLayerSvg(t)}</g>
+    <g id="lotLayer" aria-hidden="true" style="display:${parking?'':'none'}">${lotLayerSvg(t)}</g>
     <g id="routeLayer"></g>
     <g id="spotLayer"></g>
     ${all.map(poiEl).join("")}
@@ -809,11 +811,11 @@ function renderMap(){ limits=null; lastTwf=1; lastRzf=1; lastLf=null; document.g
 const LAYER_GROUPS=[["Getting around",["gate","cross","info"]],["Watching",["stand","screen","view"]],["Facilities",["food","rest","shower","med","merch"]],["Staying",["camp"]]];
 function renderLegend(){
   const have=new Set((cur.pois||[]).filter(p=>!p.del).map(p=>p.k)); if(showersAvailable()) have.add("shower");
-  const chip=k=>`<button class="chip ${layers.has(k)?'on':''}" style="--c:${KINDS[k].c}" onclick="toggleLayer('${k}',this)"><i></i>${KINDS[k].label}</button>`;
+  const chip=k=>`<button class="chip ${layers.has(k)?'on':''}" aria-pressed="${layers.has(k)}" style="--c:${KINDS[k].c}" onclick="toggleLayer('${k}',this)"><i></i>${KINDS[k].label}</button>`;
   document.getElementById("layerList").innerHTML=LAYER_GROUPS.map(([h,ks])=>{ const on=ks.filter(k=>have.has(k)); return on.length?`<h4 class="lgrp">${h}</h4><div class="layers">${on.map(chip).join("")}</div>`:""; }).join("");
 }
 function toggleLayer(k,btn){
-  layers.has(k)?layers.delete(k):layers.add(k); btn.classList.toggle("on");
+  layers.has(k)?layers.delete(k):layers.add(k); btn.setAttribute("aria-pressed",btn.classList.toggle("on"));
   document.getElementById("mapWrap").classList.toggle("show-shwr",layers.has("shower"));
   if(k==="shower"||k==="rest") document.querySelectorAll('.poi[data-k="rest"]').forEach(el=>el.style.display=(layers.has("rest")||(layers.has("shower")&&el.dataset.sh==="1"))?"":"none");
   document.querySelectorAll(`.poi[data-k="${k}"]`).forEach(el=>el.style.display=layers.has(k)?"":"none"); applyView();
@@ -1015,10 +1017,10 @@ function renderEvents(){
   if(lead){ const at=up.findIndex(e=>fo.group.includes(e)), i=up.indexOf(lead); if(at>=0&&i>at){ up.splice(i,1); up.splice(at,0,lead); } }
   evRows=up;
   const row=(e,tag,isDone,idx)=>{ const d=new Date(e.d+"T12:00:00"), go=!isDone&&isGoing(cur,e), live=tag==="Happening now", open=!isDone&&shown.group.includes(e);
-    return `<div class="item ev${tag?" nextup":""}${live?" live":""}${go?" going":""}"${isDone?` style="opacity:.45"`:` role="button" tabindex="0" aria-pressed="${open}" aria-label="Show the schedule of ${esc(e.e)}" onclick="pickEventRow(${idx})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();pickEventRow(${idx})}"`}><div class="date">${d.toLocaleDateString(undefined,{month:"short"})}<b>${d.getDate()}</b>${d.getFullYear()}</div>
-      <div><h4>${esc(e.e)}</h4><p class="series">${esc(String(e.s).replace(/[,;]?\s*[—-]?\s*\d+-day weekend/i,""))}${e.t>1?` — ${e.t}-day weekend`:""}${isDone?" — done":""}</p>${!isDone&&!open&&timed(e)?`<p class="series"><b>Session times ›</b></p>`:""}
+    return `<div class="item ev${tag?" nextup":""}${live?" live":""}${go?" going":""}"${isDone?` style="opacity:.45"`:` onclick="pickEventRow(${idx})"`}><div class="date">${d.toLocaleDateString(undefined,{month:"short"})}<b>${d.getDate()}</b>${d.getFullYear()}</div>
+      <div><h4${isDone?"":` role="button" tabindex="0" aria-pressed="${open}" aria-label="Show the schedule of ${esc(e.e)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`}>${esc(e.e)}</h4><p class="series">${esc(String(e.s).replace(/[,;]?\s*[—-]?\s*\d+-day weekend/i,""))}${e.t>1?` — ${e.t}-day weekend`:""}${isDone?" — done":""}</p>${!isDone&&!open&&timed(e)?`<p class="series"><b>Session times ›</b></p>`:""}
       ${tag||go?`<p class="tags">${tag?`<span class="tag">${tag}</span>`:""}${go?`<span class="tag go">You're going</span>`:""}</p>`:""}</div>
-      ${isDone?"":`<button class="gobtn${go?" on":""}" aria-pressed="${go}" aria-label="${go?"Remove from my races":"I'm going to this race"}" onclick="event.stopPropagation();toggleGoingRow(${idx})"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg></button>`}</div>`; };
+      ${isDone?"":`<button class="gobtn${go?" on":""}" aria-pressed="${go}" aria-label="${go?"Remove from my races":"I'm going"}: ${esc(e.e)}" onclick="event.stopPropagation();toggleGoingRow(${idx})"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg></button>`}</div>`; };
   document.getElementById("eventList").innerHTML = up.map((e,i)=>row(e, fo&&fo.group.includes(e)?(fo.d<=today?"Happening now":"Next up"):"", false, i)).join("")
     + (done.length?`<h4 class="past-h">Finished</h4>`+done.map(e=>row(e,"",true,-1)).join(""):"");
 }
@@ -1837,13 +1839,13 @@ function playNow(i){
   const g=(typeof ENTRIES==="undefined"?[]:ENTRIES)[i]; const t=g&&TRACKS.find(x=>x.id===g.t); if(!t) return;
   cur=t; gameG=g; gameSel=null; if(!gameCls||!g.classes.some(c=>c.h===gameCls)) gameCls=g.classes[0].h;
   const o=document.getElementById("gameOver"), sv=document.getElementById("shGame"); if(!o||!sv) return;
-  o.appendChild(sv); sv.hidden=false; litSheet(o,champOf(g.s)); renderGame(); o.hidden=false; document.getElementById("gameBd").hidden=false; o.scrollTop=0;
+  o.appendChild(sv); sv.hidden=false; litSheet(o,champOf(g.s)); renderGame(); o.hidden=false; document.getElementById("gameBd").hidden=false; o.scrollTop=0; focusIn(o,document.getElementById("gmTitle"));
 }
 function closeGameOver(){
   const o=document.getElementById("gameOver"), sv=document.getElementById("shGame"), sh=document.getElementById("sheet");
   if(o) o.hidden=true; const bd=document.getElementById("gameBd"); if(bd) bd.hidden=true;
   if(sv&&sh){ sv.hidden=true; sh.appendChild(sv); }
-  const on=document.querySelector(".screen.on"); if(document.querySelector("#play:is(.on,.on2)")) renderPlay(); syncHomeTabs(on?on.id:"play");
+  const on=document.querySelector(".screen.on"); if(document.querySelector("#play:is(.on,.on2)")) renderPlay(); syncHomeTabs(on?on.id:"play"); focusBack();
 }
 /* the Podium tab: your season, the games that are open, and what you scored */
 /* the race weekend a game belongs to (the track's name when the calendar has none) */
@@ -2353,7 +2355,8 @@ function renderHub(){
   /* live timing is a button in the top card while the weekend is on, not a card of its own (it stays a card when the top card is hidden, and in Edit so it can be hidden) */
   const lay=hubLayout(), fo=focusAt(cur), inTop=!hubEditing&&!lay.hidden.includes("session"), liveTimingHtml=inTop?"":hubTimingCard(timing);
   sessionHtml=sessionHtml.replace('class="hubCard','class="hubCard hubTop');
-  { const foot=hubSessionFoot(inTop&&!lay.hidden.includes("timing")&&fo&&fo.wait<=0?timing:null); if(foot&&/<\/div>$/.test(sessionHtml)){ sessionHtml=sessionHtml.replace(/<\/div>$/,foot+"</div>"); wxHtml=""; quickHtml=""; } }   /* Dec 19 2026: weather and "I'm going" ride in the Next on track card */
+  { const foot=hubSessionFoot(inTop&&!lay.hidden.includes("timing")&&fo&&fo.wait<=0?timing:null); if(foot&&/<\/div>$/.test(sessionHtml)){ sessionHtml=sessionHtml.replace(' role="button"',"").replace('class="hubCardRow"','class="hubCardRow" role="button"').replace(/<\/div>$/,foot+"</div>");   /* the row is the button: VoiceOver cannot reach the weather, timing or I'm going inside a button */
+    wxHtml=""; quickHtml=""; } }   /* Dec 19 2026: weather and "I'm going" ride in the Next on track card */
   const gm=gameNow(), gameHtml=gm?gameCardHtml(gm,chev):"", lv=liveSrc(), liveHtml=lv?liveCardHtml(lv,chev):""; if(lv) liveStart();
   { const o=body.querySelector(".hubStrip"); stripPos=o?o.scrollLeft:null; }
   body.innerHTML=hubCompose([["session",sessionHtml],["timing",liveTimingHtml],["actions",actionsHtml],["walk",typeof walkNowHtml==="function"?walkNowHtml(cur.id):""],["recap",recapHtml2],["friends",hubFriendsCard()+hubGoing()],["quick",quickHtml],["day",dayHtml],["live",liveHtml],["results",resultsHtml],["grid",gridHtml],["game",gameHtml],["strip",stripHtml],["wx",wxHtml],["watch",watchHtml],["standings",standingsHtml],["lastHere",lastHereHtml],["stream",liveStreamHtml]]);
@@ -2394,14 +2397,14 @@ function renderSchedule(){
   const days=[...new Set(ss.flatMap(s=>s.until?[s.d,s.until]:[s.d]))].sort();
   if(!days.includes(schedDay)){ const t=now.toLocaleDateString("en-CA",{timeZone:cur.tz}); schedDay=days.includes(t)?t:(days.find(d=>d>=t)||days[0]); }
   document.getElementById("schedDays").innerHTML=days.map(d=>{ const [y,m,dd]=d.split("-").map(Number), wd=new Date(Date.UTC(y,m-1,dd,12)).toLocaleDateString("en-US",{timeZone:"UTC",weekday:"short"});
-    const live=ss.some(s=>onDay(s,d)&&s.start<=now&&now<s.end); return `<button class="day${d===schedDay?" on":""}${live?" live":""}" onclick="pickDay('${d}')"><small>${wd}</small><b>${dd}</b></button>`; }).join("");
+    const live=ss.some(s=>onDay(s,d)&&s.start<=now&&now<s.end); return `<button class="day${d===schedDay?" on":""}${live?" live":""}" aria-pressed="${d===schedDay}" onclick="pickDay('${d}')"><small>${wd}</small><b>${dd}</b></button>`; }).join("");
   document.getElementById("schedList").innerHTML=ss.map((s,i)=>({s,i})).filter(x=>onDay(x.s,schedDay)).map(({s,i})=>{ const live=s.start<=now&&now<s.end, past=s.end<=now, sr=seriesFor(s.n);
     const cl=sr?carsFor(sr,s.n):[], chips=(cl.length>1||(sr&&cl.length&&cl.length<sr.cars.length))?`<span class="chips">${cl.map(chipHtml).join("")}</span>`:"";
     const nm=lit?/^(.*?) - (.+)$/.exec(s.n):null;   /* Classic: the session, then its series on a line of its own; class tags are one tap away */
-    const inner=`<div class="st">${spanTime(s,s.start)}${s.est?"":`<small>to ${spanTime(s,s.end)}</small>`}</div><div class="sn">${nm?`${nm[1]}<small>${nm[2].replace(/ Championship(?= \(|$)/,"")}</small>`:s.n}${s.fan?"<em class=\"fanTag\">At the track</em>":""}${live?"<em>On track now</em>":(!past&&s.start-now<36e5?`<em>${relTime(s.start-now)}</em>`:"")}${lit?"":chips}</div>${sr&&!lit?`<span class="ib" aria-hidden="true">i</span>`:""}`;
-    const on=isStarred(cur,s), star=past||live?"":`<button class="sstar${on?" on":""}" aria-pressed="${on}" aria-label="${on?"Remove from my sessions":"Alert me before this session"}" onclick="event.stopPropagation();toggleStar(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>`;
+    const inner=`<div class="st">${spanTime(s,s.start)}${s.est?"":`<small>to ${spanTime(s,s.end)}</small>`}</div><div class="sn"${sr?` role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`:""}>${nm?`${nm[1]}<small>${nm[2].replace(/ Championship(?= \(|$)/,"")}</small>`:s.n}${s.fan?"<em class=\"fanTag\">At the track</em>":""}${live?"<em>On track now</em>":(!past&&s.start-now<36e5?`<em>${relTime(s.start-now)}</em>`:"")}${lit?"":chips}</div>${sr&&!lit?`<span class="ib" aria-hidden="true">i</span>`:""}`;
+    const on=isStarred(cur,s), star=past||live?"":`<button class="sstar${on?" on":""}" aria-pressed="${on}" aria-label="${on?"Remove from my sessions":"Alert me before"}: ${esc(s.n)}" onclick="event.stopPropagation();toggleStar(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>`;
     const kcls=s.fan?" k-f":sessTint(s.n);
-    return sr?`<div class="sess tap${kcls} ${live?"live":past?"past":""}" role="button" tabindex="0" onclick="showInfo(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showInfo(${i})}" aria-label="About ${esc(s.n)}">${inner}${star}</div>`:`<div class="sess${kcls} ${live?"live":past?"past":""}">${inner}${star}</div>`; }).join("");
+    return sr?`<div class="sess tap${kcls} ${live?"live":past?"past":""}" onclick="showInfo(${i})">${inner}${star}</div>`:`<div class="sess${kcls} ${live?"live":past?"past":""}">${inner}${star}</div>`; }).join("");
   const mineN=ss.filter(x=>x.end>now&&isStarred(cur,x)).length, soonN=ss.filter(x=>x.end>now).length;
   document.getElementById("schedTools").innerHTML="";
 }
@@ -2448,7 +2451,7 @@ function showInfo(i){
     <div class="mnow"><b>${label}: what to watch</b><p>${watch}</p>${specials.map(x=>`<p><b>${x.title}.</b> ${x.text}</p>`).join("")}</div>${isClassic()?"":classes}
     ${sr.rule?`<div class="mrule"><b>Telling them apart</b><p>${sr.rule}</p></div>`:""}
     <p class="mfine">${sr.fine||"A spectator summary based on IMSA's 2026 class lineup. For official details, see IMSA.com."}</p>`;
-  openInfo(champOf(sr.id)).querySelector(".sclose").focus();
+  openInfo(champOf(sr.id));
 }
 function showSeriesInfo(id){
   const c=champ(id), sr=c&&SERIES.find(s=>s.id===c.guide); if(!sr) return;
@@ -2458,10 +2461,10 @@ function showSeriesInfo(id){
     <div class="mnow"><b>What to watch</b><p>${(sr.watch&&sr.watch.race)||DEFAULT_WATCH.race}</p>${(sr.specials||[]).map(x=>`<p><b>${x.title}.</b> ${x.text}</p>`).join("")}</div>${isClassic()?"":classes}
     ${sr.rule?`<div class="mrule"><b>Telling them apart</b><p>${sr.rule}</p></div>`:""}
     <p class="mfine">${sr.fine||"A spectator summary. For official details, see the series website."}</p>`;
-  openInfo(id).querySelector(".sclose").focus();
+  openInfo(id);
 }
 function closeInfo(){ document.querySelectorAll("#infoBody iframe").forEach(f=>{ try{ f.src="about:blank"; }catch(e){} f.remove(); });   /* a recap video keeps playing (audio too) behind a hidden popup unless its player is destroyed */
-  const m=document.getElementById("infoModal"); if(!m.hidden) slideAway(m,m.querySelector(".mcard")); m.hidden=true; document.body.style.overflow=""; }
+  const m=document.getElementById("infoModal"), open=!m.hidden; if(open) slideAway(m,m.querySelector(".mcard")); m.hidden=true; document.body.style.overflow=""; if(open) focusBack(); }
 /* A sheet or pop-up leaves the way it came: a throwaway copy slides down from where it is (mid-swipe too) while the real one
    hides at once, so every open/close/".hidden" check elsewhere keeps working and reopening mid-animation cannot be undone. */
 function slideAway(el,card){
@@ -2569,8 +2572,9 @@ function lotLayerSvg(t){
 function redrawLots(){ const ll=document.getElementById("lotLayer"); if(ll) ll.innerHTML=lotLayerSvg(cur); }
 let lastVtxTap=null;
 /* parking mode */
+const pressed=(id,on)=>{ const b=document.getElementById(id); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); };
 let parking=false;
-function setParkingUI(){ redrawLots(); document.getElementById("parkBtn").classList.toggle("on",parking); document.getElementById("mapWrap").classList.toggle("parking",parking); const ll=document.getElementById("lotLayer"); if(ll) ll.style.display=parking?"":"none"; }
+function setParkingUI(){ redrawLots(); pressed("parkBtn",parking); document.getElementById("mapWrap").classList.toggle("parking",parking); const ll=document.getElementById("lotLayer"); if(ll) ll.style.display=parking?"":"none"; }
 function toggleParking(){
   if(!parking&&mode) setMode(null);
   parking=!parking; setParkingUI();
@@ -2585,8 +2589,8 @@ const QUIET_MODES=["rest","food","merch","view"];
 function setMode(m){
   clearNear(); mode=m; const w=document.getElementById("mapWrap"); if(!w) return;
   w.classList.toggle("m-rest",m==="rest"); w.classList.toggle("m-camp",m==="camp"); w.classList.toggle("m-food",m==="food"); w.classList.toggle("m-merch",m==="merch"); w.classList.toggle("m-view",m==="view");
-  document.getElementById("restBtn").classList.toggle("on",m==="rest"); document.querySelectorAll(".hubActions button[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
-  document.getElementById("foodBtn").classList.toggle("on",m==="food");
+  pressed("restBtn",m==="rest"); document.querySelectorAll(".hubActions button[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  pressed("foodBtn",m==="food");
   /* Merch and Best views have no button on the map (they open from the hub), so while one is on, a small chip says so and clears it */
   const chip=document.getElementById("modeChip"); if(chip){ const lab={merch:"Merch",view:"Best views"}[m]; chip.hidden=!lab; if(lab) chip.firstElementChild.textContent=lab; }
 }
@@ -2628,7 +2632,7 @@ let placing=false;
 function getSpot(){ try{ return JSON.parse(localStorage.getItem(K.spot+cur.id)||"null"); }catch(e){ return null; } }
 function setSpot(x,y){ fieldCache=null; const s={x:Math.round(x),y:Math.round(y),t:Date.now()}; try{ localStorage.setItem(K.spot+cur.id, JSON.stringify(s)); }catch(e){} renderSpot(); if(mode) refreshMode(false); showSpot(); }
 function renderSpot(){ const s=getSpot(); const btn=document.getElementById("spotBtn"); btn.classList.toggle("set",!!s); btn.classList.toggle("placing",placing); document.getElementById("mapWrap").classList.toggle("placing",placing);
-  let layer=document.getElementById("spotLayer"); if(!layer) return; layer.innerHTML=s?`<g id="spotPin" transform="translate(${s.x},${s.y})"><g class="sc"><path d="M0,2 C-7,-7 -9,-11 -9,-15 a9,9 0 0 1 18,0 c0,4 -2,8 -9,17z" fill="var(--accent)" stroke="#fff" stroke-width="1.8"/><circle cy="-15" r="3.2" fill="#fff"/><text y="10" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" stroke="var(--paper)" stroke-width="2.5" paint-order="stroke">My spot</text></g></g>`:""; applyView(); }
+  let layer=document.getElementById("spotLayer"); if(!layer) return; layer.innerHTML=s?`<g id="spotPin" role="button" aria-label="My spot" transform="translate(${s.x},${s.y})"><g class="sc"><path d="M0,2 C-7,-7 -9,-11 -9,-15 a9,9 0 0 1 18,0 c0,4 -2,8 -9,17z" fill="var(--accent)" stroke="#fff" stroke-width="1.8"/><circle cy="-15" r="3.2" fill="#fff"/><text y="10" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" stroke="var(--paper)" stroke-width="2.5" paint-order="stroke">My spot</text></g></g>`:""; applyView(); }
 function showSpot(){ const s=getSpot(); if(!s) return; const when=new Date(s.t); document.getElementById("spotText").textContent=`Saved ${when.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}. Your car, campsite, or seat, so you can find your way back.`; showSheet("shSpot"); }
 function saveSpot(){
   if(placing){ placing=false; renderSpot(); toast("Cancelled."); return; }
@@ -2792,9 +2796,15 @@ const KEEP={med:0,gate:1,cross:2,screen:3,view:3,stand:4,food:5,rest:5,merch:6,i
 const isNearEl=el=>el.classList.contains("near");
 /* bottom sheet */
 let sheetState=null;
+/* VoiceOver: a sheet that opens takes the focus to its title, and closing it gives the focus back to what opened it. iPhone never focuses a tapped button, so the last tap is remembered; a button drawn again since (the hub, every 30 s) is found by what it does. */
+let lastTap=null, sheetFrom=null;
+document.addEventListener("click",e=>{ lastTap=e.target.closest?e.target.closest("button,a,summary,[role=button]"):null; },true);
+function focusIn(box,title){ sheetFrom=lastTap; const h=title||box.querySelector(".sclose"); if(h){ h.tabIndex=h.matches("button")?0:-1; h.focus({preventScroll:true}); } }
+function focusBack(){ let b=sheetFrom; sheetFrom=null; if(!b) return; if(!b.isConnected){ const js=b.getAttribute("onclick"); b=js&&[...document.querySelectorAll(b.tagName.toLowerCase()+"[onclick]")].find(x=>x.getAttribute("onclick")===js); } if(b) b.focus({preventScroll:true}); }
 const TALL=["shGame","shStandings","shRes"];   /* Classic: long lists rise over the tab bar */
-function showSheet(id,series){ sheetState=id; const s=document.getElementById("sheet"); litSheet(s,series); s.classList.toggle("tall",TALL.includes(id)); s.hidden=false; document.getElementById("nearBar").hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=false; s.querySelectorAll(".sv").forEach(v=>v.hidden=(v.id!==id)); s.scrollTop=0; }
-function closeSheet(){ sheetState=null; const wasPoi=popI!==null; const s=document.getElementById("sheet"); if(s&&!s.hidden) slideAway(s); if(s) s.hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=true; const nb=document.getElementById("nearBar"); if(nb) nb.hidden=false; popI=null; document.querySelectorAll(".poi.sel").forEach(el=>el.classList.remove("sel")); if(wasPoi) setTimeout(updateHeading,0); const lf=document.getElementById("liveFrame"); if(lf) lf.src=""; closeRadar(); }
+function showSheet(id,series){ const s=document.getElementById("sheet"), from=s.hidden||!sheetFrom?lastTap:sheetFrom, same=!s.hidden&&sheetState===id; sheetState=id; litSheet(s,series); s.classList.toggle("tall",TALL.includes(id)); s.hidden=false; document.getElementById("nearBar").hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=false; s.querySelectorAll(".sv").forEach(v=>v.hidden=(v.id!==id)); s.scrollTop=0;
+  if(!same){ const h=document.querySelector(`#${id} :is(strong,h3)`); if(h) s.setAttribute("aria-label",h.textContent); focusIn(s,h); sheetFrom=from; } }
+function closeSheet(){ sheetState=null; const wasPoi=popI!==null; const s=document.getElementById("sheet"); const open=s&&!s.hidden; if(open) slideAway(s); if(s) s.hidden=true; const bd=document.getElementById("sheetBackdrop"); if(bd) bd.hidden=true; const nb=document.getElementById("nearBar"); if(nb) nb.hidden=false; popI=null; document.querySelectorAll(".poi.sel").forEach(el=>el.classList.remove("sel")); if(wasPoi) setTimeout(updateHeading,0); const lf=document.getElementById("liveFrame"); if(lf) lf.src=""; closeRadar(); if(open) focusBack(); }
 function openLayers(){ if(sheetState==="shLayers") closeSheet(); else showSheet("shLayers"); }
 let popI=null;
 function selectPoi(i){
@@ -2949,6 +2959,9 @@ function panTo(v){ view=clampView(v); fitted=null; if(!panRaf) panRaf=requestAni
     if(drag&&!drag.moved&&!pinch){ if(placing){ const svg=document.getElementById("mapSvg"); const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const m=pt.matrixTransform(svg.getScreenCTM().inverse()); placing=false; setSpot(m.x,m.y); toast("Spot saved."); } else if(addingBadge){ const svg=document.getElementById("mapSvg"); const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const m=pt.matrixTransform(svg.getScreenCTM().inverse()); createBadge(m.x,m.y); } else if(e.target.closest("#spotPin")) showSpot(); else if(drag.poi) selectPoi(+drag.poi.dataset.i); else { const np=editing?null:nearPoi(e.clientX,e.clientY); if(np) selectPoi(+np.dataset.i); else closeSheet(); } }
     else if(drag&&drag.moved&&editing&&drag.poi&&drag.ox!==undefined){ const i=+drag.poi.dataset.i; const p=cur.pois[i]; if(p){ saveOverride(pid(p),+drag.poi.dataset.x,+drag.poi.dataset.y); toast(`Moved: ${p.n}`); } applyView(); }
     drag=null; }); wrap.addEventListener("pointercancel",()=>drag=null);
+  /* VoiceOver and the keyboard press a badge without a finger on the map: a click with no pointer before it */
+  const press=e=>{ if(Date.now()-mapTouchAt<800) return; if(e.target.closest("#spotPin")) showSpot(); else { const p=e.target.closest(".poi"); if(p) selectPoi(+p.dataset.i); } };
+  wrap.addEventListener("click",press);
   const anchorAt=(cx,cy)=>{ const svg=document.getElementById("mapSvg"), m=svg.getScreenCTM(); if(!m) return null; const pt=svg.createSVGPoint(); pt.x=cx; pt.y=cy; const p=pt.matrixTransform(m.inverse()); return [p.x,p.y]; };
   wrap.addEventListener("wheel",e=>{ e.preventDefault(); cancelAnim(); if(!view) view=[...cur.vb]; const a=anchorAt(e.clientX,e.clientY); if(!a) return; zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*(e.ctrlKey?0.012:0.0022)), a[0], a[1], true); },{passive:false});
   const mid=e=>[(e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2], gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
@@ -3458,8 +3471,8 @@ function accLabel(m){ return distUnits()==="metric"?Math.round(m)+" m":Math.roun
 function setWxUnits(u){ try{ localStorage.setItem(WX_UNITS_KEY,u); }catch(e){} renderUnitsUI(); renderWx(); }
 function setDistUnits(u){ try{ localStorage.setItem(DIST_UNITS_KEY,u); }catch(e){} renderUnitsUI(); }
 function renderUnitsUI(){
-  const wu2=wxUnits(); document.querySelectorAll(".wxUnitSeg").forEach(el=>{ el.innerHTML=[["us","°F, mph"],["metric","°C, km/h"]].map(([k,l])=>`<button class="${k===wu2?"on":""}" onclick="setWxUnits('${k}')">${l}</button>`).join(""); });
-  const du=distUnits(); document.querySelectorAll(".distUnitSeg").forEach(el=>{ el.innerHTML=[["us","Feet, miles"],["metric","Metres, km"]].map(([k,l])=>`<button class="${k===du?"on":""}" onclick="setDistUnits('${k}')">${l}</button>`).join(""); });
+  const wu2=wxUnits(); document.querySelectorAll(".wxUnitSeg").forEach(el=>{ el.innerHTML=[["us","°F, mph"],["metric","°C, km/h"]].map(([k,l])=>`<button class="${k===wu2?"on":""}" aria-pressed="${k===wu2}" onclick="setWxUnits('${k}')">${l}</button>`).join(""); });
+  const du=distUnits(); document.querySelectorAll(".distUnitSeg").forEach(el=>{ el.innerHTML=[["us","Feet, miles"],["metric","Metres, km"]].map(([k,l])=>`<button class="${k===du?"on":""}" aria-pressed="${k===du}" onclick="setDistUnits('${k}')">${l}</button>`).join(""); });
 }
 function wxInfo(code){ return WMO[code]||["Weather","cloud"]; }
 function wxIcon(code,day){ const k=wxInfo(code)[1]; return `<svg viewBox="0 0 24 24" aria-hidden="true">${WXI[k](day!==0&&day!==false)}</svg>`; }
@@ -3708,7 +3721,7 @@ function followed(c){
   const h=hiddenSeries(), mainCount=CHAMPS.filter(x=>!x.optIn).length;
   return !h.includes(c.id)||h.length>=mainCount;
 }
-const segHtml=(now,opts,fn)=>opts.map(([k,l])=>`<button class="${String(k)===String(now)?"on":""}" onclick="${fn}('${k}')">${l}</button>`).join("");
+const segHtml=(now,opts,fn)=>opts.map(([k,l])=>`<button class="${String(k)===String(now)?"on":""}" aria-pressed="${String(k)===String(now)}" onclick="${fn}('${k}')">${l}</button>`).join("");
 function setGoDays(v){ LSset(K.goDays,v); renderSettingsMore(); renderHero(); }
 function setTimes(v){ LSset(K.times,v); renderSettingsMore(); if(cur){ renderNow(); renderSchedule(); } }
 /* game series ids (data/entries.js `s`) of the series you follow: the Thursday pick reminder, on the phone and on the server, only covers these */

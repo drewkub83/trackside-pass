@@ -154,6 +154,12 @@ The circuit is on aircraft pavement (streets, aprons, taxiways) that OpenStreetM
 **Detroit, map compared, nothing changed (Jan 1 2027).** Source: the "2027 Chevrolet Detroit Grand Prix" track map on detroitgp.com/event-info/track-map (October 2026, "subject to change"). The lap, direction, finish line on Franklin Street, start line on Jefferson Avenue and the pit lane drawn in the app all agree with it. Differences, waiting for the owner's check before any edit:
 
 **Watkins Glen, map checked (Jan 1 2027).** Sources: the track's 2027 IMSA facility map (`WGI-27-Facility-Map-IMSA-3.pdf`, Dec 16 2026, theglen.com/facility-maps/), OpenStreetMap, satellite pictures.
+
+**Mid-Ohio, map checked (Jan 1 2027).** Sources: the facility map on midohio.com/plan-your-visit/facilitymap (updated May 21 2025, still the current one; no 2027 map), OpenStreetMap, satellite pictures.
+- Fixed: start line was near Turn 1; it now sits at the tower gantry, where the official map has it and the painted line is. Pit lane drawn (entry at Turn 12, exit under the drive-over bridge). The tunnel to the back straight grandstands moved about 40 units north to the grandstands' end. Gates 1 and 3 moved from the woods onto Steam Corners Road.
+- Added from the map: South Parking, media parking, accessible parking (3), reserved RV and general camping areas, restrooms, concessions, souvenir stands, two general admission stands.
+- Removed: placeholders that stood in fields or woods ("Main gate", "Gate 2", Thunder Valley concessions and restrooms), doubles, and a made-up crossing.
+- Open: Mid-Ohio's camping map (separate PDF) was not compared; exact tunnel line; the Mid-Ohio IndyCar date was not found in a second source.
 - Fixed: the pedestrian tunnel into the Boot sits between Turns 8 and 9 by camping section H (both mouths visible on satellite), not at the toe. Added the footbridge at pit entry: before, Gate 5 had no direct way to the Fan Zone (now 327 m). Tunnels carry their real names (East, West, pedestrian). Gates 2, 3, 5 and 6 moved onto their roads; camping sections A to H to their fields (F and "Turn 5 camping" were in the woods); Family Camping, Boot camping, Turn 2 camping placed.
 - New names on the 2027 map: Turn 10 Terrace (was Bison Dip Deck), Overflow Camping, Overnight Parking.
 - Removed: early placeholders ("Main gate", concessions in the woods), five unnamed paddock lots, doubles. Start line checked against the painted line. Walking grid rebuilt, every badge reachable.

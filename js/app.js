@@ -167,7 +167,7 @@ const spanTime=(s,x)=>(s.until?x.toLocaleDateString("en-US",{timeZone:timesPref(
    until WEEKEND_GRACE_HOUR the next morning at the track (Monday morning after a Sunday race): the results, your points and the weekend's cards are
    still there when you look back that evening, instead of the app having moved on to the next race */
 const WEEKEND_GRACE_HOUR=6, graceCache={};
-function graceEnd(t,e){ const k=t.id+"|"+e.d+"|"+t.tz; return graceCache[k]||(graceCache[k]=+localToDate(addDays(eventEnd(e),1),String(WEEKEND_GRACE_HOUR).padStart(2,"0")+":00",t.tz)); }
+function graceEnd(t,e){ const k=t.id+"|"+eventEnd(e)+"|"+t.tz; return graceCache[k]||(graceCache[k]=+localToDate(addDays(eventEnd(e),1),String(WEEKEND_GRACE_HOUR).padStart(2,"0")+":00",t.tz)); }
 /* the next event of the same series anywhere (after a given day), e.g. after HSR at Sebring: HSR at Daytona */
 function nextOfSid(sid,afterDay){ if(!sid) return null; const c=CHAMPS.find(x=>(x.guide||x.id)===sid), fits=c?x=>inChamp(c,x):x=>(seriesFor(x.s)||{}).id===sid; let best=null;
   TRACKS.forEach(t=>(t.events||[]).forEach(x=>{ if(x.d>afterDay&&fits(x)&&!eventDone(t,x)&&(!best||x.d<best.e.d)) best={t,e:x}; })); return best; }

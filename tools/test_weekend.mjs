@@ -27,4 +27,6 @@ const oval = day('daytona-oval').events.find(e => e.d >= '2027-02-01'); assert.e
 at('2027-01-15T12:00'); { const O = day('daytona-oval'), d500 = O.events.find(e => e.e === 'DAYTONA 500'), f = box.focusAt(O, d500); assert.deepEqual([f.first.e, f.d, f.end], ['DAYTONA 500', '2027-02-17', '2027-02-21']); assert.equal(box.focusAt(O).first.e, 'Wheatley Vodka Clash'); }
 // an "I'm going" mark survives the truck series' 2027 name
 assert.deepEqual([...box.goingMoved(['lime-rock|2027-07-10|NASCAR Craftsman Truck Series at Lime Rock Park', 'martinsville|2026-10-30|NASCAR at Martinsville'])], ['lime-rock|2027-07-10|NASCAR FedEx Freight Truck Series at Lime Rock Park', 'martinsville|2026-10-30|NASCAR at Martinsville']);
+// two series that start the same day and end on different ones (Long Beach): each keeps its own evening, whichever is asked first
+const LB = day('long-beach'), [im, ind] = ['IMSA', 'INDYCAR'].map(x => LB.events.find(e => e.d === '2027-04-16' && e.s.includes(x))); at('2027-04-19T05:00'); assert.equal(box.eventDone(LB, im), true); assert.equal(box.eventDone(LB, ind), false, 'IndyCar, until 6 in the morning there');
 console.log('test_weekend: ok');

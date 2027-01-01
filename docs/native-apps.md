@@ -12,6 +12,7 @@
 - Shared words go through `shareText` (`js/app.js`). From iPhone 1.2 the app opens the share sheet itself (`ShareTextPlugin.swift`, picture `ShareIcon`), because a web page cannot set the icon at its top: iOS shows a plain-text or compass symbol. Older versions use the web's share sheet, Android copies the text.
 - The lock screen card shows only while a session is on track, or within 10 minutes between two. Same rule in `liveActivitySync` and `liveState`.
 - **Open:** iOS ends a lock screen card after about 8 hours and the server starts one only once per session, so in a 24 hour race a phone that is not opened loses its card in the night; opening the app brings it back (found Dec 31 2026 by reading the code, not seen on a phone).
+- **Open, put off by the owner (Dec 31 2026):** with no signal on the very first opening the iPhone app stays an empty dark screen, also after the signal returns, until it is closed and reopened (seen in the simulator with a dead address, not on a phone). Android was only read: no page of ours either, so probably the system's "Webpage not available". Cause: `server.errorPath` is not set in `capacitor.config.json`. Fix: a small page in `www-shell/` with Try again, named there; it needs a new build of both apps, so offer it when one is being made anyway.
 - Do not start a rewrite in another framework unprompted. The owner wants a fully native app some day; keep data and logic reusable.
 
 # Details and history

@@ -156,6 +156,12 @@ The circuit is on aircraft pavement (streets, aprons, taxiways) that OpenStreetM
 **Watkins Glen, map checked (Jan 1 2027).** Sources: the track's 2027 IMSA facility map (`WGI-27-Facility-Map-IMSA-3.pdf`, Dec 16 2026, theglen.com/facility-maps/), OpenStreetMap, satellite pictures.
 
 **Mid-Ohio, map checked (Jan 1 2027).** Sources: the facility map on midohio.com/plan-your-visit/facilitymap (updated May 21 2025, still the current one; no 2027 map), OpenStreetMap, satellite pictures.
+
+**Road America, map checked (Jan 1 2027).** Sources: "Track Map" 2026 on roadamerica.com/maps (the download is still called 2022-road-america-map.pdf, but the sheet says 2026), OpenStreetMap (gates, toilets and bleachers mapped one by one), satellite pictures.
+- Fixed: start line moved about 45 m south to the painted line under the flagman's bridge. Pit lane drawn. Carousel Bridge is the map's name for what we called Motul Bridge.
+- Added: ten shuttle stops, spectator parking areas, camping areas as the map marks them, six more restrooms, three screens, a Turn 14 concession stand. Merged 25 single bleachers and doubles into one badge per stand row; removed guessed camping areas (Kink, Canada Corner).
+- Walking grid rebuilt; every badge reachable.
+- Open: 2027 map (the next IndyCar weekend is June 25-27); shuttle stops and camping are fitted from the drawn map, within about 50 m.
 - Fixed: start line was near Turn 1; it now sits at the tower gantry, where the official map has it and the painted line is. Pit lane drawn (entry at Turn 12, exit under the drive-over bridge). The tunnel to the back straight grandstands moved about 40 units north to the grandstands' end. Gates 1 and 3 moved from the woods onto Steam Corners Road.
 - Added from the map: South Parking, media parking, accessible parking (3), reserved RV and general camping areas, restrooms, concessions, souvenir stands, two general admission stands.
 - Removed: placeholders that stood in fields or woods ("Main gate", "Gate 2", Thunder Valley concessions and restrooms), doubles, and a made-up crossing.

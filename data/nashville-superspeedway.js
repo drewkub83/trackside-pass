@@ -19,7 +19,7 @@ TRACKS.push({
   "events":[{"d":"2027-06-04","e":"NASCAR at Nashville","s":"NASCAR Cup Series","t":3,"support":["NASCAR FedEx Freight Truck Series","NASCAR O'Reilly Auto Parts Series"]}],
   "osm":true,
   "sfArrow":[35.9,161.9,98],
-  "lots":[{"n":"Parking 1","c":"#EC407A","d":"M102.2,154.6 L113.9,156.8 L115.5,147.6 L110.5,146.7 L118.0,103.6 L122.4,102.7 L125.2,85.0 L114.1,83.0 L113.9,84.3 L95.3,81.2 L94.1,88.2 L112.7,91.2 L102.2,154.6 Z","x":111,"y":114,"r":25},{"n":"Parking 2","c":"#F28C28","d":"M110.5,146.7 L117.2,147.9 L125.0,102.2 L118.0,103.6 L110.5,146.7 Z","x":116,"y":129,"r":25},{"n":"Parking 3","c":"#29B6F6","d":"M703.2,346.5 L703.2,364.0 L765.0,363.8 L764.6,346.2 L703.2,346.5 Z","x":728,"y":353,"r":25}],
+  "lots":[{"n":"Car park inside the circuit (north)","c":"#EC407A","d":"M102.2,154.6 L113.9,156.8 L115.5,147.6 L110.5,146.7 L118.0,103.6 L122.4,102.7 L125.2,85.0 L114.1,83.0 L113.9,84.3 L95.3,81.2 L94.1,88.2 L112.7,91.2 L102.2,154.6 Z","x":111,"y":114,"r":25},{"n":"Car park inside the circuit (north), near Turn 3 Infield Camping (C3)","c":"#F28C28","d":"M110.5,146.7 L117.2,147.9 L125.0,102.2 L118.0,103.6 L110.5,146.7 Z","x":116,"y":129,"r":25},{"n":"Car park east (far)","c":"#29B6F6","d":"M703.2,346.5 L703.2,364.0 L765.0,363.8 L764.6,346.2 L703.2,346.5 Z","x":728,"y":353,"r":25}],
   "tz":"America/Chicago",
   "eventName":"NASCAR at Nashville",
   "nturns":4,

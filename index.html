@@ -51,8 +51,45 @@ html.noboot #boot{display:none}
 @keyframes bootPin{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
 @keyframes bootName{from{opacity:0;transform:translateY(8px)}to{opacity:.95;transform:none}}
 @media (prefers-reduced-motion:reduce){#boot img,#boot b,#boot small{animation:none}#boot{transition:none}}
+/* shown when a file of the app did not arrive (script below) */
+#stuck{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px;box-sizing:border-box;text-align:center;background:linear-gradient(165deg,#151B42 0%,#4A2557 45%,#8A3350 100%);color:#fff;font:500 18px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#stuck b{font-size:26px;line-height:1.2;font-weight:800}
+#stuck p{margin:0;max-width:19em}
+#stuck button{margin-top:14px;min-height:54px;padding:0 34px;border:0;border-radius:27px;background:#fff;color:#151B42;font:700 18px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#stuck button[hidden]{display:none}
 </style>
 <script>try{if(sessionStorage.getItem("tsp_boot"))document.documentElement.classList.add("noboot");else sessionStorage.setItem("tsp_boot","1")}catch(e){}</script>
+<script>
+/* A file of the app that does not arrive (weak signal on a first opening) used to leave the launch screen up for good: later files need it.
+   Now: wait for the rest, fetch the missing ones again, start over by itself (3 times at most), else say so with a "Try again" button. Test: tools/launch_check.mjs */
+(function(){
+  var miss=[], busy=false, box=null, KEY="tsp_retry";
+  function count(n){ try{ if(n===undefined) return +sessionStorage.getItem(KEY)||0; sessionStorage.setItem(KEY,n); }catch(e){} return 9; }   /* no storage: never start over by itself, or it could go round for ever */
+  function say(ask,late){
+    if(!box){ box=document.createElement("div"); box.id="stuck"; box.setAttribute("role","alert"); box.innerHTML="<b></b><p></p><button type=button>Try again</button>"; box.lastChild.onclick=function(){ count(0); get(); }; (document.body||document.documentElement).appendChild(box); }
+    box.children[0].textContent=late?"Weak signal":ask?"The download stopped":"Almost there"; box.children[1].textContent=late?"The app is still downloading. Wait a little longer, or try again.":ask?"Part of the app did not arrive. Check your signal, then try again.":"Getting the last part of the app."; box.lastChild.hidden=!ask;
+  }
+  function fetchOk(u){ var c=new AbortController(), t=setTimeout(function(){ c.abort(); },10000); return fetch(u,{cache:"reload",signal:c.signal}).then(function(r){ return r.blob().then(function(){ return r.ok; }); }).catch(function(){ return false; }).then(function(ok){ clearTimeout(t); return ok; }); }
+  async function get(){
+    if(busy) return; busy=true; say(false);
+    for(var i=0;i<2;i++){
+      if(i) await new Promise(function(r){ setTimeout(r,2000); });
+      if((await Promise.all(miss.concat(location.href).map(fetchOk))).every(Boolean)){   /* the page itself too: starting over with no signal would show a browser error */
+        if(count()<3){ count(count()+1); try{ sessionStorage.removeItem("tsp_boot"); }catch(e){} location.reload(); return; }
+        break;
+      }
+    }
+    busy=false; say(true);
+  }
+  addEventListener("error",function(e){ var t=e.target, u=t.tagName==="SCRIPT"&&!t.async?t.src:t.tagName==="LINK"&&t.rel==="stylesheet"?t.href:""; if(u&&u.indexOf(location.origin+"/")===0) miss.push(u); },true);   /* async = added later by the app (maps, stamp art), which has its own handling */
+  addEventListener("online",function(){ if(box&&document.readyState!=="loading") get(); });
+  var slow=setTimeout(function(){   /* a file that hangs gives no error; a style file that hangs also keeps the screen blank, so it goes */
+    document.querySelectorAll("link[rel=stylesheet]").forEach(function(l){ if(!l.sheet){ if(l.href.indexOf(location.origin+"/")===0) miss.push(l.href); l.remove(); } });
+    say(true,true);
+  },20000);
+  document.addEventListener("DOMContentLoaded",function(){ clearTimeout(slow); if(miss.length) get(); else if(!busy){ count(0); if(box){ box.remove(); box=null; } } });
+})();
+</script>
 <link rel="stylesheet" href="css/styles.css">
 <script>try{window.__fresh=!Object.keys(localStorage).some(function(k){return k.indexOf("paddock:")===0})}catch(e){window.__fresh=false}</script>
 <script>try{document.documentElement.classList.toggle("wide",matchMedia("(min-width:660px) and (min-height:520px)").matches)}catch(e){}</script>

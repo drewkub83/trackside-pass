@@ -103,6 +103,7 @@ for (const id of swSet) if (!tracks[id]) err(`sw.js: TRACKS lists "${id}" but da
 const shell = ((sw.match(/const SHELL = \[(.*?)\n\];/s) || [])[1] || "").match(/"([^"]+\.[a-z0-9]+)"/g) || [];
 for (const q of shell) { const f = q.slice(1, -1); if (!f.startsWith("data/\" +") && !exists(f)) err(`sw.js: SHELL lists "${f}" which does not exist`); }
 for (const m of html.matchAll(/<script src="([^"]+)"/g)) if (!exists(m[1])) err(`index.html: <script src="${m[1]}"> does not exist`);
+for (const m of html.matchAll(/<(?:script src|link rel="stylesheet" href)="((?:js|css|data)\/[^"]+)"/g)) if (!sw.includes(`"${m[1]}"`) && !swSet.has(m[1].slice(5, -3))) err(`sw.js: SHELL does not cache ${m[1]}, which index.html loads: with no signal the app would ask to download it again`);
 for (const m of ["data/entries.js", "data/standings.js", "data/results.js", "data/watch.js", "data/news.js"]) if (!sw.includes(`"${m}"`)) err(`sw.js: SHELL does not cache ${m}`);
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
 if (dup.length) err(`index.html: duplicate ids ${[...new Set(dup)].join(", ")}`);

@@ -79,12 +79,12 @@ self.addEventListener("fetch", e => {
   /* results are posted minutes after a race ends, so try the network first (cached copy only when offline) */
   if (url.origin === location.origin && /\/data\/(results|entries)\.js$/.test(url.pathname)) {
     e.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) { cache.put(req, res.clone()); return res; }
-      } catch (err) {}
-      return (await cache.match(req, { ignoreSearch: true })) || new Response("Offline", { status: 503 });
+      const cache = await caches.open(CACHE), saved = await cache.match(req, { ignoreSearch: true });
+      const net = fetch(req).then(res => { if (res && res.ok) { cache.put(req, res.clone()); return res; } return null; }).catch(() => null);
+      e.waitUntil(net);
+      /* the app cannot start without these files, and a weak signal can hang for a minute: after 4 s the saved copy is used (the new one is still saved when it comes) */
+      const res = await (saved ? Promise.race([net, new Promise(r => setTimeout(r, 4000, null))]) : net);
+      return res || saved || new Response("Offline", { status: 503 });
     })());
     return;
   }

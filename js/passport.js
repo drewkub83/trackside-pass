@@ -8,7 +8,8 @@ function ppTracks(){ const o=anyOrder().map(x=>x.t); return o.concat(TRACKS.filt
 
 /* ---------------- what counts ---------------- */
 function trackToday(t){ return new Date().toLocaleDateString("en-CA",{timeZone:t.tz}); }
-function activeEvent(t){ const today=trackToday(t); return t.events.find(e=>!/test/i.test(e.s||"")&&e.d<=today&&today<=eventEnd(e))||null; }
+/* two events on one day: a main series before a support or vintage one (the Rolex 24, not the HSR Classic that starts a day earlier), else the first. Not headlineOf: that follows your own order in Settings, and friends' stamps must match */
+function activeEvent(t){ const today=trackToday(t), on=t.events.filter(e=>!/test/i.test(e.s||"")&&e.d<=today&&today<=eventEnd(e)); return on.find(e=>CHAMPS.some(c=>!c.optIn&&inChamp(c,e)))||on[0]||null; }
 /* an IMSA Endurance Cup round: the WeatherTech Championship races of six hours or more (Rolex 24, Sebring 12, the Glen 6, Road America 6, Petit Le Mans 10) */
 const ppIsEndu=(e,min)=>{ const m=/IMSA WeatherTech, (\d+) hours/.exec(e.s||""); return !!m&&+m[1]>=(min||6); };
 /* the GT World Challenge series whose stamps an Intercontinental GT Challenge round also earns: add a new series' id here when it is added to the app (and its stamp's `test` is s.series.has(<id>)) */

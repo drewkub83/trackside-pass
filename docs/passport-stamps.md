@@ -15,6 +15,7 @@
 
 **Rules he set**
 - A stamp needs a race weekend that is on, at every track (`activeEvent`), or a photo taken there on its days. On a street circuit (`STREET`, `js/app.js`) the phone is not even "at the track" outside race week, three days before to the last day: no hub opening by itself, no alerts, no count under "At the track" on the stats page (owner, Dec 28 2026).
+- Two events on one day: the stamp names the main series' event, not the support or vintage one (`optIn` in `data/champs.js`): HSR on the Wednesday of Rolex 24 week, the Rolex 24 from Thursday. Two main series (IndyCar with NASCAR or IMSA): the first in the track's list. It never follows the person's own series order, because friends' stamps are matched by event. Known: `ppStats` counts visits by event, so checking in on that Wednesday and again from Thursday is two visits (Return Visit) in one week.
 - Prefer earning by one visit. Unearned stamps show progress. Seven progress dots at most.
 - The date goes in the ring's bottom wording; stamps sit straight and centred.
 - An Intercontinental GT round counts for all four GT World stamps, but gives headline-series credit for America and Europe only.

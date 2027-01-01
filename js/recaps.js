@@ -89,11 +89,11 @@ function litWeek(sun,firstTrack){
 const RC_FIT=[[],[[96,70,184,170]],[[34,72,150,166],[214,80,130,146]],[[24,70,150,150],[186,60,72,120],[270,92,84,120]]];
 function litSeason(y,done,st,stamps,shared,rows){
   const box=document.getElementById("rcBody"), tr=id=>TRACKS.find(x=>x.id===id), pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`, mine=stamps.filter(s=>String(s.day).startsWith(String(y))&&tr(s.t));
-  const wk=[...new Map(mine.map(s=>[s.t+"|"+s.ev,{t:tr(s.t),ev:s.ev}])).values()].sort((a,b)=>a.ev.localeCompare(b.ev)), visits=id=>wk.filter(w=>w.t.id===id).length;
+  const wk=[...new Map(mine.map(s=>[s.t+"|"+ppTrip(tr(s.t),s.ev),{t:tr(s.t),ev:s.ev}])).values()].sort((a,b)=>a.ev.localeCompare(b.ev)), visits=id=>wk.filter(w=>w.t.id===id).length;
   const drawn=[...new Set(wk.map(w=>w.t.id))].sort((a,b)=>visits(b)-visits(a)).slice(0,3).map(tr), fresh=st.newT.filter(tr);
   const news=!fresh.length||fresh.length===st.tracks.length?"":fresh.length<3?rcAnd(fresh.map(id=>tr(id).short))+(fresh.length>1?" were":" was")+" new to you":`${fresh.length} of the tracks were new to you`, most=st.top&&st.top.n>1&&tr(st.top.t)?`you went to ${tr(st.top.t).short} ${st.top.n===2?"twice":st.top.n+" times"}`:"";
   const more=[news,most].filter(Boolean).join(", and "), say=wk.length?`${pl(st.tracks.length,"track")}, ${pl(st.weekends,"race weekend")} and ${pl(st.days,"day")} at the races.${more?` ${more[0].toUpperCase()+more.slice(1)}.`:""}`:"No check-ins yet this year. You get a stamp at a track during a race weekend.";
-  const withWho=w=>[...new Set((shared||[]).filter(r=>r.t===w.t.id&&r.ev===w.ev).map(r=>r.display_name))], seen=new Set(), top=Math.max(1,...(rows||[]).map(r=>Number(r.points)||0)), me=(rows||[]).find(r=>r.is_me), lead=(rows||[])[0], gap=me&&lead?Number(lead.points)-Number(me.points):0;
+  const withWho=w=>[...new Set((shared||[]).filter(r=>r.t===w.t.id&&ppTrip(w.t,r.ev)===ppTrip(w.t,w.ev)).map(r=>r.display_name))], seen=new Set(), top=Math.max(1,...(rows||[]).map(r=>Number(r.points)||0)), me=(rows||[]).find(r=>r.is_me), lead=(rows||[])[0], gap=me&&lead?Number(lead.points)-Number(me.points):0;
   const bars=(rows||[]).filter((r,i)=>i<8||r.is_me), clear=me&&rows[1]?Number(me.points)-Number(rows[1].points):0;
   box.innerHTML=`<div class="ltYear" style="${litTop(wk.length?248:96)}"><h2>Your ${y}${done?"":"<br>so far"}</h2><p class="ltSay">${esc(say)}</p>
     ${wk.length?`<h4>Where you were</h4><div class="litBox">${wk.map(w=>{ const e=w.t.events.find(x=>x.d===w.ev), pals=withWho(w), first=st.newT.includes(w.t.id)&&!seen.has(w.t.id)&&news; seen.add(w.t.id);

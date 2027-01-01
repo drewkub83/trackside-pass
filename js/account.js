@@ -402,7 +402,7 @@ function acctFriendsHere() {
 /* ---- recap: your year, and who you shared race weekends with ---- */
 function recapStats(p, y) {
   const yr = String(y), mine = p.stamps.filter(s => String(s.day).startsWith(yr)), before = new Set(p.stamps.filter(s => String(s.day) < yr + "-01-01").map(s => s.t));
-  const tracks = [...new Set(mine.map(s => s.t))], wk = {}; mine.forEach(s => { (wk[s.t] = wk[s.t] || new Set()).add(s.ev); });
+  const tracks = [...new Set(mine.map(s => s.t))], wk = {}; mine.forEach(s => { (wk[s.t] = wk[s.t] || new Set()).add(ppTrip(TRACKS.find(t => t.id === s.t), s.ev)); });
   const top = Object.entries(wk).sort((a, b) => b[1].size - a[1].size)[0];
   const lo = new Date(y, 0, 1).getTime(), hi = new Date(y + 1, 0, 1).getTime();
   return { tracks, weekends: Object.values(wk).reduce((n, s) => n + s.size, 0), days: new Set(mine.map(s => s.t + "|" + s.day)).size,
@@ -430,6 +430,7 @@ async function openRecap(year) {
   box.innerHTML = `<h3 class="acH">${y}</h3><p class="plRules">Loading…</p>`; if (isClassic()) litPage(document.getElementById("recap"), null, litBase(), { from: 90, to: 430 }); showScreen("recap");
   await acctPassportSync();                                   // so your friends see this weekend's check-ins and you see theirs
   let shared = null, rows = null; try { [shared, rows] = await Promise.all([sbRpc("friends_shared", { p_year: y }), sbRpc("leaderboard", { p_scope: "friends", p_year: y, p_series: null, p_game: null })]); } catch (e) {}
+  if (shared) { const seen = new Set(); shared = shared.filter(r => { const k = [r.user_id, r.t, ppTrip(TRACKS.find(t => t.id === r.t), r.ev)].join("|"); return !seen.has(k) && seen.add(k); }); }   // overlapping events are one weekend together
   const st = recapStats(ppLoad(), y), me = (rows || []).find(r => r.is_me), done = !(recapState() && recapState().year === y && !recapState().done);   // "so far" only while the year is still running
   const tile = (n, l) => `<div class="rcT"><b>${n}</b><span>${l}</span></div>`;
   const by = {}; (shared || []).forEach(r => { (by[r.display_name] = by[r.display_name] || []).push(r); });

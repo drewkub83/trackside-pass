@@ -79,7 +79,7 @@ async function rlShare(){
 function rlEarned(r){
   if(typeof ppLoad!=="function"||typeof stampSvg!=="function") return [];
   const p=ppLoad(), out=[]; if(!r.real) return out;
-  const evs=new Set(p.stamps.filter(x=>x.t===r.t.id&&x.ev<=r.e.d).map(x=>x.ev)); const n=Math.max(1,evs.size), tier=ppTier(n);
+  const evs=new Set(p.stamps.filter(x=>x.t===r.t.id&&x.ev<=r.e.d).map(x=>ppTrip(r.t,x.ev))); const n=Math.max(1,evs.size), tier=ppTier(n);
   const tdef=ppTrackDefs().find(d=>d.track===r.t&&d.id.endsWith(":"+tier)); const stamp=p.stamps.filter(x=>x.t===r.t.id&&x.ev===r.e.d).reduce((m,x)=>Math.max(m,x.at||0),0);
   if(tdef) out.push({d:tdef,at:stamp||undefined});
   /* the badges this weekend earned: the ones your stamps up to and including this weekend satisfy that the stamps before it did not. Worked out from the stamps (not from the unlock date, which is later when a passport was rebuilt or restored). */
@@ -277,7 +277,7 @@ setTimeout(rlFetchTags,5000); setInterval(rlFetchTags,120000); document.addEvent
 /* ---- end-of-season card (Nov 29 2026): one card for a calendar year, built from what is already on the phone: the weekends you were at, the tracks, the passport stamps and badges earned that year, your Pick your podium total, and one of your Race Log photos. Offered in the last week of December through Jan 10 (rlSeasonYear); rlSeasonOpen(year) opens it for any year (used for testing). ---- */
 function rlSeasonYear(){ const d=localToday(), y=+d.slice(0,4), md=d.slice(5); return md>="12-24"?y:md<="01-10"?y-1:0; }
 function rlSeasonData(Y){
-  const all=rlEntries(), rows=all.filter(r=>r.real&&r.e.d.slice(0,4)===String(Y)).sort((a,b)=>a.e.d.localeCompare(b.e.d)), logged=all.filter(r=>r.was&&!r.real&&r.e.d.slice(0,4)===String(Y)).length, tracks=[...new Set(rows.map(r=>r.t.id))];
+  const all=rlEntries(), rows=all.filter(r=>r.real&&r.e.d.slice(0,4)===String(Y)).sort((a,b)=>a.e.d.localeCompare(b.e.d)), logged=all.filter(r=>r.was&&!r.real&&r.e.d.slice(0,4)===String(Y)).length, tracks=[...new Set(rows.map(r=>r.t.id))], trips=[...new Map(rows.map(r=>[r.t.id+"|"+ppTrip(r.t,r.e.d),r])).values()];   /* overlapping events are one weekend */
   let gs={rows:[],pts:0,max:0,winners:0}; try{ gs=gameSeason(Y); }catch(e){}
   const stampsAll=[], badgesAll=[]; let days=0;
   try{ const p=ppLoad(), mk=l=>({stamps:l,unlocked:{}}), after=ppStats(mk(p.stamps.filter(x=>x.ev<=Y+"-12-31"))), before=ppStats(mk(p.stamps.filter(x=>x.ev<Y+"-01-01"))), order={z:0,g:1,s:2,b:3,x:4};
@@ -286,8 +286,8 @@ function rlSeasonData(Y){
     days=new Set(p.stamps.filter(s=>String(s.day||"").startsWith(String(Y))).map(s=>s.day)).size; }catch(e){}
   /* the fun facts for the "year in numbers" card */
   const count=(arr)=>{ const m=new Map(); arr.filter(Boolean).forEach(k=>m.set(k,(m.get(k)||0)+1)); let best=null; m.forEach((n,k)=>{ if(!best||n>best.n) best={k,n}; }); return best; };
-  const fav=count(rows.map(r=>{ const c=champsAt(r.t,r.e)[0]||CHAMPS.find(x=>!x.optIn&&inChamp(x,r.e)); return c?c.name:null; })), top=count(rows.map(r=>r.t.short)), mon=count(rows.map(r=>new Date(r.e.d+"T12:00:00").toLocaleString("en-US",{month:"long"})));
-  return {Y,rows,tracks,gs,walk:typeof walkYear==="function"?walkYear(Y):null,stampsAll,badgesAll,facts:{days,logged,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
+  const fav=count(rows.map(r=>{ const c=champsAt(r.t,r.e)[0]||CHAMPS.find(x=>!x.optIn&&inChamp(x,r.e)); return c?c.name:null; })), top=count(trips.map(r=>r.t.short)), mon=count(rows.map(r=>new Date(r.e.d+"T12:00:00").toLocaleString("en-US",{month:"long"})));
+  return {Y,rows,trips:trips.length,tracks,gs,walk:typeof walkYear==="function"?walkYear(Y):null,stampsAll,badgesAll,facts:{days,logged,fav:fav&&{name:fav.k,n:fav.n},top:top&&{name:top.k,n:top.n},month:mon&&{name:mon.k,n:mon.n}}};
 }
 /* ---- the season STORY (Dec 1 2026): the season card became a set of swipeable cards, all drawn on this phone from the Race Log, Passport and picks: cover, where I went (the outline of every track), stamps and badges, Pick your podium, the moments (a collage of the photos and the first frames of clips), the year in numbers, and see-you-next-year. The cards are drawn in js/cards.js, each in the colours of another series the person saw. A card without data (no picks, no stamps, fewer than two photos) is left out. ---- */
 const rlPl=(n,one,many)=>n+" "+(n===1?one:many);

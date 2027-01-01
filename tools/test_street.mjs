@@ -6,7 +6,7 @@ const TRACKS = []; for (const f of fs.readdirSync(new URL('../data/', import.met
 let now; class D extends Date { constructor(...a) { super(...(a.length ? a : [now])); } }
 const CHAMPS = new Function(read('data/champs.js') + ';return CHAMPS')();
 const box = { TRACKS, CHAMPS, Date: D, Math, Set }; vm.createContext(box);
-vm.runInContext([line(app, 'function addDays('), line(app, 'function eventEnd('), line(app, 'const inChamp='), line(app, 'function haversine('), app.slice(app.indexOf('const STREET='), app.indexOf('/* testing aid: Settings > About > "Pretend')), line(pp, 'function trackToday('), line(pp, 'function activeEvent('), 'this.STREET=STREET;'].join('\n'), box);
+vm.runInContext([line(app, 'function addDays('), line(app, 'function eventEnd('), line(app, 'const inChamp='), line(app, 'function haversine('), app.slice(app.indexOf('const STREET='), app.indexOf('/* testing aid: Settings > About > "Pretend')), line(pp, 'function trackToday('), line(pp, 'function activeEvents('), line(pp, 'function activeEvent('), 'this.STREET=STREET;'].join('\n'), box);
 const T = id => TRACKS.find(t => t.id === id), mid = t => [(t.geo.n + t.geo.s) / 2, (t.geo.w + t.geo.e) / 2, 20];
 const at = (id, day) => { now = Date.parse(day + 'T17:00:00Z'); const h = box.trackAt(...mid(T(id))); return h && h.id; };
 const keep = T('st-petersburg').events; T('st-petersburg').events = [{ d: '2027-03-05', t: 3, e: 'GP' }]; const sp = d => at('st-petersburg', d);
@@ -20,4 +20,13 @@ const day = (d, events) => { now = Date.parse(d + 'T17:00:00Z'); return (box.act
 const hsr = { d: '2027-01-27', t: 5, e: 'HSR', s: 'HSR vintage racing, at the Rolex 24 weekend' }, rolex = { d: '2027-01-28', t: 4, e: 'Rolex', s: 'IMSA WeatherTech, 24 hours' }, indy = { d: '2027-01-28', t: 4, e: 'Indy', s: 'NTT INDYCAR SERIES' };
 assert.equal(day('2027-01-27', [hsr, rolex]), 'HSR', 'only HSR runs'); assert.equal(day('2027-01-30', [hsr, rolex]), 'Rolex'); assert.equal(day('2027-01-30', [rolex, hsr]), 'Rolex');
 assert.equal(day('2027-01-30', [hsr]), 'HSR', 'a vintage weekend alone'); assert.equal(day('2027-01-30', [indy, rolex]), 'Indy'); assert.equal(day('2027-02-01', [hsr, rolex]), undefined);
+/* one check-in counts for both events, and overlapping events are one trip: ppStats, with Rolex 24 week as it is in data/daytona.js */
+const wk = { id: 'daytona', short: 'Daytona', tz: 'America/New_York', events: [hsr, rolex] }, src = pp.slice(pp.indexOf('const ppIsEndu='), pp.indexOf('const PP_VINTAGE='));
+const b2 = vm.createContext({ TRACKS: [wk], CHAMPS, Date: D, Math, Set, K: {} }); b2.PP_IGTC_NO_HEAD = [];
+vm.runInContext([line(app, 'function addDays('), line(app, 'function eventEnd('), line(app, 'const inChamp='), line(app, 'const champ='), line(app, 'const isImsa='), line(pp, 'function trackToday('), line(pp, 'function activeEvents('), line(pp, 'function activeEvent('), line(pp, 'function ppTrip('), line(pp, 'function ppMsg('), src].join('\n'), b2);
+const on = (...ds) => b2.ppStats({ stamps: ds.map(d => { now = Date.parse(`2027-01-${d}T17:00:00Z`); return { t: 'daytona', ev: b2.activeEvent(wk).d, day: '2027-01-' + d }; }), unlocked: {} }), old = (...ds) => b2.ppStats({ stamps: ds.map(d => ({ t: 'daytona', ev: '2027-01-27', day: '2027-01-' + d })), unlocked: {} });
+now = Date.parse('2027-01-30T17:00:00Z'); assert.equal(b2.ppMsg(wk), 'Daytona: Rolex and HSR'); now = Date.parse('2027-01-27T17:00:00Z'); assert.equal(b2.ppMsg(wk), 'Daytona: HSR');
+const sat = on(30); assert(sat.endu && sat.bill && sat.series.has('imsa') && sat.series.has('hsr') && !sat.full && !sat.marathon); assert.equal(sat.visits.daytona, 1);
+for (const f of [on, old]) { const thu = f(28, 29, 30, 31), all = f(27, 28, 29, 30, 31); assert(thu.full && thu.marathon, 'every day of the Rolex 24'); assert(all.full && all.marathon); assert.equal(all.visits.daytona, 1, 'one trip'); assert.equal(all.weekends, 1); assert(!f(28, 29, 30).full); assert(f(27, 28, 29, 30).marathon, 'four days of HSR'); }
+wk.events = [hsr, rolex, { d: '2027-03-05', t: 3, e: 'Daytona 200', s: 'Motorcycles' }]; assert.equal(b2.ppStats({ stamps: [{ t: 'daytona', ev: '2027-01-28', day: '2027-01-30' }, { t: 'daytona', ev: '2027-03-05', day: '2027-03-05' }], unlocked: {} }).visits.daytona, 2, 'another weekend is a second visit');
 console.log('test_street: ok');

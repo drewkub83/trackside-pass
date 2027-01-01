@@ -8,26 +8,30 @@ function ppTracks(){ const o=anyOrder().map(x=>x.t); return o.concat(TRACKS.filt
 
 /* ---------------- what counts ---------------- */
 function trackToday(t){ return new Date().toLocaleDateString("en-CA",{timeZone:t.tz}); }
-/* two events on one day: a main series before a support or vintage one (the Rolex 24, not the HSR Classic that starts a day earlier), else the first. Not headlineOf: that follows your own order in Settings, and friends' stamps must match */
-function activeEvent(t){ const today=trackToday(t), on=t.events.filter(e=>!/test/i.test(e.s||"")&&e.d<=today&&today<=eventEnd(e)); return on.find(e=>CHAMPS.some(c=>!c.optIn&&inChamp(c,e)))||on[0]||null; }
+/* every event on today; on a day with two, a main series comes before a support or vintage one (the Rolex 24 before the HSR Classic that starts a day earlier). Not headlineOf: that follows your own order in Settings, and friends' stamps must match */
+function activeEvents(t){ const today=trackToday(t), main=e=>CHAMPS.some(c=>!c.optIn&&inChamp(c,e)); return t.events.filter(e=>!/test/i.test(e.s||"")&&e.d<=today&&today<=eventEnd(e)).sort((a,b)=>main(b)-main(a)); }
+function activeEvent(t){ return activeEvents(t)[0]||null; }
+/* events that overlap are one trip to the track: the first day of the earliest of them. Count visits and weekends by this, never by a stamp's `ev` */
+function ppTrip(t,ev){ const e=t&&t.events.find(x=>x.d===ev&&!/test/i.test(x.s||"")); return e?t.events.filter(x=>!/test/i.test(x.s||"")&&x.d<=eventEnd(e)&&eventEnd(x)>=e.d).map(x=>x.d).sort()[0]:ev; }
 /* an IMSA Endurance Cup round: the WeatherTech Championship races of six hours or more (Rolex 24, Sebring 12, the Glen 6, Road America 6, Petit Le Mans 10) */
 const ppIsEndu=(e,min)=>{ const m=/IMSA WeatherTech, (\d+) hours/.exec(e.s||""); return !!m&&+m[1]>=(min||6); };
 /* the GT World Challenge series whose stamps an Intercontinental GT Challenge round also earns: add a new series' id here when it is added to the app (and its stamp's `test` is s.series.has(<id>)) */
 const PP_IGTC_SERIES=["gtwca","gtwce","gtwcau","gtwcasia"];
 function ppStats(p){
   const ids=new Set(TRACKS.map(t=>t.id)), by={}; p.stamps.forEach(s=>{ if(ids.has(s.t)) (by[s.t]=by[s.t]||[]).push(s); });
-  const visits={}; let full=false;
-  Object.keys(by).forEach(id=>{ const t=TRACKS.find(x=>x.id===id), evs=new Set(by[id].map(s=>s.ev)); visits[id]=evs.size;
-    evs.forEach(ev=>{ const e=t.events.find(x=>x.d===ev), n=e?(e.t||1):1; if(n>=2&&new Set(by[id].filter(s=>s.ev===ev).map(s=>s.day)).size>=n) full=true; }); });
+  const visits={}; let full=false, marathon=false, marDays=0;
+  Object.keys(by).forEach(id=>{ const t=TRACKS.find(x=>x.id===id); visits[id]=new Set(by[id].map(s=>ppTrip(t,s.ev))).size;
+    /* every day of an event, judged by the days you checked in: one check-in counts for both of two events on that day */
+    t.events.filter(e=>!/test/i.test(e.s||"")).forEach(e=>{ const len=e.t||1, n=new Set(by[id].filter(s=>e.d<=s.day&&s.day<=eventEnd(e)).map(s=>s.day)).size;
+      if(len>=2&&n>=len) full=true; if(len>=4){ marDays=Math.max(marDays,Math.min(4,n)); if(n>=4) marathon=true; } }); });
   /* which series raced on the days you checked in, and how far you have travelled */
-  const series=new Set(), head=new Set(); let bill=false, marathon=false, marDays=0, endu=false, h24=false, b2b=false; const endLong=new Set(); const zones=new Set(), zoneOf=tz=>/^Europe\//.test(tz)?"EU":/Los_Angeles/.test(tz)?"PT":/Phoenix|Denver/.test(tz)?"MT":/Chicago/.test(tz)?"CT":"ET";
+  const series=new Set(), head=new Set(); let bill=false, endu=false, h24=false, b2b=false; const endLong=new Set(); const zones=new Set(), zoneOf=tz=>/^Europe\//.test(tz)?"EU":/Los_Angeles/.test(tz)?"PT":/Phoenix|Denver/.test(tz)?"MT":/Chicago/.test(tz)?"CT":"ET";
   const cont=new Set(); let eu=0; const contOf=t=>{ const z=t.tz||""; return /^Europe\//.test(z)?"EU":/^Asia\//.test(z)?"AS":/^Australia\//.test(z)?"OC":/Sao_Paulo|Argentina/.test(z)?"SA":/^America\//.test(z)?"NA":"XX"; };
   Object.keys(by).forEach(id=>{ const yrs=new Set(by[id].map(s=>+String(s.day).slice(0,4))); yrs.forEach(y=>{ if(yrs.has(y+1)) b2b=true; }); });      /* the same track in two years running */
   Object.keys(by).forEach(id=>{ const t=TRACKS.find(x=>x.id===id); zones.add(zoneOf(t.tz||"")); cont.add(contOf(t)); if(contOf(t)==="EU") eu++;
     by[id].forEach(s=>{ const ids=new Set(); t.events.filter(e=>!/test/i.test(e.s||"")&&e.d<=s.day&&s.day<=eventEnd(e)).forEach(e=>{ CHAMPS.forEach(c=>{ if(inChamp(c,e)) ids.add(c.id); }); if(/NASCAR/i.test(e.s||"")) ids.add("nascar"); if(/Formula 1/i.test(e.s||"")) ids.add("f1"); if(ppIsEndu(e)) endu=true; if(ppIsEndu(e,10)) endLong.add(id); if(/\b24 Hours?\b|Rolex 24 At/i.test(e.e||"")&&!/Roar Before/i.test(e.e||"")) h24=true; });
       const real=[...ids].filter(i=>i!=="igtc").length, direct=new Set(ids); if(ids.has("igtc")){ PP_IGTC_SERIES.forEach(i=>ids.add(i)); }   /* an Intercontinental GT Challenge round has the cars and drivers of every GT World Challenge series, so it counts for GT Fan (America) and GT Europe too, but not as a second series for Double Bill */
-      ids.forEach(i=>{ series.add(i); if(!PP_IGTC_NO_HEAD.includes(i)||direct.has(i)) head.add(i); }); if(real>=2) bill=true;      /* the Intercontinental GT Challenge runs inside GT World weekends, so it is not a second series on its own */ });
-    new Set(by[id].map(s=>s.ev)).forEach(ev=>{ const e=t.events.find(x=>x.d===ev); if(e&&(e.t||1)>=4){ const n=new Set(by[id].filter(s=>s.ev===ev).map(s=>s.day)).size; marDays=Math.max(marDays,Math.min(4,n)); if(n>=Math.min(4,e.t)) marathon=true; } }); });
+      ids.forEach(i=>{ series.add(i); if(!PP_IGTC_NO_HEAD.includes(i)||direct.has(i)) head.add(i); }); if(real>=2) bill=true;      /* the Intercontinental GT Challenge runs inside GT World weekends, so it is not a second series on its own */ }); });
   let called=false, perfect=false;      /* Pick your podium: the right winner, and a whole podium right (your own picks, so not for a friend's passport) */
   if(!(typeof ppView!=="undefined"&&ppView)&&typeof ENTRIES!=="undefined") try{ ENTRIES.forEach(g=>{ const sc=gameScore(g); if(!sc) return; Object.keys(sc.per).forEach(k=>{ if(k.slice(-1)==="#") return; const m=sc.per[k]; if(m[0]==="hit") called=true; if(m.length===3&&m.every(x=>x==="hit")) perfect=true; }); }); }catch(e){}
   /* Formula 1 and NASCAR weekends you checked in at (by track), for the F1 / NASCAR stamps */
@@ -142,13 +146,13 @@ function ppEvaluate(p){       /* unlock anything newly earned; returns the new b
 }
 
 /* ---------------- stamping ---------------- */
-function ppMsg(t,ev){ return ev?`${t.short}: ${ev.e}`:`${t.short}`; }
+function ppMsg(t){ const n=[...new Set(activeEvents(t).map(e=>e.e))]; return n.length?`${t.short}: ${n.join(" and ")}`:t.short; }
 function passportStamp(t){       /* {ok, why, fresh, already, ev} */
   const ev=activeEvent(t); if(!ev) return {ok:false,why:"no-event"};
   const day=trackToday(t), p=ppLoad();
   if(p.stamps.some(s=>s.t===t.id&&s.day===day)) return {ok:true,already:true,ev};
   p.stamps.push({t:t.id,ev:ev.d,day,at:Date.now()}); if(typeof uTrack==="function") uTrack("checkin",t.id); const fresh=ppEvaluate(p); ppSave(p); renderPassportCard(); if(document.getElementById("passport").classList.contains("on")) renderPassport();
-  if(fresh.length) setTimeout(()=>ppEnqueue(fresh),900); else toast(`Stamped: ${ppMsg(t,ev)}`);
+  if(fresh.length) setTimeout(()=>ppEnqueue(fresh),900); else toast(`Stamped: ${ppMsg(t)}`);
   if(typeof offlineEnsure==="function") setTimeout(()=>offlineEnsure("track",t),5000);
   if(typeof acctPassportSync==="function") acctPassportSync();
   return {ok:true,fresh,ev};
@@ -178,7 +182,7 @@ async function passportManual(){
   if(t===undefined){ st.textContent="Location is blocked. Allow it for this app in your phone's settings, then try again."; return; }
   if(!t){ st.textContent="You're not at a track right now. A street circuit only counts in its race week."; return; }
   const r=passportStamp(t);
-  st.textContent=!r.ok?`You're at ${t.short}, but there's no race weekend today. Stamps only count during a race weekend.`:r.already?`You're already stamped for today at ${t.short}.`:`Stamped: ${ppMsg(t,r.ev)}`;
+  st.textContent=!r.ok?`You're at ${t.short}, but there's no race weekend today. Stamps only count during a race weekend.`:r.already?`You're already stamped for today at ${t.short}.`:`Stamped: ${ppMsg(t)}`;
 }
 async function togglePassportAuto(){
   if(ppOn()){ try{ localStorage.setItem(PP_ON_KEY,"0"); }catch(e){} renderPpSw(); toast("Off. Use Check in here on the passport page."); return; }

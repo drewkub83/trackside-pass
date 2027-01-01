@@ -91,7 +91,7 @@ async function cardSeason(D,cx,kind,i,N,H,over){
   if(kind==="cover"){
     const photo=!over&&cx.ph&&cx.bm[cx.ph.key], bare=!!photo||over, best=D.tracks.slice(0,3).map(tr), n=Math.min(6,D.badgesAll.length), s=52, y=B-(n?s+16:6)-66;
     C=await base(bare?{bare:true}:{lines:best.map((t,k)=>{ const [x,q,w,hh]=RC_FIT[best.length][k], z=(y-110-T)/190; return litFit(t,x,T+(q-70)*z,w,hh*z); }),from:h*.45,to:h*.95}); if(photo) cardPhoto(C,photo,cx.ph.pos); if(bare) cardVeil(C,B-240,cardDeep(id)); const c=bare?W:C.ink, c2=bare?"rgba(255,255,255,.85)":C.ink2;
-    cardTx(C,`My ${D.Y}`,18,y-20,76,{w:600,c,max:345,min:50}); let x=20; [[D.rows.length,D.rows.length===1?"race weekend":"race weekends"],[D.tracks.length,D.tracks.length===1?"track":"tracks"]].concat(D.gs.rows.length?[[D.gs.pts,D.gs.pts===1?"podium point":"podium points"]]:[]).forEach(([a,b])=>{ x+=Math.max(cardTx(C,a,x,y+32,34,{w:600,c}),cardTx(C,b,x,y+50,13,{c:c2}))+26; });
+    cardTx(C,`My ${D.Y}`,18,y-20,76,{w:600,c,max:345,min:50}); let x=20; [[D.trips,D.trips===1?"race weekend":"race weekends"],[D.tracks.length,D.tracks.length===1?"track":"tracks"]].concat(D.gs.rows.length?[[D.gs.pts,D.gs.pts===1?"podium point":"podium points"]]:[]).forEach(([a,b])=>{ x+=Math.max(cardTx(C,a,x,y+32,34,{w:600,c}),cardTx(C,b,x,y+50,13,{c:c2}))+26; });
     const L=D.badgesAll.slice(0,n), P=await cardBadges(L); for(let k=0;k<n;k++) await cardSeal(C,L[k].d,P[k],20+s/2+k*(s+4.6),B-s/2+2,s); await cardFoot(C,`${i+1} of ${N}`,c); return C.cv;
   }
   if(kind==="tracks"){   /* every track, drawn; the last row stands in the middle */

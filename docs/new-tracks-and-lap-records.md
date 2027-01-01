@@ -34,7 +34,7 @@ Every lap, pit lane and start line was laid over Esri's satellite picture, and g
 - **Fixed, Nordschleife (owner's yes, same day):** the lap is now the 24 Hours one: OSM way "Variante 24h-Rennen" past the Mercedes-Arena (its mapper calls the link estimated; it follows the asphalt on the satellite picture) and the Grand Prix pieces round the Dunlop hairpin. 25.29 km against the official 25.378 (it was 24.28).
 - **Open, street circuits:** nothing changed; Detroit, Long Beach, Markham, Las Vegas and Arlington draw only part of the pit lane, Adelaide and Beijing have no badges.
 - **Open, walking grid:** three Mandalika stands and Tribuna Ascari Due at Monza sit 35 to 60 m from their stand, because the walking grid cannot reach the stand itself.
-- **Open, no source:** Buenos Aires is drawn from a rendering, about 40 m off, until the rebuilt circuit is mapped. The start lines at Sebring, Istanbul, Lime Rock and Mosport may be up to 80 m off.
+- **Open, no source:** Buenos Aires is drawn from a rendering, about 40 m off, until the rebuilt circuit is mapped. The start lines at Istanbul, Lime Rock and Mosport may be up to 80 m off.
 
 ## Lap records (`lapRecord` in `data/<track>.js`)
 A list, one entry per series (per class for IMSA and WEC): the series' **track record on the layout the map draws** -- the fastest lap ever

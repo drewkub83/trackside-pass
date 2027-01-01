@@ -160,6 +160,8 @@ The circuit is on aircraft pavement (streets, aprons, taxiways) that OpenStreetM
 **Mid-Ohio, map checked (Jan 1 2027).** Sources: the facility map on midohio.com/plan-your-visit/facilitymap (updated May 21 2025, still the current one; no 2027 map), OpenStreetMap, satellite pictures.
 
 **Road America, map checked (Jan 1 2027).** Sources: "Track Map" 2026 on roadamerica.com/maps (the download is still called 2022-road-america-map.pdf, but the sheet says 2026), OpenStreetMap (gates, toilets and bleachers mapped one by one), satellite pictures.
+
+**Kansas, Dover, Nashville, Chicagoland: rechecked, nothing to change (Jan 1 2027).** Each speedway's map page still shows the 2026 version these badges were fitted to (Kansas: fall facility map Sep 15 and concessions map Sep 16; Dover: Nov 4; Nashville: May 5; Chicagoland: Jul 1). Start lines sit on the painted line in the satellite pictures. Every badge is reachable on foot, and the maps were seen by day and night. Look again when a 2027 facility map appears on those pages.
 - Fixed: start line moved about 45 m south to the painted line under the flagman's bridge. Pit lane drawn. Carousel Bridge is the map's name for what we called Motul Bridge.
 - Added: ten shuttle stops, spectator parking areas, camping areas as the map marks them, six more restrooms, three screens, a Turn 14 concession stand. Merged 25 single bleachers and doubles into one badge per stand row; removed guessed camping areas (Kink, Canada Corner).
 - Walking grid rebuilt; every badge reachable.

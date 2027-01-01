@@ -13,7 +13,7 @@ function sbSession() { try { return JSON.parse(localStorage.getItem(K.session) |
 function sbStore(s) { try { if (s) localStorage.setItem(K.session, JSON.stringify(s)); else localStorage.removeItem(K.session); } catch (e) {} }
 function sbShape(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), uid: j.user && j.user.id, email: j.user && j.user.email }; }
 async function sbJson(path, opts) {
-  const r = await fetch(SB.url + path, opts).catch(() => { throw new Error("No connection. Try again when you have signal."); }); let j = null; try { j = await r.json(); } catch (e) {}
+  const [r, j] = await late(fetch(SB.url + path, opts).then(async r => [r, await r.json().catch(() => null)]), 20000).catch(() => { throw new Error("No connection. Try again when you have signal."); });   // 20 s: longer than the garage's own 15 s limit
   if (!r.ok) { const err = new Error((j && (j.message || j.msg || j.error_description || j.error)) || ("Error " + r.status)); err.status = r.status; err.code = j && j.code; throw err; }
   return j;
 }
@@ -45,9 +45,9 @@ function hintGet() { try { return JSON.parse(localStorage.getItem(K.acctHint) ||
 function hintSet(p) { try { if (p) localStorage.setItem(K.acctHint, JSON.stringify(p)); else localStorage.removeItem(K.acctHint); } catch (e) {} }
 async function acctLoad() {
   if (!sbOn() || !sbSession()) { acct.profile = null; acct.friends = []; acct.loaded = true; return; }
-  acct.profile = hintGet(); acct.loaded = true;
-  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; if (acct.profile) await acctRequests(); if (acct.profile) setTimeout(acctFirstSeen, 0); if (acct.profile && typeof lgTryJoin === "function") setTimeout(lgTryJoin, 0); if (acct.profile && typeof sgTryFriend === "function") setTimeout(sgTryFriend, 0); }
-  catch (e) { acct.msg = e.status ? e.message : "Offline: showing what was saved on this phone."; }
+  acct.profile = hintGet(); acct.loaded = true; acct.off = false;
+  try { acct.profile = await sbRpc("my_profile"); hintSet(acct.profile); acct.friends = acct.profile ? await sbRpc("my_friends") : []; acct.got = true; if (acct.profile) await acctRequests(); if (acct.profile) setTimeout(acctFirstSeen, 0); if (acct.profile && typeof lgTryJoin === "function") setTimeout(lgTryJoin, 0); if (acct.profile && typeof sgTryFriend === "function") setTimeout(sgTryFriend, 0); }
+  catch (e) { acct.off = !e.status; acct.msg = e.status ? e.message : "Offline: showing what was saved on this phone."; }
 }
 
 /* ---- picks: local first, then to the server ---- */
@@ -92,7 +92,7 @@ async function acctPull() {
   }));
   if (changed && typeof hubMode !== "undefined" && hubMode) renderHub();
 }
-window.addEventListener("online", () => { if (sbOn() && sbSession()) acctPull(); });
+window.addEventListener("online", () => { if (sbOn() && sbSession()) { acctPull(); acctPassportSync(); } });
 
 /* ---- screens: Account and Leaderboard are full pages (#account, #board) like Passport and Settings; small popups use the shared #infoModal ---- */
 const acBox = () => document.getElementById("acBody"), lbBox = () => document.getElementById("lbBody");
@@ -103,10 +103,12 @@ const acctWrap = h => h;
 const acctNews = n => n.type === "friend_accepted" || n.type === "league_joined";   // one-time notices on the Account tab
 const acctBtn = (label, on, cls) => `<button class="btn ${cls || "primary"} acBtn" onclick="${on}">${label}</button>`;
 function acctMsg() { return acct.msg ? `<p class="plRules acMsg" role="alert">${sbEsc(acct.msg)}</p>` : ""; }
+const acctSaved = () => !!sbSession() && !!(acct.profile = acct.profile || hintGet());
 async function openAccount() {
   if (!sbOn()) return;
   acct.msg = ""; acctLit(); acctScreen("account", `<h3 class="acH">Account</h3><p class="plRules">Loading…</p>`);
-  await acctLoad(); acct.push = await pushState(); acctRender(); if (typeof sgAccountLoad === "function") sgAccountLoad();
+  if (acctSaved()) acctRender();   // what the phone knows first: a weak signal must not hide it
+  await acctLoad(); acct.push = await pushState(); { const f = document.getElementById("acFind"); if (!(f && f.value)) acctRender(); }   // not while you are typing a search if (typeof sgAccountLoad === "function") sgAccountLoad();
   if (acct.req && acct.req.notifications.some(n => !n.read && acctNews(n))) sbRpc("mark_notifications_read").then(() => { acct.req.notifications.forEach(n => { if (acctNews(n)) n.read = true; }); acctBadge(); }).catch(() => {});   // shown once, then cleared
 }
 /* the You hub at the top of the Account tab: your podium points, passport, friends and the races you are going to, all on this one page. Works signed out too (podium, passport and going live on this phone). */
@@ -162,7 +164,7 @@ function acctRender() {
   if (!s) {
     h = acct.step === "code"
       ? `<h3 class="acH">Check your email</h3><p class="plRules">We sent a code to <b>${sbEsc(acct.email)}</b>. Type it here. It can take a minute.</p>
-         <input class="acIn" id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" onkeydown="if(event.key==='Enter')acctCode()">
+         <input class="acIn" id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" value="${sbEsc(acct.code || "")}" onkeydown="if(event.key==='Enter')acctCode()">
          ${acctMsg()}${acctBtn("Sign in", "acctCode()")}${acctBtn("Use a different email", "acct.step='email';acct.msg='';acctRender()", "quiet")}`
       : `<h3 class="acH">Play against your friends</h3><p class="plRules">An account keeps your picks and points safe, scores them from the official results, and puts you on the leaderboards. No password: we email you a code. Your email is never shown to anyone.</p>
          ${earlyOn() ? `<p class="plRules earlyNote"><b>Early supporters:</b> ${EARLY_LINE}</p>` : ""}
@@ -171,9 +173,11 @@ function acctRender() {
          <p class="acOr"><span>or use your email</span></p>` : ""}
          <input class="acIn" id="acEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${sbEsc(acct.email)}" onkeydown="if(event.key==='Enter')acctEmail()">
          ${acctMsg()}${acctBtn("Email me a code", "acctEmail()")}<p class="plRules fine">By signing in you accept the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>. The game works without an account too.</p>`;
+  } else if (!acct.profile && acct.off) {   // signed in, but the signal went before the profile came: never ask an existing player for a new name
+    h = `<h3 class="acH">You are signed in</h3><p class="plRules" role="alert">Your name and friends did not load: no connection. Try again when you have signal.</p>${acctBtn("Try again", "openAccount()")}${acctBtn("Sign out", "acctOut()", "quiet")}`;
   } else if (!acct.profile) {
     h = `<h3 class="acH">Choose your name</h3><p class="plRules">This is what friends and the leaderboard show: 3 to 20 letters, numbers, spaces, dots, dashes or underscores. Not your email.</p>
-         <input class="acIn" id="acName" maxlength="20" autocomplete="nickname" placeholder="Display name" onkeydown="if(event.key==='Enter')acctName()"><label class="acCheck"><input type="checkbox" id="acPub" checked> Public account: anyone can find me, see me on the Everyone leaderboard and open my passport. Untick for friends only; you can change it any time.</label>${acctMsg()}${acctBtn("Create my profile", "acctName()")}${acctBtn("Sign out", "acctOut()", "quiet")}`;
+         <input class="acIn" id="acName" maxlength="20" autocomplete="nickname" placeholder="Display name" value="${sbEsc(acct.name || "")}" onkeydown="if(event.key==='Enter')acctName()"><label class="acCheck"><input type="checkbox" id="acPub" checked> Public account: anyone can find me, see me on the Everyone leaderboard and open my passport. Untick for friends only; you can change it any time.</label>${acctMsg()}${acctBtn("Create my profile", "acctName()")}${acctBtn("Sign out", "acctOut()", "quiet")}`;
   } else {
     const p = acct.profile, fr = acct.friends || [];
     const rq = acct.req || { incoming: [], outgoing: [], notifications: [] };
@@ -193,8 +197,8 @@ function acctRender() {
            <div class="acRow"><input class="acIn" id="acFriend" maxlength="12" autocapitalize="characters" placeholder="Their code" onkeydown="if(event.key==='Enter')acctAdd()">${acctBtn("Send request", "acctAdd()")}</div>
          </details>
          ${rq.outgoing.length ? `<h4 class="ptH">Waiting for an answer</h4>${rq.outgoing.map(r => `<div class="acFriend"><span>${sbEsc(r.name)}</span><button class="acX" onclick="acctCancel('${r.id}')">Cancel</button></div>`).join("")}` : ""}
-         <h4 class="ptH" id="acFriends">Friends (${fr.length})</h4>
-         ${fr.length ? fr.map(f => `<div class="acFriend"><button class="lbBtn avRow" aria-label="Open ${sbEsc(f.display_name)}'s passport" onclick="openPassportOf('${f.id}','')">${avatarHtml(f.id, f.display_name, 30)}<span>${sbEsc(f.display_name)}</span></button><button class="acX" aria-label="Remove ${sbEsc(f.display_name)}" onclick="acctRemove('${f.id}')">Remove</button></div>`).join("") : `<p class="plRules">No friends yet.</p>`}
+         <h4 class="ptH" id="acFriends">Friends${acct.got ? ` (${fr.length})` : ""}</h4>
+         ${fr.length ? fr.map(f => `<div class="acFriend"><button class="lbBtn avRow" aria-label="Open ${sbEsc(f.display_name)}'s passport" onclick="openPassportOf('${f.id}','')">${avatarHtml(f.id, f.display_name, 30)}<span>${sbEsc(f.display_name)}</span></button><button class="acX" aria-label="Remove ${sbEsc(f.display_name)}" onclick="acctRemove('${f.id}')">Remove</button></div>`).join("") : `<p class="plRules">${acct.got ? "No friends yet." : "Your friends show here once there is signal."}</p>`}
          <h4 class="ptH">Friend not on Trackside Pass yet?</h4>
          <div class="acRow">${acctBtn("Send them the app", "acctShare()", "quiet")}</div>
          <div id="acBlocked"></div>
@@ -214,7 +218,7 @@ function acctRender() {
 async function acctEmail() {
   const v = (document.getElementById("acEmail").value || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { acct.msg = "That does not look like an email address."; return acctRender(); }
   acct.email = v; acct.msg = "Sending…"; acctRender();
-  try { await sbSendCode(v); acct.step = "code"; acct.msg = ""; } catch (e) { acct.msg = e.status === 429 ? "Too many tries: wait a minute and try again." : e.message; }
+  try { await sbSendCode(v); acct.step = "code"; acct.msg = acct.code = ""; } catch (e) { acct.msg = e.status === 429 ? "Too many tries: wait a minute and try again." : e.message; }
   acctRender();
 }
 const APPLE_FAIL = "Apple sign-in did not work. Try again, or use your email.";
@@ -223,20 +227,20 @@ async function acctApple() {   // the iPhone app's Sign in with Apple: Apple's s
   let r; try { r = await p.signIn(); } catch (e) { acct.msg = e && (e.code === "canceled" || e.message === "canceled") ? "" : APPLE_FAIL; return acctRender(); }
   acct.msg = "Checking…"; acctRender();
   try { await sbApple(r.idToken, r.nonce); await acctAppleStore(r.code); acct.msg = ""; acct.step = "email"; await acctLoad(); acctPull(); acctPassportSync(); acctStartPolling(); }
-  catch (e) { acct.msg = APPLE_FAIL; }
+  catch (e) { acct.msg = e.status ? APPLE_FAIL : e.message; }
   acctRender();
 }
 async function acctCode() {
   const t = (document.getElementById("acCode").value || "").replace(/\s/g, ""); if (!/^\d{6,10}$/.test(t)) { acct.msg = "Type the numbers from the email."; return acctRender(); }
-  acct.msg = "Checking…"; acctRender();
-  try { await sbVerify(acct.email, t); acct.msg = ""; acct.step = "email"; await acctLoad(); acctPull(); acctPassportSync(); acctStartPolling(); }
+  acct.code = t; acct.msg = "Checking…"; acctRender();
+  try { await sbVerify(acct.email, t); acct.msg = acct.code = ""; acct.step = "email"; await acctLoad(); acctPull(); acctPassportSync(); acctStartPolling(); }
   catch (e) { acct.msg = /expired|invalid/i.test(e.message) ? "That code is wrong or has expired. Ask for a new one." : e.message; }
   acctRender();
 }
 async function acctName() {
   const v = (document.getElementById("acName").value || "").trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,18}[A-Za-z0-9]$/.test(v)) { acct.msg = "3 to 20 characters: letters, numbers, spaces, dots, dashes or underscores."; return acctRender(); }
-  const pub = !document.getElementById("acPub") || document.getElementById("acPub").checked;
+  acct.name = v; const pub = !document.getElementById("acPub") || document.getElementById("acPub").checked;
   try { acct.profile = await sbRpc("create_profile", { p_name: v }); hintSet(acct.profile); acct.msg = ""; acct.friends = []; } catch (e) { acct.msg = e.message; }
   if (acct.profile && !pub) await acctGlobal(false);
   acctRender(); if (acct.profile) { setTimeout(acctOfferPush, 600); acctPassportSync(); }
@@ -502,7 +506,7 @@ function fpReactions(id, d) {
 let lb = { scope: "friends", series: "", game: "", rows: null, err: "", all: false, runs: {} };
 function boardGames() { return (typeof ENTRIES === "undefined" ? [] : ENTRIES).filter(g => typeof gameResult === "function" && gameResult(g) && g.d.slice(0, 4) === String(new Date().getFullYear())).sort((a, b) => b.d.localeCompare(a.d)); }
 async function openBoard() {
-  if (!sbOn()) return; boardLit(false); acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Loading…</p>`); await acctLoad();
+  if (!sbOn()) return; boardLit(false); acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Loading…</p>`); { const load = acctLoad(); if (!acctSaved()) await load; }
   if (!sbSession() || !acct.profile) { acctScreen("board", `<h3 class="acH">${isClassic() ? "Play against your friends" : "Leaderboard"}</h3><p class="plRules">Sign in and choose a name to join the leaderboards.</p>${acctBtn("Sign in", "openAccount()")}`); return; }
   lb.rows = null; lb.err = ""; lb.runs = {}; boardRender(); boardLoad();
   if (typeof lgRefresh === "function") lgRefresh().then(() => { if (!lg.enabled && lb.scope === "leagues") { lb.scope = "friends"; boardLoad(); } boardRender(); });   // adds the Leagues segment only if the server says so

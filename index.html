@@ -30,7 +30,7 @@
 <meta name="twitter:title" content="Trackside Pass">
 <meta name="twitter:image" content="https://tracksidepass.com/icons/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- print, then all: the app never waits for the fonts -->
 <meta name="theme-color" content="#F0EEE8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -90,12 +90,12 @@ html.noboot #boot{display:none}
   document.addEventListener("DOMContentLoaded",function(){ clearTimeout(slow); if(miss.length) get(); else if(!busy){ count(0); if(box){ box.remove(); box=null; } } });
 })();
 </script>
-<link rel="stylesheet" href="css/styles.css">
 <script>try{window.__fresh=!Object.keys(localStorage).some(function(k){return k.indexOf("paddock:")===0})}catch(e){window.__fresh=false}</script>
 <script>try{document.documentElement.classList.toggle("wide",matchMedia("(min-width:660px) and (min-height:520px)").matches)}catch(e){}</script>
 </head>
 <body>
 <div id="boot" aria-hidden="true"><img src="icons/icon-512.png" alt="" width="150" height="150"><b>Trackside Pass</b><small>Your race day companion</small></div>
+<link rel="stylesheet" href="css/styles.css">   <!-- after the launch screen: a slow download shows that, not an empty page -->
 <div class="app">
 
 <!-- HOME: hero + series -->

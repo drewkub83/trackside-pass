@@ -69,7 +69,7 @@ async function sendFeedback(){
   const on=document.querySelector(".screen.on"), ctx={screen:on?on.id:null,track:(typeof cur!=="undefined"&&cur&&on&&on.id==="detail")?cur.id:null,plat:uPlat(),w:innerWidth,h:innerHeight,ua:(navigator.userAgent||"").slice(0,160),at:new Date().toISOString()};
   btn.disabled=true; btn.textContent="Sending…";
   try{
-    const r=await fetch(SB.url+"/rest/v1/rpc/send_feedback",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_did:uId()||"unknown00",p_kind:fbKindSel,p_msg:msg,p_contact:contact||null,p_ctx:ctx})});
+    const r=await late(fetch(SB.url+"/rest/v1/rpc/send_feedback",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_did:uId()||"unknown00",p_kind:fbKindSel,p_msg:msg,p_contact:contact||null,p_ctx:ctx})}));
     if(!r.ok){ let t=""; try{ t=(await r.json()).message||""; }catch(e){} throw new Error(/too many/i.test(t)?"too many":"failed"); }
     closeInfo(); if(typeof toast==="function") toast("Thanks, got it.");
   }catch(e){
@@ -100,7 +100,7 @@ async function sendCorrection(){
   const ctx={screen:"map",track:cur.id,plat:uPlat(),badge:fixBadge?`${fixBadge.n} (${fixBadge.k}) at ${fixBadge.x},${fixBadge.y}`:null,fix:fixKindSel,at:new Date().toISOString()};
   btn.disabled=true; btn.textContent="Sending…";
   try{
-    const r=await fetch(SB.url+"/rest/v1/rpc/send_feedback",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_did:uId()||"unknown00",p_kind:"problem",p_msg:msg,p_contact:contact||null,p_ctx:ctx})});
+    const r=await late(fetch(SB.url+"/rest/v1/rpc/send_feedback",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_did:uId()||"unknown00",p_kind:"problem",p_msg:msg,p_contact:contact||null,p_ctx:ctx})}));
     if(!r.ok){ let t=""; try{ t=(await r.json()).message||""; }catch(e){} throw new Error(/too many/i.test(t)?"too many":"failed"); }
     closeInfo(); if(typeof toast==="function") toast("Thanks. We'll check it.");
   }catch(e){

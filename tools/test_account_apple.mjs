@@ -22,6 +22,7 @@ function sandbox({ plugin = null, fetchImpl } = {}) {
     console,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     fetch: async (url, opts) => { calls.push({ url, opts }); return fetchImpl(url, opts); },
+    late: (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("no answer")), ms / 1000))]),   // the time limit from js/app.js, 1000 times as fast
   };
   ctx.window = ctx;
   if (plugin) ctx.Capacitor = { Plugins: { AppleSignIn: plugin } };
@@ -31,7 +32,7 @@ function sandbox({ plugin = null, fetchImpl } = {}) {
   ctx.confirm = () => true; ctx.toast = () => {}; ctx.acctSettingsRender = () => {};
   vm.runInContext(`avDeleteMine = async function(){}`, ctx);
   for (const f of ["acctHubHtml", "acctHomeRefresh", "acctBlockedLoad", "acctPull", "acctPassportSync", "acctStartPolling", "acctRequests", "acctFirstSeen", "acctTopHtml", "acctLit", "isClassic"]) vm.runInContext(`${f} = function(){ return ""; }`, ctx);
-  return { ctx, calls, store, html: () => els.acBody.innerHTML };
+  return { ctx, calls, store, els, html: () => els.acBody.innerHTML };
 }
 const ok = body => ({ ok: true, status: 200, json: async () => body });
 const fail = (status, body = {}) => ({ ok: false, status, json: async () => body });
@@ -101,6 +102,24 @@ await test("no signal after Apple's sheet: a clear message and no session", asyn
   await vm.runInContext(`acctApple()`, sb.ctx);
   eq(vm.runInContext(`sbSession()`, sb.ctx), null, "session");
   eq(vm.runInContext(`acct.msg`, sb.ctx), "Apple sign-in did not work. Try again, or use your email.", "message");
+});
+
+/* ---- a weak signal: requests that never answer ---- */
+const hang = () => new Promise(() => {});
+await test("a code sent into silence: says so, and the typed code stays", async () => {
+  const sb = sandbox({ fetchImpl: hang }); sb.els.acCode = { value: "12345678" };
+  await vm.runInContext(`acct.step = "code"; acct.email = "x@example.test"; acctCode()`, sb.ctx);
+  eq(vm.runInContext(`acct.msg`, sb.ctx), "No connection. Try again when you have signal.", "message");
+  if (!sb.html().includes('value="12345678"')) throw new Error("the code is gone");
+});
+await test("Apple sign-in with no answer names the connection", async () => {
+  const sb = sandbox({ plugin: APPLE_OK, fetchImpl: hang }); await vm.runInContext(`acctApple()`, sb.ctx);
+  eq(vm.runInContext(`acct.msg`, sb.ctx), "No connection. Try again when you have signal.", "message");
+});
+await test("signed in, then the signal goes: not asked for a new name", async () => {
+  const sb = sandbox({ fetchImpl: async url => url.includes("/auth/v1/verify") ? ok(SESSION) : hang() }); sb.els.acCode = { value: "12345678" };
+  await vm.runInContext(`acctCode()`, sb.ctx);
+  if (!/You are signed in/.test(sb.html()) || /Choose your name/.test(sb.html())) throw new Error(sb.html().slice(0, 120));
 });
 
 /* ---- the Apple step happens once, at sign-in; deleting needs no second Apple sheet ---- */

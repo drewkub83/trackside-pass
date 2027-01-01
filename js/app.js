@@ -666,17 +666,19 @@ function dropStaleEdits(){
 const mapLoads={};
 function ensureMap(t){
   if(t.mapReady) return Promise.resolve();
-  return mapLoads[t.id]||(mapLoads[t.id]=new Promise((ok,no)=>{
-    const s=document.createElement("script"); s.src="data/maps/"+t.id+".js";
-    s.onload=()=>{ Object.assign(t,TRACK_MAPS[t.id]); delete TRACK_MAPS[t.id]; t.mapReady=true; ok(); };
+  const was=mapLoads[t.id]; if(was){ if(Date.now()-was.at>20000){ was.at=Date.now(); was.ask(); } return was.p; }   /* tapped again after 20 s: ask again next to the first request, which may never be answered */
+  const m=mapLoads[t.id]={at:Date.now(),n:0};
+  return m.p=new Promise((ok,no)=>{ m.ask=()=>{
+    const s=document.createElement("script"); s.src="data/maps/"+t.id+".js"+(m.n++?"?again="+m.n:"");   /* its own address: the browser would join the same one to the request that hangs */
+    s.onload=()=>{ if(!t.mapReady){ Object.assign(t,TRACK_MAPS[t.id]); t.mapReady=true; } delete TRACK_MAPS[t.id]; ok(); };
     s.onerror=()=>{ delete mapLoads[t.id]; s.remove(); no(); };
-    document.head.appendChild(s); }));
+    document.head.appendChild(s); }; m.ask(); });
 }
 let openSeq=0;
 function openTrack(id,from){
   const t=TRACKS.find(x=>x.id===id), seq=++openSeq; if(!t) return Promise.resolve();
   if(t.mapReady){ openTrackNow(id,from); return Promise.resolve(); }
-  const slow=setTimeout(()=>toast("Loading map…"),300), weak=setTimeout(()=>{ if(seq===openSeq) toast("Weak signal. The map is still loading and opens by itself."); },8000), got=()=>{ clearTimeout(slow); clearTimeout(weak); };
+  const slow=setTimeout(()=>toast("Loading map…"),300), weak=setTimeout(()=>{ if(seq===openSeq) toast("Weak signal. The map is still loading and opens by itself. If nothing happens, tap the track again."); },8000), got=()=>{ clearTimeout(slow); clearTimeout(weak); };
   return ensureMap(t).then(()=>{ got(); if(seq===openSeq) openTrackNow(id,from); },()=>{ got();
     toast(navigator.onLine?"Couldn't load this map. Try again.":"This map isn't saved on your phone yet. Connect once to download it."); });
 }
@@ -887,6 +889,10 @@ function shareText(title,text,url="https://tracksidepass.com/"){
   else if(navigator.clipboard) navigator.clipboard.writeText(text+"\n"+url).then(()=>toast("Copied. Paste it into a message.")).catch(()=>{});
   else toast("Sharing is not available here");
 }
+/* a request on a weak signal can hang for minutes without failing: after ms it counts as failed, so a screen never waits for ever */
+const late=(p,ms=15000)=>{ let t; return Promise.race([p,new Promise((_,no)=>{ t=setTimeout(()=>no(new Error("no answer")),ms); })]).finally(()=>clearTimeout(t)); };
+/* a saved time: the clock alone today, with its day when older */
+const clockDay=ms=>{ const d=new Date(ms), t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(" ","\u202f"); return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+", "+t; };
 function toast(msg,ms){ const t=document.getElementById("toast"); msg=String(msg); t.textContent=msg; t.classList.add("show");
   const long=msg.length>50; t.style.pointerEvents=long?"auto":""; t.onclick=long?()=>{ clearTimeout(window._toastT); t.classList.remove("show"); t.style.pointerEvents=""; }:null;
   clearTimeout(window._toastT); window._toastT=setTimeout(()=>{ t.classList.remove("show"); t.style.pointerEvents=""; },ms||Math.min(10000,Math.max(2200,1800+msg.length*60))); }
@@ -988,9 +994,9 @@ async function openRadar(){
   showSheet("shRadar");
   const asOf=document.getElementById("radarAsOf"); asOf.textContent="Loading radar…";
   try{
-    await loadLeaflet();
+    await late(loadLeaflet());
     if(sheetState!=="shRadar") return;   /* closed again while the library was loading */
-    const r=await fetch("https://api.rainviewer.com/public/weather-maps.json",{cache:"no-store"});
+    const r=await late(fetch("https://api.rainviewer.com/public/weather-maps.json",{cache:"no-store"}));
     if(!r.ok) throw new Error("radar "+r.status);
     const j=await r.json(), frames=(j.radar&&j.radar.past)||[];
     if(!frames.length) throw new Error("no frames");
@@ -1004,7 +1010,8 @@ async function openRadar(){
     L.circleMarker([lat,lon],{radius:7,color:"#E39B7B",weight:2,fillColor:"#E39B7B",fillOpacity:0.9}).addTo(radarMap);
     const ago=Math.max(0,Math.round((Date.now()/1000-latest.time)/60));
     asOf.textContent=`Radar from ${ago<1?"just now":ago+" min ago"}.`;
-  }catch(e){ if(sheetState==="shRadar") asOf.textContent="Couldn't load the radar right now -- check your connection and try again."; }
+  }catch(e){ if(!window.L) radarLeafletLoading=null;   /* so the next tap asks again */
+    if(sheetState==="shRadar") asOf.textContent="Couldn't load the radar right now -- check your connection and try again."; }
 }
 /* the series you've starred in the Race Day hub, when more than one shares a weekend -- global, not per track */
 function favSeries(){ try{ return localStorage.getItem(K.favSeries)||null; }catch(e){ return null; } }
@@ -1353,7 +1360,7 @@ let hubLive={ch:null,key:null,q:null,live:null,checked:0,name:"",want:false,play
    which in the iPhone app opens in the in-app browser sheet. */
 async function resolveHubLive(){
   const key=hubLive.ch, q=hubLive.q; if(!key||hubLive.looking) return; hubLive.looking=true; hubLive.vid=null; let sure=false;
-  try{ let j={}; for(const c of key.split("|")){ const r=await fetch(fnUrl("ytlive")+"?ch="+encodeURIComponent(c)); j=r.ok?await r.json():{}; if(j.id){ if(q){ const m=(j.all||[]).filter(v=>q.test(v.title))[0]; if(m){ j={id:m.id,embeddable:m.embeddable,live:true}; break; } j={id:null,live:false}; continue; } break; } }   /* "idA|idB": a series that streams on two channels (McLaren Trophy Europe); the first one that is live wins. q: the live title must match (a channel that streams two series) */
+  try{ let j={}; for(const c of key.split("|")){ const r=await late(fetch(fnUrl("ytlive")+"?ch="+encodeURIComponent(c))); j=r.ok?await r.json():{}; if(j.id){ if(q){ const m=(j.all||[]).filter(v=>q.test(v.title))[0]; if(m){ j={id:m.id,embeddable:m.embeddable,live:true}; break; } j={id:null,live:false}; continue; } break; } }   /* "idA|idB": a series that streams on two channels (McLaren Trophy Europe); the first one that is live wins. q: the live title must match (a channel that streams two series) */
     sure=j.live===false||!!j.id;
     if(hubLive.ch===key){ hubLive.vid=j.id||""; hubLive.embed=j.embeddable!==false; hubLive.live=sure?!!j.id:null; } }
   catch(e){ if(hubLive.ch===key){ hubLive.vid=""; hubLive.live=null; } }
@@ -1954,8 +1961,8 @@ function hubTodayStrip(c){
 }
 function hubWeatherCard(){
   let wxHtml="";
-  if(wx&&wx.data&&wx.data.current){
-    const c=wx.data.current, ro=rainOutlook(), wet=ro&&(ro.state==="now"||(ro.state==="soon"&&ro.mins<=60));
+  const c=wxNow(); if(c){
+    const ro=rainOutlook(), wet=ro&&(ro.state==="now"||(ro.state==="soon"&&ro.mins<=60));
     wxHtml=`<div class="hubCard hubWxRow" role="button" onclick="openWeather()"><span class="wbig">${wxIcon(c.weather_code,c.is_day)}</span><div><div class="hubWxTemp">${tv(c.temperature_2m)}°</div><div class="hubWxDesc">${esc(wxInfo(c.weather_code)[0])}${!wet&&ro?" · "+esc(ro.text||""):""}</div>${wet?`<div class="hubWxAlert">☔ ${esc(ro.text)}</div>`:""}</div></div>`;
   }
   return wxHtml;
@@ -1963,7 +1970,7 @@ function hubWeatherCard(){
 /* the bottom line of the Next on track card: the weather now (tap for the forecast) and, before the weekend, "I'm going" */
 function hubSessionFoot(timing){
   let w="";
-  if(wx&&wx.data&&wx.data.current){ const c=wx.data.current, ro=rainOutlook(), wet=ro&&(ro.state==="now"||(ro.state==="soon"&&ro.mins<=60));
+  const c=wxNow(); if(c){ const ro=rainOutlook(), wet=ro&&(ro.state==="now"||(ro.state==="soon"&&ro.mins<=60));
     w=`<button class="hubFootWx${wet?" wet":""}" onclick="event.stopPropagation();openWeather()" aria-label="Weather and forecast">${wxIcon(c.weather_code,c.is_day)}<span>${tv(c.temperature_2m)}° ${esc(wxInfo(c.weather_code)[0].toLowerCase())}${wet&&ro.text?" · ☔ "+esc(ro.text.replace(/\.$/,"")):""}</span></button>`; }
   const fq=focusAt(cur), aw=fq?fq.wait:-1;
   let g=""; if(fq&&aw>0){ const yes=isGoing(cur,fq.first); g=`<button class="hubGoPill${yes?" on":""}" aria-pressed="${yes}" onclick="event.stopPropagation();hubToggleGoing()">${yes?"Going ✓":"I'm going"}</button>`; }
@@ -2064,7 +2071,7 @@ function hubVideoCard(sr,day){
   const ch=sr.rc||sr.yt; if(!ch||!navigator.onLine) return ""; const ev0=(cur.events||[]).filter(e=>e.d<=day).sort((a,b)=>b.d.localeCompare(a.d))[0], vt=venueTokens(ev0), k=ch+"|"+day+"|"+(sr.rq||"")+"|"+vt+(sr.replay?"|r":""), v=RECAPV[k];
   if(v===undefined||(v&&v.retry&&Date.now()>v.retry)){
     RECAPV[k]=v&&v.id?v:{id:null,loading:1};
-    fetch(fnUrl("recap")+"?ch="+encodeURIComponent(ch)+"&since="+day+(sr.replay?"&replay=1":"")+(sr.rq?"&q="+encodeURIComponent(sr.rq):"")+(vt?"&v="+encodeURIComponent(vt):"")).then(r=>r.ok?r.json():{}).then(j=>{ RECAPV[k]=j&&j.id?{id:j.id,title:j.title,list:j.list,noEmbed:!!sr.noEmbed}:{id:null,retry:Date.now()+10*60000}; if(j&&j.id&&typeof renderHub==="function"&&cur) renderHub(); }).catch(()=>{ RECAPV[k]={id:null,retry:Date.now()+10*60000}; });
+    late(fetch(fnUrl("recap")+"?ch="+encodeURIComponent(ch)+"&since="+day+(sr.replay?"&replay=1":"")+(sr.rq?"&q="+encodeURIComponent(sr.rq):"")+(vt?"&v="+encodeURIComponent(vt):""))).then(r=>r.ok?r.json():{}).then(j=>{ RECAPV[k]=j&&j.id?{id:j.id,title:j.title,list:j.list,noEmbed:!!sr.noEmbed}:{id:null,retry:Date.now()+10*60000}; if(j&&j.id&&typeof renderHub==="function"&&cur) renderHub(); }).catch(()=>{ RECAPV[k]={id:null,retry:Date.now()+10*60000}; });
     return "";
   }
   if(!v||!v.id) return "";
@@ -2633,7 +2640,7 @@ function getSpot(){ try{ return JSON.parse(localStorage.getItem(K.spot+cur.id)||
 function setSpot(x,y){ fieldCache=null; const s={x:Math.round(x),y:Math.round(y),t:Date.now()}; try{ localStorage.setItem(K.spot+cur.id, JSON.stringify(s)); }catch(e){} renderSpot(); if(mode) refreshMode(false); showSpot(); }
 function renderSpot(){ const s=getSpot(); const btn=document.getElementById("spotBtn"); btn.classList.toggle("set",!!s); btn.classList.toggle("placing",placing); document.getElementById("mapWrap").classList.toggle("placing",placing);
   let layer=document.getElementById("spotLayer"); if(!layer) return; layer.innerHTML=s?`<g id="spotPin" role="button" aria-label="My spot" transform="translate(${s.x},${s.y})"><g class="sc"><path d="M0,2 C-7,-7 -9,-11 -9,-15 a9,9 0 0 1 18,0 c0,4 -2,8 -9,17z" fill="var(--accent)" stroke="#fff" stroke-width="1.8"/><circle cy="-15" r="3.2" fill="#fff"/><text y="10" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" stroke="var(--paper)" stroke-width="2.5" paint-order="stroke">My spot</text></g></g>`:""; applyView(); }
-function showSpot(){ const s=getSpot(); if(!s) return; const when=new Date(s.t); document.getElementById("spotText").textContent=`Saved ${when.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}. Your car, campsite, or seat, so you can find your way back.`; showSheet("shSpot"); }
+function showSpot(){ const s=getSpot(); if(!s) return; document.getElementById("spotText").textContent=`Saved ${clockDay(s.t)}. Your car, campsite, or seat, so you can find your way back.`; showSheet("shSpot"); }
 function saveSpot(){
   if(placing){ placing=false; renderSpot(); toast("Cancelled."); return; }
   if(getSpot()&&!placing){ showSpot(); return; }
@@ -3512,6 +3519,12 @@ function wxPrefetch(){
   try{ const k=JSON.parse(localStorage.getItem(K.wx+t.id)||"null"); if(k&&Date.now()-k.at<30*60000) return; }catch(e){}
   wxFetch(t).catch(()=>{});
 }
+/* the weather now: the live reading for an hour, then the saved forecast for this hour, so an old reading never looks current; null when neither covers now */
+function wxNow(){
+  const d=wx&&wx.data; if(!d||!d.current) return null; if(Date.now()-wx.at<36e5) return d.current;
+  const h=d.hourly, now=new Date().toLocaleString("sv-SE",{timeZone:cur.tz||undefined}).slice(0,13).replace(" ","T"), i=h.time.findIndex(t=>t.slice(0,13)===now);
+  return i<0?null:{saved:true,time:h.time[i],temperature_2m:h.temperature_2m[i],weather_code:h.weather_code[i],is_day:h.is_day[i]};
+}
 /* ---- rain nowcast: the next 4 hours in 15-minute steps (each value is the rain that fell in the 15 minutes before its time) ---- */
 function localMin(ms){ return Date.parse(new Date(ms).toLocaleString("sv-SE",{timeZone:cur.tz||undefined}).replace(" ","T")+"Z")/60000; }
 function fmtMins(m){ m=Math.max(5,Math.round(m/5)*5); return m<60?`${m} min`:`${Math.floor(m/60)} hr${m%60?" "+m%60+" min":""}`; }
@@ -3524,7 +3537,7 @@ function rainOutlook(){        /* {state:"now"|"soon"|"none", mins, text, level}
      actual-rain-falling instant isn't missed just because the minutely_15 bucket it falls in rounded low.
      This can't catch a storm the model's forecast run simply didn't see coming (that needs real radar, which
      this free, keyless forecast API doesn't provide) -- only ones the model agrees are happening right now. */
-  const curP=wx.data.current&&typeof wx.data.current.precipitation==="number"?wx.data.current.precipitation:null;
+  const nowC=wxNow(), curP=nowC&&typeof nowC.precipitation==="number"?nowC.precipitation:null;
   if(curP!==null&&curP>slots[0].p) slots[0].p=curP;
   const level=p=>{ const r=p*4; return r>=7.6?"heavy":r>=2.5?"moderate":"light"; };
   if(slots[0].p>=THR&&slots[0].s<=now+2){
@@ -3541,11 +3554,12 @@ function rainOutlook(){        /* {state:"now"|"soon"|"none", mins, text, level}
 function renderWx(){
   mapLight();
   const b=document.getElementById("wxBtn"); if(!b) return;
-  if(!wx||!wx.data||!wx.data.current){
-    if(wxFailed){ b.hidden=false; b.classList.add("off"); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.6 4.2 4.2 0 0 0 7 18z"/><path d="M4 4l16 16"/></svg><span>--</span>'; b.setAttribute("aria-label","Weather not available offline"); } else b.hidden=true;
+  const c=wxNow();
+  if(!c){
+    if(wxFailed||(wx&&wx.live===false)){ b.hidden=false; b.classList.add("off"); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.6 4.2 4.2 0 0 0 7 18z"/><path d="M4 4l16 16"/></svg><span>--</span>'; b.setAttribute("aria-label","Weather not available offline"); } else b.hidden=true;
     if(sheetState==="shWx") renderWxSheet(); return; }
   b.classList.remove("off");
-  const c=wx.data.current, ro=rainOutlook(), wet=ro&&(ro.state==="now"||(ro.state==="soon"&&ro.mins<=60)); b.hidden=false; b.innerHTML=wxIcon(c.weather_code,c.is_day)+`<span>${tv(c.temperature_2m)}°</span>`+(wet?'<i class="raindot"></i>':""); b.setAttribute("aria-label",`Weather: ${tv(c.temperature_2m)} degrees, ${wxInfo(c.weather_code)[0]}`);
+  const ro=rainOutlook(), wet=ro&&(ro.state==="now"||(ro.state==="soon"&&ro.mins<=60)); b.hidden=false; b.innerHTML=wxIcon(c.weather_code,c.is_day)+`<span>${tv(c.temperature_2m)}°</span>`+(wet?'<i class="raindot"></i>':""); b.setAttribute("aria-label",`Weather: ${tv(c.temperature_2m)} degrees, ${wxInfo(c.weather_code)[0]}`);
   if(sheetState==="shWx") renderWxSheet();
   if(ro&&ro.state==="soon"&&ro.mins<=30&&wx.live&&wxToast!==cur.id){ wxToast=cur.id; toast(ro.text); }
   if(hubMode) renderHub();
@@ -3567,11 +3581,12 @@ function wxCurve(h,i0){
 }
 function renderWxSheet(){
   const el=document.getElementById("shWx"); if(!el) return;
-  if(!wx||!wx.data){ el.innerHTML=`<div class="ptitle"><strong>Weather at ${esc(cur.short)}</strong></div><small style="margin-top:8px">No signal, and no forecast is saved on this phone for ${esc(cur.short)} yet. Open this track once with a connection, for example on hotel Wi-Fi, and its forecast is kept for when you are offline.</small>`; return; } const d=wx.data, c=d.current, h=d.hourly, dl=d.daily;
+  const c=wxNow(); if(!c){ el.innerHTML=`<div class="ptitle"><strong>Weather at ${esc(cur.short)}</strong></div><small style="margin-top:8px">No signal, and no forecast is saved on this phone for ${esc(cur.short)} yet. Open this track once with a connection, for example on hotel Wi-Fi, and its forecast is kept for when you are offline.</small>`; return; } const d=wx.data, h=d.hourly, dl=d.daily;
   const ro=rainOutlook(), cond=wxInfo(c.weather_code)[0], i0=Math.max(0,h.time.findIndex(t=>t>=c.time.slice(0,13)+":00"));
   const nextRain=Math.max(0,...h.precipitation_probability.slice(i0,i0+3).map(v=>v||0));
   const today=dl.time.indexOf(c.time.slice(0,10));
-  const stats=[`Wind ${wv(c.wind_speed_10m)} ${wu()} ${compass(c.wind_direction_10m)}${c.wind_gusts_10m>c.wind_speed_10m+4?`, gusts ${wv(c.wind_gusts_10m)}`:""}`,`Humidity ${Math.round(c.relative_humidity_2m)}%`,`Rain chance ${nextRain}% next 3 hrs`,today>=0?`Sunset ${tm12(dl.sunset[today])}`:null].filter(Boolean);
+  const hum=c.saved?"":`Humidity ${Math.round(c.relative_humidity_2m)}%`, feels=c.saved?"Forecast for now":`Feels like ${tv(c.apparent_temperature)}°`;   /* a saved forecast has no wind, humidity or "feels like" per hour */
+  const stats=[c.saved?(today>=0?`Wind up to ${wv(dl.wind_speed_10m_max[today])} ${wu()} today`:"Wind not known"):`Wind ${wv(c.wind_speed_10m)} ${wu()} ${compass(c.wind_direction_10m)}${c.wind_gusts_10m>c.wind_speed_10m+4?`, gusts ${wv(c.wind_gusts_10m)}`:""}`,hum,`Rain chance ${nextRain}% next 3 hrs`,today>=0?`Sunset ${tm12(dl.sunset[today])}`:null].filter(Boolean);
   const hours=h.time.slice(i0,i0+13).map((t,k)=>{ const j=i0+k, p=h.precipitation_probability[j]||0;
     return `<div class="wh"><small>${k===0?"Now":hr12(t)}</small>${wxIcon(h.weather_code[j],h.is_day[j])}<b>${tv(h.temperature_2m[j])}°</b><em>${p>=10?p+"%":""}</em></div>`; }).join("");
   const days=wxEventDays(), evDays=days.map(x=>({x,i:dl.time.indexOf(x)})).filter(z=>z.i>=0);
@@ -3579,17 +3594,17 @@ function renderWxSheet(){
   if(evDays.length){ wk=`<h4 class="mh">${esc(cur.eventName||"Race weekend")}</h4><div class="wdays">`+evDays.map(({x,i})=>{ const wd=new Date(x+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"}), p=dl.precipitation_probability_max[i]||0;
       return `<div class="wd"><small>${wd} ${+x.slice(8)}</small>${wxIcon(dl.weather_code[i],true)}<b>${tv(dl.temperature_2m_max[i])}° <span>${tv(dl.temperature_2m_min[i])}°</span></b><em>${p}% rain</em><em>Wind ${wv(dl.wind_speed_10m_max[i])} ${wu()}</em></div>`; }).join("")+`</div>`; }
   else if(days.length&&days[0]>dl.time[dl.time.length-1]) wk=`<small class="fine">The race weekend is more than two weeks away. Its forecast appears here once it is in range.</small>`;
-  const when=new Date(wx.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}).replace(" "," ");
-  const src=`${wx.live===false?`No signal. Showing the forecast from ${when}.`:`Updated ${when}.`} ${wx.data._src==="apple"?`Forecast by <a href="https://weatherkit.apple.com/legal-attribution.html" target="_blank" rel="noopener">Apple Weather</a>`:"Forecast by Open-Meteo"}, at the track's location. The rain line is a short-range estimate, so keep an eye on the sky.`;
-  if(isClassic()){ el.innerHTML=`<p class="wxAt">Weather at ${esc(cur.short)}</p><div class="wxBig"><b>${tv(c.temperature_2m)}°</b><span>${cond}<br>Feels like ${tv(c.apparent_temperature)}°</span></div>
+  const when=clockDay(wx.at);
+  const src=`${wx.live===false?`No signal. Showing the forecast from ${when}.`:c.saved?`Forecast from ${when}.`:`Updated ${when}.`} ${wx.data._src==="apple"?`Forecast by <a href="https://weatherkit.apple.com/legal-attribution.html" target="_blank" rel="noopener">Apple Weather</a>`:"Forecast by Open-Meteo"}, at the track's location. The rain line is a short-range estimate, so keep an eye on the sky.`;
+  if(isClassic()){ el.innerHTML=`<p class="wxAt">Weather at ${esc(cur.short)}</p><div class="wxBig"><b>${tv(c.temperature_2m)}°</b><span>${cond}<br>${feels}</span></div>
     ${ro?`<p class="wxRain">${ro.text}</p>`:""}${wxCurve(h,i0)}
-    <div class="wxFacts"><div><small>Wind</small>${stats[0].slice(5)}</div><div><small>${today>=0?"Sunset":"Humidity"}</small>${today>=0?tm12(dl.sunset[today]):Math.round(c.relative_humidity_2m)+"%"}</div></div>
+    <div class="wxFacts"><div><small>Wind</small>${stats[0].slice(5)}</div>${today>=0?`<div><small>Sunset</small>${tm12(dl.sunset[today])}</div>`:hum?`<div><small>Humidity</small>${hum.slice(9)}</div>`:""}</div>
     <div class="pgo"><button class="btn primary" onclick="openRadar()">See the rain radar</button></div>${wk}
-    <small class="fine">Humidity ${Math.round(c.relative_humidity_2m)}%. ${src}</small>`; return; }
+    <small class="fine">${hum&&hum+". "}${src}</small>`; return; }
   el.innerHTML=`<div class="ptitle"><strong>Weather at ${esc(cur.short)}</strong></div>
     ${ro?`<div class="rainline ${ro.state}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.2 6 10.2A6 6 0 0 1 6 13.2C6 9.2 12 3 12 3z"/></svg><div>${ro.text}</div></div>`:""}
     <button class="btn quiet radarBtn" onclick="openRadar()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M12 12 A5 5 0 0 1 17 17 M12 12 A8 8 0 0 1 20 20"/></svg>See the actual rain radar</button>
-    <div class="wnow"><span class="wbig">${wxIcon(c.weather_code,c.is_day)}</span><div><div class="wt">${tv(c.temperature_2m)}°</div><small>${cond}. Feels like ${tv(c.apparent_temperature)}°</small></div></div>
+    <div class="wnow"><span class="wbig">${wxIcon(c.weather_code,c.is_day)}</span><div><div class="wt">${tv(c.temperature_2m)}°</div><small>${cond}. ${feels}</small></div></div>
     <div class="pmeta">${stats.map(s=>`<span>${s}</span>`).join("")}</div>
     <h4 class="mh">Next 12 hours</h4><div class="whours">${hours}</div>${wk}
     <small class="fine">${src}</small>`;
@@ -3646,7 +3661,7 @@ function hubRefresh(){
     pull=Math.min(LIMIT+20,dy*0.5); set(pull,pull>=LIMIT?"ready":"",pull>=LIMIT?"Release to refresh":"Pull to refresh");
   },{passive:true});
   const end=()=>{ if(!tracking) return; tracking=false;
-    if(pull>=LIMIT&&!busy){ busy=true; set(44,"busy","Refreshing"); hubRefresh().finally(()=>{ busy=false; set(0,"snap",""); toast("Updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})); }); }
+    if(pull>=LIMIT&&!busy){ busy=true; set(44,"busy","Refreshing"); const t0=Date.now(); hubRefresh().finally(()=>{ busy=false; set(0,"snap",""); toast(wx&&wx.live&&wx.at>=t0?"Updated "+clockDay(wx.at):"Weak signal, nothing new yet. This is what is saved on your phone."); }); }
     else reset(); };
   v.addEventListener("touchend",end,{passive:true}); v.addEventListener("touchcancel",reset,{passive:true});
 })();

@@ -63,7 +63,13 @@ self.addEventListener("message", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith("paddock-") && k !== CACHE && k !== FONT_CACHE) await caches.delete(k);
+    const cache = await caches.open(CACHE);
+    for (const k of await caches.keys()) if (k.startsWith("paddock-") && k !== CACHE && k !== FONT_CACHE) {
+      /* a map (or stamp picture) the new version could not fetch before the signal went stays from the old one: a deploy must never take a saved map off the phone. It is refreshed the next time it is opened with signal */
+      const old = await caches.open(k);
+      for (const r of await old.keys()) if (!new URL(r.url).search && !(await cache.match(r))) await cache.put(r, await old.match(r));
+      await caches.delete(k);
+    }
     await self.clients.claim();
   })());
 });
@@ -80,7 +86,7 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin && /\/data\/(results|entries)\.js$/.test(url.pathname)) {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE), saved = await cache.match(req, { ignoreSearch: true });
-      const net = fetch(req).then(res => { if (res && res.ok) { cache.put(req, res.clone()); return res; } return null; }).catch(() => null);
+      const net = fetch(req).then(res => { if (res && res.ok) { cache.put(url.origin + url.pathname, res.clone()); return res; }   /* saved without the "?t=" of a live check: otherwise the older copy is the one found with no signal */ return null; }).catch(() => null);
       e.waitUntil(net);
       /* the app cannot start without these files, and a weak signal can hang for a minute: after 4 s the saved copy is used (the new one is still saved when it comes) */
       const res = await (saved ? Promise.race([net, new Promise(r => setTimeout(r, 4000, null))]) : net);
@@ -92,7 +98,7 @@ self.addEventListener("fetch", e => {
     const cache = await caches.open(isFont ? FONT_CACHE : CACHE);
     const hit = await cache.match(req, { ignoreSearch: !isFont, ignoreVary: true });
     const refresh = fetch(req).then(res => {
-      if (res && (res.ok || res.type === "opaque")) cache.put(req, res.clone());
+      if (res && (res.ok || res.type === "opaque")) cache.put(isFont ? req : url.origin + url.pathname, res.clone());
       return res;
     }).catch(() => null);
     if (hit) { e.waitUntil(refresh); return hit; }

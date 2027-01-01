@@ -60,7 +60,7 @@ function watchRows(now,days=7){
 /* ask each channel with a session in the next 36 hours what it has set up (at most every 10 minutes) */
 async function watchLookUp(){
   const now=Date.now(), chans=new Set(); TRACKS.forEach(t=>sessionsOf(t).forEach(s=>{ if(s.end>now&&s.start-now<36*36e5) watchChannels(s).forEach(c=>chans.add(c)); }));
-  await Promise.all([...chans].filter(c=>!watchVids[c]||now-watchVids[c].at>6e5).map(async c=>{ try{ const r=await fetch(fnUrl("ytsched")+"?ch="+c); if(r.ok) watchVids[c]={at:Date.now(),videos:(await r.json()).videos||[]}; }catch(e){} }));
+  await Promise.all([...chans].filter(c=>!watchVids[c]||now-watchVids[c].at>6e5).map(async c=>{ try{ const r=await late(fetch(fnUrl("ytsched")+"?ch="+c)); if(r.ok) watchVids[c]={at:Date.now(),videos:(await r.json()).videos||[]}; }catch(e){} }));
 }
 let watchList=[], watchTimer=0, watchLooking=false;
 function openWatch(){

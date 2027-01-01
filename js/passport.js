@@ -13,6 +13,8 @@ function activeEvents(t){ const today=trackToday(t), main=e=>CHAMPS.some(c=>!c.o
 function activeEvent(t){ return activeEvents(t)[0]||null; }
 /* events that overlap are one trip to the track: the first day of the earliest of them. Count visits and weekends by this, never by a stamp's `ev` */
 function ppTrip(t,ev){ const e=t&&t.events.find(x=>x.d===ev&&!/test/i.test(x.s||"")); return e?t.events.filter(x=>!/test/i.test(x.s||"")&&x.d<=eventEnd(e)&&eventEnd(x)>=e.d).map(x=>x.d).sort()[0]:ev; }
+/* a check-in counts for every event on that day, not only the one it is filed under (`ev`) */
+function ppAt(t,e,s){ return s.t===t.id&&(s.ev===e.d||(!/test/i.test(e.s||"")&&e.d<=s.day&&s.day<=eventEnd(e))); }
 /* an IMSA Endurance Cup round: the WeatherTech Championship races of six hours or more (Rolex 24, Sebring 12, the Glen 6, Road America 6, Petit Le Mans 10) */
 const ppIsEndu=(e,min)=>{ const m=/IMSA WeatherTech, (\d+) hours/.exec(e.s||""); return !!m&&+m[1]>=(min||6); };
 /* the GT World Challenge series whose stamps an Intercontinental GT Challenge round also earns: add a new series' id here when it is added to the app (and its stamp's `test` is s.series.has(<id>)) */

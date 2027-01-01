@@ -73,7 +73,7 @@ async function cardRecap(sun){
 /* ---- a race of yours. photo: a bitmap, or null for the see-through picture that goes over a video clip ---- */
 async function cardRace(r,photo,H){
   const {t,e}=r, id=cardSid(t,e), log=rlLoad()[r.key]||{}, C=await cardBase(id,H,{bare:true,over:!photo}), g=C.g, W="#FFFFFF", soft="rgba(255,255,255,.84)"; if(photo) cardPhoto(C,photo,log.pos);
-  const it=recapItems(sunOf(eventEnd(e)),null).find(i=>i.t.id===t.id), games=it?recapGames(t,e,it.r.s):[], [pts,max]=cardPts(games), earned=rlEarned(r), mine=earned.find(x=>x.d.track), badges=earned.filter(x=>!x.d.track).slice(0,8), pics=await cardBadges(badges);
+  const it=recapItems(sunOf(eventEnd(e)),null).find(i=>i.t.id===t.id&&i.e===e), games=it?recapGames(t,e,it.r.s):[], [pts,max]=cardPts(games), earned=rlEarned(r), mine=earned.find(x=>x.d.track), badges=earned.filter(x=>!x.d.track).slice(0,8), pics=await cardBadges(badges);
   const hd=cardHead(g,e.e,46,28), pals=(log.with||[]).map(x=>x.n), L=[[`${t.short}, ${cardDates(e)}${pals.length&&pals.length<3?`, with ${rcAnd(pals)}`:""}`,16,500,W,23]]; if(pals.length>2) L.push([`With ${rcAnd(pals)}`,14.5,500,W,20]);
   if(it) L.push([`Won by ${rcWho(rcRows(it.r.groups[0])[0])}`,14,400,soft,20]); if(games.length) L.push([`My picks: ${pts} of ${max} points`,14,400,soft,19]); if(log.note) cardWrap(g,"“"+log.note+"”",14.5,400,335,2).forEach((l,i)=>L.push([l,14.5,400,W,i?19:27]));
   const foot=C.story?C.h-134:C.h-42, n=badges.length, bs=n?Math.min(58,(335-(n-1)*7)/n):0, top=foot-(n?bs+12:4)-hd.L.length*hd.s-L.reduce((a,l)=>a+l[4],0); cardVeil(C,top-95,cardDeep(id));
@@ -95,7 +95,7 @@ async function cardSeason(D,cx,kind,i,N,H,over){
     const L=D.badgesAll.slice(0,n), P=await cardBadges(L); for(let k=0;k<n;k++) await cardSeal(C,L[k].d,P[k],20+s/2+k*(s+4.6),B-s/2+2,s); await cardFoot(C,`${i+1} of ${N}`,c); return C.cv;
   }
   if(kind==="tracks"){   /* every track, drawn; the last row stands in the middle */
-    const all=D.tracks.map(k=>({t:tr(k),n:D.rows.filter(r=>r.t.id===k).length})), cap=S?16:12, show=all.slice(0,cap), n=show.length, more=all.length-n, cols=n===1?1:n<5?2:n<10?3:4, rn=Math.ceil(n/cols), last=n%cols||cols, y0=T+80, cw=335/cols, ch=Math.min((B-y0)/rn,cw*1.12), sz=Math.min(cw*.72,ch-26), y1=y0+(B-y0-ch*rn)/2, px=k=>20+(k%cols)*cw+(k>=n-last?(cols-last)*cw/2:0), py=k=>y1+Math.floor(k/cols)*ch;
+    const all=D.tracks.map(k=>({t:tr(k),n:new Set(D.rows.filter(r=>r.t.id===k).map(r=>ppTrip(r.t,r.e.d))).size})), cap=S?16:12, show=all.slice(0,cap), n=show.length, more=all.length-n, cols=n===1?1:n<5?2:n<10?3:4, rn=Math.ceil(n/cols), last=n%cols||cols, y0=T+80, cw=335/cols, ch=Math.min((B-y0)/rn,cw*1.12), sz=Math.min(cw*.72,ch-26), y1=y0+(B-y0-ch*rn)/2, px=k=>20+(k%cols)*cw+(k>=n-last?(cols-last)*cw/2:0), py=k=>y1+Math.floor(k/cols)*ch;
     C=await base({lines:show.map((o,k)=>litFit(o.t,px(k)+(cw-sz)/2,py(k),sz,sz)),from:h*.5,to:h*1.25,glow:.45,w:n<5?3.6:2.9}); title(C,"Where I went",rlPl(all.length,"track","tracks")+` in ${D.Y}`+(more>0?`, ${more} not shown here`:"")); show.forEach((o,k)=>cardTx(C,o.t.short+(o.n>1?`, ${o.n===2?"twice":o.n+" times"}`:""),px(k)+cw/2,py(k)+sz+17,12.5,{w:500,al:"center",max:cw-4,min:9.5}));
   }
   else if(kind==="stamps"){

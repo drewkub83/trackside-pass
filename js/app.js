@@ -1602,9 +1602,9 @@ function gameSeason(year){
    and on Home (7 days; the x dismisses it); a notification on Monday morning points to it (scheduleRecapPush). ---- */
 const RECAP_WINDOW=14, RECAP_HOME_DAYS=9;   /* the Weekend recap card shows Monday and Tuesday only (renderRecapHome), for a weekend that ended in the last 9 days */
 const sunOf=d=>{ const x=new Date(d+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+((7-x.getUTCDay())%7)); return x.toISOString().slice(0,10); };   /* the Sunday that ends the weekend's week */
-function recapResults(t,e){ if(typeof RESULTS==="undefined") return []; const end=eventEnd(e); return RESULTS.filter(r=>r.t===t.id&&r.d>=e.d&&r.d<=end); }
+function recapResults(t,e){ if(typeof RESULTS==="undefined") return []; const end=eventEnd(e); return RESULTS.filter(r=>{ if(r.t!==t.id||r.d<e.d||r.d>end) return false; const sr=SERIES.find(x=>x.id===r.s); return !sr||eventOfSession(t,r,sr)===e; }); }   /* of two events on the same days, only the one the series races in */
 function recapChampFor(sid){ return CHAMPS.find(c=>c.guide===sid||c.id===sid)||null; }
-function recapWas(t,e){ let stamped=false; try{ stamped=typeof ppLoad==="function"&&ppLoad().stamps.some(s=>s.t===t.id&&s.ev===e.d); }catch(x){} return {stamped,going:isGoing(t,e)}; }
+function recapWas(t,e){ let stamped=false; try{ stamped=typeof ppLoad==="function"&&ppLoad().stamps.some(s=>ppAt(t,e,s)); }catch(x){} return {stamped,going:isGoing(t,e)}; }
 function recapGames(t,e,sid){
   if(typeof ENTRIES==="undefined") return []; const end=eventEnd(e);
   return ENTRIES.filter(g=>g.t===t.id&&g.d>=e.d&&g.d<=end&&(!sid||g.s===sid)).map(g=>({g,sc:gameScore(g)})).filter(x=>x.sc&&x.sc.cars>0);

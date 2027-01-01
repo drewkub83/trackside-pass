@@ -18,7 +18,7 @@
 - Two events on one day: one check-in counts for both (owner, Jan 1 2027). The message names both, the main series first (`activeEvents`); the one stored stamp is filed under the main one (HSR on the Wednesday of Rolex 24 week, the Rolex 24 from Thursday; two main series: the first in the track's list). The order never follows the person's own series order, because friends' stamps are matched by event.
 - A check-in counts for every series of the event, also one with no session that day (HSR on the Sunday of the Rolex 24, Carrera Cup on the Saturday): the whole weekend counts, not the day's timetable (owner, Jan 1 2027).
 - Full Weekend and 4 Banger look at the days checked in, not at the stored `ev`: every day of either event earns Full Weekend.
-- Events that overlap are one trip: count visits and weekends with `ppTrip(t, ev)`, never by `ev` alone (Return Visit, Ten Weekends, the year recap, the season cards). The Race Log lists the event the stamp is filed under.
+- Events that overlap are one trip: count visits and weekends with `ppTrip(t, ev)`, never by `ev` alone (Return Visit, Ten Weekends, the year recap, the season cards). The Race Log lists every event of that day (`ppAt`).
 - Prefer earning by one visit. Unearned stamps show progress. Seven progress dots at most.
 - The date goes in the ring's bottom wording; stamps sit straight and centred.
 - An Intercontinental GT round counts for all four GT World stamps, but gives headline-series credit for America and Europe only.

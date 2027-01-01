@@ -80,7 +80,7 @@ const watchTitle=(c,sr,who,n)=>c&&c.id==="imsa"?"IMSA":c?c.name:sr?(sr.id==="hsr
    there, else the first main series of the event in your order. With no main series that weekend it keeps its own block. */
 function watchParent(t,s,own){
   if(!own||!own.viaSupport) return null;
-  const e=(t.events||[]).find(e=>e.d<=s.d&&s.d<=eventEnd(e)); if(!e) return null;
+  const on=(t.events||[]).filter(e=>e.d<=s.d&&s.d<=eventEnd(e)), e=on.find(e=>inChamp(own,e))||on[0]; if(!e) return null;   /* two events on one day (HSR alongside the Rolex 24): the one that lists it */
   const mains=orderedChamps().filter(c=>!c.viaSupport&&inChamp(c,e)), c=mains.find(m=>m.id===own.parent)||mains[0]; if(!c) return null;
   return {id:c.guide||c.id, title:c.id==="imsa"?"IMSA":c.name, mine:followed(c)?orderedChamps().indexOf(c):999};
 }
@@ -106,7 +106,7 @@ function renderWatch(){
   const all=watchList.map((x,i)=>({x,i,m:watchMeta(x.s)})), on=all.filter(o=>o.x.s.start<=now).sort((a,b)=>a.m.mine-b.m.mine), later=all.filter(o=>o.x.s.start>now), mine=later.filter(o=>o.m.mine<999), hero=on[0]||mine[0]||later[0];
   let h="";
   if(hero){ const {x,i,m}=hero, set=isStarred(x.t,x.s);
-    h=`<div class="litHero wtHero" style="${litTop(278)}"><p>${on.length?`On now, since ${watchTime(x.s.start)}`:`Next, ${esc(watchWhen(x.s.start,now))}`}</p><h3>${esc(m.title)}</h3><p>${esc(watchLabel(x.s))} at ${esc(x.t.short)}${far?`, on ${esc(watchWhere(x))}`:""}</p>
+    h=`<div class="litHero wtHero" style="${litTop(278)}"><p>${on.length?`On now, since ${watchTime(x.s.start)}`:`Next, ${esc(watchWhen(x.s.start,now))}`}</p><h3>${esc(m.title)}</h3><p>${esc(watchLabel(x.s))}${watchLabel(x.s).toLowerCase().includes(x.t.short.toLowerCase())?"":" at "+esc(x.t.short)}${far?`, on ${esc(watchWhere(x))}`:""}</p>
       ${far?`<button class="btn primary" aria-pressed="${set}" onclick="watchBell(${i})">${set?"Reminder set":"Remind me"}</button><p>Nothing to watch in the next 7 days.</p>`:`<button class="btn primary" onclick="${watchGo(x,i)}">${x.video?(x.video.live?"Watch live":"Open on YouTube"):`Watch on ${esc(x.tv.n)}`}</button>`}</div>`; }
   else h=`<div class="litHero wtHero"><h3>${watchLooking?"Checking for streams…":us?"Nothing on yet":"No free streams set up yet"}</h3><p>${us?"Nothing to watch in the next 7 days.":"They appear once a series sets them up, often the same day."}</p></div>`;
   if(on.length>1) h+=`<h3 class="ptH">Also on now</h3><div class="litBox">${on.slice(1).map(o=>watchLine(o.x,o.i,"since "+watchTime(o.x.s.start))).join("")}</div>`;

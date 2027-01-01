@@ -342,7 +342,7 @@ html.noboot #boot{display:none}
       </div>
       <div class="sv" id="shDir" hidden>
         <div class="ptitle"><strong id="dirTo">Directions</strong></div>
-        <div class="drow"><small>From</small><select id="dirFrom" onchange="computeRoute()"></select></div>
+        <div class="drow"><small>From</small><select id="dirFrom" onchange="computeRoute();routeView(true)"></select></div>
         <div class="drow"><span class="stat" id="dirStat"></span></div>
         <small id="dirNote"></small>
         <div class="pgo two"><button class="btn primary" id="dirWalk" onclick="toggleWalking()">Start walking</button><button class="btn quiet" onclick="endDirections()">End directions</button></div>

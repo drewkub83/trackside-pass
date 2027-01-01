@@ -4,6 +4,10 @@
 **What leads**
 - Where the person is wins: an event at the track they are at takes the Home tile, above "I'm going", Settings order and dates.
 - On a shared weekend the series arranged first in Settings leads; until arranged, a main series before a support or vintage one.
+- One place can be two maps (Daytona's road course and oval, COTA, Indianapolis, Watkins Glen): `trackAt` takes the one whose event is on or comes first, then the nearest. Before Dec 31 2026 it took the nearest, so half of Daytona's grounds counted as the oval during the Rolex 24: no hub, alerts, stamp or lock screen card.
+- On track now (`onNowList`): a race counts to its last minute. The last 10 minutes of a practice or qualifying give way to what is next, only when that starts within the hour.
+- The days to go count to the event that leads, when the one before it has nothing on the timetable (`wait` in `focusAt`: HSR's Wednesday before the Rolex 24). "Next ... event" follows the championship (`eventSid`), never a weekend with only a support race. After the last session Home says "Weekend complete".
+- Tests: `node tools/test_weekend.mjs`. Before a big weekend, or after a change to what leads: `node tools/rehearse_rolex.mjs` (37 moments of the Rolex 24 weekend with a pretend clock, over a minute; time zone, night, wide, offline and slow options in its header). Its stand-in results stay inside the pretend browser. It is a browser, not a phone.
 - Opening a track lands on the hub. Back steps Map, Events, Info > hub > track list.
 - After the last race the hub becomes a recap for 14 days; Home shows one recap tile per series until Monday. A live weekend keeps the big tile on top.
 

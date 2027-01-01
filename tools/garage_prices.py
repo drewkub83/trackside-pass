@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The season garage's drivers and prices for 2027 (docs/garage-design.md, step 2). Writes data/garage-2027.json, which the app loads and tools/sync_games.mjs copies to the server:
-{id, lock, scale, drivers: [[id, name, home series, price, matchups he races in, series]], gone: [ids without a seat any more]}.
+{id, lock, scale, drivers: [[id, name, home series, price, matchups he races in, series]], gone: [ids without a seat any more], crews: [[ids who share a car]]}.
   --add       after a change in tools/garage/seats-2027.json: new drivers come in, a driver without a seat is marked gone. Prices and home series never change (owner's yes to the prices: Dec 29 2026)
   --budget    a few minutes of play: do different ways of spending $120 end up close together?
   --test      self-check
@@ -36,6 +36,8 @@ def drivers():
     for k, names in S["endurance"].items():
         for n in names: P[did(n)][1]["imsa"] |= fortnights(k)
     return P
+def crews():
+    C = load("tools/garage/seats-2027.json"); return [[did(n) for n in c] for s in ("imsa", "wec") for c in C["crews"][s].values()]
 def rate(P):
     F = load("tools/garage/form.json"); T = defaultdict(lambda: [0, 0]); E = {}
     for v in F["starts"].values():
@@ -80,6 +82,9 @@ def budget(X):
         b, g = best(X, r, c); print(f"{name}: {b:.0f} per matchup, ${sum(x['p'] for x in g)}:", ", ".join(f"{x['n']} {x['p']}" for x in sorted(g, key=lambda x: -x["p"])))
 def check(X, J):
     assert J["id"] == "2027" and {x["k"] for x in X} == {d[0] for d in J["drivers"]} - set(J["gone"]), "seats-2027.json has changed: run --add"
+    S = load("tools/garage/seats-2027.json"); assert J["crews"] == crews() and all(len(c) > 1 for c in J["crews"]), "the crews have changed: run --add"
+    for s in ("imsa", "wec"):   # everybody in a crew has a seat in that series, and only one car there
+        L = [n for c in S["crews"][s].values() for n in c]; assert len(L) == len(set(L)) and set(L) <= {n for T in S["seats"][s].values() for n in T}, s
     P = {x["k"]: x for x in X}; assert len(X) > 200 and all(4 <= x["p"] <= 30 and x["av"] for x in X)
     assert P["jack-aitken"]["s"] == ["imsa", "wec"] and len(P["nicklas-nielsen"]["av"]) > len(fortnights("wec")) and P["will-stevens"]["h"] == "wec"
     assert P["senna-agius"]["e"] < P["luca-marini"]["e"], "a newcomer starts below his team"; print("garage prices self-check ok")
@@ -88,11 +93,12 @@ def main():
     if "--test" in A: return check(X, J)
     if "--budget" in A: return budget(X)
     if "--add" not in A: return print(__doc__)
+    J["crews"] = crews()
     row = lambda x: [x["k"], tidy(x["n"]), x["h"], x["p"]]
     J["gone"] = sorted(set(had) - set(P)); new = [k for k in P if k not in had]
     L = [(had[k][:4] if k in had else row(x)) + [len(x["av"]), x["s"]] for k, x in P.items()] + [had[k] for k in J["gone"]]
     L.sort(key=lambda d: (-d[3], -P[d[0]]["e"] if d[0] in P else 0, d[0])); line = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":"))
-    head = json.dumps({k: J[k] for k in ("id", "lock", "scale", "gone")})
+    head = json.dumps({k: J[k] for k in ("id", "lock", "scale", "gone", "crews")})
     open(OUT, "w", encoding="utf-8").write(head[:-1] + ',\n"drivers":[\n' + ",\n".join(map(line, L)) + "\n]}\n")
     print(len(L), "drivers, new:", ", ".join(f"{P[k]['n']} ${P[k]['p']}" for k in new) or "nobody", "| gone:", ", ".join(J["gone"]) or "nobody")
 if __name__ == "__main__": main()

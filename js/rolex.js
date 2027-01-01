@@ -21,7 +21,8 @@ function rxData(j) {
 }
 /* the season's file: a driver without a seat any more gets the car -1, which nobody can pick. matchups: how many of the season's 19 he races in */
 function snData(j) {
-  const gone = new Set(j.gone), D = j.drivers.map(([id, n, s, p, m, L]) => ({ id, n, s, p, sub: `${L.map(x => GR_SERIES[x]).join(" and ")}, ${m} matchups`, ...(gone.has(id) ? { car: -1, sub: "No seat for 2027" } : {}) })), inn = D.filter(d => !d.car);
+  const gone = new Set(j.gone), mates = {}; (j.crews || []).forEach(c => c.forEach(id => (mates[id] = mates[id] || []).push(...c.filter(x => x !== id))));
+  const D = j.drivers.map(([id, n, s, p, m, L]) => ({ id, n, s, p, sub: `${L.map(x => GR_SERIES[x]).join(" and ")}, ${m} matchups`, ...(mates[id] && { mates: mates[id] }), ...(gone.has(id) ? { car: -1, sub: "No seat for 2027" } : {}) })), inn = D.filter(d => !d.car);
   return { ...j, drivers: D, by: Object.fromEntries(D.map(d => [d.id, d])), cheapest: Math.min(...inn.map(d => d.p)), names: Object.fromEntries(Object.entries(GR_SERIES).filter(([s]) => inn.some(d => d.s === s))) };
 }
 /* what each driver scored: the place of the car in its class. pos 0: no points. A provisional order can hold only the first places of a class, so there the class is
@@ -42,8 +43,8 @@ const rxFoot = s => `<div class="gaList gaEnd">${rxAllRow(s)}${gaLeagueRows(gaUi
 function rxFix() {
   const s = rxState(), lock = rxLocked(s, ga.data); let was = JSON.stringify(s);
   if (lock && !s.full) { s.got = s.was || s.had || []; s.full = s.got.length ? 1 : 0; delete s.was; delete s.had; delete s.lost; }   // seven that were never complete are no garage
-  if (!lock) { const cars = s.got.map(([id]) => gaD(id) && gaD(id).car), gone = s.got.filter(([id], i) => !gaD(id) || cars[i] === -1 || (cars[i] !== undefined && cars.indexOf(cars[i]) < i));   // also the second of two whom a new entry list put in one car
-     if (gone.length) { s.had = s.had || s.was || (s.full ? s.got : undefined); s.lost = gone.map(([id]) => gaD(id) ? gaD(id).n : "A driver"); s.got = s.got.filter(x => !gone.includes(x)); s.full = 0; delete s.was; } }
+  if (!lock) { const kept = [], gone = s.got.filter(([id]) => { const d = gaD(id), out = !d || d.car === -1 || kept.some(x => grShares(d, x)); if (!out) kept.push(d); return out; });   // also the second of two whom a new entry list put in one car
+     if (gone.length) { s.had = s.had || s.was || (s.full ? s.got : undefined); s.lost = gone.map(([id]) => gaD(id) ? gaD(id).n : "A driver"); s.twin = gone.every(([id]) => gaD(id) && gaD(id).car !== -1); s.got = s.got.filter(x => !gone.includes(x)); s.full = 0; delete s.was; } }
   if (JSON.stringify(s) !== was) gaSave(s); return s;
 }
 function rxRender() {
@@ -54,7 +55,7 @@ function rxRender() {
   return { build: gaBuild, home: rxHome, team: rxTeam, game: rxGame, friends: gaFriends, league: ga.lid === "all" ? rxPublic : rxLeague, match: rxMatch }[ga.view](s);
 }
 /* under the seven while building */
-const rxNote = s => (s.lost ? `<p class="gaP">${esc(s.lost.join(" and "))} ${s.lost.length > 1 ? "are" : "is"} ${ga.sn ? "without a seat for 2027" : "no longer in the race, or now in the same car as another of your drivers"}. Pick a replacement.</p>` : "")
+const rxNote = s => (s.lost ? `<p class="gaP">${esc(s.lost.join(" and "))} ${s.twin ? `${s.lost.length > 1 ? "share" : "shares"} a car with another of your drivers` : `${s.lost.length > 1 ? "are" : "is"} ${ga.sn ? "without a seat for 2027" : "no longer in the race"}, or now in the same car as another of your drivers`}. Pick a replacement.</p>` : "")
   + (s.was ? `<p class="gaSmall">Your saved garage still counts until you save the new one.</p>${gaLink("Keep it as it was", "rxKeep()")}` : "");
 function rxKeep() { const s = rxState(); s.got = s.was; s.full = 1; delete s.was; if (gaSave(s)) gaGo("team"); }
 function rxChange() { const s = rxState(); if (rxLocked(s, ga.data)) return gaRender(); s.was = s.got.slice(); s.full = 0; if (gaSave(s)) gaGo("build"); }

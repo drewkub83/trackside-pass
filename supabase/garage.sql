@@ -416,12 +416,13 @@ grant execute on function public._garage_push_targets() to service_role;
 create table if not exists public.garage_seasons (season text primary key, lock_at timestamptz not null);
 alter table public.garage_seasons enable row level security;   -- no policies on purpose
 revoke all on public.garage_seasons from anon, authenticated;
+alter table public.garage_seasons add column if not exists crews jsonb not null default '[]';   -- who shares a car: one driver per car when picking (owner, Dec 31 2026)
 alter table public.garage_drivers add column if not exists gone boolean not null default false;   -- has no seat any more: stays where he is, nobody can pick him
 
 create or replace function public._season_load(j jsonb) returns text language plpgsql security definer set search_path = public as $$
 begin
   if coalesce(j->>'id', '') !~ '^20[0-9]{2}$' then raise exception 'not a season' using errcode = '22023'; end if;
-  insert into public.garage_seasons values (j->>'id', (j->>'lock')::timestamptz) on conflict (season) do update set lock_at = excluded.lock_at;
+  insert into public.garage_seasons(season, lock_at, crews) values (j->>'id', (j->>'lock')::timestamptz, coalesce(j->'crews', '[]')) on conflict (season) do update set lock_at = excluded.lock_at, crews = excluded.crews;
   insert into public.garage_drivers(season, id, name, home, price, gone) select j->>'id', d->>0, d->>1, d->>2, (d->>3)::int, j->'gone' ? (d->>0) from jsonb_array_elements(j->'drivers') d
     on conflict (season, id) do update set name = excluded.name, gone = excluded.gone;
   return (select count(*) from public.garage_drivers where season = j->>'id' and not gone) || ' drivers';
@@ -444,6 +445,9 @@ begin
   if clock_timestamp() >= lk then raise exception 'The season has started, so garages are locked' using errcode = '22023'; end if;
   if cardinality(p_drivers) is distinct from 8 or (select count(distinct x) from unnest(p_drivers) x) <> 8 then raise exception 'A garage has eight drivers' using errcode = '22023'; end if;
   if (select count(*) from public.garage_drivers where season = p_season and id = any(p_drivers) and not gone) <> 8 then raise exception 'One of those drivers has no seat this season' using errcode = '22023'; end if;
+  -- here and not in _garage_check(): drivers who come together after the season has started may both stay
+  if exists (select 1 from public.garage_seasons s, jsonb_array_elements(s.crews) c where s.season = p_season and (select count(*) from jsonb_array_elements_text(c) x where x = any(p_drivers)) > 1)
+    then raise exception 'Only one driver from each car' using errcode = '22023'; end if;
   insert into public.garages(user_id, season) values (uid, p_season) on conflict do nothing;
   perform 1 from public.garages where user_id = uid and season = p_season for update;   -- two phones at once: one after the other
   delete from public.garage_slots where user_id = uid and season = p_season;

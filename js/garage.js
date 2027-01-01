@@ -7,14 +7,17 @@
 /* ---- rules ---- */
 const GR = { size: 8, evSize: 7, money: 120, evMoney: 100, perSeries: 2, starts: 5, swaps: 6 };
 const GR_SERIES = { f1: "Formula 1", nascar: "NASCAR", motogp: "MotoGP", indycar: "IndyCar", imsa: "IMSA", wec: "World Endurance", gtwce: "GT World Europe" };
+/* two drivers of one car: in a one-race garage by its number, in the season garage by the crews of the entry lists (mates) */
+const grShares = (a, b) => (a.car !== undefined && a.car === b.car) || !!a.mates && a.mates.includes(b.id);
 /* why driver d cannot join the garage: "" when he can. got: [{id, s, p price paid}], money: what is left, cheapest: the lowest price there is.
    In a one-race garage (js/rolex.js) drivers have a car, one per car, and cheapest is a function: the least money that fills the other places */
 function grWhyNot(d, got, money, cheapest) {
   const open = (d.car === undefined ? GR.size : GR.evSize) - got.length - 1;
   if (got.some(x => x.id === d.id)) return "In your garage";
   if (open < 0) return "Your garage is full";
-  if (d.car !== undefined) { if (d.car < 0) return "Not racing"; const m = got.find(x => x.car === d.car); if (m) return `Shares a car with ${grLast(m.n)}`; }
-  else if (got.filter(x => x.s === d.s).length >= GR.perSeries) return `You have two from ${GR_SERIES[d.s]}`;
+  if (d.car < 0) return "Not racing";
+  const m = got.find(x => grShares(d, x)); if (m) return `Shares a car with ${grLast(m.n)}`;
+  if (d.car === undefined && got.filter(x => x.s === d.s).length >= GR.perSeries) return `You have two from ${GR_SERIES[d.s]}`;
   if (d.p > money) return `$${d.p - money} over your budget`;
   if (money - d.p < (typeof cheapest === "function" ? cheapest([...got, d], open) : open * cheapest)) return `Leaves too little for the other ${open === 1 ? "driver" : open}`;
   return "";
@@ -174,7 +177,7 @@ function gaBuild(s) {
   const ev = ga.ev, sn = ga.sn, n = id => gaMine(id, 0).length, racing = ev ? 0 : got.filter(x => n(x.id)).length, d = ga.sel && gaD(ga.sel), say = open ? `${at ? "left " : ""}for ${GA_N[open]} driver${open > 1 ? "s" : ""}` : "left, and your garage is full";
   const chosen = got.map(x => `<button style="color:${gaInk(x.s)}" onclick="gaDrop('${x.id}')" aria-label="Take ${esc(x.n)} out, $${x.p} back">${esc(grLast(x.n))} $${x.p}</button>`).join("");
   return [sn ? "Your garage" : ev ? "Rolex 24" : "Build your garage", gaTop(152, `<div class="gaMoney"><b>$${left}</b><span>${say}</span></div>`)
-    + (chosen ? `<div class="gaGot">${chosen}</div><p class="gaSmall">Tap a name to take that driver out</p>` : `<p class="gaP">${ev && !sn ? "Seven drivers, one from each car. The more of their class they beat at the end, the more they score for you." : `Any driver, any series. They score for you wherever they race, and the closer to the front, the more. At most two from one series.`}</p>`) + (ev ? rxNote(s) : s.grew && open ? `<p class="gaP">A garage now has eight places. Add one more driver; if the money is short, take one out first. The replay then starts again at matchup 1.</p>` : "")
+    + (chosen ? `<div class="gaGot">${chosen}</div><p class="gaSmall">Tap a name to take that driver out</p>` : `<p class="gaP">${ev && !sn ? "Seven drivers, one from each car. The more of their class they beat at the end, the more they score for you." : `Any driver, any series. They score for you wherever they race, and the closer to the front, the more. At most two from one series, and one from each car.`}</p>`) + (ev ? rxNote(s) : s.grew && open ? `<p class="gaP">A garage now has eight places. Add one more driver; if the money is short, take one out first. The replay then starts again at matchup 1.</p>` : "")
     + (open ? gaPills(got.length ? "Fits" : "All") + (sn ? `<p class="gaSmall">The season is 19 matchups of two weeks each. Every driver shows how many they race in. More drivers join as teams announce them.</p>` : ev ? "" : `<p class="gaSmall">Races counted: ${gaSpan(0)}, your first matchup</p>`) + gaList(got, left, x => ev ? x.sub : `${GR_SERIES[x.s]}, ${n(x.id) || "no"} race${n(x.id) === 1 ? "" : "s"}`, got.length > 0) + (d ? gaBar(gaBtn(`Add ${grLast(d.n)} for $${d.p}`, "gaAdd()")) : "")
       : sn ? `<p class="gaP">Change these eight as often as you like until March 1. That day garages lock, matchups and leagues start, and you have six swaps for the season.</p>` + gaBtn("Save these eight", "gaStart()")
       : ev ? `<p class="gaP">These seven race for you. ${ga.data.lock ? "You can change them until the race starts." : ""}</p>` + gaBtn("Save these seven", "gaStart()")

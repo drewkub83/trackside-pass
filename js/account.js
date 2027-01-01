@@ -173,10 +173,9 @@ function acctRender() {
          <p class="acOr"><span>or use your email</span></p>` : ""}
          <input class="acIn" id="acEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${sbEsc(acct.email)}" onkeydown="if(event.key==='Enter')acctEmail()">
          ${acctMsg()}${acctBtn("Email me a code", "acctEmail()")}<p class="plRules fine">By signing in you accept the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>. The game works without an account too.</p>`;
-  } else if (!acct.profile && acct.off) {   // signed in, but the signal went before the profile came: never ask an existing player for a new name
-    h = `<h3 class="acH">You are signed in</h3><p class="plRules" role="alert">Your name and friends did not load: no connection. Try again when you have signal.</p>${acctBtn("Try again", "openAccount()")}${acctBtn("Sign out", "acctOut()", "quiet")}`;
   } else if (!acct.profile) {
-    h = `<h3 class="acH">Choose your name</h3><p class="plRules">This is what friends and the leaderboard show: 3 to 20 letters, numbers, spaces, dots, dashes or underscores. Not your email.</p>
+    h = acct.off ? `<h3 class="acH">You are signed in</h3><p class="plRules" role="alert">Your name and friends did not load: no connection. Try again when you have signal.</p>${acctBtn("Try again", "openAccount()")}${acctBtn("Sign out", "acctOut()", "quiet")}`   // signed in, but the signal went before the profile came: never ask an existing player for a new name
+      : `<h3 class="acH">Choose your name</h3><p class="plRules">This is what friends and the leaderboard show: 3 to 20 letters, numbers, spaces, dots, dashes or underscores. Not your email.</p>
          <input class="acIn" id="acName" maxlength="20" autocomplete="nickname" placeholder="Display name" value="${sbEsc(acct.name || "")}" onkeydown="if(event.key==='Enter')acctName()"><label class="acCheck"><input type="checkbox" id="acPub" checked> Public account: anyone can find me, see me on the Everyone leaderboard and open my passport. Untick for friends only; you can change it any time.</label>${acctMsg()}${acctBtn("Create my profile", "acctName()")}${acctBtn("Sign out", "acctOut()", "quiet")}`;
   } else {
     const p = acct.profile, fr = acct.friends || [];

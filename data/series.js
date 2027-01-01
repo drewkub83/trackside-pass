@@ -352,7 +352,7 @@ const SERIES = [
     watch:{
       practice:"Practice and qualifying times change from track to track (some weekends have little or no practice), so check the weekend's schedule once NASCAR publishes it.",
       qualifying:"Qualifying sets the starting grid, run as single cars or in short groups depending on the track.",
-      race:"Races last 2 to 4 hours (the Coca-Cola 600 is 600 miles) and are run on Sundays, with a few Saturday-night races. Most weekends also include the O'Reilly Auto Parts Series and Craftsman Truck Series."
+      race:"Races last 2 to 4 hours (the Coca-Cola 600 is 600 miles) and are run on Sundays, with a few Saturday-night races. Most weekends also include the O'Reilly Auto Parts Series and FedEx Freight Truck Series."
     },
     fine:"A spectator summary based on NASCAR's 2027 schedule release (Aug 26, 2026) and published reports of the Next Gen car and the 2026 Chase format. For official details, see nascar.com."
   },
@@ -374,11 +374,11 @@ const SERIES = [
     fine:"A spectator summary from NASCAR's own race data (nascar.com, read Oct 29, 2026: 2026 calendar, field sizes and car makes), the 2026 Chase format announcement and NASCAR's November 2025 rule release. For official details, see nascar.com."
   },
   {
-    id:"trucks", sess:"trucks", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", rq:"Craftsman Truck Series Highlights", match:/Craftsman Truck/i, timing:"https://www.nascar.com/followlive/",
-    name:"NASCAR Craftsman Truck Series", tag:"Pickup-truck racing",
-    blurb:"NASCAR's truck series: about 36 race-prepared pickup trucks, often the weekend's first race. The 2026 season has 25 races and ends with the championship race at Homestead-Miami on Nov 6.",
+    id:"trucks", sess:"trucks", rc:"UCuN9hYw2RpoAW8rZ3VK3isA", rq:"(Craftsman|FedEx Freight) Truck Series Highlights", match:/(Craftsman|FedEx Freight) Truck/i, timing:"https://www.nascar.com/followlive/",
+    name:"NASCAR FedEx Freight Truck Series", tag:"Pickup-truck racing",
+    blurb:"NASCAR's truck series: about 36 race-prepared pickup trucks, often the weekend's first race. Through 2026 it was the Craftsman Truck Series. The 2026 season has 25 races and ends with the championship race at Homestead-Miami on Nov 6.",
     cars:[
-      {n:"Truck", full:"NASCAR Craftsman Truck Series truck", type:"One class: Chevrolet Silverado, Ford F-150, Toyota Tundra and RAM 1500", c:"#B5651D", fg:"#FFFFFF", pace:"Fast",
+      {n:"Truck", full:"NASCAR FedEx Freight Truck Series truck", type:"One class: Chevrolet Silverado, Ford F-150, Toyota Tundra and RAM 1500", c:"#B5651D", fg:"#FFFFFF", pace:"Fast",
        text:"All teams race purpose-built pickup trucks with bodies shaped like Chevrolet Silverados, Ford F-150s, Toyota Tundras and RAM 1500s. About 36 trucks start each race.",
        spot:"They look like pickups, so the badge on the front is the easiest tell: Chevrolet and Ford are the most common, then Toyota, with RAM the rarest."}
     ],
@@ -388,7 +388,7 @@ const SERIES = [
       qualifying:"Qualifying sets the starting grid, run in single trucks or short groups depending on the track.",
       race:"Truck races are the shortest of NASCAR's three national series (about 100 to 250 miles in 2026), so there is little time to recover from a bad restart."
     },
-    fine:"A spectator summary from NASCAR's own race data (nascar.com, read Oct 29, 2026: 2026 calendar, field sizes and truck makes), the 2026 Chase format announcement and NASCAR's November 2025 rule release. For official details, see nascar.com."
+    fine:"A spectator summary from NASCAR's own race data (nascar.com, read Oct 29, 2026: 2026 calendar, field sizes and truck makes), the 2026 Chase format announcement and NASCAR's November 2025 rule release; the 2027 series name from NASCAR's Sept 17, 2026 announcement. For official details, see nascar.com."
   },
   {
     id:"f1academy", sess:"f1academy", match:/F1 Academy/i, timing:"https://www.f1academy.com/About/Live-Timing",

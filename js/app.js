@@ -203,8 +203,8 @@ const GO_KEY=K.going;
 function goingList(){ try{ return JSON.parse(localStorage.getItem(GO_KEY)||"[]"); }catch(e){ return []; } }
 const goKey=(t,e)=>t.id+"|"+e.d+"|"+e.e;
 function isGoing(t,e){ return goingList().includes(goKey(t,e)); }
-/* a weekend whose published start day moved keeps your mark (the key holds the date) */
-function goingMoved(l){ return l.map(k=>{ const [id,d,...n]=k.split("|"), t=TRACKS.find(x=>x.id===id); if(!t||t.events.some(e=>goKey(t,e)===k)) return k; const e=t.events.find(e=>e.e===n.join("|")&&Math.abs(daysBetween(d,e.d))<=3); return e?goKey(t,e):k; }); }
+/* a weekend whose published start day moved keeps your mark (the key holds the date), and so does one named after the truck series, renamed for 2027 */
+function goingMoved(l){ return l.map(k=>{ const [id,d,...n]=k.split("|"), t=TRACKS.find(x=>x.id===id); if(!t||t.events.some(e=>goKey(t,e)===k)) return k; const e=t.events.find(e=>e.e===n.join("|").replace("Craftsman Truck","FedEx Freight Truck")&&Math.abs(daysBetween(d,e.d))<=3); return e?goKey(t,e):k; }); }
 { const l=goingList(), m=goingMoved(l); if(m.join()!==l.join()) try{ localStorage.setItem(GO_KEY,JSON.stringify(m)); }catch(x){} }
 function setGoing(t,e,on){ if(on&&typeof uTrack==="function") uTrack("going",t.id); let l=goingList().filter(k=>k!==goKey(t,e)); if(on) l.push(goKey(t,e)); try{ localStorage.setItem(GO_KEY,JSON.stringify(l)); }catch(x){} setTimeout(()=>{ scheduleGoingReminders(on); scheduleRecapPush(false); if(on) offlineEnsure("going",t); liveAutoSetup(); if(typeof sgChanged==="function") sgChanged(); },0); if(on) setTimeout(()=>offerLocation(t),700); }
 /* Starred sessions: tap the star on a session to get an alert 10 minutes before it (works anywhere, not just at the track,
@@ -1637,7 +1637,7 @@ function recapPicksHtml(it){   /* your three picks per class, each on its own ro
 }
 function recapSection(it){
   const nm=watchSeriesName(it.r)||it.r.event, story=recapStory(it), sprint=/sprint/i.test(it.r.event||""), rn=it.r.race||it.r.event||"";
-  const sub=rn&&rn!==nm?rn.replace(/\s*-\s*(Formula 1|Porsche Carrera Cup|F1 Academy|O'Reilly Auto Parts Series|Craftsman Truck Series)\s*$/i,""):"";
+  const sub=rn&&rn!==nm?rn.replace(/\s*-\s*(Formula 1|Porsche Carrera Cup|F1 Academy|O'Reilly Auto Parts Series|(?:Craftsman|FedEx Freight) Truck Series)\s*$/i,""):"";
   return `<div class="rcpGame"><div class="rcpHead"><b>${esc(nm)}${sprint&&!/sprint/i.test(sub)?" · Sprint":""}</b><span>${esc(it.t.short)}</span></div>
     ${sub?`<div class="rcpSub">${esc(sub)}</div>`:""}
     ${it.r.groups.map(g=>`<div class="rcpCls2"><h5>${esc(g.h)}</h5>${recapTop(g,5).map(l=>`<div class="rcpRow">${esc(String(l))}</div>`).join("")}</div>`).join("")}

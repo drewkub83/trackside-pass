@@ -15,7 +15,7 @@ now = datetime.datetime.fromisoformat(opt("--now").replace("Z", "+00:00")) if op
 MARK = "(automatic update)"
 import nascar_game as G   # the NASCAR data helpers (get/feed/calendar/finished); importing it does not run it
 def js(v): return json.dumps(v, ensure_ascii=False)
-SER = {1: ("nascar", None, "Cup"), 2: ("oreilly", "Race - O'Reilly Auto Parts Series", "O'Reilly"), 3: ("trucks", "Race - Craftsman Truck Series", "Craftsman Truck")}
+SER = {1: ("nascar", None, "Cup"), 2: ("oreilly", "Race - O'Reilly Auto Parts Series", "O'Reilly"), 3: ("trucks", "Race - FedEx Freight Truck Series", "FedEx Freight Truck")}
 REPLACE = "--replace-hand" in A   # one-off backfill: also replace the short hand-written entries of the O'Reilly and Truck series
 def import_result(track, appday, r, race, series=1):
     sid, racef, _ = SER[series]

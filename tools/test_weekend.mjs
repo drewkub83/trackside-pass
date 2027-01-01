@@ -7,7 +7,7 @@ const line = a => { const i = app.indexOf(a); assert(i >= 0, a); return app.slic
 const TRACKS = []; for (const f of fs.readdirSync(new URL('../data/', import.meta.url))) if (f.endsWith('.js')) { const s = read('data/' + f); if (s.includes('TRACKS.push')) new Function('TRACKS', s)(TRACKS); }
 let now; class D extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }
 const box = { TRACKS, Date: D, champRank: () => c => box.CHAMPS.indexOf(c), followed: () => true }; vm.createContext(box);
-vm.runInContext([read('data/series.js'), read('data/champs.js'), part('function localToday(', 'const GO_KEY='), line('function goingList(').replace(/\{.*/, '{ return []; }'), line('const goKey='), line('function isGoing('), line('function tzOffsetMs('), line('function localToDate('), line('function seriesFor('), line('function kindOf('), line('function onNowList('), line('function haversine('), part('const STREET=', '/* testing aid: Settings > About > "Pretend')].join('\n').replace(/^(const|let) /gm, 'var '), box);
+vm.runInContext([read('data/series.js'), read('data/champs.js'), part('function localToday(', 'const GO_KEY='), line('function goingList(').replace(/\{.*/, '{ return []; }'), line('const goKey='), line('function isGoing('), line('function goingMoved('), line('function tzOffsetMs('), line('function localToDate('), line('function seriesFor('), line('function kindOf('), line('function onNowList('), line('function haversine('), part('const STREET=', '/* testing aid: Settings > About > "Pretend')].join('\n').replace(/^(const|let) /gm, 'var '), box);
 const day = T => TRACKS.find(t => t.id === T), at = s => now = Date.parse(s + ':00-05:00'), DAY = day('daytona');
 const on = s => { at(s); return [...box.onNowList(box.sessionsOf(DAY), new D())].map(x => x.n); }, lead = s => { at(s); const f = box.focusAt(DAY); return [f.first.e, f.wait]; };
 // Jan 27 is HSR's day with nothing on the timetable: the Rolex 24 still lies ahead
@@ -23,4 +23,6 @@ assert.equal(box.onNowList([pr, nx], m(49)).length, 1); assert.equal(box.onNowLi
 const g = DAY.geo, where = s => { at(s); const ids = new Set(); for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const h = box.trackAt(g.s + (g.n - g.s) * i / 12, g.w + (g.e - g.w) * j / 12, 20); ids.add(h && h.id); } return [...ids].join(); };
 assert.equal(where('2027-01-30T14:00'), 'daytona'); assert.equal(where('2027-02-01T05:30'), 'daytona', 'still the weekend before 6 in the morning');
 const oval = day('daytona-oval').events.find(e => e.d >= '2027-02-01'); assert.equal(where(oval.d + 'T14:00'), 'daytona-oval', 'and the oval for ' + oval.e);
+// an "I'm going" mark survives the truck series' 2027 name
+assert.deepEqual([...box.goingMoved(['lime-rock|2027-07-10|NASCAR Craftsman Truck Series at Lime Rock Park', 'martinsville|2026-10-30|NASCAR at Martinsville'])], ['lime-rock|2027-07-10|NASCAR FedEx Freight Truck Series at Lime Rock Park', 'martinsville|2026-10-30|NASCAR at Martinsville']);
 console.log('test_weekend: ok');

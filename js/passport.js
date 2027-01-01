@@ -65,7 +65,7 @@ const PP_GLOBAL=[
   {id:"shorttrack",name:"Short Track Showdown",desc:"Check in at NASCAR on 3 short tracks: Bristol, Martinsville, Richmond, North Wilkesboro or Iowa.",icon:"oval",tier:"s",sty:"shorttrack",test:s=>NASCAR_SHORT.filter(i=>s.nv.has(i)).length>=3},
   {id:"superspeed",name:"Superspeedway",desc:"Check in at NASCAR on 2 superspeedways: Daytona, Talladega or Atlanta.",icon:"oval",tier:"s",sty:"superspeed",test:s=>["daytona-oval","talladega","atlanta"].filter(i=>s.nv.has(i)).length>=2},
   {id:"roadringers",name:"Road Course Ringers",desc:"Check in at NASCAR on 3 road or street courses: COTA, Sonoma, Watkins Glen or the San Diego street race.",icon:"wheel",tier:"s",sty:"roadringers",test:s=>["cota-nascar","sonoma-nascar","watkins-glen-nascar","naval-base-coronado"].filter(i=>s.nv.has(i)).length>=3},
-  {id:"threeseries",name:"Three-Series Sunday",desc:"Check in at a NASCAR weekend with Cup, O'Reilly and Craftsman Truck races together.",icon:"three",tier:"s",sty:"threeseries",test:s=>s.threeSun},
+  {id:"threeseries",name:"Three-Series Sunday",desc:"Check in at a NASCAR weekend with Cup, O'Reilly and Truck races together.",icon:"three",tier:"s",sty:"threeseries",test:s=>s.threeSun},
   {id:"titlefight",name:"Title Fight",desc:"Check in at the NASCAR championship weekend at Homestead-Miami.",icon:"cup",tier:"g",sty:"titlefight",test:s=>s.nv.has("homestead-miami")},
   {id:"tracktypes",name:"Track Types",desc:"Check in at NASCAR on a short track, an intermediate and a superspeedway.",icon:"grid",tier:"s",sty:"tracktypes",test:s=>ppTypes(s)>=3},
   /* by series */

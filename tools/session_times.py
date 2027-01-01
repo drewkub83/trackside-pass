@@ -13,7 +13,7 @@ import dataio as D
 import build_route as B
 A = sys.argv[1:]; DRY = "--dry-run" in A
 now = datetime.datetime.fromisoformat(A[A.index("--now") + 1].replace("Z", "+00:00")) if "--now" in A else datetime.datetime.now(datetime.timezone.utc)
-NASCAR = {1: "NASCAR Cup Series", 2: "O'Reilly Auto Parts Series", 3: "Craftsman Truck Series"}   # only the Cup says NASCAR (CLAUDE.md, Event schedules)
+NASCAR = {1: "NASCAR Cup Series", 2: "O'Reilly Auto Parts Series", 3: "FedEx Freight Truck Series"}   # only the Cup says NASCAR (CLAUDE.md, Event schedules)
 F1 = {"FirstPractice": "Practice 1", "SecondPractice": "Practice 2", "ThirdPractice": "Practice 3", "SprintQualifying": "Sprint Qualifying", "Sprint": "Sprint", "Qualifying": "Qualifying"}
 def nascar_rows(race):
     out = []
@@ -74,6 +74,8 @@ def test():
     assert m({"schedule": []}) is old and m(sch(("Practice", 1, "2026-11-06T22:30:00"))) is old   # nothing published, or no race time yet: untouched
     assert m(sch(("Qualifying (Impound)", 2, "2026-11-07T19:30:00"), ("Race", 3, "2026-11-08T20:00:00")), out) is out   # a second run changes nothing
     assert nascar_rows(sch(("Qualifying Race 2", 2, "x"))) == [("Duel 2", "x")]
+    truck = merge([{"d": "2027-02-19", "s": "19:30", "n": "Race - FedEx Freight Truck Series"}], nascar_rows(sch(("Race", 3, "2027-02-20T01:00:00"))), NASCAR[3], "America/New_York", "2027-02-17", "2027-02-21")
+    assert truck == [{"d": "2027-02-19", "s": "20:00", "n": "Race - FedEx Freight Truck Series"}], truck   # the 2027 name: moved, not doubled
     vegas = {"date": "2026-11-22", "time": "04:00:00Z", "Qualifying": {"date": "2026-11-21", "time": "04:00:00Z"}}
     assert [(s["d"], s["s"]) for s in merge([], f1_rows(vegas), "Formula 1", "America/Los_Angeles", "2026-11-19", "2026-11-21")] == [("2026-11-20", "20:00"), ("2026-11-21", "20:00")]
     assert f1_rows({"date": "2027-03-14"}) == []

@@ -35,7 +35,8 @@ RACES = [("2026-11-01","martinsville","NASCAR at Martinsville"),("2026-11-08","h
 SER = "NASCAR Cup Series"
 def wk(day):
     d = datetime.date.fromisoformat(day); sat = d.weekday() == 5
-    if day == "2027-02-13": return day, 1                  # the Clash is a single Saturday night
+    if day == "2027-02-13": return "2027-02-12", 2         # the Clash: practice and qualifying on Friday night
+    if day == "2027-02-21": return "2027-02-17", 5         # Daytona 500: qualifying on Wednesday
     off = 1 if sat else 2; return (d - datetime.timedelta(days=off)).isoformat(), off + 1
 ALIAS = {"daytona-oval": "daytona"}   # until the Daytona oval has its own track file the NASCAR weekends stay on the Daytona map
 built = {v for v in V if os.path.exists(os.path.join(ROOT, "data", v + ".js"))}

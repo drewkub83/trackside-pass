@@ -6,6 +6,7 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_route as B
 tid=sys.argv[1]; PATCH="--patch" in sys.argv; maxm=float(sys.argv[sys.argv.index("--max-m")+1]) if "--max-m" in sys.argv else 150; dry="--dry" in sys.argv
+KEEP={f:open(f,encoding="utf-8").read() for f in (B.ROOT+tid+".js",B.MAPS+tid+".js") if os.path.exists(f)}
 T=B.load(tid); OLD_LINKS=list(T.get("links",[])) if "--keep" in sys.argv else []; T["links"]=[]; T["pois"]=[q for q in T["pois"] if not q["n"].startswith("Crossing (position assumed)")]
 def grid_of(T):
     if PATCH:
@@ -80,7 +81,9 @@ for k,bl in badge_comp.items():
     print("  island",k,"badges",len(bl),[b["n"][:18] for b in bl[:3]],"-> link %.0f m"%d)
     if d<=maxm: links.append([round(v,1) for v in ln])
     else: print("   too far, skipped")
-if dry: sys.exit()
+if dry:
+    for f,body in KEEP.items(): open(f,"w",encoding="utf-8").write(body)   # grid_of saved a stripped copy to build from
+    sys.exit()
 T=B.load(tid); T["links"]=OLD_LINKS+links; T["pois"]=([q for q in T["pois"] if not q["n"].startswith("Crossing (position assumed)")] if "--keep" not in sys.argv else T["pois"])+newcross
 if PATCH:
     # carve each strip into the existing grid (a hand-tuned grid is kept as it is); the links stay in the file so a later rebuild keeps them

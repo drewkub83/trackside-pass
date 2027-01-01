@@ -19,7 +19,7 @@ TRACKS.push({
   "events":[{"d":"2027-04-02","e":"Grand Prix of Brazil","s":"MotoGP World Championship","t":3,"support":["Moto2","Moto3"]}],
   "osm":true,
   "sfArrow":[683.7,231.7,-134],
-  "lots":[{"n":"Parking 1","c":"#EC407A","d":"M69.6,739.9 L76.9,787.5 L81.3,792.5 L110.1,803.7 L121.8,804.0 L119.1,787.2 L82.8,706.7 L78.0,708.4 L81.6,737.4 L69.6,739.9 Z","x":89,"y":761,"r":25}],
+  "lots":[{"n":"Car park south-west (far)","c":"#EC407A","d":"M69.6,739.9 L76.9,787.5 L81.3,792.5 L110.1,803.7 L121.8,804.0 L119.1,787.2 L82.8,706.7 L78.0,708.4 L81.6,737.4 L69.6,739.9 Z","x":89,"y":761,"r":25}],
   "tz":"America/Sao_Paulo",
   "eventName":"Grand Prix Of Brazil",
   "nturns":14,

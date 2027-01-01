@@ -10,6 +10,7 @@
 6. Elevation is baked in only where there is relief.
 7. The start line (`sf`, `sfArrow`) sits on the painted line, not on the end of the OpenStreetMap piece, and `pit` is the whole pit lane. Lay both over a satellite picture to check.
 8. A grandstand badge sits on the stand: the centre of a curved stand's outline can fall on the track.
+9. No "Parking 1, 2, 3" left from `build_permanent.rb`: it numbers unnamed OpenStreetMap car parks itself. Use the official lot name, or name badge and lot by place without a number.
 9. A street circuit is in `STREET` (`js/app.js`): being there counts only in race week. `tools/test_street.mjs` fails when one is missing.
 10. `node tools/track-data/verify_maps.mjs <id>` reports no problems, and `node tools/validate.js` says ok.
 
@@ -79,7 +80,7 @@ Every badge on every track should be reachable by the walking grid (Rules, point
 - Growing a track's frame (`place_items.py`) does NOT grow its grid: rebuild it with `build_route.build(id, rle=True)` afterwards. Only rebuild grids that were generated: some carry hand edits (a rebuild changed 3-8% of St. Petersburg's and VIR's cells), so for those use `connect_islands.py <id> --patch`.
 - `tools/track-data/connect_islands.py <id> [--patch] [--max-m N]` finds badges in a part of the grid that no route can reach and either carves a short walkable `link` (an island closed off by a building or fence; saved as `links` in the track's file and re-applied by `build_route.build`) or, where the gap is the circuit itself, adds a "Crossing (position assumed)" badge on the circuit line. The app re-closes the circuit line at run time and opens it only at `cross` badges, so a link carved across the circuit does nothing.
 - A crossing badge must be within 60 m of the circuit line (the app and the builder ignore it otherwise): snap it onto the line.
-- Still unreachable (far from any walkable ground, probably across water or a fence): St. Petersburg Yacht Parking, Nurburgring D9 / D10 / one restroom, Sepang Parking 5, two Michigan infield restrooms.
+- Still unreachable (far from any walkable ground, probably across water or a fence): St. Petersburg Yacht Parking, Nurburgring D9 / D10 / one restroom, Sepang "Car park by the C2 hillstand", two Michigan infield restrooms.
 
 ## Accuracy rule
 Never invent facts. Race facts (results, standings, points, cars, drivers) must come from published sources (imsa.com, racer.com, sportscar365.com, series sites, Porsche, etc.). Cross-check numbers. Do not use Wikipedia for numbers (its standings were wrong) -- except circuit lap records, where Wikipedia is fine (the user OK'd it). If something cannot be verified, leave it out and say so in the entry's `note`. Do not use IMSA/Alkamel live timing data: it carries an explicit no-redistribution notice. The same goes for Porsche's live timing pages (racing.porsche.com/.../live-timing, Carrera Cup and Supercup): at Formula 1 weekends they carry "© Timing Data Formula One World Championship Limited. All rights reserved" (checked Oct 24 2026), so link out to them (the hub's Live timing card does) but never read results from them; Carrera Cup results come from published race reports (Porsche newsroom, IMSA, sportscar365).

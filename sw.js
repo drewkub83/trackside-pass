@@ -1,5 +1,5 @@
 /* Trackside Pass service worker: makes the app work with no signal.
-   - First visit: downloads the app and every track's info first (small), then each track's map one at a time
+   - First visit: saves the app first (small), takes over the page, then saves each track's spots and map
      (about 15 MB in all for the 93 tracks, so the first visit is best done on Wi-Fi). A dropped signal only skips the maps it missed; the app tops them up on later launches.
    - After that: opens instantly from the phone, then quietly refreshes files in the background
      when there is a connection, so edits show up on the next launch.
@@ -10,23 +10,29 @@ const FONT_CACHE = "paddock-fonts";
 const TRACKS = ["daytona","sebring","laguna-seca","watkins-glen","road-america","vir","indianapolis","road-atlanta","mid-ohio","long-beach","detroit","canadian-tire-motorsport-park","phoenix","barber","st-petersburg","arlington","cota","sonoma","indianapolis-oval","spa-francorchamps","paul-ricard","nurburgring","barcelona-catalunya","portimao","brands-hatch","imola","misano","magny-cours","zandvoort","hungaroring","interlagos","lusail","mexico-city","yas-marina","las-vegas","miami","montreal","lime-rock","bahrain","jeddah","suzuka","silverstone","shanghai","red-bull-ring","monza","istanbul","melbourne","monaco","marina-bay","baku","madrid","milwaukee-mile","wwt-raceway","portland","fuji","le-mans","markham","daytona-oval","atlanta","las-vegas-motor-speedway","darlington","bristol","martinsville","talladega","texas-motor-speedway","kansas","dover","charlotte","nashville-superspeedway","pocono","michigan","chicagoland","iowa","richmond","new-hampshire","homestead-miami","north-wilkesboro","watkins-glen-nascar","sonoma-nascar","cota-nascar","buriram","sepang","valencia","goiania","mugello","motegi","mandalika","aragon","jerez","assen","sachsenring","brno","le-mans-bugatti","naval-base-coronado","adelaide","buenos-aires","bathurst","nurburgring-nordschleife","phillip-island","sydney-motorsport-park","queensland-raceway","the-bend","hidden-valley","adelaide-parklands","beijing-street-circuit"];
 const SHELL = [
   "./", "index.html", "css/styles.css", "js/native.js", "js/hometile.js", "js/wide.js", "js/flags.js", "js/recaps.js", "js/maplight.js", "js/app.js", "js/account.js", "js/usage.js", "js/trial.js", "js/avatar.js", "js/leagues.js", "js/rolex.js", "js/garage.js", "js/social.js", "js/photo.js", "js/spotphotos.js", "js/passport.js", "js/cards.js", "js/racelog.js", "js/walk.js", "js/watchscreen.js", "js/onboard.js", "data/series.js", "data/champs.js", "data/watch.js", "data/results.js", "data/news.js", "data/standings.js", "data/entries.js", "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon.svg", "icons/favicon-32.png", "icons/pin.svg",
+  "icons/boot.jpg", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/favicon.svg", "icons/favicon-32.png", "icons/pin.svg",
   ...TRACKS.map(t => "data/" + t + ".js")
 ];
+const SPOTS = [];   /* data/spots/<id>.js, filled in by tools/bundle_tracks.js: each track's spots, parking and facts, fetched with its map */
 const MAPS = TRACKS.map(t => "data/maps/" + t + ".js");   /* base map + walking grid + elevation, fetched when a track is opened */
 
-/* Saves any track maps not on the phone yet, three at a time. Returns true once every map is saved. */
-async function saveMaps(cache) {
-  const todo = [];
-  for (const u of MAPS) if (!(await cache.match(u))) todo.push(u);
-  let i = 0;
+/* Saves any spots and track maps not on the phone yet, three at a time. Returns true once every one is saved.
+   A file the person is waiting for goes first: it stops these downloads (they start again after it), or on a weak signal the tapped map would share the line with three others. */
+let asked = 0, saving = null; const running = new Set();
+function first(work) { asked++; running.forEach(c => c.abort()); return work.finally(() => { asked--; }); }
+function saveMaps(cache) { return saving || (saving = saveAll(cache).finally(() => { saving = null; })); }
+async function saveAll(cache) {
+  const all = [...SPOTS, ...MAPS], todo = [];
+  for (const u of all) if (!(await cache.match(u))) todo.push(u);
   await Promise.all([0, 1, 2].map(async () => {
-    while (i < todo.length) {
-      const u = todo[i++];
-      try { const r = await fetch(new Request(u, { cache: "no-cache" })); if (r.ok) await cache.put(u, r);   /* same: an unchanged map is a 304, so a new app version does not re-download the maps */ } catch (_) { /* offline: try again next launch */ }
+    while (todo.length) {
+      if (asked) { await new Promise(r => setTimeout(r, 300)); continue; }
+      const u = todo.shift(), c = new AbortController(); running.add(c);
+      try { const r = await fetch(new Request(u, { cache: "no-cache", signal: c.signal })); if (r.ok) await cache.put(u, r);   /* same: an unchanged map is a 304, so a new app version does not re-download the maps */ } catch (_) { if (c.signal.aborted) todo.push(u); /* else offline: try again next launch */ }
+      running.delete(c);
     }
   }));
-  for (const u of MAPS) if (!(await cache.match(u))) return false;
+  for (const u of all) if (!(await cache.match(u))) return false;
   return true;
 }
 async function tellClients(type) { (await self.clients.matchAll({ includeUncontrolled: true })).forEach(c => c.postMessage({ type })); }
@@ -48,10 +54,12 @@ async function saveFonts() {
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(SHELL.map(u => new Request(u, { cache: "no-cache" })));   /* no-cache = ask the server "has it changed?": an unchanged file costs a tiny 304 reply, not a download (a data-only deploy used to re-download the whole app on every phone) */
+    const update = !!self.registration.active;
+    await cache.addAll([...SHELL, ...(update ? SPOTS : [])].map(u => new Request(u, { cache: "no-cache" })));   /* no-cache = ask the server "has it changed?": an unchanged file costs a tiny 304 reply, not a download (a data-only deploy used to re-download the whole app on every phone) */
     await saveFonts();
     self.skipWaiting();
-    if (await saveMaps(cache)) await tellClients("offline-ready");
+    /* the first time the maps wait until this worker is in charge (the page asks, below): only then can it let a tapped map go first */
+    if (update && await saveMaps(cache)) await tellClients("offline-ready");
   })());
 });
 
@@ -97,11 +105,13 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const cache = await caches.open(isFont ? FONT_CACHE : CACHE);
     const hit = await cache.match(req, { ignoreSearch: !isFont, ignoreVary: true });
+    let saved = null;
     const refresh = fetch(req).then(res => {
-      if (res && (res.ok || res.type === "opaque")) cache.put(isFont ? req : url.origin + url.pathname, res.clone());
+      if (res && (res.ok || res.type === "opaque")) saved = cache.put(isFont ? req : url.origin + url.pathname, res.clone()).catch(() => {});
       return res;
     }).catch(() => null);
     if (hit) { e.waitUntil(refresh); return hit; }
+    e.waitUntil(first(refresh.then(() => saved)));   /* until it is all here, not only its first bytes */
     const res = await refresh;
     if (res) return res;
     if (req.mode === "navigate") { const home = await cache.match("index.html"); if (home) return home; }

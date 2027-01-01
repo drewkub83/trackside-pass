@@ -662,17 +662,19 @@ function dropStaleEdits(){
     localStorage.removeItem(K.layout+cur.id); localStorage.removeItem(K.lots+cur.id); localStorage.removeItem(K.added+cur.id); localStorage.setItem(k,String(cur.rev)); }catch(e){}
 }
 /* A track's base map, walking grid and elevation live in data/maps/<id>.js (about 90% of its data) and are
-   fetched when the track is opened; the service worker keeps them on the phone, so this works with no signal. */
+   fetched when the track is opened; the service worker keeps them on the phone, so this works with no signal.
+   On the phones its spots, parking areas and facts come the same way, from data/spots/<id>.js: tools/bundle_tracks.js takes them out of the start file and marks the track `more`. */
 const mapLoads={};
 function ensureMap(t){
   if(t.mapReady) return Promise.resolve();
   const was=mapLoads[t.id]; if(was){ if(Date.now()-was.at>20000){ was.at=Date.now(); was.ask(); } return was.p; }   /* tapped again after 20 s: ask again next to the first request, which may never be answered */
-  const m=mapLoads[t.id]={at:Date.now(),n:0};
-  return m.p=new Promise((ok,no)=>{ m.ask=()=>{
-    const s=document.createElement("script"); s.src="data/maps/"+t.id+".js"+(m.n++?"?again="+m.n:"");   /* its own address: the browser would join the same one to the request that hangs */
-    s.onload=()=>{ if(!t.mapReady){ Object.assign(t,TRACK_MAPS[t.id]); t.mapReady=true; } delete TRACK_MAPS[t.id]; ok(); };
-    s.onerror=()=>{ delete mapLoads[t.id]; s.remove(); no(); };
-    document.head.appendChild(s); }; m.ask(); });
+  const m=mapLoads[t.id]={at:Date.now(),n:0}, M=TRACK_MAPS, parts=[["maps",t.id]].concat(t.more?[["spots",t.id+"+"]]:[]);
+  return m.p=new Promise((ok,no)=>{
+    const got=()=>{ if(!t.mapReady){ if(!parts.every(([,k])=>M[k])) return; delete t._tb; parts.forEach(([,k])=>Object.assign(t,M[k])); t.mapReady=true; } parts.forEach(([,k])=>delete M[k]); ok(); };
+    m.ask=()=>{ const again=m.n++?"?again="+m.n:"";   /* its own address: the browser would join the same one to the request that hangs */
+      parts.filter(([,k])=>!M[k]).forEach(([dir])=>{ const s=document.createElement("script"); s.src="data/"+dir+"/"+t.id+".js"+again;
+        s.onload=got; s.onerror=()=>{ delete mapLoads[t.id]; s.remove(); no(); }; document.head.appendChild(s); }); };
+    m.ask(); });
 }
 let openSeq=0;
 function openTrack(id,from){
@@ -1718,7 +1720,7 @@ function offlineCheck(force){
       if(!window.caches){ st.none=true; return st; }
       const ks=(await caches.keys()).filter(k=>k.startsWith("paddock-")&&k!=="paddock-fonts"); if(!ks.length){ st.none=true; return st; }
       const cache=await caches.open(ks[0]); st.shell=!!(await cache.match("js/app.js"));
-      const have=await Promise.all(TRACKS.map(t=>cache.match("data/maps/"+t.id+".js"))); st.maps=have.filter(Boolean).length; if(cur) st.thisMap=!!have[TRACKS.indexOf(cur)];
+      const have=await Promise.all(TRACKS.map(async t=>await cache.match("data/maps/"+t.id+".js")&&(!t.more||await cache.match("data/spots/"+t.id+".js")))); st.maps=have.filter(Boolean).length; if(cur) st.thisMap=!!have[TRACKS.indexOf(cur)];
     }catch(x){ st.none=true; }
     st.ok=!st.none&&st.shell&&st.maps>=st.total&&st.sw; return st;
   })().then(s=>{ offState=s; offAt=Date.now(); offBusy=null; return s; },()=>{ offBusy=null; return offState; });
@@ -3633,7 +3635,9 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("message",e=>{
     if(e.data&&e.data.type==="offline-ready"){ try{ if(localStorage.getItem(K.offline)) return; localStorage.setItem(K.offline,"1"); }catch(_){} toast("Saved. Trackside Pass now works with no signal."); }
   });
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  /* saving waits until the whole app is here, a few seconds more, and for a map that is being opened (a minute and a half at most): on a weak first opening it took the signal away from them */
+  const born=Date.now(), save=()=>{ if(Date.now()-born<9e4&&TRACKS.some(t=>mapLoads[t.id]&&!t.mapReady)) setTimeout(save,1000); else navigator.serviceWorker.register("sw.js").catch(()=>{}); }, soon=()=>setTimeout(save,3000);
+  if(navigator.serviceWorker.controller) save(); else if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",soon); else soon();
   /* a first visit that lost signal part-way saves the maps it missed the next time the app opens online */
   navigator.serviceWorker.ready.then(r=>{ if(navigator.onLine&&r.active) r.active.postMessage({type:"topup"}); }).catch(()=>{});
 }

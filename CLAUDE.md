@@ -72,7 +72,7 @@ Routines send one notification only when they cannot do their job, and log it in
 
 ## Code map
 - `index.html`, `css/styles.css`, `js/app.js` (section index at its top). Also `js/passport.js`, `racelog.js`, `account.js`, `leagues.js`, `social.js`, `watchscreen.js`, `photo.js`, `spotphotos.js`, `cards.js` (every share card), `hometile.js` (Classic's colours and track picture on Home and the hub), `wide.js` (two pages side by side on an open iPhone Duo or a tablet), `walk.js`, `garage.js` (hidden fantasy garage beta), `rolex.js` (its one-race Rolex 24 version and picking the 2027 season garage, also hidden), `native.js`, `usage.js`. Other small files in `js/` are stamp art.
-- `data/<track>.js`: one track's events, sessions, badges, facts (small, loaded at start). `data/maps/<track>.js`: its base map, walking grid, elevation (large, loaded on opening). Edit events and badges in the first; let `tools/track-data/build_route.py` load/save handle both. Keep `base`, `route` and `elev` out of the light file.
+- `data/<track>.js`: one track's events, sessions, badges, facts (small, loaded at start). `data/maps/<track>.js`: its base map, walking grid, elevation (large, loaded on opening). On the phones a third one, `data/spots/<track>.js`, is made from the first by `build.sh`. Edit events and badges in the first; let `tools/track-data/build_route.py` load/save handle both. Keep `base`, `route` and `elev` out of the light file.
 - `data/series.js` guides, `champs.js` calendars and series list, `standings.js`, `results.js` (+ `HEADLINES`), `entries.js` podium game, `watch.js`, `news.js`, `unofficial.json` (orders from race reports, shown on the hub only). Each file's header comment gives its shape.
 - `worker/` and `netlify/functions/`: the server (`/api/*`). It runs on Cloudflare; "netlify" is only the folder's old name.
 - `supabase/`: the database. `schema.sql` contains a copy of every other `.sql` file: change both.
@@ -81,7 +81,7 @@ Routines send one notification only when they cannot do their job, and log it in
 ## Traps
 - A new file in `data/` that is not a track must be added to every NON_TRACK list (validate names the tools that miss it).
 - Every localStorage key goes in the `K` table in `js/app.js`.
-- A new `js/` file needed at start goes in `index.html` and in `sw.js` SHELL.
+- A new `js/` file needed at start goes in `index.html` (in the list after `js/app.js`, unless Home needs it) and in `sw.js` SHELL.
 - A sideways scroller never sits inside a pressable card (iPhone will not scroll it). Plain buttons fade when pressed; they do not shrink.
 - Changing anything the hub renders: run `tools/hub_snapshot.js` before and after (instructions in its header).
 - Preview looks old? Unregister the service worker and clear caches. The preview server is "trackside", localhost:8080.

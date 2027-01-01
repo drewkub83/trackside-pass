@@ -30,7 +30,7 @@
 <meta name="twitter:title" content="Trackside Pass">
 <meta name="twitter:image" content="https://tracksidepass.com/icons/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- print, then all: the app never waits for the fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="var l=this,f=function(){l.media='all'};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',f):f()">   <!-- print, then all: the app never waits for the fonts -->
 <meta name="theme-color" content="#F0EEE8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -66,10 +66,12 @@ html.noboot #boot{display:none}
   var miss=[], busy=false, box=null, KEY="tsp_retry";
   function count(n){ try{ if(n===undefined) return +sessionStorage.getItem(KEY)||0; sessionStorage.setItem(KEY,n); }catch(e){} return 9; }   /* no storage: never start over by itself, or it could go round for ever */
   function say(ask,late){
-    if(!box){ box=document.createElement("div"); box.id="stuck"; box.setAttribute("role","alert"); box.innerHTML="<b></b><p></p><button type=button>Try again</button>"; box.lastChild.onclick=function(){ count(0); get(); }; (document.body||document.documentElement).appendChild(box); }
-    box.children[0].textContent=late?"Weak signal":ask?"The download stopped":"Almost there"; box.children[1].textContent=late?"The app is still downloading. Wait a little longer, or try again.":ask?"Part of the app did not arrive. Check your signal, then try again.":"Getting the last part of the app."; box.lastChild.hidden=!ask;
+    if(!box){ box=document.createElement("div"); box.id="stuck"; box.setAttribute("role","alert"); box.innerHTML="<b></b><p></p><button type=button>Try again</button>"; box.lastChild.onclick=function(){ count(0); get(); }; var at=document.body||document.documentElement; at.insertBefore(box,at.firstChild); }   /* first in the page: what stands after a style file that is still coming is not painted */
+    box.children[0].textContent=late?"Weak signal":ask?"The download stopped":"Almost there"; box.children[1].textContent=late?(ask?"Nothing has arrived for a while. Wait a little longer, or try again.":"The app is still downloading. It opens by itself."):ask?"Part of the app did not arrive. Check your signal, then try again.":"Getting the last part of the app."; box.lastChild.hidden=!ask;
   }
-  function fetchOk(u){ var c=new AbortController(), t=setTimeout(function(){ c.abort(); },10000); return fetch(u,{cache:"reload",signal:c.signal}).then(function(r){ return r.blob().then(function(){ return r.ok; }); }).catch(function(){ return false; }).then(function(ok){ clearTimeout(t); return ok; }); }
+  function fetchOk(u){   /* gives up after 10 s in which nothing arrives, not after 10 s in all: a weak signal needs longer for one file */
+    var c=new AbortController(), t, wait=function(){ clearTimeout(t); t=setTimeout(function(){ c.abort(); },10000); }; wait();
+    return fetch(u,{cache:"reload",signal:c.signal}).then(function(r){ var d=r.body.getReader(); return d.read().then(function more(x){ if(x.done) return r.ok; wait(); return d.read().then(more); }); }).catch(function(){ return false; }).then(function(ok){ clearTimeout(t); return ok; }); }
   async function get(){
     if(busy) return; busy=true; say(false);
     for(var i=0;i<2;i++){
@@ -83,18 +85,23 @@ html.noboot #boot{display:none}
   }
   addEventListener("error",function(e){ var t=e.target, u=t.tagName==="SCRIPT"&&!t.async?t.src:t.tagName==="LINK"&&t.rel==="stylesheet"?t.href:""; if(u&&u.indexOf(location.origin+"/")===0) miss.push(u); },true);   /* async = added later by the app (maps, stamp art), which has its own handling */
   addEventListener("online",function(){ if(box&&document.readyState!=="loading") get(); });
-  var slow=setTimeout(function(){   /* a file that hangs gives no error; a style file that hangs also keeps the screen blank, so it goes */
-    document.querySelectorAll("link[rel=stylesheet]").forEach(function(l){ if(!l.sheet){ if(l.href.indexOf(location.origin+"/")===0) miss.push(l.href); l.remove(); } });
-    say(true,true);
-  },20000);
-  document.addEventListener("DOMContentLoaded",function(){ clearTimeout(slow); if(miss.length) get(); else if(!busy){ count(0); if(box){ box.remove(); box=null; } } });
+  /* a file that hangs gives no error. From 20 s on: say that it is still coming, and offer the button once no file has arrived for 20 s */
+  var ticks=0, quiet=0, had=0, slow=setInterval(function(){
+    var n=performance.getEntriesByType("resource").length; quiet=n===had?quiet+1:0; had=n; if(++ticks>=4&&!busy) say(quiet>=4,true);
+  },5000);
+  /* Home is drawn (called after js/app.js) while the rest still downloads: show it. What is tapped before the rest is here waits for it, then happens */
+  var tap=null, early=function(e){ var b=e.target.closest&&e.target.closest("button,a,[onclick]"); if(!b||b.closest("#stuck")) return; e.preventDefault(); e.stopImmediatePropagation(); tap=b; if(typeof toast==="function") toast("Getting the rest of the app. This opens by itself."); };
+  window.__homeUp=function(){ clearInterval(slow); if(box&&!busy&&!miss.length){ box.remove(); box=null; } if(document.readyState==="loading") addEventListener("click",early,true); };
+  document.addEventListener("DOMContentLoaded",function(){ removeEventListener("click",early,true);
+    if(tap&&!miss.length){ var q=tap.getAttribute("onclick"), b=tap.isConnected?tap:q&&[].find.call(document.querySelectorAll("[onclick]"),function(x){ return x.getAttribute("onclick")===q; }); if(b) setTimeout(function(){ b.click(); }); }   /* drawn again meanwhile: the same button */
+    clearInterval(slow); if(miss.length) get(); else if(!busy){ count(0); if(box){ box.remove(); box=null; } } });
 })();
 </script>
 <script>try{window.__fresh=!Object.keys(localStorage).some(function(k){return k.indexOf("paddock:")===0})}catch(e){window.__fresh=false}</script>
 <script>try{document.documentElement.classList.toggle("wide",matchMedia("(min-width:660px) and (min-height:520px)").matches)}catch(e){}</script>
 </head>
 <body>
-<div id="boot" aria-hidden="true"><img src="icons/icon-512.png" alt="" width="150" height="150"><b>Trackside Pass</b><small>Your race day companion</small></div>
+<div id="boot" aria-hidden="true"><img src="icons/boot.jpg" alt="" width="150" height="150"><b>Trackside Pass</b><small>Your race day companion</small></div>
 <link rel="stylesheet" href="css/styles.css">   <!-- after the launch screen: a slow download shows that, not an empty page -->
 <div class="app">
 
@@ -645,23 +652,25 @@ html.noboot #boot{display:none}
 <script src="js/recaps.js"></script>
 <script src="js/maplight.js"></script>
 <script src="js/app.js"></script>
-<script src="js/account.js"></script>
-<script src="js/usage.js"></script>
-<script src="js/trial.js"></script>
 <div class="sheetBackdrop gameBd" id="gameBd" hidden onclick="closeGameOver()"></div>
 <div class="sheet gameOver" id="gameOver" role="dialog" aria-modal="true" aria-label="Pick your podium" hidden><div class="handle"></div><button class="sclose" onclick="closeGameOver()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<script src="js/avatar.js"></script>
-<script src="js/leagues.js"></script>
-<script src="js/rolex.js"></script>
-<script src="js/garage.js"></script>
-<script src="js/social.js"></script>
-<script src="js/passport.js"></script>
-<script src="js/cards.js"></script>
-<script src="js/racelog.js"></script>
-<script src="js/walk.js"></script>
-<script src="js/watchscreen.js"></script>
-<script src="js/photo.js"></script>
-<script src="js/spotphotos.js"></script>
-<script src="js/onboard.js"></script>
+<script>window.__homeUp&&__homeUp();
+/* Home is drawn now. The rest is written here and not as plain tags, because the browser would fetch those at the same time as the files above: on a weak first opening Home waited for all of it */
+document.write(`<script src="js/account.js"><\/script>
+<script src="js/usage.js"><\/script>
+<script src="js/trial.js"><\/script>
+<script src="js/avatar.js"><\/script>
+<script src="js/leagues.js"><\/script>
+<script src="js/rolex.js"><\/script>
+<script src="js/garage.js"><\/script>
+<script src="js/social.js"><\/script>
+<script src="js/passport.js"><\/script>
+<script src="js/cards.js"><\/script>
+<script src="js/racelog.js"><\/script>
+<script src="js/walk.js"><\/script>
+<script src="js/watchscreen.js"><\/script>
+<script src="js/photo.js"><\/script>
+<script src="js/spotphotos.js"><\/script>
+<script src="js/onboard.js"><\/script>`);</script>
 </body>
 </html>

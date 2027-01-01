@@ -9,7 +9,7 @@ const CACHE = "paddock-" + VERSION;
 const FONT_CACHE = "paddock-fonts";
 const TRACKS = ["daytona","sebring","laguna-seca","watkins-glen","road-america","vir","indianapolis","road-atlanta","mid-ohio","long-beach","detroit","canadian-tire-motorsport-park","phoenix","barber","st-petersburg","arlington","cota","sonoma","indianapolis-oval","spa-francorchamps","paul-ricard","nurburgring","barcelona-catalunya","portimao","brands-hatch","imola","misano","magny-cours","zandvoort","hungaroring","interlagos","lusail","mexico-city","yas-marina","las-vegas","miami","montreal","lime-rock","bahrain","jeddah","suzuka","silverstone","shanghai","red-bull-ring","monza","istanbul","melbourne","monaco","marina-bay","baku","madrid","milwaukee-mile","wwt-raceway","portland","fuji","le-mans","markham","daytona-oval","atlanta","las-vegas-motor-speedway","darlington","bristol","martinsville","talladega","texas-motor-speedway","kansas","dover","charlotte","nashville-superspeedway","pocono","michigan","chicagoland","iowa","richmond","new-hampshire","homestead-miami","north-wilkesboro","watkins-glen-nascar","sonoma-nascar","cota-nascar","buriram","sepang","valencia","goiania","mugello","motegi","mandalika","aragon","jerez","assen","sachsenring","brno","le-mans-bugatti","naval-base-coronado","adelaide","buenos-aires","bathurst","nurburgring-nordschleife","phillip-island","sydney-motorsport-park","queensland-raceway","the-bend","hidden-valley","adelaide-parklands","beijing-street-circuit"];
 const SHELL = [
-  "./", "index.html", "css/styles.css", "js/native.js", "js/hometile.js", "js/wide.js", "js/flags.js", "js/recaps.js", "js/maplight.js", "js/app.js", "js/account.js", "js/usage.js", "js/trial.js", "js/avatar.js", "js/leagues.js", "js/rolex.js", "js/garage.js", "js/social.js", "js/photo.js", "js/spotphotos.js", "js/passport.js", "js/cards.js", "js/racelog.js", "js/walk.js", "js/watchscreen.js", "js/onboard.js", "data/series.js", "data/champs.js", "data/watch.js", "data/results.js", "data/news.js", "data/standings.js", "data/entries.js", "manifest.webmanifest",
+  "./", "index.html", "css/styles.css", "js/native.js", "js/hometile.js", "js/wide.js", "js/flags.js", "js/recaps.js", "js/maplight.js", "js/app.js", "js/account.js", "js/usage.js", "js/trial.js", "js/avatar.js", "js/leagues.js", "js/rolex.js", "js/garage.js", "js/social.js", "js/photo.js", "js/spotphotos.js", "js/passport.js", "js/cards.js", "js/racelog.js", "js/walk.js", "js/watchscreen.js", "js/onboard.js", "data/series.js", "data/champs.js", "data/watch.js", "data/results.js", "data/news.js", "data/standings.js", "data/entries.js", "data/rolex-garage.json", "data/garage-2027.json", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon.svg", "icons/favicon-32.png", "icons/pin.svg",
   ...TRACKS.map(t => "data/" + t + ".js")
 ];
@@ -85,6 +85,15 @@ self.addEventListener("fetch", e => {
         if (res && res.ok) { cache.put(req, res.clone()); return res; }
       } catch (err) {}
       return (await cache.match(req, { ignoreSearch: true })) || new Response("Offline", { status: 503 });
+    })());
+    return;
+  }
+  /* the race garage's field and result: fresh when the signal answers within 4 seconds, else the saved copy */
+  if (url.origin === location.origin && url.pathname.endsWith("/data/rolex-garage.json")) {
+    const net = caches.open(CACHE).then(async c => { const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return r; }); e.waitUntil(net.catch(() => {}));
+    e.respondWith((async () => {
+      const hit = await (await caches.open(CACHE)).match(req, { ignoreSearch: true }), late = hit && new Promise(r => setTimeout(r, 4000, hit));
+      const res = await Promise.race([net.catch(() => null), late].filter(Boolean)); return res && res.ok ? res : hit || res || new Response("Offline", { status: 503 });
     })());
     return;
   }

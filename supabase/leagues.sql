@@ -213,6 +213,7 @@ begin
   return query with due as (
     select g.game_key, g.title, extract(year from g.event_start)::int as yr from public.games g
     where g.result is not null and g.scored_at between now() - interval '36 hours' and now() - interval '10 minutes'
+      and not exists (select 1 from private.config where key = 'event_open' and value = '1')   -- game notifications are only about the garage once it is open to everyone
   ), who as (
     select distinct on (m.user_id, d.game_key) m.user_id, d.game_key, d.title, d.yr, l.id as league_id, l.name
     from due d

@@ -17,6 +17,7 @@ load = lambda f: json.load(open(f, encoding="utf-8"))
 def build(cars, eid, lock, old=None):
     """cars: [[number, team, class, [names]]]"""
     E = {p[0]: p[4] for p in load("tools/garage/prices-draft.json")}; assert {c[2] for c in cars} == set(CLASSES), "a class is missing"
+    cars = [c for c in cars if c[3]]   # a crew not named yet: the car comes in when it is
     for c in CLASSES: assert sum(x[2] == c for x in cars) >= 8, f"{c}: fewer than eight cars"
     MID = 52; r = [sum(E.get(did(n), MID) for n in c[3]) / len(c[3]) for c in cars]; m = sum(r) / len(r); sd = (sum((x - m) ** 2 for x in r) / len(r)) ** .5
     had = {(old["cars"][d[4]][0], old["cars"][d[4]][2]): d[3] for d in (old or {"drivers": []})["drivers"] if d[4] >= 0}
@@ -84,7 +85,7 @@ def entries(old):
     g = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
     if not g: return None
     cls = {c.lower().replace(" ", ""): c for c in CLASSES}
-    return build([[c[0], c[1], cls[k["h"].lower().replace(" ", "")], [n for n in (tidy(x) for x in c[2].split("/")) if n and n.upper() not in ("TBA", "TBD", "TBC")]] for k in g["classes"] for c in k["cars"] if c[2].strip()], "rolex-2027", LOCK, old if old["id"] == "rolex-2027" else None)
+    return build([[c[0], c[1], cls[k["h"].lower().replace(" ", "")], [n for n in (tidy(x) for x in c[2].split("/")) if n and n.upper() not in ("TBA", "TBD", "TBC")]] for k in g["classes"] for c in k["cars"]], "rolex-2027", LOCK, old if old["id"] == "rolex-2027" else None)
 def save(j):
     new = json.dumps(j, ensure_ascii=False, separators=(",", ":")); same = os.path.exists(FILE) and open(FILE, encoding="utf-8").read() == new
     if not same: open(FILE, "w", encoding="utf-8").write(new)
@@ -107,6 +108,7 @@ def test():
     cars = [[str(100 * k + i), "Team", c, [f"Ann {c} {i}", f"Bo {c} {i}"]] for k, c in enumerate(CLASSES) for i in range(9)]; cars[0][3] = ["Max Verstappen", "Alex Palou"]
     j = build(cars, "x", LOCK); by = {d[0]: d for d in j["drivers"]}; assert by["max-verstappen"][3] == by["alex-palou"][3] > by["ann-gtp-1"][3]
     j["drivers"] = [d[:3] + [9] + d[4:] if d[4] == 1 else d for d in j["drivers"]]; cars[1][3][1] = "New Man"; cars[2][3][0] = "Alex Palou"
+    assert len(build(cars + [["77", "Team", "GTD", []]], "x", LOCK)["cars"]) == len(cars)   # nobody named yet
     k = build(cars, "x", LOCK, j); by = {d[0]: d for d in k["drivers"]}; assert by["bo-gtp-1"][4] == -1 and by["new-man"][3] == 9 and by["alex-palou"][4] == 0
     o = {c: [i for i, x in enumerate(k["cars"]) if x[2] == c] for c in CLASSES}; assert settle(k, o, "official")["avg"] > 0
     for bad in ({**o, "GTD": o["GTP"]}, {c: o[c] for c in CLASSES[:3]}):
@@ -121,8 +123,9 @@ if __name__ == "__main__":
     if "--test" in A: test()
     else:
         try: main()
-        except AssertionError as e:
+        except Exception as e:   # never stops the job that carries every other series
             if "--auto" not in A: raise
+            e = f"{type(e).__name__}: {e}" if not isinstance(e, AssertionError) else e
             print(f"::error::Rolex 24 garage: {e}"); al = open("ALERTS.md", encoding="utf-8").read()
             if os.environ.get("GITHUB_WORKFLOW") == "Garage results" and f"garage_rolex.py --auto | {e}" not in al.split("## RESOLVED")[0]:   # the one job that commits ALERTS.md
                 open("ALERTS.md", "w", encoding="utf-8").write(al.replace("## OPEN\n", f"## OPEN\n\n- {D.datetime.now(D.timezone.utc):%Y-%m-%dT%H:%MZ} | garage-results.yml | tools/garage_rolex.py --auto | {e} | data/rolex-garage.json was left as it was\n", 1))

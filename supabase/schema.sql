@@ -704,6 +704,7 @@ language sql stable security definer set search_path = public as $$
   join public.push_tokens t on true
   join public.profiles pr on pr.id = t.user_id and pr.pick_remind
   where g.race_start > now()
+    and not exists (select 1 from private.config where key = 'event_open' and value = '1')   -- the garage is open to everyone: this reminder stops with it
     and (pr.pick_series is null or g.series = any(pr.pick_series))
     and g.event_start >= p_day
     and g.event_start - ((extract(dow from g.event_start)::int + 3) % 7) = p_day
@@ -1289,6 +1290,7 @@ begin
   return query with due as (
     select g.game_key, g.title, extract(year from g.event_start)::int as yr from public.games g
     where g.result is not null and g.scored_at between now() - interval '36 hours' and now() - interval '10 minutes'
+      and not exists (select 1 from private.config where key = 'event_open' and value = '1')   -- game notifications are only about the garage once it is open to everyone
   ), who as (
     select distinct on (m.user_id, d.game_key) m.user_id, d.game_key, d.title, d.yr, l.id as league_id, l.name
     from due d
@@ -2303,7 +2305,7 @@ language sql security definer set search_path = public as $$
   ), place as (
     select ev.id as event, o.v::int as car, o.pos, jsonb_array_length(c.value) as cars from ev, jsonb_each(case jsonb_typeof(ev.data->'order') when 'object' then ev.data->'order' else '{}' end) c, jsonb_array_elements_text(c.value) with ordinality o(v, pos) where ev.kind = 'result'
   ), garage as (
-    select k.event, k.user_id, count(*) filter (where car.car >= 0) as racing, coalesce(sum(public._gr_score(place.pos, place.cars)), 0)::int as pts
+    select k.event, k.user_id, count(distinct car.car) filter (where car.car >= 0) as racing, coalesce(sum(public._gr_score(place.pos, place.cars)), 0)::int as pts
     from ev join public.garage_event_picks k on k.event = ev.id cross join unnest(k.drivers) x(driver)
     left join car on car.event = k.event and car.driver = x.driver left join place on place.event = k.event and place.car = car.car
     group by k.event, k.user_id
@@ -2313,14 +2315,16 @@ language sql security definer set search_path = public as $$
       and (exists (select 1 from private.config where key = 'event_open' and value = '1') or exists (select 1 from public.league_testers x where x.user_id = p.id))
       and exists (select 1 from public.league_members a join public.league_members b on b.league_id = a.league_id and b.user_id <> a.user_id where a.user_id = p.id)
       and not exists (select 1 from public.garage_push_sent s where s.event = ev.id and s.user_id = p.id and s.lock_at = ev.lock_at and s.kind = ev.kind)
+  ), mem as materialized (   -- every garage in every league it is in: met by league below, never everybody against everybody
+    select g.event, g.user_id, g.pts, m.league_id, l.name as league, l.created_at, p.display_name
+    from garage g join public.league_members m on m.user_id = g.user_id join public.leagues l on l.id = m.league_id join public.profiles p on p.id = g.user_id
   ), res as (
-    select distinct on (w.event, w.user_id) w.event, w.user_id, l.name as league, g.pts, o.n, o.above, o.best, o.name
-    from who w join garage g on g.event = w.event and g.user_id = w.user_id join public.league_members m on m.user_id = w.user_id join public.leagues l on l.id = m.league_id
-    cross join lateral (select count(*) as n, count(*) filter (where og.pts > g.pts) as above, max(og.pts) as best, (array_agg(op.display_name order by og.pts desc, lower(op.display_name)))[1] as name
-      from public.league_members om join garage og on og.event = w.event and og.user_id = om.user_id join public.profiles op on op.id = om.user_id
-      where om.league_id = l.id and om.user_id <> w.user_id and not public._blocked(w.user_id, om.user_id)) o
-    where w.kind = 'result' and o.n > 0
-    order by w.event, w.user_id, o.n desc, l.created_at
+    select distinct on (w.event, w.user_id) w.event, w.user_id, a.league, a.pts, count(*) as n, count(*) filter (where o.pts > a.pts) as above, max(o.pts) as best,
+      (array_agg(o.display_name order by o.pts desc, lower(o.display_name)))[1] as name
+    from who w join mem a on a.event = w.event and a.user_id = w.user_id join mem o on o.event = a.event and o.league_id = a.league_id and o.user_id <> a.user_id
+    where w.kind = 'result' and not public._blocked(a.user_id, o.user_id)
+    group by w.event, w.user_id, a.league_id, a.league, a.pts, a.created_at
+    order by w.event, w.user_id, count(*) desc, a.created_at
   ), msg as (
     select w.event, w.user_id, w.lock_at, w.kind, w.race || ' garages lock soon' as title,
       case when g.user_id is null then 'You have not picked your drivers yet.' else 'A driver of yours is no longer in the race.' end || ' Pick your seven '
@@ -2333,10 +2337,12 @@ language sql security definer set search_path = public as $$
         when r.pts = r.best then 'You are level with ' || r.name || ' at the top of ' || r.league || ' with ' || r.pts || '.'
         else 'You are ' || to_char(r.above + 1, 'FM999th') || ' of ' || (r.n + 1) || ' in ' || r.league || ' with ' || r.pts || ', ' || (r.best - r.pts) || ' behind ' || r.name || '.' end
     from who w join res r on r.event = w.event and r.user_id = w.user_id where w.kind = 'result'
+  ), batch as (   -- 300 people a call: an answer holds 1,000 rows at most and the function sends one by one; the timer brings the next ones 10 minutes later
+    select * from msg order by user_id limit 300
   ), claimed as (
-    insert into public.garage_push_sent(event, user_id, lock_at, kind) select m.event, m.user_id, m.lock_at, m.kind from msg m on conflict do nothing returning event, user_id
+    insert into public.garage_push_sent(event, user_id, lock_at, kind) select m.event, m.user_id, m.lock_at, m.kind from batch m on conflict do nothing returning event, user_id
   )
-  select t.token, t.platform, 'garage:' || m.event || ':' || m.kind, m.title, m.body from msg m join claimed c on c.event = m.event and c.user_id = m.user_id join public.push_tokens t on t.user_id = m.user_id
+  select t.token, t.platform, 'garage:' || m.event || ':' || m.kind, m.title, m.body from batch m join claimed c on c.event = m.event and c.user_id = m.user_id join public.push_tokens t on t.user_id = m.user_id
 $$;
 revoke all on function public._garage_push_targets() from public, anon, authenticated;
 grant execute on function public._garage_push_targets() to service_role;

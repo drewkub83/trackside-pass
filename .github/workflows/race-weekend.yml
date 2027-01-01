@@ -46,7 +46,10 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: node tools/sync_games.mjs
+        # the newest files: another job may have pushed while this one worked, and an old copy must not replace its result or lock on the server
+        run: |
+          git pull --rebase --autostash origin main || echo "::warning::could not pull before the sync"
+          node tools/sync_games.mjs
       - name: Start the Claude routines that have something to do
         if: always()
         env:

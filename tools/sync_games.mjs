@@ -62,8 +62,8 @@ console.log(`${games.length} game(s):`, games.map((g) => `${g.game_key}${g.resul
 if (DRY || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_KEY) { if (!DRY) console.log("SUPABASE_URL / SUPABASE_SERVICE_KEY not set: nothing sent"); if (DRY) console.log(JSON.stringify(games.slice(0, 1), null, 1).slice(0, 1500)); process.exit(0); }
 const base = process.env.SUPABASE_URL.replace(/\/$/, "");
 const r = await fetch(`${base}/rest/v1/games?on_conflict=game_key`, { method: "POST", headers: { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(games) });
-if (!r.ok) { console.error("Supabase answered", r.status, (await r.text()).slice(0, 300)); process.exit(1); }
-console.log("synced", games.length);
+if (!r.ok) { console.error("Supabase answered", r.status, (await r.text()).slice(0, 300)); process.exitCode = 1; }   // the garage below still goes
+else console.log("synced", games.length);
 /* the Rolex 24 garage's field and lock (data/rolex-garage.json, supabase/garage.sql): the server checks garages against this copy */
 const ev = JSON.parse(read("data/rolex-garage.json"));
 const q = await fetch(`${base}/rest/v1/garage_events?on_conflict=id`, { method: "POST", headers: { apikey: process.env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },

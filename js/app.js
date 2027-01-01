@@ -3169,8 +3169,9 @@ async function toggleCheckinPush(){
   if(typeof sbRpc==="function"&&typeof sbSession==="function"&&sbSession()){ try{ await sbRpc("set_checkin_push",{p_on:on}); }catch(e){ toast("Could not save that. Check your signal and try again."); } }
   toast(on?"I'll tell you when a friend checks in at a track.":"Friend check-in alerts off.");
 }
-function pickRemindOn(){ return LSget(K.pickRemind,"1")!=="0"; }
-function renderPickSw(){ const b=document.getElementById("pickSw"); if(!b) return; const on=pickRemindOn(); b.classList.toggle("on",on); b.setAttribute("aria-checked",on); }
+const podiumQuiet=()=>typeof RX_OPEN!=="undefined"&&RX_OPEN;   /* game notifications are only about the garage once it is open to everyone (js/rolex.js); the server stops its own two with event_open */
+function pickRemindOn(){ return !podiumQuiet()&&LSget(K.pickRemind,"1")!=="0"; }
+function renderPickSw(){ const b=document.getElementById("pickSw"); if(!b) return; b.closest(".litRow").hidden=podiumQuiet(); const on=pickRemindOn(); b.classList.toggle("on",on); b.setAttribute("aria-checked",on); }
 async function togglePickRemind(){
   const on=!pickRemindOn(); try{ localStorage.setItem(K.pickRemind,on?"1":"0"); }catch(e){} renderPickSw();
   if(!nativeNotifier()){ toast(on?"Reminders work in the phone app.":"Off."); return; }

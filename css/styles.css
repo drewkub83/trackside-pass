@@ -2104,7 +2104,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 #settings:not([data-view="list"])>#setList,.setPage:not(.open){display:none}
 .setPage.open{animation:sgin .22s ease}
 /* a phone held sideways (Android): one column in the middle, the colour fading out at its sides */
-@media (orientation:landscape) and (max-height:520px){:is(#watch,#settings).lit{width:100%;max-width:480px;margin-left:auto;margin-right:auto}:is(#watch,#settings)>.litArt{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}}
+@media (orientation:landscape) and (max-height:520px){:is(#watch,#settings,#play).lit{width:100%;max-width:480px;margin-left:auto;margin-right:auto}:is(#watch,#settings,#play)>.litArt{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}}
 .setSky{padding-top:calc((100% + 28px)*.64 - 68px)}
 #settings .themeSeg{margin:0 -14px;gap:0}
 #settings .themeSeg button{border:0;background:none;color:var(--ink);font-size:17px;min-height:56px}
@@ -2631,8 +2631,9 @@ html.wide #infoModal .mcard{max-height:calc(100dvh - env(safe-area-inset-top) - 
 .gaPills button[aria-pressed="true"]{background:var(--ha);color:var(--hi);border-color:transparent}
 .gaList{margin-top:10px}
 .gaRow{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 0;text-align:left;font-size:17px;line-height:1.2;color:var(--ink)}
+#playBody[inert]{opacity:.6}   /* a save on its way */
 .gaRow+.gaRow,.gaEnd{border-top:1px solid var(--line)}
-.gaRow>span{flex:1;min-width:0}
+.gaRow>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .gaRow small,.gaPick small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--ink-2)}
 .gaRow>b{flex:none;font-size:21px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .gaRow.on{font-weight:600}

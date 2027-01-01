@@ -23,6 +23,8 @@ assert.equal(box.onNowList([pr, nx], m(49)).length, 1); assert.equal(box.onNowLi
 const g = DAY.geo, where = s => { at(s); const ids = new Set(); for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const h = box.trackAt(g.s + (g.n - g.s) * i / 12, g.w + (g.e - g.w) * j / 12, 20); ids.add(h && h.id); } return [...ids].join(); };
 assert.equal(where('2027-01-30T14:00'), 'daytona'); assert.equal(where('2027-02-01T05:30'), 'daytona', 'still the weekend before 6 in the morning');
 const oval = day('daytona-oval').events.find(e => e.d >= '2027-02-01'); assert.equal(where(oval.d + 'T14:00'), 'daytona-oval', 'and the oval for ' + oval.e);
+// a weekend picked in the Season list leads only where it is asked for
+at('2027-01-15T12:00'); { const O = day('daytona-oval'), d500 = O.events.find(e => e.e === 'DAYTONA 500'), f = box.focusAt(O, d500); assert.deepEqual([f.first.e, f.d, f.end], ['DAYTONA 500', '2027-02-17', '2027-02-21']); assert.equal(box.focusAt(O).first.e, 'Wheatley Vodka Clash'); }
 // an "I'm going" mark survives the truck series' 2027 name
 assert.deepEqual([...box.goingMoved(['lime-rock|2027-07-10|NASCAR Craftsman Truck Series at Lime Rock Park', 'martinsville|2026-10-30|NASCAR at Martinsville'])], ['lime-rock|2027-07-10|NASCAR FedEx Freight Truck Series at Lime Rock Park', 'martinsville|2026-10-30|NASCAR at Martinsville']);
 console.log('test_weekend: ok');

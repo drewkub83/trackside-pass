@@ -9,6 +9,7 @@
 - The days to go count to the event that leads, when the one before it has nothing on the timetable (`wait` in `focusAt`: HSR's Wednesday before the Rolex 24). "Next ... event" follows the championship (`eventSid`), never a weekend with only a support race. After the last session Home says "Weekend complete".
 - Tests: `node tools/test_weekend.mjs`. Before a big weekend, or after a change to what leads: `node tools/rehearse_rolex.mjs` (37 moments of the Rolex 24 weekend with a pretend clock, over a minute; time zone, night, wide, offline and slow options in its header). Its stand-in results stay inside the pretend browser. It is a browser, not a phone.
 - Opening a track lands on the hub. Back steps Map, Events, Info > hub > track list.
+- The Events tab opens on the next weekend. Tapping a later one under Season shows its schedule at the top (`schedEv`, `schedFocus`, `schedSessions` in `js/app.js`); choosing the tab again, or another track, goes back to the next. The hub, alerts and pills never follow that choice.
 - After the last race the hub becomes a recap for 14 days; Home shows one recap tile per series until Monday. A live weekend keeps the big tile on top.
 
 - A 24 hour race is listed as two halves split at midnight (`<Race> — hours 1 to 10`, `— hours 11 to 24`); `joinHalves` shows it everywhere as one race, on both days.

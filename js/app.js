@@ -188,10 +188,10 @@ function headlineOf(list){ const r=champRank(), rank=e=>Math.min(99999,...CHAMPS
   return [...list].sort((a,b)=>rank(a)-rank(b)||a.d.localeCompare(b.d))[0]; }
 /* two events of a track can overlap (Rolex 24 week: HSR and IMSA list the same days): a session belongs to the one that names its series and no other, else one that names or supports it, else the first. Same rule in tools/due_updates.js homeOf */
 function eventOfSession(t,s,sr){ const rank=e=>sr.match.test(`${e.s} ${e.e}`)?(SERIES.some(x=>x!==sr&&x.match.test(`${e.s} ${e.e}`))?1:2):(e.support||[]).some(x=>sr.match.test(x))?1:0; return (t.events||[]).filter(e=>s.d>=e.d&&s.d<=eventEnd(e)).sort((a,b)=>rank(b)-rank(a))[0]; }
-function focusAt(t){
-  let f=nextEventAt(t); if(!f) return null;
+function focusAt(t,pick){   /* pick: an event chosen in the Season list, instead of the next one */
+  let f=pick||nextEventAt(t); if(!f) return null;
   /* test days (the Roar) take over the track page only when they are close or you are going: until then it shows the race weekend that follows */
-  if(/\btest/i.test(f.s||"")&&daysBetween(localToday(),f.d)>3&&!isGoing(t,f)){ const r=(t.events||[]).filter(e=>e.d>eventEnd(f)&&daysBetween(f.d,e.d)<=10&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; if(r) f=r; }
+  if(!pick&&/\btest/i.test(f.s||"")&&daysBetween(localToday(),f.d)>3&&!isGoing(t,f)){ const r=(t.events||[]).filter(e=>e.d>eventEnd(f)&&daysBetween(f.d,e.d)<=10&&!eventDone(t,e)).sort((a,b)=>a.d.localeCompare(b.d))[0]; if(r) f=r; }
   const end=eventEnd(f);
   const group=t.events.filter(e=>!eventDone(t,e)&&e.d<=end&&eventEnd(e)>=f.d).sort((a,b)=>a.d.localeCompare(b.d));
   /* `wait`: days until it starts. HSR's Wednesday before the Rolex 24 has nothing on the timetable, so until Thursday the Rolex is still ahead */
@@ -214,7 +214,7 @@ const starKey=(t,s)=>`${t.id}|${s.d}|${s.s}|${s.key||s.n}`;
 function starList(){ try{ return JSON.parse(localStorage.getItem(STAR_KEY)||"[]"); }catch(e){ return []; } }
 function isStarred(t,s){ return starList().includes(starKey(t,s)); }
 function toggleStar(i){
-  const s=sessionsResolved()[i]; if(!s) return; const k=starKey(cur,s), on=!starList().includes(k);
+  const s=schedSessions()[i]; if(!s) return; const k=starKey(cur,s), on=!starList().includes(k);
   let l=starList().filter(x=>x!==k); if(on) l.push(k); try{ localStorage.setItem(STAR_KEY,JSON.stringify(l.slice(-80))); }catch(e){}
   renderSchedule(); if(hubMode) renderHub();
   toast(on?(nativeNotifier()?"Starred. You'll get an alert 10 minutes before.":"Starred. It shows in your day on the hub."):"Removed from your sessions.");
@@ -683,7 +683,7 @@ function openTrackNow(id,from,beside){   /* beside: a wide screen loads this hub
   if(isWide()&&!wideLoading){ wideLoading="open"; try{ return openTrackNow(id,from,beside); }finally{ wideLoading=false; } }
   cur = TRACKS.find(t=>t.id===id); if(!beside&&typeof uTrack==="function") uTrack("track",id); userPos=null; stopGps(); dropStaleEdits(); syncPois(); backTo=(from==="imsa"?"series":from)||"series"; if(!beside) wideHub="";
   document.querySelectorAll(".dn").forEach(el=>el.textContent=cur.short);
-  view=null; limits=null; fitted=null; cancelAnim(); schedDay=null; fieldCache=null; parking=false; setMode(null); heading=0; userRot=false; devHeading=null; routePts=null; const _hold=document.getElementById("mapHolder"); if(_hold) _hold.style.transform=""; closeSheet(); setParkingUI(); applyDev(); renderNow(); renderSchedule(); if(editing) toggleEdit(); routeDest=null; renderMap(); renderSpot(); document.getElementById("nearBar").hidden=false; applyView(); renderLegend(); renderFood(); renderEvents(); renderInfo();
+  view=null; limits=null; fitted=null; cancelAnim(); schedDay=schedEv=null; fieldCache=null; parking=false; setMode(null); heading=0; userRot=false; devHeading=null; routePts=null; const _hold=document.getElementById("mapHolder"); if(_hold) _hold.style.transform=""; closeSheet(); setParkingUI(); applyDev(); renderNow(); renderSchedule(); if(editing) toggleEdit(); routeDest=null; renderMap(); renderSpot(); document.getElementById("nearBar").hidden=false; applyView(); renderLegend(); renderFood(); renderEvents(); renderInfo();
   if(!beside){ if(isWide()) wideLoading=false; showScreen("detail"); if(isWide()) wideLoading=true; }
   document.getElementById("mapTabBtn").click();
   window.scrollTo(0,0);
@@ -710,6 +710,7 @@ function goHome(){
 }
 function tab(btn){
   if(typeof photoClear==="function") photoClear();   /* choosing a tab yourself ends a trip from the Photo list */
+  if(btn.dataset.p==="pEvents"&&schedEv) pickEvent(null);   /* the tab always starts at the next weekend */
   if(isWide()){ wideTab(btn); return; }
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===btn));
   document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===btn.dataset.p));
@@ -1010,14 +1011,14 @@ let evRows=[];
 function renderEvents(){
   const today=localToday(), all=[...cur.events];
   const up=all.filter(e=>!eventDone(cur,e)).sort((a,b)=>a.d.localeCompare(b.d)), done=all.filter(e=>eventDone(cur,e)).sort((a,b)=>b.d.localeCompare(a.d));
-  const fo=focusAt(cur), lead=fo&&headlineOf(fo.group);
+  const fo=focusAt(cur), lead=fo&&headlineOf(fo.group), shown=schedFocus(), timed=e=>sessionsOf(cur).some(s=>s.d>=e.d&&s.d<=eventEnd(e));
   if(lead){ const at=up.findIndex(e=>fo.group.includes(e)), i=up.indexOf(lead); if(at>=0&&i>at){ up.splice(i,1); up.splice(at,0,lead); } }
   evRows=up;
-  const row=(e,tag,isDone,idx)=>{ const d=new Date(e.d+"T12:00:00"), go=!isDone&&isGoing(cur,e), live=tag==="Happening now";
-    return `<div class="item ev${tag?" nextup":""}${live?" live":""}${go?" going":""}" style="opacity:${isDone?.45:1}"><div class="date">${d.toLocaleDateString(undefined,{month:"short"})}<b>${d.getDate()}</b>${d.getFullYear()}</div>
-      <div><h4>${esc(e.e)}</h4><p class="series">${esc(String(e.s).replace(/[,;]?\s*[—-]?\s*\d+-day weekend/i,""))}${e.t>1?` — ${e.t}-day weekend`:""}${isDone?" — done":""}</p>
+  const row=(e,tag,isDone,idx)=>{ const d=new Date(e.d+"T12:00:00"), go=!isDone&&isGoing(cur,e), live=tag==="Happening now", open=!isDone&&shown.group.includes(e);
+    return `<div class="item ev${tag?" nextup":""}${live?" live":""}${go?" going":""}"${isDone?` style="opacity:.45"`:` role="button" tabindex="0" aria-pressed="${open}" aria-label="Show the schedule of ${esc(e.e)}" onclick="pickEventRow(${idx})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();pickEventRow(${idx})}"`}><div class="date">${d.toLocaleDateString(undefined,{month:"short"})}<b>${d.getDate()}</b>${d.getFullYear()}</div>
+      <div><h4>${esc(e.e)}</h4><p class="series">${esc(String(e.s).replace(/[,;]?\s*[—-]?\s*\d+-day weekend/i,""))}${e.t>1?` — ${e.t}-day weekend`:""}${isDone?" — done":""}</p>${!isDone&&!open&&timed(e)?`<p class="series"><b>Session times ›</b></p>`:""}
       ${tag||go?`<p class="tags">${tag?`<span class="tag">${tag}</span>`:""}${go?`<span class="tag go">You're going</span>`:""}</p>`:""}</div>
-      ${isDone?"":`<button class="gobtn${go?" on":""}" aria-pressed="${go}" aria-label="${go?"Remove from my races":"I'm going to this race"}" onclick="toggleGoingRow(${idx})"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg></button>`}</div>`; };
+      ${isDone?"":`<button class="gobtn${go?" on":""}" aria-pressed="${go}" aria-label="${go?"Remove from my races":"I'm going to this race"}" onclick="event.stopPropagation();toggleGoingRow(${idx})"><svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg></button>`}</div>`; };
   document.getElementById("eventList").innerHTML = up.map((e,i)=>row(e, fo&&fo.group.includes(e)?(fo.d<=today?"Happening now":"Next up"):"", false, i)).join("")
     + (done.length?`<h4 class="past-h">Finished</h4>`+done.map(e=>row(e,"",true,-1)).join(""):"");
 }
@@ -2376,7 +2377,7 @@ const onStrip=e=>!!(e.target&&e.target.closest&&e.target.closest(".hubStrip"));
 document.addEventListener("scroll",e=>{ if(stripUser&&e.target.classList&&e.target.classList.contains("hubStrip")&&Date.now()-stripMoved<1500) stripMoved=Date.now(); },{passive:true,capture:true});
 function renderSchedule(){
   tzNote();
-  const sec=document.getElementById("schedSection"); const ss=sessionsResolved(), fo=focusAt(cur), lit=isClassic();
+  const sec=document.getElementById("schedSection"); const ss=schedSessions(), fo=schedFocus(), lit=isClassic();
   litPage(document.getElementById("pEvents"),null,fo?(weekendSeries(cur,fo.first)[0]||{}).id||"":"",{field:"M250 120L330 190",from:130,to:400});
   { const w=document.getElementById("schedWhen"); w.hidden=!lit||!fo; if(fo){ const a=headlineOf(fo.group), more=[...new Set(fo.group.map(e=>e.e))].filter(n=>n!==a.e); w.textContent=longRange({d:fo.d,t:daysBetween(fo.d,fo.end)+1})+(more.length?", with "+more.join(" and "):""); } }
   if(!fo){ sec.hidden=true; return; }
@@ -2384,7 +2385,7 @@ function renderSchedule(){
   const lead=headlineOf(fo.group), names=[...new Set([lead,...fo.group].map(e=>e.e))].join(" · ");
   if(!ss.length){       /* the next weekend has no session times yet */
     const on=fo.d<=localToday(), when=fo.group.length>1?fmtRange({d:fo.d,t:daysBetween(fo.d,fo.end)+1}):fmtRange(fo.first);
-    sec.hidden=false; document.getElementById("schedTitle").textContent=on?"This weekend":"Next up";
+    sec.hidden=false; document.getElementById("schedTitle").textContent=on?"This weekend":schedEv?"Later this season":"Next up";
     document.getElementById("schedDays").innerHTML="";
     document.getElementById("schedList").innerHTML=`<div class="item nextcard"><div><h4>${esc(names)}</h4><p class="series">${esc(when)}${fo.group.length?` · ${esc([...new Set(fo.group.map(e=>e.s))].join(" + "))}`:""}</p><p class="series">Session times are not published yet. They will show here once the series releases them.</p></div></div>`;
     return;
@@ -2439,7 +2440,7 @@ function classCards(cars){
   return cars.map(c=>`<div class="ccard"><div class="chead">${chipHtml(c)}<div><strong>${c.full}</strong><small>${c.type}</small></div>${c.pace?`<span class="pace">${c.pace}</span>`:""}</div>${more(c)}</div>`).join("");
 }
 function showInfo(i){
-  const s=sessionsResolved()[i], sr=s&&seriesFor(s.n); if(!sr) return;
+  const s=schedSessions()[i], sr=s&&seriesFor(s.n); if(!sr) return;
   const kind=kindOf(s.n), label={practice:"Practice",qualifying:"Qualifying",race:"Race"}[kind];
   const watch=(sr.watch&&sr.watch[kind])||DEFAULT_WATCH[kind], specials=(sr.specials||[]).filter(x=>x.match.test(s.n)), hit=carsFor(sr,s.n), cl=hit.length?hit:sr.cars, ch=CHAMPS.find(x=>x.guide===sr.id), grp=sr.cars.some(c=>c.m), allBtn=(grp||hit.length<sr.cars.length)&&hit.length&&ch?`<p class="mfine"><button class="btn quiet" onclick="showSeriesInfo('${ch.id}')">All ${esc(ch.name)} ${grp?"groups":"classes"}</button></p>`:"", classes=`<h4 class="mh">${cl.length>1?"The classes":"The car"}</h4>${classCards(cl)}${allBtn}`;
   document.getElementById("infoBody").innerHTML=`
@@ -2505,11 +2506,15 @@ function enableSwipeDown(panel,onClose){
 }
 enableSwipeDown(document.getElementById("sheet"),closeSheet);
 enableSwipeDown(document.querySelector("#infoModal .mcard"),closeInfo);
-let schedDay=null;
+let schedDay=null, schedEv=null;   /* schedEv: a later weekend opened from the Season list; null is the next one */
+function schedFocus(){ return focusAt(cur,schedEv&&!eventDone(cur,schedEv)?schedEv:null); }
+function schedSessions(){ const f=schedFocus(); return f?sessionsAllOf(cur).filter(x=>x.d>=f.d&&x.d<=f.end):[]; }
+function pickEvent(e){ const f=focusAt(cur); schedEv=e&&!(f&&f.group.includes(e))?e:null; schedDay=null; renderSchedule(); renderEvents(); }
+function pickEventRow(i){ const e=evRows[i]; if(!e) return; pickEvent(e); document.getElementById("pEvents").scrollIntoView({block:"start"}); }
 function pickDay(d){ schedDay=d; renderSchedule(); }
 /* the top "On Track / Next" pill: open the events tab on the right day with the current (or next) session in the middle of the screen */
 function showNowSession(){
-  const now=new Date(), ss=sessionsResolved(), tgt=ss.find(s=>s.start<=now&&now<s.end)||ss.find(s=>s.start>now);
+  schedEv=null; const now=new Date(), ss=sessionsResolved(), tgt=ss.find(s=>s.start<=now&&now<s.end)||ss.find(s=>s.start>now);
   if(tgt) schedDay=onDay(tgt,trackDayNow())?trackDayNow():tgt.d;
   document.querySelector(".tabs button[data-p=pEvents]").click(); renderSchedule();
   requestAnimationFrame(()=>{ const l=document.getElementById("schedList"), el=l&&(l.querySelector(".sess.live")||l.querySelector(".sess:not(.past)")); if(el) el.scrollIntoView({block:"center"}); });

@@ -5,6 +5,7 @@
 #     (SKIP_VALIDATE=1 skips it in an emergency).
 #  1b. tools/bundle_tracks.js joins the ~104 track files into dist/data/tracks.js and points dist/index.html and dist/sw.js at it.
 #  1c. tools/slim_watch.js drops the "What to watch" entries of weekends that started more than 21 days ago from dist/data/watch.js (the repo keeps them).
+#  1d. tools/shrink.js (after step 2) takes comments and spaces out of dist's scripts and style sheet with esbuild; without esbuild the full files ship.
 #  2. The service worker VERSION is set to the commit being built, so every deploy refreshes phones and nobody has to bump it by hand.
 cd "$(dirname "$0")" || exit 1
 if command -v node >/dev/null 2>&1; then node tools/sync_tracks.js || exit 1; fi   # the data folder is the source of truth for the track list
@@ -25,4 +26,5 @@ if command -v node >/dev/null 2>&1; then node tools/slim_watch.js dist || { echo
 V="${COMMIT_REF:-$(git rev-parse HEAD 2>/dev/null)}"; V="${V:0:8}"; [ -z "$V" ] && V="$(date +%y%m%d%H%M)"
 sed -i.bak "s/^const VERSION = \"[^\"]*\"/const VERSION = \"$V\"/" dist/sw.js && rm -f dist/sw.js.bak
 grep -q "^const VERSION = \"$V\"" dist/sw.js || { echo "could not set the service worker version" >&2; exit 1; }
+if command -v node >/dev/null 2>&1; then node tools/shrink.js dist || echo "shrink failed: the full files ship" >&2; fi   # comments and spaces out of the scripts and the style sheet (dist only; see tools/shrink.js).
 echo "dist ready: $(find dist -type f | wc -l | tr -d ' ') files, $(du -sh dist | cut -f1), version $V"

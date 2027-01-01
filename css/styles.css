@@ -900,6 +900,7 @@ img,svg{-webkit-user-drag:none}
 .acSel{appearance:none;-webkit-appearance:none}
 .lbTabs{margin-top:12px}.lbList{margin-top:10px}
 .lbRow{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px}.lbRow+.lbRow{margin-top:4px}
+button.lbRow{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}button.lbRow .lbName{flex:1;min-width:0}
 .lbRow.me{background:var(--tint)}
 .lbGap{text-align:center;color:var(--ink-2);letter-spacing:.4em;font-size:12px;margin:2px 0}
 .lbMore{display:block;width:100%;margin:10px 0 2px;padding:11px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:600 14px var(--font,inherit);cursor:pointer}
@@ -2166,6 +2167,7 @@ h1,h2,h3,.ptitle2,.item h4,.hubCard h4{text-wrap:balance}
 .lit .lbRow .lbRank{color:var(--ink);font-weight:600}
 .lit .lbName{font-size:16px;font-weight:500}
 .lit .lbN::after{display:none}
+.lit .litRow>span:has(.lbN){min-width:0}.lit .litRow .lbN{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lit .lbRow>b{font-size:17px;font-weight:600}
 /* a track's Events page */
 .lit #schedTitle{font-size:31px;line-height:1.06;font-weight:600;letter-spacing:-.8px;padding:8px 6px 0}

@@ -127,6 +127,14 @@ assert.ok(!/["']event_(save|view)["']/.test(rx)); assert.ok(read("supabase/garag
   put(file(1e6), { got: got(1), full: 0 }); await w.rxSync(); assert.deepEqual([w.gaState().was.length, w.gaState().on, w.gaState().got.length], [7, "me", 1]);
   const who = w.sbSession; w.sbSession = () => null; put(file(1e6), { got: got(7), full: 0, on: "me" }); await w.gaStart(); assert.equal(w.gaState().late, 1); w.sbSession = who; await w.rxSync(); assert.deepEqual([up.length, w.gaState().late], [7, undefined]);
   w.sbRpc = rpc; }
+// where the garage is there, the Leaders tab is its table and Account says what this phone has (rxBoard, rxSay)
+{ const box = { innerHTML: "" }, keep = { board: w.ga.data, sets: w.ga.sets, lv: w.ga.lv }; Object.assign(w, { esc: String, LIT_CHEV: "", acctOn: id => id === "board", lbBox: () => box, acctWrap: h => h, acctBtn: (l, on) => `<button onclick="${on}">${l}</button>`, avatarHtml: () => "", litPage() {}, litFit: () => ({}), litTop: () => "", TRACKS: [{ id: "daytona", tz: "America/New_York" }], fmtWhen: () => "Saturday"}); kv[K.garageBeta] = "1";
+  const cars = Array.from({ length: 7 }, (_, i) => ["" + i, "T", "GTP"]), file = (at, order) => w.rxData({ id: "rr", t: "daytona", lock: new Date(Date.now() + at).toISOString(), cars, drivers: [..."abcdefg"].map((d, i) => [d, d + " X", "GTP", 5, i]), order, state: order ? "official" : "" });
+  const show = (data, all) => { w.ga.sn = false; w.ga.ev = true; w.ga.data = data; w.ga.sets = { ev: data }; w.ga.lv = all ? { allrx: all } : {}; kv.rolex = JSON.stringify({ ev: "rr", got: [..."abcdefg"].map(i => [i, 5]), full: 1 }); w.rxBoard(); return box.innerHTML; };
+  assert.match(show(file(1e6, null)), /opens with the race.*lock Saturday.*See your seven/s); assert.match(show(file(-1, null)), /The race is on/);
+  const order = { GTP: cars.map((_, i) => i) }, T = Array.from({ length: 12 }, (_, i) => ({ rank: i + 1, name: `P"${i}`, pts: 90 - i, is_me: i === 11 })), h = show(file(-1, order), { n: 12, table: T });
+  assert.equal(h.match(/class="lbRow/g).length, 11, "the first ten and me"); assert.match(h, /lbRow me".*<b>79<\/b>/s); assert.match(h, /See the whole table/); assert.match(w.rxSay(), /^Your eight for 2027, and seven/); delete kv.season; assert.equal(w.rxSay(), "Your seven for the Rolex 24"); delete kv.rolex; assert.match(w.rxSay(), /^Pick your drivers/);
+  w.ga.data = keep.board; w.ga.sets = keep.sets; w.ga.lv = keep.lv; delete kv[K.garageBeta]; }
 // level points share a place, and after the lock a league's copy from before it names no winner
 { const p = vm.runInNewContext(bit(rx, "const rxPlace", "/* two garages") + ";rxPlace"), T2 = [9, 5, 5, 1, null].map(pts => ({ pts })); assert.deepEqual(T2.slice(0, 4).map(r => p(T2, r)), [1, 2, 2, 4]); }
 // the garage locks when the race starts in the app's own timetable

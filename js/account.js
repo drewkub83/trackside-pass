@@ -150,7 +150,7 @@ function acctTopHtml(signed) {
   return `${signed ? `<div class="litHero acTop"><div><h3>${sbEsc(acct.profile.display_name)}</h3><p>${tracks.length ? n(tracks.length, "track") + " stamped" : "No tracks stamped yet"}</p></div><button class="avBtn" aria-label="Change your picture" onclick="openAvatarPicker()">${avatarHtml("me", acct.profile.display_name, 56)}</button></div>` : ""}
     <div class="acRoom" style="${signed && tracks.length ? litTop(acctLow(tracks.length), 154) : "padding-top:18px"}"></div>
     <div class="litBox">${row("openPassport()", "Passport", tracks.length ? `${n(tracks.length, "track")} and ${n(badges, "badge")}` : "Your first stamp is waiting at a track")}
-      ${row("playFrom('account')", "Pick your podium", gs.rows.length ? `${gs.pts} points from ${n(gs.rows.length, "weekend")}` : "Call the top three before each race")}
+      ${garageHere() ? row("gaNav()", "Garage", rxSay()) : row("playFrom('account')", "Pick your podium", gs.rows.length ? `${gs.pts} points from ${n(gs.rows.length, "weekend")}` : "Call the top three before each race")}
       ${signed ? row("document.getElementById('acFriends').scrollIntoView({behavior:'smooth',block:'start'})", "Friends", (fr ? n(fr, "friend") : "See who is playing") + (rq ? `, ${n(rq, "request")} waiting` : "")) : ""}
       ${going.map(x => row(`openTrack('${x.t.id}','account')`, sbEsc(x.e.e), `You're going, ${sbEsc(longRange(x.e))}`)).join("")}
       ${lt ? row(`openWkRecap('${lt.sun}')`, "Your weekend recap", "Results, your picks and points") : ""}
@@ -164,13 +164,13 @@ function acctRender() {
       ? `<h3 class="acH">Check your email</h3><p class="plRules">We sent a code to <b>${sbEsc(acct.email)}</b>. Type it here. It can take a minute.</p>
          <input class="acIn" id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" onkeydown="if(event.key==='Enter')acctCode()">
          ${acctMsg()}${acctBtn("Sign in", "acctCode()")}${acctBtn("Use a different email", "acct.step='email';acct.msg='';acctRender()", "quiet")}`
-      : `<h3 class="acH">Play against your friends</h3><p class="plRules">An account keeps your picks and points safe, scores them from the official results, and puts you on the leaderboards. No password: we email you a code. Your email is never shown to anyone.</p>
+      : `<h3 class="acH">Play against your friends</h3><p class="plRules">${garageHere() ? "An account saves your garage, lets you play your friends and puts you in the public table." : "An account keeps your picks and points safe, scores them from the official results, and puts you on the leaderboards."} No password: we email you a code. Your email is never shown to anyone.</p>
          ${earlyOn() ? `<p class="plRules earlyNote"><b>Early supporters:</b> ${EARLY_LINE}</p>` : ""}
          ${asPlugin() ? `<button class="acApple" onclick="acctApple()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.3-.88-2.32-3.5zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z"/></svg>Sign in with Apple</button>
          <p class="plRules fine acAppleHint">Already have an account with your email? Use your email below to reach it.</p>
          <p class="acOr"><span>or use your email</span></p>` : ""}
          <input class="acIn" id="acEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${sbEsc(acct.email)}" onkeydown="if(event.key==='Enter')acctEmail()">
-         ${acctMsg()}${acctBtn("Email me a code", "acctEmail()")}<p class="plRules fine">By signing in you accept the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>. The game works without an account too.</p>`;
+         ${acctMsg()}${acctBtn("Email me a code", "acctEmail()")}<p class="plRules fine">By signing in you accept the <a href="privacy.html" target="_blank" rel="noopener">privacy policy and terms</a>. ${garageHere() ? "You can pick your drivers without an account too." : "The game works without an account too."}</p>`;
   } else if (!acct.profile) {
     h = `<h3 class="acH">Choose your name</h3><p class="plRules">This is what friends and the leaderboard show: 3 to 20 letters, numbers, spaces, dots, dashes or underscores. Not your email.</p>
          <input class="acIn" id="acName" maxlength="20" autocomplete="nickname" placeholder="Display name" onkeydown="if(event.key==='Enter')acctName()"><label class="acCheck"><input type="checkbox" id="acPub" checked> Public account: anyone can find me, see me on the Everyone leaderboard and open my passport. Untick for friends only; you can change it any time.</label>${acctMsg()}${acctBtn("Create my profile", "acctName()")}${acctBtn("Sign out", "acctOut()", "quiet")}`;
@@ -300,7 +300,7 @@ async function acctAllowTags(on) { try { await sbRpc("set_allow_tags", { p_on: !
 async function acctGlobal(on) { try { const t = await sbToken(); await sbJson("/rest/v1/profiles?id=eq." + sbSession().uid, { method: "PATCH", headers: { apikey: SB.key, Authorization: "Bearer " + t, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ show_global: !!on }) }); acct.profile.show_global = !!on; hintSet(acct.profile); acct.msg = on ? "Your account is public: anyone can find you, see you on the Everyone leaderboard and open your passport." : "Friends only: nobody else can find you or open your passport."; } catch (e) { acct.msg = e.message; } acctRender(); }
 function acctShare() {
   const nm = acct.profile && acct.profile.display_name;
-  shareText("Trackside Pass", `Join me on Trackside Pass and pick the podium each race weekend. Search for "${nm}" to add me as a friend.`);
+  shareText("Trackside Pass", `Join me on Trackside Pass and ${garageHere() ? "pick your drivers against mine" : "pick the podium each race weekend"}. Search for "${nm}" to add me as a friend.`);
 }
 async function acctOut() { await sbSignOut(); acct = { profile: null, friends: [], req: { incoming: [], outgoing: [], notifications: [], unread: 0 }, msg: "You are signed out. Your picks stay on this phone.", busy: false, step: "email", email: "", loaded: true }; acctBadge(); acctHomeRefresh(); acctRender(); }
 /* Apple requires that deleting the account also cancels Sign in with Apple. The Apple step happens once, at sign-in: the edge function apple-revoke
@@ -504,11 +504,12 @@ function boardGames() { return (typeof ENTRIES === "undefined" ? [] : ENTRIES).f
 async function openBoard() {
   if (!sbOn()) return; boardLit(false); acctScreen("board", `<h3 class="acH">Leaderboard</h3><p class="plRules">Loading…</p>`); await acctLoad();
   if (!sbSession() || !acct.profile) { acctScreen("board", `<h3 class="acH">${isClassic() ? "Play against your friends" : "Leaderboard"}</h3><p class="plRules">Sign in and choose a name to join the leaderboards.</p>${acctBtn("Sign in", "openAccount()")}`); return; }
+  if (garageHere()) { acctScreen("board", ""); if (!ga.ev || ga.sn) gaMode(true); gaRender(); if (!ga.leagues) gaLeagues(); return; }   // js/rolex.js draws it (rxBoard)
   lb.rows = null; lb.err = ""; lb.runs = {}; boardRender(); boardLoad();
   if (typeof lgRefresh === "function") lgRefresh().then(() => { if (!lg.enabled && lb.scope === "leagues") { lb.scope = "friends"; boardLoad(); } boardRender(); });   // adds the Leagues segment only if the server says so
 }
 async function boardLoad() {
-  if (lb.scope === "leagues") return;
+  if (lb.scope === "leagues" || garageHere()) return;
   try { lb.rows = await sbRpc("leaderboard", { p_scope: lb.scope, p_year: new Date().getFullYear(), p_series: lb.series || null, p_game: lb.game || null }); lb.err = ""; }
   catch (e) { lb.rows = null; lb.err = e.status ? e.message : "Offline: the leaderboard needs a signal."; }
   boardRender(); boardLines();
@@ -549,7 +550,7 @@ function boardLit(on) {
   return has ? 358 : 244;
 }
 function boardRender() {
-  if (!acctOn("board")) return; const lit = isClassic(), head = lit ? "" : `<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>`, low = boardLit(lb.scope !== "leagues");
+  if (!acctOn("board")) return; if (garageHere()) return rxBoard(); const lit = isClassic(), head = lit ? "" : `<h3 class="acH">Leaderboard · ${new Date().getFullYear()}</h3>`, low = boardLit(lb.scope !== "leagues");
   const seg = (items, cur, on) => `<div class="gmTabs lbTabs">${items.map(([v, l]) => `<button class="gmTab${v === cur ? " on" : ""}" onclick="${on}('${v}')">${sbEsc(l)}</button>`).join("")}</div>`;
   const ser = [...new Set((typeof ENTRIES === "undefined" ? [] : ENTRIES).map(g => g.s))].map(s => [s, typeof watchSeriesName === "function" ? watchSeriesName({ s }) : s]);
   const gm = boardGames();

@@ -183,3 +183,31 @@ function rxPublic() {
     + (from ? gaLink("See the top", "rxTop(true)") : ga.top && me ? gaLink("Go to my place", "rxTop(false)") : "")
     + `<div class="gaList">${rows}</div>` + (to < end ? gaLink("Show more", "gaMore()") : v.n > to ? `<p class="gaSmall">${ga.top || !me ? "The first 100" : "The places around yours"}, of ${v.n.toLocaleString("en-US")}.</p>` : "") + rxSaid()];
 }
+/* ---- the Leaders tab once the garage is there: the public table in short, and where I stand in each of my leagues. A tap goes on in the Garage tab ---- */
+let rxScope = "all";
+function rxBoardTab(v) { rxScope = v; rxBoard(); }
+/* to the Garage tab: a league, two garages side by side, or its first screen */
+function rxFrom(id, a, b) { if (!id) return gaNav(); if (!ga.ev || ga.sn) gaMode(true); ga.podium = false; homeTab("play"); gaOpen(id); if (b) gaMeet(a, b); }
+function rxBoard() {
+  if (!gaTabOn() || typeof acctOn !== "function" || !acctOn("board") || !gaUid()) return;
+  const el = document.getElementById("board"), bar = document.getElementById("homeTabs"), j = ga.sets.ev, seg = `<div class="gmTabs lbTabs">${[["all", "Everyone"], ["leagues", "Leagues"]].map(([v, l]) => `<button class="gmTab${v === rxScope ? " on" : ""}" aria-pressed="${v === rxScope}" onclick="rxBoardTab('${v}')">${l}</button>`).join("")}</div>`;
+  const put = html => { lbBox().innerHTML = acctWrap(seg + html); };
+  if (!j || ga.data !== j) { litPage(el, bar, "imsa", { from: 90, to: 420 }); return put(`<p class="plRules">${esc(ga.err || "Loading…")}</p>`); }
+  const s = rxState(), lock = rxLocked(s, j), open = lock && j.order; rxAllRow(s); const v = ga.lv.allrx, T = v && !v.err ? v.table : [], me = T.find(r => r.is_me), nth = me && gaNth(me.rank), t = gaT(j);
+  litPage(el, bar, "imsa", { lines: [me ? litFit(t, 205, 138, 145, 96) : litFit(t, 60, 138, 255, 140)], from: 220, to: 480, text: me ? `<text x="20" y="200" font-size="${nth.length > 5 ? 52 : 70}" class="artNum">${nth}</text><text x="22" y="226" font-size="16">of ${v.n.toLocaleString("en-US")}, ${me.pts} points</text>` : "" });
+  const room = `<div style="${litTop(me ? 248 : 300, 126)}"></div>`, name = `<p class="plRules">${j.lock ? "Rolex 24" : "The Rolex 24, 2026"}${open ? j.state === "provisional" ? ", provisional scores" : ", final scores" : ""}</p>`;
+  if (rxScope === "leagues") {
+    const F = Object.fromEntries(open ? rxFriends().map(x => [x.l.id, `You are ${gaNth(x.me + 1)} of ${x.n}`]) : []), L = ga.leagues;
+    return put(room + name + (!L ? `<p class="plRules">${esc(ga.lerr || "Loading…")}</p>` : L.length ? `<div class="litBox">${L.map(l => `<button class="litRow" onclick="rxFrom('${l.id}')"><span><span class="lbN">${esc(l.name)}</span><small>${F[l.id] || `${l.members} member${l.members === 1 ? "" : "s"}`}</small></span>${LIT_CHEV}</button>`).join("")}</div>` : `<p class="plRules">Start a league and send your friends the invite. The highest score wins it.</p>`)
+      + acctBtn("Start or join a league", "rxFrom();gaGo('friends')", L && L.length ? "quiet" : ""));
+  }
+  if (!open) return put(room + `<h3 class="acH">${lock ? "The race is on" : "The table opens with the race"}</h3><p class="plRules">${lock ? "Garages are locked. The first scores come after the finish." : j.lock ? `Rolex 24 garages lock ${esc(rxWhen())}. After the finish you see here where yours stands.` : "Run the race in your garage first."}</p>` + acctBtn(s.full ? "See your seven" : "Pick your seven", s.full ? "rxFrom();gaGo('team')" : "rxFrom();gaGo('build')"));
+  if (!v || v.err) return put(room + name + `<p class="plRules">${esc(v && v.err || "Loading…")}</p>`);
+  const row = r => { const other = r.is_me ? null : me || T.find(x => x !== r); return `<button class="lbRow${r.is_me ? " me" : ""}" onclick="${r.is_me ? "rxFrom();gaGo('game')" : other ? esc(`rxFrom("all",${JSON.stringify(other.name)},${JSON.stringify(r.name)})`) : "rxFrom('all')"}"><span class="lbRank">${r.rank}</span>${avatarHtml(r.is_me ? "me" : r.user_id, r.name, 32)}<span class="lbName"><span class="lbN">${esc(r.name)}${r.is_me ? " (you)" : ""}</span></span><b>${r.pts}</b></button>`; };
+  const top = T.slice(0, 10); put(room + name + (T.length ? `<div class="lbList">${top.map(row).join("")}${me && !top.includes(me) ? `<div class="lbGap">· · ·</div>${row(me)}` : ""}</div>${v.n > 10 ? `<button class="lbMore" onclick="rxFrom('all')">See the whole table</button>` : ""}` : `<p class="plRules">${v.n ? "No garages here yet." : "The table is being worked out. Look again in a few minutes."}</p>`) + `<p class="plRules fine">The best five of your seven count. Tap a name to compare garages.</p>`);
+}
+/* the Account page's line for it, from what this phone has saved */
+function rxSay() {
+  const n = k => { let s = null; try { s = JSON.parse(localStorage.getItem(k)); } catch (e) {} return s && s.full ? 2 : s && s.got.length ? 1 : 0; }, r = n(K.rolex), y = snOn() ? n(K.season) : 0;
+  return r === 2 && y === 2 ? "Your eight for 2027, and seven for the Rolex 24" : r === 2 ? "Your seven for the Rolex 24" : y === 2 ? "Your eight drivers for 2027" : r || y ? "Not finished yet" : "Pick your drivers and play your friends";
+}

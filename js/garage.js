@@ -153,7 +153,7 @@ function gaSel(id) { const at = document.querySelector(".gaPills"), x = at ? at.
 const GA_UP = { team: "home", game: "home", friends: "home", league: "home", match: "league", pick: "game", swap: "team" }, gaUpTo = () => ga.view === "build" ? ga.ev && "home" : GA_UP[ga.view];   // the replay has no first screen before its garage is full
 function gaHead(t) { document.querySelector("#play .ptitle2").textContent = t; const up = document.getElementById("gaUp"); if (up) up.hidden = !ga.sn && (!ga.data || !gaUpTo()); }   // an old index.html has no button yet
 function gaRender() {
-  const box = document.getElementById("playBody"); if (!box || ga.podium) return;
+  rxBoard(); const box = document.getElementById("playBody"); if (!box || ga.podium) return;
   if (!ga.data) { gaHead("Garage"); gaArt([]); box.innerHTML = `<div class="ga"><p class="gaP">${esc(ga.err || "Loading…")}</p>${ga.err ? gaBtn("Try again", "ga.err='';gaRender()") : ""}</div>`; if (!ga.err) gaLoad(); return; }
   /* the account is otherwise only loaded by its own page: without this a signed-in person counts as signed out here */
   if (!ga.asked && !gaUid() && typeof sbSession === "function" && sbSession()) { ga.asked = true; acctLoad().then(() => { if (gaTabOn()) gaRender(); }); }
@@ -166,7 +166,7 @@ function gaRender() {
 const gaGrow = got => ({ got, full: 0, grew: 1, swaps: 0, m: 0, starts: {}, shown: {} });
 /* a new view starts at its top; a tap inside a view stays where it was */
 function gaGo(v) { ga.view = v; ga.sel = ga.out = null; ga.series = ga.q = ""; ga.more = 40; ga.top = false; ga.mid = v === "league"; if (v === "friends" && gaUid()) gaLeagues(); scrollTo(0, 0); document.getElementById("play").scrollTop = 0; gaRender(); }
-function gaBack() { if (ga.podium || !gaTabOn()) return false; if (ga.sn) { gaMode(true); return true; } if (!gaUpTo()) return false; const { top, more } = ga; gaGo(gaUpTo()); if (ga.view === "league" && ga.lid === "all") { ga.top = top; ga.more = more; if (top) ga.mid = false; gaRender(); gaPull(); } return true; }
+function gaBack() { if (!gaTabOn()) return false; if (ga.podium) { gaNav(); return true; } if (ga.sn) { gaMode(true); return true; } if (!gaUpTo()) return false; const { top, more } = ga; gaGo(gaUpTo()); if (ga.view === "league" && ga.lid === "all") { ga.top = top; ga.more = more; if (top) ga.mid = false; gaRender(); gaPull(); } return true; }
 
 function gaBuild(s) {
   const got = gaGot(s), left = gaMoney() - grSpent(got), open = gaSize() - got.length, r = 138, pt = t => { const a = Math.PI * (1 - t); return [187.5 + r * Math.cos(a), 240 - r * Math.sin(a)]; };

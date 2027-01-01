@@ -1800,7 +1800,7 @@ function gameRecordHtml(lit){   /* lit: Classic's Podium page, one box with the 
 function accountButtons(g){
   if(typeof sbOn!=="function"||!sbOn()) return "";
   const started=g&&gameLock(g)&&gameLock(g).start<=new Date(), signed=typeof sbSession==="function"&&sbSession();
-  return `<button class="btn quiet gmHow" onclick="openBoard()">Leaderboard</button><button class="btn quiet gmHow" onclick="openAccount()">${signed?"Account and friends":"Sign in"}</button>${signed&&started?`<button class="btn quiet gmHow" onclick="openFriendPicks('${gameKey(g)}')">Friends' picks</button>`:""}`;
+  return `${garageHere()?"":`<button class="btn quiet gmHow" onclick="openBoard()">Leaderboard</button>`}<button class="btn quiet gmHow" onclick="openAccount()">${signed?"Account and friends":"Sign in"}</button>${signed&&started?`<button class="btn quiet gmHow" onclick="openFriendPicks('${gameKey(g)}')">Friends' picks</button>`:""}`;
 }
 /* "How points work": every number here is computed with the same functions that score a pick, so the page can't drift from the game */
 function pointsHtml(){
@@ -1864,7 +1864,7 @@ function litPlay(box,games,signed){
 const LIT_CHEV=`<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
 function renderPlay(){
   if(typeof gaTabOn==="function"&&gaTabOn()&&!ga.podium) return gaRender();   /* the garage (js/garage.js, js/rolex.js): hidden, for testers */
-  const box=document.getElementById("playBody"); if(!box) return; const up=document.getElementById("gaUp"); if(up) up.hidden=true;
+  const box=document.getElementById("playBody"); if(!box) return; const up=document.getElementById("gaUp"); if(up) up.hidden=!garageHere();   /* opened from the garage: the way back */
   const y=new Date().getFullYear(), st=gameSeason(y), today=localToday(), signed=typeof sbSession==="function"&&sbSession()&&typeof sbOn==="function"&&sbOn();
   const games=(typeof ENTRIES==="undefined"?[]:ENTRIES).filter(g=>TRACKS.some(x=>x.id===g.t)&&!gameResult(g)).sort((x,z)=>x.d.localeCompare(z.d));
   const card=g=>{
@@ -3169,9 +3169,10 @@ async function toggleCheckinPush(){
   if(typeof sbRpc==="function"&&typeof sbSession==="function"&&sbSession()){ try{ await sbRpc("set_checkin_push",{p_on:on}); }catch(e){ toast("Could not save that. Check your signal and try again."); } }
   toast(on?"I'll tell you when a friend checks in at a track.":"Friend check-in alerts off.");
 }
+const garageHere=()=>typeof gaTabOn==="function"&&gaTabOn();   /* this phone has the garage where Podium was: its words and pages follow (testers before the opening, then everybody) */
 const podiumQuiet=()=>typeof RX_OPEN!=="undefined"&&RX_OPEN;   /* game notifications are only about the garage once it is open to everyone (js/rolex.js); the server stops its own two with event_open */
 function pickRemindOn(){ return !podiumQuiet()&&LSget(K.pickRemind,"1")!=="0"; }
-function renderPickSw(){ const b=document.getElementById("pickSw"); if(!b) return; b.closest(".litRow").hidden=podiumQuiet(); const on=pickRemindOn(); b.classList.toggle("on",on); b.setAttribute("aria-checked",on); }
+function renderPickSw(){ const b=document.getElementById("pickSw"); if(!b) return; b.closest(".litRow").hidden=podiumQuiet(); const h=b.closest(".litBox").previousElementSibling; h.textContent=garageHere()?"Garage and recaps":"Pick your podium"; const on=pickRemindOn(); b.classList.toggle("on",on); b.setAttribute("aria-checked",on); }
 async function togglePickRemind(){
   const on=!pickRemindOn(); try{ localStorage.setItem(K.pickRemind,on?"1":"0"); }catch(e){} renderPickSw();
   if(!nativeNotifier()){ toast(on?"Reminders work in the phone app.":"Off."); return; }

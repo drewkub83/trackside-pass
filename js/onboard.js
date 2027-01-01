@@ -9,6 +9,7 @@ const obIcon = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const OB_TICK = `<i class="obTick">${obIcon('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}</i>`;
 /* step: the track drawn on it, the series that colours it, and the room its picture takes (of 375 wide) */
 const OB_ART = { welcome: ["daytona", "imsa", 330], series: ["", "f1", 0], features: ["spa-francorchamps", "gtwce", 212], track: ["indianapolis", "indycar", 262], account: ["", "motogp", 296] };
+const obGarage = () => typeof garageHere === "function" && garageHere();   /* the garage instead of Podium, once it is there */
 const obSteps = () => ["welcome", "series", "features", "track"].concat(typeof SB !== "undefined" && SB && SB.url ? "account" : []);
 const obCount = () => CHAMPS.filter(c => !c.optIn && followed(c)).length;
 const obSwitch = (id, on, name, text, tap) => `<div class="litRow"><span><b>${name}</b><small>${text}</small></span><button class="sw${on ? " on" : ""}" id="${id}" role="switch" aria-checked="${on}" aria-label="${name}" onclick="${tap}"><i></i></button></div>`;
@@ -20,11 +21,11 @@ function obHtml(name) {
     case "features": return `<h2>Your day, start to finish</h2><div class="litBox">${[
       ["Get there", "Your gate, parking and seat, with walking directions", '<path d="M12 21s-6.5-5.2-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.8 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>'],
       ["Know what's on", "Every session, what to watch and the rain coming", '<path d="M5 21V4M5 4h11l-2.2 3.5L16 11H5"/>'],
-      ["Call the podium", "Pick the top three and play against friends", '<path d="M4 20v-7h5V8h6v8h5v4z"/>'],
+      obGarage() ? ["Build your garage", "Pick your drivers and play against friends", '<path d="M3 21V9.5L12 4l9 5.5V21M7 21v-8.5h10V21M7 15.5h10M7 18.2h10"/>'] : ["Call the podium", "Pick the top three and play against friends", '<path d="M4 20v-7h5V8h6v8h5v4z"/>'],
       ["Keep the stamp", "One in your Passport for each track you visit", '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>']
     ].map(([a, b, p]) => `<div class="litRow">${obIcon(p)}<span><b>${a}</b><small>${b}</small></span></div>`).join("")}</div>`;
     case "track": return `<h2>When you're at the track</h2><p class="obLead">${obLive === null ? "Your location is used only while the app is open." : "Your phone checks where you are. We only learn the name of the track."}</p><div class="litBox">${obSwitch("obAuto", autoOn(), "Open on that track", "Straight to its page for the day", "obAuto()")}${obSwitch("obAlert", alertsOn(), "Tell me what's on track", "A card when a session starts", "obAlert()")}${obLive === null ? "" : obSwitch("obLive", obLive, "Lock screen card", "By itself when you arrive, even with the app closed. Choose Always when your phone asks", "obLiveTap()")}</div>`;
-    case "account": return `<h2>Bring your friends</h2><p class="obLead">With an account you can play Pick your podium together, and your Passport is safe if you change phones. Everything else works without one.</p>`;
+    case "account": return `<h2>Bring your friends</h2><p class="obLead">With an account you can ${obGarage() ? "play your garage against friends" : "play Pick your podium together"}, and your Passport is safe if you change phones. Everything else works without one.</p>`;
   }
   return "";
 }
@@ -32,7 +33,8 @@ function obHtml(name) {
 function obArt(v, name) {
   const [tid, sid, room] = OB_ART[name], W = Math.min(innerWidth, 520), k = innerHeight < 480 ? 0 : innerHeight < 700 ? .62 : 1, dark = isDark(), t = TRACKS.find(x => x.id === tid), lines = [];
   let text = "", o = { field: "M40 30L230 60", from: 60, to: 330 };
-  if (k && name === "account") { const y = 74 * k + 10; lines.push({ d: "M14 210H130V152H246V236H361", ox: 0, oy: y - 60 }); o = { from: 170, to: 446 };
+  if (k && name === "account" && obGarage()) { lines.push({ d: "M3 21V9.5L12 4l9 5.5V21M7 21v-8.5h10V21M7 15.5h10M7 18.2h10", s: 9 * k, ox: 187.5 - 108 * k, oy: 74 * k - 10 }); o = { from: 150, to: 430 }; }   // the tab's garage, large
+  else if (k && name === "account") { const y = 74 * k + 10; lines.push({ d: "M14 210H130V152H246V236H361", ox: 0, oy: y - 60 }); o = { from: 170, to: 446 };
     text = [["2", 72, 210], ["1", 188, 152], ["3", 304, 236]].map(([s, x, h]) => `<text x="${x}" y="${h + y - 78}" text-anchor="middle" class="artNum" font-size="${s === "1" ? 64 : 48}">${s}</text>`).join(""); }
   else if (k && t) { const l = litFit(t, tid === "daytona" ? 42 : 70, 66, tid === "daytona" ? 291 : 235, (room - 86) * k); lines.push(l); o = { from: 200, to: Math.max(330, room * k + 150) };
     if (name === "track") { const q = litPoints(l), [x, y] = q[Math.round(q.length * .2)], c = dark ? "#fff" : "#1c6b45"; text = `<circle cx="${x}" cy="${y}" r="30" fill="${c}" opacity=".16"/><circle cx="${x}" cy="${y}" r="12" fill="${dark ? tileColors(sid)[0] : "#fff"}"/><circle cx="${x}" cy="${y}" r="8" fill="${c}"/>`; } }
